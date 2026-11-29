@@ -4504,6 +4504,12 @@ body.show-quality .album-quality.hidden { display: none; }
 .app-sym { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 8px;
   background: var(--bg-elev-2); color: var(--accent); }
 .app-sym svg { width: 24px; height: 24px; }
+/* A plugin's own icon in the app's colours (glyph.js): its mark laid as a mask over --accent on the tile's ground */
+.app-glyph { position: relative; display: inline-block; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 8px; background: var(--bg-elev-2); overflow: hidden; }
+.app-glyph-mark { position: absolute; top: 5px; right: 5px; bottom: 5px; left: 5px; background: var(--accent);
+  -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+.app-glyph-plain { background-size: cover; background-position: center; }
+.app-glyph-plain .app-glyph-mark { display: none; }
 /* An album grid in the sheet (Listen Later's folders): the Library's tiles, ⋯ at each cover's corner */
 .app-albums { margin-top: 6px; }
 .app-albums .album-art-wrap { position: relative; }

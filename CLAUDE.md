@@ -295,6 +295,14 @@ tags, no automatic releases, no cluttered history.
   menu's plain `do` row is kind `do` (tap runs it, then `nextWindow` — Listen Later's Move/Remove say "parent").
   Its top menu's headers become FOLDERS (`folders`, the engine's `reshape` hook): known by PLACE (Listen Later, Wish
   List, Played; the names are translated), a folder's index rides as `mpp_section` and is never sent to LMS.
+- **Plugins as the app's own screens** (`lib/appalbums.js`, owner): a menu that is mostly albums/playlists with REAL
+  covers is layout `albums` — the Library's tiles and wall columns in both apps (tracks, `type:"audio"`, and rows wearing
+  the plugin's icons stay lists); a `type:"playlist"` row with a go is `album_page` and opens the album page: the
+  library's own when `serviceAlbumFinder` (favourites url → extid, else "Album\nArtist (Year)" names through
+  `findRecordByName`) knows it, else the same layout filled from the plugin (web `app-album.js` through the modal's token
+  mode, `album.app`; Mallard `AppAlbumPage.kt`). A row whose picture is a plugin's own file (`glyphPath`: not
+  `/music/…`, not an image proxy) is `glyph`: both apps turn it into a mask and paint it brass (web `glyph.js`, core
+  `Glyph.kt`, one rule and one test table). `dressRows` never reads a REVIEW_TEXT_TAGS plugin's second line.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

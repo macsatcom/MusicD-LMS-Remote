@@ -2864,7 +2864,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     // Qobuz catalogue album (not in the library): reuses this modal's chrome
     // (cover, ambient, TRACKS, action pills) but loads tracks/actions from the
     // Qobuz plugin via its opaque token instead of a library offset.
-    const isQobuz = !!(album && album.source === "qobuz" && album.token);
+    const isQobuz = !!(album && (album.source === "qobuz" || album.app) && album.token);   // album.app: a plugin's album (album-page.js)
 
     // Persist so the modal survives a Safari reload after tapping an external
     // link — skip Qobuz albums (their token is short-lived / server-side).
@@ -2915,7 +2915,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       // refresh it immediately from the latest zone state.
       if (typeof window.__refreshTransport === "function") window.__refreshTransport();
     } else if (isQobuz) {
-      fetchQobuzAlbumDetail(album).catch(err => {
+      (album.app && window.__appAlbumDetail ? window.__appAlbumDetail(album) : fetchQobuzAlbumDetail(album)).catch(err => {
         modalActs.innerHTML = `<div class="modal-error">${esc(err.message)}</div>`;
       });
     } else {
