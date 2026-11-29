@@ -4067,7 +4067,7 @@ let appsEngine = null, appsFor = null;
 function apps() {
   if (!state.lms) return null;
   if (appsFor !== state.lms) {
-    appsEngine = makeApps({ request: (pid, words) => state.lms.request(pid, words), log: log.child("apps"), albumFor: require("./lib/listenlater").albumFinder({ records: () => index.records, findRecordByName }) });
+    appsEngine = makeApps({ request: (pid, words) => state.lms.request(pid, words), log: log.child("apps"), albumFor: require("./lib/listenlater").albumFinder({ records: () => index.records, findRecordByName }), reshape: require("./lib/listenlater").folders });
     appsFor = state.lms;
   }
   return appsEngine;

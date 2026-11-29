@@ -293,6 +293,8 @@ tags, no automatic releases, no cluttered history.
   "Artist – Album (Year)" label through `findRecordByName`) carries `album`/`album_offset`, so a tap opens the app's
   own album page; a row's More always answers a MENU (`act.menu`, whatever its command's last word), and a context
   menu's plain `do` row is kind `do` (tap runs it, then `nextWindow` — Listen Later's Move/Remove say "parent").
+  Its top menu's headers become FOLDERS (`folders`, the engine's `reshape` hook): known by PLACE (Listen Later, Wish
+  List, Played; the names are translated), a folder's index rides as `mpp_section` and is never sent to LMS.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
