@@ -64,3 +64,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Mallard's buttons asked again after a tap, and none of the web app's did. Now every play, skip or queue change asks
     again at once, in both apps (one list of those requests: `public/play-watch.js`, core `PlaybackChange.kt`): *on
     dev (testing).*
+21. **Plugin settings pages, one at a time** (owner request, 29 Nov). LMS's settings pages through the server's proxy
+    (Mallard's plugin Settings, the web app's Server settings frame) with Material as the server's skin. TIDAL: its
+    dropdowns were grey bars (Material swaps every select for custom-select's widget, whose dark fix is in a stylesheet
+    the proxy doesn't pass) and Save Settings landed on the settings (LMS sizes the settings box once, at load): now
+    Mallard's fields, Save pinned to the foot, the accounts table inside the screen (`public/lms-embed.css`,
+    `lib/lmsembed.test.js`): *on dev (testing).* Qobuz next, another day.

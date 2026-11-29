@@ -51,3 +51,51 @@ input[type="submit"], input[type="button"], button, .stdclick {
   padding: 10px 24px !important; font-size: 14px !important; font-weight: 600 !important; box-shadow: none !important; cursor: pointer;
 }
 #prefsSubmit { padding: 20px 0 8px !important; background: none !important; border: 0 !important; }
+
+/*
+ * Material as the server's skin (the owner's TIDAL page): its header swaps every <select> for custom-select's widget
+ * (div.custom-select-container > span.custom-select-opener + the hidden select + div.custom-select-panel) and its own
+ * dark fix for it lives in /skin.css, which isn't one of the proxied paths. So the opener came out as the library's
+ * bare #ccc square. Drawn here as Mallard's field: the visible box is the opener, the list the panel.
+ */
+.custom-select-container { display: block !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; background: none !important; }
+.custom-select-opener {
+  position: relative !important; box-sizing: border-box !important; min-height: 40px !important; white-space: normal !important;
+  background: #262a2f !important; color: #ecebe6 !important; border: 1px solid #30353b !important; border-radius: 12px !important;
+  padding: 9px 40px 9px 14px !important; font-size: 15px !important; line-height: 1.35 !important;
+}
+.custom-select-opener::after {
+  content: ""; position: absolute; right: 17px; top: 50%; width: 7px; height: 7px; margin-top: -6px;
+  border-right: 2px solid #9a9ca1; border-bottom: 2px solid #9a9ca1; transform: rotate(45deg);
+}
+.custom-select-container.is-open .custom-select-opener { border-color: #c9a45c !important; }
+.custom-select-panel { background: #262a2f !important; border-radius: 12px !important; margin-top: 4px !important; z-index: 6 !important; }
+.custom-select-container.is-open .custom-select-panel { border: 1px solid #30353b !important; box-shadow: 0 8px 24px rgba(0, 0, 0, .5) !important; }
+.custom-select-option { padding: 10px 14px !important; color: #ecebe6 !important; background: none !important; }
+.custom-select-option.has-focus { background: rgba(201, 164, 92, .16) !important; }
+.custom-select-option.is-selected { color: #d4b06a !important; }
+.custom-select-container.is-disabled { opacity: .4 !important; }
+
+/*
+ * Save Settings stays at the foot of the screen. LMS's settings.js sizes #innerSettingsBlock to the window once, at
+ * load, for a scrolling box whose overflow rule is in that same unproxied CSS — so the settings spilled past the box
+ * and Save, which sits after it, landed on top of them. The page scrolls as one instead, and Save sticks to the bottom
+ * on a band of the page's ground.
+ */
+#innerSettingsBlock { height: auto !important; overflow: visible !important; }
+/* index.js's embed fix clips sideways panning with overflow-x: hidden, which made <body> a scroll box of its own, so
+   "sticky" was measured against it and never against the screen; clip stops the panning without that. */
+body { overflow-x: clip !important; }
+#prefsSubmit {
+  position: sticky !important; bottom: 0 !important; z-index: 5 !important;
+  margin: 0 -20px !important; padding: 12px 20px !important; background: #1f2226 !important; border-top: 1px solid #30353b !important;
+}
+
+/* A settings table (TIDAL's accounts) fits the screen: its cells may wrap rather than run off the right edge. */
+.settingSection table { width: 100% !important; max-width: 100% !important; border-collapse: collapse !important; }
+.settingSection th { text-align: left !important; color: #9a9ca1 !important; font-size: 13px !important; font-weight: 600 !important; padding: 0 8px 6px 0 !important; vertical-align: bottom !important; }
+.settingSection td { overflow-wrap: anywhere !important; padding: 4px 8px 4px 0 !important; }
+.settingSection td .custom-select-container, .settingSection td .custom-select-opener { overflow-wrap: normal !important; word-break: normal !important; }
+.settingSection td .custom-select-opener { padding-right: 32px !important; }
+.settingSection td .custom-select-opener::after { right: 13px; }
+.settingSection td input[type="submit"] { padding: 9px 14px !important; }
