@@ -23,3 +23,12 @@ fun ServerClient.listenLaterInstalled(): Boolean =
 /** The album at [offset] added to [list] ("later" or "wishlist"); what to say of it. Refused: a ServerException. */
 fun ServerClient.listenLaterAdd(offset: Long, list: String): String =
     post("/api/listenlater/add", JSONObject().put("offset", offset).put("list", list)).optString("said", "Added")
+
+/**
+ * The albums on Listen Later's [list] ("later" or "wishlist") that the library holds, for Home's rows of the same names
+ * (GET /api/listenlater/albums; the web's home-later.js): none while LMS has no plugin.
+ */
+fun ServerClient.listenLaterAlbums(list: String): List<AlbumSummary> {
+    val a = getJson("/api/listenlater/albums?list=" + list).optJSONArray("albums") ?: return emptyList()
+    return (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let { o -> runCatching { AlbumSummary.parse(o) }.getOrNull() } }
+}

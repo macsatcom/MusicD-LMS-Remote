@@ -2965,7 +2965,7 @@ app.get("/api/artist-info", async (req, res) => {
 });
 
 // LMS's own settings: the page the apps frame, and its plugins (lib/lms-settings-routes.js).
-require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins") }); require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater") });   // + Listen Later (its plugin)
+require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins") }); require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName, albumOut });   // + Listen Later (its plugin)
 
 // ---------------------------------------------------------------------------
 // Album metadata extras: release year + record label + Pitchfork score/

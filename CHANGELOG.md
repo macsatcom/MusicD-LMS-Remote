@@ -19,6 +19,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Mallard's Random Album card offers Add to Listen Later under Queue while LMS has the plugin; the card stays open to play it.
 - Added - The web Shelf's album page offers ＋ Listen Later and ＋ Wish List under Play now and Queue while LMS has the plugin (Mallard's Shelf opens its album page, whose ⋯ menu has both).
 - Changed - Listen Later in Apps: Listen Later, Wish List and Played are folders, each holding its albums, rather than one long list under three headings.
+- Added - Home has Listen Later and Wish List rows (in the web app and Mallard, switched and ordered in Settings → Home Screen): the albums on each list that the library holds, hidden while a list is empty or LMS has no plugin.
 - Fixed - Any plugin's ⋯ More whose menu isn't a plain browse (Listen Later's) opened nothing, and a menu's command rows were dead text: both work now, in the web app and Mallard.
 
 ## v1.0.88

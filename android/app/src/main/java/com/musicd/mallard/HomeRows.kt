@@ -14,6 +14,7 @@ import com.musicd.mallard.client.HomeLayoutSync
 import com.musicd.mallard.client.HomeRow
 import com.musicd.mallard.client.HomeRowsSettings
 import com.musicd.mallard.client.LibraryClient
+import com.musicd.mallard.client.listenLaterAlbums
 import com.musicd.mallard.client.LibraryView
 import com.musicd.mallard.client.Pick
 import com.musicd.mallard.client.ServerClient
@@ -51,7 +52,7 @@ internal object HomeKept {
 
     /** The rows in the owner's order, each on or off (/api/settings/home-rows), the app's own at the top where the server doesn't know them. */
     val layout = mutableStateListOf<HomeRow>()
-    val rows: Map<String, RowKept> = listOf("unplayed", "favourites", "history", "random", "library", "lotw").associateWith { RowKept() }
+    val rows: Map<String, RowKept> = listOf("unplayed", "favourites", "history", "random", "library", "lotw", "later", "wishlist").associateWith { RowKept() }
     /** Label of the week's label, for its row's title. */
     var lotwLabel by mutableStateOf<String?>(null)
     val picks = mutableStateListOf<Pick>()
@@ -78,7 +79,7 @@ internal object HomeKept {
     }
 
     /** Whether a row hides itself when it has nothing to show (the page's rowHidesWhenEmpty). */
-    fun hidesWhenEmpty(id: String) = id in setOf("unplayed", "history", "picks", "favourites", "lotw")
+    fun hidesWhenEmpty(id: String) = id in setOf("unplayed", "history", "picks", "favourites", "lotw", "later", "wishlist")
 
     /** Whether [row] is on. */
     fun on(row: HomeRow): Boolean = row.unavailable == null && row.on
@@ -107,6 +108,8 @@ internal object HomeKept {
             scope.launch { plainRow("random", lib) { it.randomAlbums(RANDOM_ROW).albums } }
             scope.launch { hidingRow("favourites", lib) { it.favourites(30).albums } }
             scope.launch { hidingRow("history", lib) { it.history(30).albums } }
+            // Listen Later's two lists (its LMS plugin, through the MPP): read every visit, so an album just added shows
+            for (list in listOf("later", "wishlist")) scope.launch { hidingRow(list, lib) { client.listenLaterAlbums(list) } }
             // The Library row in the Library's order alone: its Focus and name filter narrow the wall, never the row (the page's libSortKey).
             val order = LibraryView.parse(libraryView).sortQuery()
             scope.launch { plainRow("library", lib) { it.albums(0, 30, order).albums } }

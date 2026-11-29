@@ -167,6 +167,8 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                                     "history" -> SectionTitle(Modifier.parity("home.history-title", Contract.label("home.history-title")).clickable { onWall("history", "") }, "Recently played", true)
                                     "random" -> SectionTitle(Modifier.parity("home.random-title", Contract.label("home.random-title")).clickable { onWall("random", "") }, "Random albums", true)
                                     "library" -> SectionTitle(Modifier.parity("home.library-title", Contract.label("home.library-title")).clickable(onClick = onLibrary), "Library", true)
+                                    "later" -> SectionTitle(Modifier.parity("home.later-title"), "Listen Later", false)
+                                    "wishlist" -> SectionTitle(Modifier.parity("home.wishlist-title"), "Wish List", false)
                                 }
                                 AlbumRowItems(kept, prefs, coverPx, client, badges = false, onOpen = { list, i -> open(list, i) })
                             }

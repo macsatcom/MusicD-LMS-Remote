@@ -354,7 +354,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     }
     // Label of the week depends on the background labels scan, which may not be
     // ready on the first visit — retry each visit until it populates, then stop.
-    if (homeRowOn("history") && !homeHistoryLoaded) loadHomeHistory();
+    if (homeRowOn("history") && !homeHistoryLoaded) loadHomeHistory(); if (window.__homeExtras) window.__homeExtras(homeRowOn);   // + Listen Later's rows
     if (homeRowOn("lotw") && !homeLotwLoaded) loadHomeLabelOfWeek();
     // Compared by DAY KEY rather than a loaded-once flag: a phone left open
     // overnight has to pick up the next day's picks.
@@ -379,7 +379,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     random:   "Random albums",
     library:  "Library",
     lotw:     "Label of the week",
-    genres:   "Browse by genre",
+    genres:   "Browse by genre", later: "Listen Later", wishlist: "Wish List",   // the last two: Listen Later's (home-later.js)
   };
   let homeLayout = Object.keys(HOME_ROW_TITLES).map(id => ({ id, on: true }));
   window.__homeRowTitles = () => ({ ...HOME_ROW_TITLES });
@@ -393,7 +393,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   const homeRowEl = (id) => homeSections && homeSections.querySelector('[data-row="' + id + '"]');
   // Rows that hide themselves when they have nothing in them — re-showing a
   // row the layout enables must not un-hide one that is simply empty.
-  const rowHidesWhenEmpty = (id) => id === "picks" || id === "lotw" || id === "history";
+  const rowHidesWhenEmpty = (id) => id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist";
   const rowHasAnyContent = (el) => !!(el && el.querySelector(".album, .pick-card, .home-genre-card"));
 
   function applyHomeLayout() {

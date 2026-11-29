@@ -81,4 +81,5 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     opening in the app: *on dev (testing).* Then (owner, testing it): a saved album opens Mallard's own album page,
     and ⋯ More gives the plugin's Move / Remove (any plugin's context menu works now); Mallard's Random
     Album card has Add to Listen Later; the web Shelf's album page has Listen Later and Wish List: *on dev (testing).* Its lists are folders
-    in Apps (owner: "Listen Later (2) should be a folder with the albums within it"): *on dev (testing).*
+    in Apps (owner: "Listen Later (2) should be a folder with the albums within it"): *on dev (testing).* Home has
+    Listen Later and Wish List rows, both apps, in Settings → Home Screen: *on dev (testing).*
