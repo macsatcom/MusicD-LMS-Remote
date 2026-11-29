@@ -17,6 +17,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - A plugin's own Settings row in Mallard's Apps (Listen Later's "Plugin Settings") opens its page in the app instead of doing nothing.
 - Added - Listen Later in Apps: a saved album opens the app's own album page, and its ⋯ More offers the plugin's Move to Listen Later / Wish List / Played and Remove.
 - Added - Mallard's Random Album card offers Add to Listen Later under Queue while LMS has the plugin; the card stays open to play it.
+- Added - The web Shelf's album page offers ＋ Listen Later and ＋ Wish List under Play now and Queue while LMS has the plugin (Mallard's Shelf opens its album page, whose ⋯ menu has both).
 - Fixed - Any plugin's ⋯ More whose menu isn't a plain browse (Listen Later's) opened nothing, and a menu's command rows were dead text: both work now, in the web app and Mallard.
 
 ## v1.0.88

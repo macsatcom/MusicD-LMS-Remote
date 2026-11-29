@@ -80,4 +80,4 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     (`lib/listenlater.js`, `public/listen-later.js`, core `ListenLater.kt`), and a plugin's Settings row in Mallard's Apps
     opening in the app: *on dev (testing).* Then (owner, testing it): a saved album opens Mallard's own album page,
     and ⋯ More gives the plugin's Move / Remove (any plugin's context menu works now); Mallard's Random
-    Album card has Add to Listen Later: *on dev (testing).*
+    Album card has Add to Listen Later; the web Shelf's album page has Listen Later and Wish List: *on dev (testing).*
