@@ -37,15 +37,17 @@ data class AppRow(
     val kind: String, val title: String, val subtitle: String?, val imageKey: String?, val imagePath: String?,
     val go: String? = null, val play: String? = null, val add: String? = null, val insert: String? = null, val more: String? = null,
     val doToken: String? = null, val search: String? = null, val prompt: String? = null, val tapPlays: Boolean = false,
-    val choice: String? = null, val selected: Boolean = false, val weblink: String? = null, val url: String? = null, val textkey: String? = null
+    val choice: String? = null, val selected: Boolean = false, val weblink: String? = null, val url: String? = null, val textkey: String? = null,
+    /** The library album this row is, when the server's MPP recognised it (Listen Later's saved albums): a tap opens Mallard's album page. */
+    val albumOffset: Long? = null
 ) {
     val hasPicture: Boolean get() = imageKey != null || imagePath != null
-    /** What a tap does: "play", "open", "search", "choose", "link", or nothing. */
-    val tap: String? get() = when (kind) {
+    /** What a tap does: "album" (Mallard's own album page), "play", "open", "search", "choose", "link", or nothing. */
+    val tap: String? get() = if (albumOffset != null) "album" else when (kind) {
         "node" -> "open"
         "playable" -> if (tapPlays && play != null) "play" else if (go != null) "open" else if (play != null) "play" else null
         "search" -> "search"
-        "choice" -> if (doToken != null) "choose" else null
+        "choice", "do" -> if (doToken != null) "choose" else null   // do: a context menu's command (Listen Later's Move, Remove)
         "link" -> "link"
         else -> null
     }
@@ -56,7 +58,8 @@ data class AppRow(
             imageKey = j.str("image_key"), imagePath = j.str("image_path"),
             go = j.str("go"), play = j.str("play"), add = j.str("add"), insert = j.str("insert"), more = j.str("more"),
             doToken = j.str("do"), search = j.str("search"), prompt = j.str("prompt"), tapPlays = j.optBoolean("tap_plays", false),
-            choice = j.str("choice"), selected = j.optBoolean("selected", false), weblink = j.str("weblink"), url = j.str("url"), textkey = j.str("textkey"))
+            choice = j.str("choice"), selected = j.optBoolean("selected", false), weblink = j.str("weblink"), url = j.str("url"), textkey = j.str("textkey"),
+            albumOffset = if (j.has("album_offset")) j.optLong("album_offset") else null)
     }
 }
 

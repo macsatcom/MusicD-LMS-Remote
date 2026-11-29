@@ -142,6 +142,9 @@
 
   /** A row's tap: open it, play it, ask for a term, set it, or follow its link. */
   function tap(r) {
+    // a library album the MPP recognised (Listen Later's saved albums): the app's own album page
+    // (closing the sheet first, as Favourites does: the album page sits under it otherwise)
+    if (r.album && Number.isInteger(r.album.offset) && window.__openAlbum) { close(); return window.__openAlbum(r.album, { source: "apps" }); }
     if (r.kind === "node" && r.go) return push(r.title, r.go);
     if (r.kind === "playable") return r.tap_plays || !r.go ? act(r.play || r.add, "Playing") : push(r.title, r.go);
     if (r.kind === "search" && r.search) {
@@ -150,6 +153,7 @@
       return;
     }
     if (r.kind === "choice" && r.do) return act(r.do, null).then(() => load(false));
+    if (r.kind === "do" && r.do) return act(r.do, r.title);   // a context menu's command: run, said, back as the plugin asks
     if (r.kind === "link" && r.weblink) window.open(r.weblink, "_blank", "noopener");
     if (r.more) return push(r.title, r.more);
   }

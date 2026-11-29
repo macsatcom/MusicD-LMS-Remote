@@ -251,6 +251,11 @@ tags, no automatic releases, no cluttered history.
 
 ## Plugins ("apps"), the generic engine
 
+- **MPP = Mallard Plugin Proxy** (owner's name): everything this server does to present LMS plugins in the apps — the
+  generic engine (`lib/apps.js`), the settings-page proxy and its styling (`lmsProxy`, `public/lms-embed.css`), and the
+  per-plugin native pieces (`lib/listenlater.js`). THE PLUGINS THEMSELVES ARE NEVER TOUCHED (owner rule): no files
+  written into them, only their own commands and pages used as they are.
+
 - `lib/apps.js` with `/api/apps`, `/api/apps/browse`, `/api/apps/act` and
   `/api/apps/search` browses EVERY LMS plugin's XMLBrowser menus, with no
   per-plugin code. Owner decision: Mallard supports all plugins.
@@ -284,6 +289,10 @@ tags, no automatic releases, no cluttered history.
 - **A plugin's own verbs, natively**: Listen Later (SimonArnold002) registers `listenlater add|move|remove` (no
   player); `lib/listenlater.js` sends `add` for an album page's ⋯ rows (web `listen-later.js` via app.js's
   `window.__albumMenuExtras`, Mallard core `ListenLater.kt`), shown only while `can listenlater add ?` says 1.
+  A saved album row the MPP recognises (`albumFinder`: a streaming release by its extid, a library one by its
+  "Artist – Album (Year)" label through `findRecordByName`) carries `album`/`album_offset`, so a tap opens the app's
+  own album page; a row's More always answers a MENU (`act.menu`, whatever its command's last word), and a context
+  menu's plain `do` row is kind `do` (tap runs it, then `nextWindow` — Listen Later's Move/Remove say "parent").
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

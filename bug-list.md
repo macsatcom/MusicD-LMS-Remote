@@ -78,4 +78,6 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     to both apps. Withheld now for that plugin (`REVIEW_TEXT_TAGS`, `lib/apps.js`): *on dev (testing).* The native
     screens follow, one plugin at a time. Listen Later first: Add to Listen Later / Wish List on every album page, both apps
     (`lib/listenlater.js`, `public/listen-later.js`, core `ListenLater.kt`), and a plugin's Settings row in Mallard's Apps
-    opening in the app: *on dev (testing).*
+    opening in the app: *on dev (testing).* Then (owner, testing it): a saved album opens Mallard's own album page,
+    and ⋯ More gives the plugin's Move / Remove (any plugin's context menu works now); Mallard's Random
+    Album card has Add to Listen Later: *on dev (testing).*

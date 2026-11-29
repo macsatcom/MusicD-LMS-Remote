@@ -38,6 +38,18 @@ class AppsTest {
         assertEquals("Artist", ctx.menu!!.rows[0].title)
     }
 
+    @Test fun `a context menu's command row is tapped like a choice (Listen Later's Move and Remove)`() {
+        val row = AppRow.parse(JSONObject().put("kind", "do").put("title", "Move to Wish List").put("do", "t1"))
+        assertEquals("choose", row.tap); assertEquals("t1", row.doToken)
+        assertEquals(null, AppRow.parse(JSONObject().put("kind", "do").put("title", "Remove")).tap)   // nothing to run: nothing to tap
+    }
+
+    @Test fun `a row the server knows as a library album opens Mallard's album page`() {
+        val row = AppRow.parse(JSONObject().put("kind", "playable").put("title", "Agnes Obel – Aventine").put("play", "p").put("go", "g").put("album_offset", 42))
+        assertEquals("album", row.tap); assertEquals(42L, row.albumOffset)
+        assertEquals("open", AppRow.parse(JSONObject().put("kind", "playable").put("title", "x").put("go", "g")).tap)   // others as before
+    }
+
     @Test fun `routes carry the token and the term`() {
         assertEquals("appmenu?token=a%2Fb&title=My%20Mixes&term=&zone=aa%3Abb", ShellRoute.appMenu("a/b", "My Mixes", "aa:bb"))
         assertEquals("apps?kind=radio&zone=z", ShellRoute.apps("radio", "z"))

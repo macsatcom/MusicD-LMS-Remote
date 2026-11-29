@@ -226,10 +226,11 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
     }
     fun tap(row: AppRow) {
         when (row.tap) {
+            "album" -> row.albumOffset?.let { onPage("album-over", it.toString()) }
             "open" -> row.go?.let { onMenu(it, row.title, "") }
             "play" -> act(row.play, null)
             "search" -> asking = row
-            "choose" -> act(row.doToken, null)
+            "choose" -> act(row.doToken, if (row.kind == "do") row.title else null)
             "link" -> row.weblink?.let { if (it.startsWith("/")) page = it to row.title else runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) } }
         }
     }

@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,8 @@ import com.musicd.mallard.client.AlbumSummary
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.listenLaterAdd
+import com.musicd.mallard.client.listenLaterInstalled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -78,6 +81,19 @@ internal fun RandomPickDialog(album: AlbumSummary, zoneId: String, client: () ->
             val r = withContext(Dispatchers.IO) { runCatching { c.playAlbum(album.offset, zoneId, kind) } }
             r.onSuccess { if (kind != "play_now") toast((if (kind == "play_next") "Playing next: " else "Queued: ") + album.title.ifEmpty { "random album" }); onClose() }
                 .onFailure { toast(com.musicd.mallard.client.Failure.said(it, "Could not start playback")); sending = false }
+        }
+    }
+    // Listen Later (its LMS plugin, via the MPP): offered under Queue while LMS has it; kept for later, the card stays open.
+    var listenLater by remember { mutableStateOf(com.musicd.mallard.client.ListenLater.installed) }
+    var saved by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { client()?.let { c -> withContext(Dispatchers.IO) { runCatching { c.listenLaterInstalled() } }.onSuccess { listenLater = it } } }
+    fun keep() {
+        val c = client() ?: return
+        sending = true
+        scope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { c.listenLaterAdd(album.offset, "later") } }
+            sending = false
+            r.onSuccess { saved = true; toast(it) }.onFailure { toast(com.musicd.mallard.client.Failure.said(it, "Listen Later couldn't save it")) }
         }
     }
     // The box at the page's 360 at most, in from the screen's edges by its overlay's room; not the platform's dialog width, which is narrower.
@@ -113,6 +129,14 @@ internal fun RandomPickDialog(album: AlbumSummary, zoneId: String, client: () ->
                     Icon(painterResource(R.drawable.rp_queue), contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Queue", color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.W600)
+                }
+                if (listenLater && album.offset >= 0) {
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.parity("random-pick.listen-later").then(dim).fillMaxWidth().height(44.dp).clip(shape).background(paletteColor(Palette.BG_ELEV_2))
+                        .border(1.dp, MaterialTheme.colorScheme.outline, shape).clickable(enabled = !sending && !saved) { keep() }, contentAlignment = Alignment.Center) {
+                        Text(if (saved) "✓ Added to Listen Later" else "Add to Listen Later", color = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.W600)
+                    }
                 }
             }
             // ✕, top right, as the page's: 32 across, the glyph dim.
