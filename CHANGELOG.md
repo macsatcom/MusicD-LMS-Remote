@@ -5,12 +5,32 @@ changed. Work merged into `dev` goes under `## Unreleased` until the owner says 
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
-## Unreleased
+## v1.0.88
 
-- Added - The Shelf's choices as Rouen's, and more (a user's request, through the owner): the Types tab — Albums, EPs, Singles, Compilations, Live, Soundtracks, Remixes, Other — from what Lyrion keeps (its release type, 8.4 and later, and its compilation flag; a compilation Lyrion calls an album is a Compilation, so "Albums" are the main ones). Every tile can be LEFT OUT: tapped once it is chosen, again it is left out (red, struck through, "not" on its chip), a third time off, and a left-out one always wins — so "Albums, but not Compilations or Live" is three taps. And the Years tab can list single years as well as decades (Decades | Years above its tiles, kept on the device). In the web Shelf and Mallard's alike. Lyrion keeps only the first release type a file names, so an album tagged "album; live" (as MusicBrainz Picard tags one) is an Album to it, not Live; one tagged live first, or alone, is Live.
-- Changed - The apps are called Mallard (owner: "This is Mallard, which is for LMS as a different user interface with advanced features"): the web app's tab title, the name an iPhone gives it on the home screen and the installed app's name (the manifest), the wall display's title, and in both apps the words that named the server — Settings' foot and Settings → System say "Mallard server v1.0.87", Mallard for Android's update banner "Mallard server … is available", and its connect screen looks for "your Mallard server". The diagnostic log is headed "Mallard — diagnostic log" and the server starts with "Mallard server v… listening". Unchanged, because things find each other by them: `/api/status` still answers `app: "musicd-lms-remote"` (Mallard's Wi-Fi sweep recognises its server by it), and the Docker image, the repository and the playlist-share format keep their names.
-- Changed - The README and the website call the whole thing by its name, Mallard: a different interface for Lyrion Music Server, with advanced features — the server, Mallard for Android, the web app and the wall display. The site's home page leads with the name in Young Serif and "for Lyrion Music Server" in brass capitals, as Mandarin's banner does, above a smaller mark, and the README opens with the same banner. The Docker image and the repository keep their name, `musicd-lms-remote`.
-- Changed - Mallard's test builds are 0.3.0-tN (versionCode 3000+N), above the v0.2.0 release (2999), so a test build installs over the release.
+### What's new
+
+- Shelf: a Types tab — Albums, EPs, Singles, Compilations, Live and more, from Lyrion's own tags (Lyrion 8.4+).
+- Shelf: leave things out — tap a tile once to choose it, again to leave it out, again to clear it. Albums, but not
+  Compilations or Live, is three taps.
+- Shelf: Decades or Years — the Years tab lists single years as well as decades.
+
+### What's changed
+
+- It's called Mallard: in the browser tab, on an iPhone's home screen, on the wall display and in the Android app.
+- A new README and website, with the name up front.
+
+### What's fixed
+
+- Nothing this time.
+
+Lyrion keeps only the first release type a file names, so an album tagged "album; live" counts as an Album, not Live.
+
+## Mallard v0.3.0
+
+- Added - Shelf: a Types tab (Albums, EPs, Singles, Compilations, Live and more), from Lyrion's own tags.
+- Added - Shelf: tap a tile again to leave it out — Albums, but not Compilations or Live.
+- Added - Shelf: the Years tab lists single years as well as decades.
+- Changed - The server is called Mallard throughout the app.
 
 ## v1.0.87
 

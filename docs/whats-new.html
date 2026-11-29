@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What's in v1.0.87 · Mallard</title>
-<meta name="description" content="What Mallard v1.0.87 and Mallard for Android v0.2.0 do, and what to help test.">
+<title>What's in v1.0.88 · Mallard</title>
+<meta name="description" content="What's new, changed and fixed in Mallard v1.0.88 and Mallard for Android v0.3.0.">
 <link rel="icon" href="mallard-mark.png">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -20,56 +20,29 @@
 </header>
 
 <main class="wrap page">
-<h1>What's in v1.0.87</h1>
-  <p class="lead">The first release of Mallard as it is now — the server, the web app, the wall display and
-     Mallard for Android v0.2.0, one design across all of them. More people using it is the best way to find what
-     still needs work: <a href="logs.html">how to report a problem</a>.</p>
-  <h2>Help test these</h2>
-  <div class="note"><b>New in this release, and least tried.</b> Please use them and say what you find:
-    <ul class="plain">
-      <li><b><a href="this-phone.html">This phone</a></b> — the phone as a Lyrion player of its own, at home and away from
-          home: Opus 256 kbps at 24-bit/48 kHz or bit-perfect, gapless, Lyrion's volume levelling on the phone, the
-          phone's own volume.</li>
-      <li><b>Going away and coming home</b> — from Wi-Fi to mobile data and back, the app follows on its own.</li>
-      <li><b>Tracks kept ahead</b> on the phone, for a dead spot or to save data (your own music files; see
-          <a href="this-phone.html#ahead">which tracks</a>).</li>
-      <li><b>A USB DAC</b> on the phone, bit-perfect.</li>
-      <li><b>Tailscale built in</b> — in the server and in the Android app; no app to install, no ports to open.</li>
-    </ul>
-  </div>
-  <h2>In this release</h2>
+<h1>What's in v1.0.88</h1>
+  <p class="lead">Mallard v1.0.88, with Mallard for Android v0.3.0. Update the server from Settings → System, and
+     Mallard for Android from its own offer on Home.</p>
+  <h2>What's new</h2>
   <ul class="plain">
-    <li><b>What is playing, and how</b> — Now playing shows the track's own quality in every room ("FLAC 24/96", "MP3
-        320 kbps"; on This phone away, "Opus 256 kbps · 24/48") and the volume levelling applied when it is on
-        ("ReplayGain −6.2 dB").</li>
-    <li><b>A diagnostic log</b> — off unless you switch it on; one file with the server's log, the Android app's and Lyrion's own
-        logs, saved to the phone or downloaded in the browser (<a href="logs.html#diagnostic">how</a>).</li>
-    <li><b>Mallard for Android v0.2.0</b> — the Android app: every screen of the web app, lock-screen and notification controls, a
-        widget, Audio Devices, the Shelf, every Lyrion plugin, installing plugins, This phone, a USB DAC, and updates
-        offered in the app.</li>
-    <li><b>One look</b> — Mallard's graphite and brass, Young Serif and Manrope, in the app, the web app and this site;
-        four other themes in Settings → Appearance.</li>
-    <li><b><a href="features.html#discover">Discovery</a></b> — album of the day, label of the week, Random Album, not
-        played in six months, recently played, Smart Picks, random album radio.</li>
-    <li><b><a href="features.html#library">The Library</a></b> — the whole collection, sorted and focused (genre, decade,
-        label, format, sample rate, bit depth, listening history), saved as Dynamic Playlists.</li>
-    <li><b><a href="features.html#shelf">The Shelf</a></b> — the library as a record shop's racks.</li>
-    <li><b>Audio Devices</b> — every Lyrion player with its power, random album radio, name and Lyrion's own settings, in
-        both apps.</li>
-    <li><b><a href="plugins.html">Plugins</a></b> — every Lyrion plugin's menus in the app, and installing, updating and
-        removing plugins.</li>
-    <li><b><a href="apps.html#wall">The wall display</a></b> — a TV or tablet as a now-playing screen.</li>
-    <li><b>Kind to Lyrion</b> — it reads less while Lyrion scans, and logs what it was asking whenever Lyrion stops
-        answering (<code>/api/lms/outages</code>), to help find why a server restarts.</li>
+    <li><b>Shelf: Types</b> — Albums, EPs, Singles, Compilations, Live and more, from Lyrion's own tags (Lyrion 8.4 or
+        later).</li>
+    <li><b>Shelf: leave things out</b> — tap a tile once to choose it, again to leave it out, again to clear it. Albums,
+        but not Compilations or Live, is three taps.</li>
+    <li><b>Shelf: Decades or Years</b> — the Years tab lists single years as well as decades.</li>
   </ul>
-  <h2>Known limits</h2>
+  <h2>What's changed</h2>
   <ul class="plain">
-    <li>A Qobuz or TIDAL track can be held ahead on the phone only one track at a time: Lyrion hands its players one track
-        ahead, and those tracks are not files to fetch. Your own music files are kept twenty ahead.</li>
-    <li>Keeping your own files ahead reads them from the music folder mounted into the server's container
-        (<a href="install.html#music">how</a>); without it the server asks Lyrion's download, which some servers never
-        answer.</li>
+    <li><b>It's called Mallard</b> — in the browser tab, on an iPhone's home screen, on the wall display and in the
+        Android app.</li>
+    <li><b>A new README and website</b>, with the name up front.</li>
   </ul>
+  <h2>What's fixed</h2>
+  <ul class="plain">
+    <li>Nothing this time.</li>
+  </ul>
+  <p>Lyrion keeps only the first release type a file names, so an album tagged “album; live” counts as an Album, not
+     Live. Earlier releases: <a href="https://github.com/meltface-80/MusicD-LMS-Remote/releases">on GitHub</a>.</p>
   <nav class="pager"><a class="back" href="index.html">← Back to contents</a><a class="pill" href="install.html">Next: Install the server →</a></nav>
 </main>
 
