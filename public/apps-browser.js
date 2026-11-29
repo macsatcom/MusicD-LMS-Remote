@@ -34,6 +34,16 @@
   const CHEVRON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
   const PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   const MORE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  // The app's own icons for the MPP's rows (row.symbol: Listen Later's folders and its Settings), in the app's colours
+  // in place of the plugin's black-and-white pictures (the owner); Mallard draws the same ones (AppsScreen.kt).
+  const SYM = {
+    later: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    wishlist: '<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2l2.4 11h10.2l2-8H6.2"/>',
+    played: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  };
+  const symbol = (/** @type {string} */ name) => { const e = document.createElement("span"); e.className = "app-ico app-sym";
+    e.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYM[name] || SYM.later}</svg>`; return e; };
 
   async function call(url, body) {
     const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
@@ -129,9 +139,10 @@
     if (m.notice) { const p = document.createElement("p"); p.className = "qb-notice"; p.textContent = m.notice; body.appendChild(p); }
     const rows = m.rows || [];
     if (!rows.length && !m.notice) say("Nothing here.");
-    const grid = m.layout === "grid";
-    const box = document.createElement("div"); box.className = grid ? "qb-grid" : "qb-nodes";
-    for (const r of rows) box.appendChild(grid && (r.kind === "playable" || r.kind === "node") ? tile(r) : line(r));
+    const grid = m.layout === "grid", albums = m.layout === "albums" && !!window.__buildAlbumTile;
+    // an album grid (Listen Later's folders, the owner: "as album grids like other album grid screens"): the Library's tiles
+    const box = document.createElement("div"); box.className = albums ? "album-grid app-albums" : grid ? "qb-grid" : "qb-nodes";
+    for (const r of rows) box.appendChild(albums ? albumTile(r) : grid && (r.kind === "playable" || r.kind === "node") ? tile(r) : line(r));
     body.appendChild(box);
     if (rows.length < (m.total || 0)) {
       const b = document.createElement("button"); b.type = "button"; b.className = "qb-act-btn app-more"; b.textContent = `More (${rows.length} of ${m.total})`;
@@ -162,7 +173,8 @@
     const b = document.createElement("div"); b.className = "qb-node app-row" + (r.kind === "text" ? " is-text" : "");
     b.setAttribute("role", r.kind === "text" ? "note" : "button");
     if (r.kind !== "text") b.tabIndex = 0;
-    const src = imgSrc(r, 120);
+    const src = r.symbol ? "" : imgSrc(r, 120);
+    if (r.symbol) b.appendChild(symbol(r.symbol));
     if (src) { const i = document.createElement("img"); i.className = "app-ico"; i.alt = ""; i.loading = "lazy"; i.src = src; i.onerror = () => i.remove(); b.appendChild(i); }
     if (r.kind === "choice") { const c = document.createElement("span"); c.className = "app-choice" + (r.choice === "checkbox" ? " box" : "") + (r.selected ? " on" : ""); b.appendChild(c); }
     const meta = document.createElement("span"); meta.className = "app-meta";
@@ -190,6 +202,33 @@
     return b;
   }
 
+  /**
+   * An album of an album grid: the Library's own tile (window.__buildAlbumTile, its cover the library's where the MPP
+   * knows the album), a tap opening it as a row's tap does, and ⋯ at its corner with the row's menu (the plugin's Move,
+   * Remove). Built without its offset, so a long press doesn't start the Library's choosing under this sheet.
+   * @param {any} r
+   */
+  function albumTile(r) {
+    const t = window.__buildAlbumTile({ title: r.title, subtitle: r.subtitle || "", image_key: r.image_key || null }, () => tap(r));
+    const items = menuItems(r);
+    if (items.length) {
+      const m = document.createElement("span"); m.className = "app-tile-more"; m.setAttribute("role", "button"); m.setAttribute("aria-label", "More"); m.innerHTML = MORE;
+      m.addEventListener("click", (e) => { e.stopPropagation(); menu(m, items); });
+      (t.querySelector(".album-art-wrap") || t).appendChild(m);
+    }
+    return t;
+  }
+
+  /** A row's menu: Play now, Play next, Add to queue, the plugin's own More. @param {any} r */
+  function menuItems(r) {
+    const items = [];
+    if (r.play) items.push({ label: "Play now", act: () => act(r.play, "Playing") });
+    if (r.insert) items.push({ label: "Play next", act: () => act(r.insert, "Playing next") });
+    if (r.add) items.push({ label: "Add to queue", act: () => act(r.add, "Added to the queue") });
+    if (r.more) items.push({ label: "More…", act: () => push(r.title, r.more) });
+    return items;
+  }
+
   /** ▶ plays now; ⋯ offers Play next, Add to queue and the plugin's own More. */
   function playButtons(r) {
     const box = document.createElement("span"); box.className = "app-btns";
@@ -198,10 +237,7 @@
       p.addEventListener("click", () => act(r.play, "Playing"));
       box.appendChild(p);
     }
-    const items = [];
-    if (r.insert) items.push({ label: "Play next", act: () => act(r.insert, "Playing next") });
-    if (r.add) items.push({ label: "Add to queue", act: () => act(r.add, "Added to the queue") });
-    if (r.more) items.push({ label: "More…", act: () => push(r.title, r.more) });
+    const items = menuItems(r).slice(r.play ? 1 : 0);   // ▶ is beside it
     if (items.length) {
       const m = document.createElement("button"); m.type = "button"; m.className = "app-btn"; m.setAttribute("aria-label", "More"); m.innerHTML = MORE;
       m.addEventListener("click", () => menu(m, items));

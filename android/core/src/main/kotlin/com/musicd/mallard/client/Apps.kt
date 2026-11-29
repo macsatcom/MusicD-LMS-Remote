@@ -39,7 +39,9 @@ data class AppRow(
     val doToken: String? = null, val search: String? = null, val prompt: String? = null, val tapPlays: Boolean = false,
     val choice: String? = null, val selected: Boolean = false, val weblink: String? = null, val url: String? = null, val textkey: String? = null,
     /** The library album this row is, when the server's MPP recognised it (Listen Later's saved albums): a tap opens Mallard's album page. */
-    val albumOffset: Long? = null
+    val albumOffset: Long? = null,
+    /** An app icon by name (the MPP's: Listen Later's folders "later", "wishlist", "played", its "settings"), drawn in Mallard's colours in place of a picture. */
+    val symbol: String? = null
 ) {
     val hasPicture: Boolean get() = imageKey != null || imagePath != null
     /** What a tap does: "album" (Mallard's own album page), "play", "open", "search", "choose", "link", or nothing. */
@@ -59,13 +61,15 @@ data class AppRow(
             go = j.str("go"), play = j.str("play"), add = j.str("add"), insert = j.str("insert"), more = j.str("more"),
             doToken = j.str("do"), search = j.str("search"), prompt = j.str("prompt"), tapPlays = j.optBoolean("tap_plays", false),
             choice = j.str("choice"), selected = j.optBoolean("selected", false), weblink = j.str("weblink"), url = j.str("url"), textkey = j.str("textkey"),
-            albumOffset = if (j.has("album_offset")) j.optLong("album_offset") else null)
+            albumOffset = if (j.has("album_offset")) j.optLong("album_offset") else null, symbol = j.str("symbol"))
     }
 }
 
 /** One of a plugin's menus: its rows from [offset] of [total]; [notice] a sign-in prompt or error; [layout] grid or list. */
 data class AppMenu(val title: String, val total: Int, val offset: Int, val layout: String, val notice: String?, val rows: List<AppRow>) {
     val grid: Boolean get() = layout == "grid"
+    /** An album grid, as the Library's (Listen Later's folders): the wall's own tiles and columns. */
+    val albums: Boolean get() = layout == "albums"
 
     companion object {
         fun parse(j: JSONObject) = AppMenu(j.optString("title"), j.optInt("total", 0), j.optInt("offset", 0), j.optString("layout", "list"),

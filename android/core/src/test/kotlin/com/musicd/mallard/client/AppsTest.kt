@@ -44,6 +44,17 @@ class AppsTest {
         assertEquals(null, AppRow.parse(JSONObject().put("kind", "do").put("title", "Remove")).tap)   // nothing to run: nothing to tap
     }
 
+    @Test fun `Listen Later's folders - Mallard's icons by name, and a folder an album grid`() {
+        val top = AppMenu.parse(JSONObject("""{"title":"Listen Later","layout":"list","rows":[{"kind":"link","title":"Plugin Settings","symbol":"settings","weblink":"/x"},
+            {"kind":"node","title":"Wish List (0)","symbol":"wishlist","go":"T2"}]}"""))
+        assertEquals(listOf("settings", "wishlist"), top.rows.map { it.symbol })
+        assertTrue(!top.albums && top.rows.none { it.hasPicture })
+        val folder = AppMenu.parse(JSONObject("""{"title":"Listen Later","layout":"albums","rows":[{"kind":"playable","title":"Butterfly 3001","subtitle":"King Gizzard","go":"G1"}]}"""))
+        assertTrue(folder.albums && !folder.grid)
+        assertNull(folder.rows[0].symbol)
+        assertEquals("King Gizzard", folder.rows[0].subtitle)
+    }
+
     @Test fun `a row the server knows as a library album opens Mallard's album page`() {
         val row = AppRow.parse(JSONObject().put("kind", "playable").put("title", "Agnes Obel – Aventine").put("play", "p").put("go", "g").put("album_offset", 42))
         assertEquals("album", row.tap); assertEquals(42L, row.albumOffset)

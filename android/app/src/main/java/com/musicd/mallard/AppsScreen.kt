@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.musicd.mallard.client.AlbumSummary
 import com.musicd.mallard.client.AppEntry
 import com.musicd.mallard.client.AppMenu
 import com.musicd.mallard.client.AppRow
@@ -241,7 +242,16 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
         ?.let { it to (failed != null) }
     val more = m != null && rows.size < m.total
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (m?.grid == true) {
+        if (m?.albums == true) {
+            // an album grid, the Library's own (Listen Later's folders; the owner: "as album grids like other album grid screens")
+            val prefs = WallPrefs()
+            val (cols, coverPx) = wallColumns(prefs)
+            LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize(), contentPadding = WALL_PADDING,
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item(span = { GridItemSpan(maxLineSpan) }) { WallHead(heading, prefs, notice) }
+                itemsIndexed(rows) { _, row -> AppAlbumTile(row, prefs, coverPx, client, onTap = { tap(row) }, onAct = ::act, onMore = { t -> onMenu(t, row.title, "") }) }
+            }
+        } else if (m?.grid == true) {
             val grid = rememberLazyGridState()
             LaunchedEffect(grid, more) {
                 snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last -> if (more && !loading && last >= rows.size - 8) page(rows.size) }
@@ -304,7 +314,13 @@ private fun AppListRow(row: AppRow, client: () -> ServerClient?, onTap: () -> Un
             "search" -> Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(paletteColor(Palette.BG_ELEV_2)), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.tn_search), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
             }
-            else -> if (row.hasPicture) AppPicture(row.imageKey, row.imagePath, 48.dp, client)
+            else -> {
+                // the MPP's own rows (Listen Later's folders, its Settings): Mallard's icon in brass, not the plugin's picture
+                val sym = row.symbol   // a local: core's property can't be smart-cast across the module
+                if (sym != null) Box(Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(paletteColor(Palette.BG_ELEV_2)), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(symbolIcon(sym)), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+                } else if (row.hasPicture) AppPicture(row.imageKey, row.imagePath, 48.dp, client)
+            }
         }
         Column(Modifier.weight(1f)) {
             Text(row.title, color = if (row.kind == "text") MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
@@ -333,6 +349,29 @@ private fun AppTile(row: AppRow, client: () -> ServerClient?, onTap: () -> Unit,
             }
             Text(row.title, Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
             row.subtitle?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+        RowMenu(row, open, { open = false }, onAct, onMore)
+    }
+}
+
+/** The MPP's icons by name (the web's apps-browser.js SYM, the same drawings). */
+private fun symbolIcon(name: String): Int = when (name) {
+    "wishlist" -> R.drawable.ap_wishlist
+    "played" -> R.drawable.ap_played
+    "settings" -> R.drawable.mn_settings
+    else -> R.drawable.mn_later
+}
+
+/** An album of an album grid: the Library's own tile, a tap as the row's, a long press or ⋯ at its corner its menu (the plugin's Move, Remove). */
+@Composable
+private fun AppAlbumTile(row: AppRow, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, onTap: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        AlbumTile(AlbumSummary(row.albumOffset ?: -1L, row.title, row.subtitle.orEmpty(), row.imageKey, null, null, null, null), prefs, coverPx, client,
+            onLongPress = { if (row.hasMenu()) open = true }, onOpen = { if (row.tap != null) onTap() else if (row.hasMenu()) open = true })
+        if (row.hasMenu()) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(30.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0x8C000000))
+            .clickable { open = true }, contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.np_more), contentDescription = "More", tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp))
         }
         RowMenu(row, open, { open = false }, onAct, onMore)
     }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Listen Later's Wish List folder in Apps (the MPP's "wishlist" symbol; the web's apps-browser.js SYM, the same). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M7.6,20a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0M15.6,20a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0M3,4h2l2.4,11h10.2l2,-8H6.2"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
+</vector>
