@@ -95,13 +95,14 @@
     body.innerHTML = "";
     if (!list.length) { say(kind === "radio" ? "LMS offers no radio here." : "No apps yet — install plugins in Settings → LMS server → Plugins, then come back."); return; }
     const box = document.createElement("div"); box.className = "qb-nodes";
-    for (const a of list) box.appendChild(nodeRow(a.name, imgSrc(a, 96), () => push(a.name, a.go)));
+    for (const a of list) box.appendChild(nodeRow(a.name, imgSrc(a, 96), () => push(a.name, a.go), a.glyph));
     body.appendChild(box);
   }
 
-  function nodeRow(title, src, onTap) {
+  function nodeRow(title, src, onTap, glyph) {
     const b = document.createElement("button"); b.type = "button"; b.className = "qb-node app-node";
-    if (src) { const i = document.createElement("img"); i.className = "app-ico"; i.alt = ""; i.loading = "lazy"; i.src = src; i.onerror = () => i.remove(); b.appendChild(i); }
+    if (src && glyph && window.Glyph) b.appendChild(window.Glyph.glyphTile(src));   // a plugin's icon, in the app's colours (glyph.js)
+    else if (src) { const i = document.createElement("img"); i.className = "app-ico"; i.alt = ""; i.loading = "lazy"; i.src = src; i.onerror = () => i.remove(); b.appendChild(i); }
     const t = document.createElement("span"); t.className = "qb-node-title"; t.textContent = title || "…";
     const c = document.createElement("span"); c.className = "qb-chevron"; c.innerHTML = CHEVRON;
     b.append(t, c);
@@ -139,7 +140,9 @@
     if (m.notice) { const p = document.createElement("p"); p.className = "qb-notice"; p.textContent = m.notice; body.appendChild(p); }
     const rows = m.rows || [];
     if (!rows.length && !m.notice) say("Nothing here.");
-    const grid = m.layout === "grid", albums = m.layout === "albums" && !!window.__buildAlbumTile;
+    // an album grid — the Library's tiles and columns for any menu that is mostly albums (the owner: "the same grid layout
+    // per screen size"); "grid" is the engine's older word for it
+    const albums = (m.layout === "albums" || m.layout === "grid") && !!window.__buildAlbumTile, grid = !albums && m.layout === "grid";
     // an album grid (Listen Later's folders, the owner: "as album grids like other album grid screens"): the Library's tiles
     const box = document.createElement("div"); box.className = albums ? "album-grid app-albums" : grid ? "qb-grid" : "qb-nodes";
     for (const r of rows) box.appendChild(albums ? albumTile(r) : grid && (r.kind === "playable" || r.kind === "node") ? tile(r) : line(r));
@@ -156,6 +159,8 @@
     // a library album the MPP recognised (Listen Later's saved albums): the app's own album page
     // (closing the sheet first, as Favourites does: the album page sits under it otherwise)
     if (r.album && Number.isInteger(r.album.offset) && window.__openAlbum) { close(); return window.__openAlbum(r.album, { source: "apps" }); }
+    // any other album or playlist: the app's album page, filled from the plugin (app-album.js), over this sheet
+    if (r.album_page && r.go && window.__openAppAlbum) return window.__openAppAlbum(r);
     if (r.kind === "node" && r.go) return push(r.title, r.go);
     if (r.kind === "playable") return r.tap_plays || !r.go ? act(r.play || r.add, "Playing") : push(r.title, r.go);
     if (r.kind === "search" && r.search) {
@@ -175,7 +180,8 @@
     if (r.kind !== "text") b.tabIndex = 0;
     const src = r.symbol ? "" : imgSrc(r, 120);
     if (r.symbol) b.appendChild(symbol(r.symbol));
-    if (src) { const i = document.createElement("img"); i.className = "app-ico"; i.alt = ""; i.loading = "lazy"; i.src = src; i.onerror = () => i.remove(); b.appendChild(i); }
+    else if (src && r.glyph && window.Glyph) b.appendChild(window.Glyph.glyphTile(src));   // a plugin's icon, in brass (glyph.js)
+    else if (src) { const i = document.createElement("img"); i.className = "app-ico"; i.alt = ""; i.loading = "lazy"; i.src = src; i.onerror = () => i.remove(); b.appendChild(i); }
     if (r.kind === "choice") { const c = document.createElement("span"); c.className = "app-choice" + (r.choice === "checkbox" ? " box" : "") + (r.selected ? " on" : ""); b.appendChild(c); }
     const meta = document.createElement("span"); meta.className = "app-meta";
     const t = document.createElement("span"); t.className = "qb-node-title"; t.textContent = r.title || "…"; meta.appendChild(t);

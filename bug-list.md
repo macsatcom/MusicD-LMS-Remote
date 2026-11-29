@@ -93,3 +93,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     cover Mallard's framed square on every screen (no two columns sideways), Home's rows one row, the Shelf's album view
     one column on a phone and an upright tablet, and the Shelf asking a sideways phone to turn back
     (`lib/tablet.test.js`): *on dev (testing).* Still to match on a phone: the mini player (Mallard's full-width bar).
+24. **Plugins as the app's own screens** (owner, with screenshots of Qobuz, TIDAL, ListenBrainz and Pitchfork in Apps,
+    29 Nov: "follow the same grid layout per screen size", "make the albums open to the Mallard album view", "use Mallard
+    colour themes for the icons", "same for these icons"): album menus are the Library's grid, albums and playlists open
+    as the album page, plugin icons in brass, both apps (`lib/appalbums.js`, `public/glyph.js`, `public/app-album.js`,
+    core `Glyph.kt`, `AppAlbumPage.kt`): *on dev (testing).*
+

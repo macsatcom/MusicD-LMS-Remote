@@ -55,6 +55,16 @@ class AppsTest {
         assertEquals("King Gizzard", folder.rows[0].subtitle)
     }
 
+    @Test fun `a plugin's album opens as the album page, its icon in brass, every grid the Library's`() {
+        val m = AppMenu.parse(JSONObject("""{"title":"Albums","layout":"albums","rows":[{"kind":"playable","title":"Vovin","subtitle":"Therion","year":1998,"album_page":true,"go":"G","play":"P"},
+            {"kind":"node","title":"Home","glyph":true,"image_path":"/plugins/TIDAL/html/home.png","go":"H"}]}"""))
+        assertEquals("album-page", m.rows[0].tap)
+        assertEquals(1998, m.rows[0].year)
+        assertTrue(m.rows[1].glyph && !m.rows[0].glyph)
+        assertTrue(AppMenu.parse(JSONObject("""{"layout":"grid","rows":[]}""")).albums)
+        assertTrue(AppList.parse(JSONObject("""{"apps":[{"tag":"tidal","name":"TIDAL","image_path":"/plugins/TIDAL/html/icon.png","glyph":true,"go":"T"}],"radio":[]}""")).apps[0].glyph)
+    }
+
     @Test fun `a row the server knows as a library album opens Mallard's album page`() {
         val row = AppRow.parse(JSONObject().put("kind", "playable").put("title", "Agnes Obel – Aventine").put("play", "p").put("go", "g").put("album_offset", 42))
         assertEquals("album", row.tap); assertEquals(42L, row.albumOffset)

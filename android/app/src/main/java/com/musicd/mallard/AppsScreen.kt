@@ -60,6 +60,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -76,6 +79,7 @@ import com.musicd.mallard.client.AppEntry
 import com.musicd.mallard.client.AppMenu
 import com.musicd.mallard.client.AppRow
 import com.musicd.mallard.client.Failure
+import com.musicd.mallard.client.Glyph
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
 import com.musicd.mallard.client.WallPrefs
@@ -100,11 +104,26 @@ private fun rememberAppImage(imageKey: String?, imagePath: String?, px: Int, cli
 }
 
 @Composable
-internal fun AppPicture(imageKey: String?, imagePath: String?, size: Dp, client: () -> ServerClient?, round: Dp = 8.dp) {
+internal fun AppPicture(imageKey: String?, imagePath: String?, size: Dp, client: () -> ServerClient?, round: Dp = 8.dp, glyph: Boolean = false) {
     val px = with(LocalDensity.current) { size.roundToPx() }.coerceIn(64, 600)
     val img = rememberAppImage(imageKey, imagePath, px, client)
-    Box(Modifier.size(size).clip(RoundedCornerShape(round)).background(paletteColor(Palette.BG_ELEV_2))) {
-        img?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+    Box(Modifier.size(size).clip(RoundedCornerShape(round)).background(paletteColor(Palette.BG_ELEV_2)), contentAlignment = Alignment.Center) {
+        // a plugin's own icon: its mark (core Glyph) painted in brass on the tile, as the page's glyph.js does (the owner)
+        if (glyph) glyphOf(img)?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
+            modifier = Modifier.fillMaxSize().padding(size / 8)) }
+        else img?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+    }
+}
+
+/** [img]'s mark as a white mask (core's Glyph), made once per picture. */
+@Composable
+private fun glyphOf(img: ImageBitmap?): ImageBitmap? = remember(img) {
+    img?.let {
+        runCatching {
+            val b = it.asAndroidBitmap().let { b -> if (b.config == android.graphics.Bitmap.Config.HARDWARE) b.copy(android.graphics.Bitmap.Config.ARGB_8888, false) else b }
+            val px = IntArray(b.width * b.height).also { a -> b.getPixels(a, 0, b.width, 0, 0, b.width, b.height) }
+            android.graphics.Bitmap.createBitmap(Glyph.mask(px, b.width, b.height), b.width, b.height, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+        }.getOrNull()
     }
 }
 
@@ -136,7 +155,7 @@ internal fun AppsScreen(kind: String, zoneId: String, client: () -> ServerClient
             itemsIndexed(list.orEmpty()) { i, e ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onOpen(e) }.padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    AppPicture(e.imageKey, e.imagePath, 44.dp, client)
+                    AppPicture(e.imageKey, e.imagePath, 44.dp, client, glyph = e.glyph)
                     Text(e.name, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.W500, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Icon(painterResource(R.drawable.st_caret), contentDescription = null, tint = paletteColor(Palette.TEXT_FAINT),
                         modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = -90f })
@@ -182,7 +201,10 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
     // A link to a page on LMS itself (a plugin's "Plugin Settings": /plugins/<name>/settings.html) opens in the app, as
     // Plugins' Settings do (LmsPage, through the server's proxy); the phone's browser has no idea where "/plugins" is.
     var page by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // a plugin's album or playlist, open as Mallard's album page (AppAlbumPage.kt); Back closes it first
+    var albumRow by remember(token, term) { mutableStateOf<AppRow?>(null) }
     BackHandler(onBack = onBack)
+    BackHandler(enabled = albumRow != null) { albumRow = null }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     page?.let { (path, name) -> LmsPage(path, name, client) { page = null }; return }
 
@@ -228,6 +250,7 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
     fun tap(row: AppRow) {
         when (row.tap) {
             "album" -> row.albumOffset?.let { onPage("album-over", it.toString()) }
+            "album-page" -> albumRow = row
             "open" -> row.go?.let { onMenu(it, row.title, "") }
             "play" -> act(row.play, null)
             "search" -> asking = row
@@ -242,24 +265,21 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
         ?.let { it to (failed != null) }
     val more = m != null && rows.size < m.total
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (m?.albums == true) {
-            // an album grid, the Library's own (Listen Later's folders; the owner: "as album grids like other album grid screens")
+        val open = albumRow
+        if (open != null) AppAlbumPage(open, zone, client, onAct = ::act, onMore = { t -> onMenu(t, open.title, "") })
+        else if (m?.albums == true) {
+            // an album grid, the Library's own tiles and columns for the screen (Listen Later's folders, a streaming
+            // plugin's albums; the owner: "the same grid layout per screen size")
             val prefs = WallPrefs()
             val (cols, coverPx) = wallColumns(prefs)
-            LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize(), contentPadding = WALL_PADDING,
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item(span = { GridItemSpan(maxLineSpan) }) { WallHead(heading, prefs, notice) }
-                itemsIndexed(rows) { _, row -> AppAlbumTile(row, prefs, coverPx, client, onTap = { tap(row) }, onAct = ::act, onMore = { t -> onMenu(t, row.title, "") }) }
-            }
-        } else if (m?.grid == true) {
             val grid = rememberLazyGridState()
             LaunchedEffect(grid, more) {
                 snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last -> if (more && !loading && last >= rows.size - 8) page(rows.size) }
             }
-            LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize().padding(horizontal = 18.dp), grid,
-                contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                item(span = { GridItemSpan(maxLineSpan) }) { WallHead(heading, WallPrefs(), notice) }
-                itemsIndexed(rows) { _, row -> AppTile(row, client, onTap = { tap(row) }, onAct = ::act, onMore = { t -> onMenu(t, row.title, "") }) }
+            LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize(), grid, contentPadding = WALL_PADDING,
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item(span = { GridItemSpan(maxLineSpan) }) { WallHead(heading, prefs, notice) }
+                itemsIndexed(rows) { _, row -> AppAlbumTile(row, prefs, coverPx, client, onTap = { tap(row) }, onAct = ::act, onMore = { t -> onMenu(t, row.title, "") }) }
             }
         } else {
             val list = rememberLazyListState()
@@ -276,7 +296,7 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
                 if (loading && rows.isNotEmpty()) item { Text("Loading more…", Modifier.padding(vertical = 14.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 13.sp) }
             }
         }
-        WallBack(onBack)
+        WallBack { if (albumRow != null) albumRow = null else onBack() }
         Column(Modifier.align(Alignment.BottomCenter)) {
             MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
             TouchNav("", onTap = onNav)
@@ -287,7 +307,7 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
 
 /** The ⋯ of a playable row: Play now, Play next, Add to queue, and More (its context menu), each only where the plugin offers it. */
 @Composable
-private fun RowMenu(row: AppRow, open: Boolean, onDismiss: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
+internal fun RowMenu(row: AppRow, open: Boolean, onDismiss: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
     DropdownMenu(expanded = open, onDismissRequest = onDismiss, containerColor = paletteColor(Palette.BG_ELEV_2)) {
         row.play?.let { t -> DropdownMenuItem(text = { Text("Play now") }, onClick = { onDismiss(); onAct(t, null) }) }
         row.insert?.let { t -> DropdownMenuItem(text = { Text("Play next") }, onClick = { onDismiss(); onAct(t, "Playing next") }) }
@@ -319,7 +339,7 @@ private fun AppListRow(row: AppRow, client: () -> ServerClient?, onTap: () -> Un
                 val sym = row.symbol   // a local: core's property can't be smart-cast across the module
                 if (sym != null) Box(Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(paletteColor(Palette.BG_ELEV_2)), contentAlignment = Alignment.Center) {
                     Icon(painterResource(symbolIcon(sym)), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
-                } else if (row.hasPicture) AppPicture(row.imageKey, row.imagePath, 48.dp, client)
+                } else if (row.hasPicture) AppPicture(row.imageKey, row.imagePath, 48.dp, client, glyph = row.glyph)
             }
         }
         Column(Modifier.weight(1f)) {
@@ -333,24 +353,6 @@ private fun AppListRow(row: AppRow, client: () -> ServerClient?, onTap: () -> Un
                 modifier = Modifier.clip(CircleShape).clickable { open = true }.padding(6.dp).size(22.dp))
             RowMenu(row, open, { open = false }, onAct, onMore)
         } else if (row.tap == "open") Icon(painterResource(R.drawable.st_caret), contentDescription = null, tint = paletteColor(Palette.TEXT_FAINT), modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = -90f })
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun AppTile(row: AppRow, client: () -> ServerClient?, onTap: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        Column(Modifier.fillMaxWidth().combinedClickable(onClick = { if (row.tap != null) onTap() else if (row.hasMenu()) open = true }, onLongClick = { if (row.hasMenu()) open = true })) {
-            val px = 400
-            val img = rememberAppImage(row.imageKey, row.imagePath, px, client)
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.COVER_RING), RoundedCornerShape(12.dp))) {
-                img?.let { Image(it, contentDescription = row.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-            }
-            Text(row.title, Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            row.subtitle?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        }
-        RowMenu(row, open, { open = false }, onAct, onMore)
     }
 }
 
