@@ -57,7 +57,7 @@
 .album-tabs {
   display: flex; justify-content: center; gap: 18px; padding: 0 62px;
   margin: 0 -18px; border-bottom: 1px solid var(--border);
-  position: sticky; top: -64px; z-index: 3; background: var(--bg);
+  position: sticky; top: -64px; z-index: 3;   /* no ground: what passes under it is clipped (album-page.js) */
 }
 .album-tab {
   padding: 12px 0 8px; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer;
@@ -87,6 +87,9 @@
 .album-artist-bio { margin-top: 18px; }
 .album-artist-bio .bio-text { white-space: pre-wrap; }
 .album-more:empty { display: none !important; }
+.album-tab-empty { margin: 0; padding: 24px 0; color: var(--text-dim); font-size: 14px; text-align: center; }
+.modal:not(.np-mode) .album-tab-empty:not(.album-about), .modal.np-mode .album-tab-empty { display: none; }
+.modal.album-tab-about:not(.np-mode) .album-tab-empty:not(.hidden) { display: block; }
 .album-more-sec { margin-top: 22px; }
 .album-more-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
 .album-more-tile { display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
@@ -110,6 +113,20 @@
     grid-template-rows: repeat(7, auto) 1fr;
     column-gap: clamp(20px, 2.6vw, 48px); row-gap: 0; align-items: start; align-content: start;
     padding: var(--av-top) calc(24px + env(safe-area-inset-right)) var(--av-foot) calc(24px + env(safe-area-inset-left));
+  }
+  /* A tablet, 1000 wide and over: Rouen's widths, as they are (the owner, there: "Tablet, keep column widths as they
+     are"; dev/design/album-view-landscape.md §4.1); the narrower ones above are a fold's, 700 to 999. */
+  @media (min-width: 1000px) {
+    .modal:not(.np-mode) .modal-body {
+      --av-left: clamp(280px, 24vw, 420px); --av-right: clamp(340px, 32vw, 560px); column-gap: clamp(28px, 2.6vw, 48px);
+      padding-left: calc(32px + env(safe-area-inset-left)); padding-right: calc(32px + env(safe-area-inset-right));
+    }
+  }
+  /* Anything but a touch screen (a desktop, a TV): wider side columns, the cover no taller than about a third of the
+     screen — the Shelf's own rule (shelf-open.css), Rouen's §4.2. */
+  @media not all and (hover: none) and (pointer: coarse) {
+    .modal:not(.np-mode) .modal-body { --av-left: clamp(340px, 30vw, 580px); --av-right: clamp(400px, 34vw, 660px); }
+    .modal:not(.np-mode) .modal-art { width: min(var(--av-left), 36vh); height: min(var(--av-left), 36vh); min-height: min(var(--av-left), 36vh); }
   }
   .modal:not(.np-mode) .modal-info, .modal:not(.np-mode) #tab-album { display: contents; }
   /* as tall as wide, said outright (the Shelf's .ov-art does the same): by its aspect ratio alone the grid sizes its row to
@@ -141,7 +158,7 @@
   .modal-actions .album-ll { display: inline-flex; }
   .modal:not(.np-mode) .modal-action-row .modal-fav svg, .modal-actions .album-dots svg { width: 18px; height: 18px; }
   /* No tabs: every part in its column */
-  .modal:not(.np-mode) .album-tabs { display: none; }
+  .modal:not(.np-mode) .album-tabs, .modal:not(.np-mode) .album-tab-empty { display: none !important; }
   .modal:not(.np-mode) .album-about, .modal.album-tab-about:not(.np-mode) .track-list-wrap { display: block; }
   .modal:not(.np-mode) .album-about-head { grid-column: 1; grid-row: 6; }
   .modal:not(.np-mode) .album-more { grid-column: 1; grid-row: 7; }

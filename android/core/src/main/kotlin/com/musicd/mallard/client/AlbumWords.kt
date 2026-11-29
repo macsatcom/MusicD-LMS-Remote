@@ -22,9 +22,17 @@ object AlbumWords {
     }
 
     /**
-     * As the CSS's clamp(220px, 25vw, 420px), clamp(260px, 32vw, 560px) and clamp(20px, 2.6vw, 48px), 24 at each edge.
+     * As the CSS's clamps: a tablet 1000 wide and over keeps Rouen's widths ("Tablet, keep column widths as they are") —
+     * clamp(280px, 24vw, 420px), clamp(340px, 32vw, 560px), clamp(28px, 2.6vw, 48px), 32 at each edge; a fold, 700 to
+     * 999, narrower ones so About keeps room — clamp(220px, 25vw, 420px), clamp(260px, 32vw, 560px),
+     * clamp(20px, 2.6vw, 48px), 24 at each edge.
      */
-    fun columns(widthDp: Int): Columns = Columns(
+    fun columns(widthDp: Int): Columns = if (widthDp >= 1000) Columns(
+        left = (widthDp * 24 / 100).coerceIn(280, 420),
+        right = (widthDp * 32 / 100).coerceIn(340, 560),
+        gap = (widthDp * 26 / 1000).coerceIn(28, 48),
+        edge = 32,
+    ) else Columns(
         left = (widthDp * 25 / 100).coerceIn(220, 420),
         right = (widthDp * 32 / 100).coerceIn(260, 560),
         gap = (widthDp * 26 / 1000).coerceIn(20, 48),

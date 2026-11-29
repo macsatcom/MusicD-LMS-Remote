@@ -88,6 +88,7 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     they should have the 3 column view"; and the phone web page "exactly as the Mallard android app in every way,
     including no landscape view"). First, the album page: the web's is Mallard's on a phone and an upright tablet, and
     every tablet held sideways or fold opened shows the Shelf's three columns, both apps, by one rule
-    (`public/album-page.css|js`, core `AlbumWords.wide`, `lib/albumpage.test.js`): *on dev (testing).* Next, the rest
-    of the tablet and sideways screens (Now playing, the top bar, Home's rows, Settings, the Shelf's upright album view,
-    "turn your phone upright" on the Shelf).
+    (`public/album-page.css|js`, core `AlbumWords.wide`, `lib/albumpage.test.js`): *on dev (testing).* Then Now playing's
+    cover Mallard's framed square on every screen (no two columns sideways), Home's rows one row, the Shelf's album view
+    one column on a phone and an upright tablet, and the Shelf asking a sideways phone to turn back
+    (`lib/tablet.test.js`): *on dev (testing).* Still to match on a phone: the mini player (Mallard's full-width bar).

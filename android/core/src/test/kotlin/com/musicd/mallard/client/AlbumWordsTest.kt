@@ -22,9 +22,10 @@ class AlbumWordsTest {
     }
 
     @Test fun theColumnsAsTheCssClampsThem() {
-        assertEquals(AlbumWords.Columns(295, 377, 30, 24), AlbumWords.columns(1180))
-        assertEquals(AlbumWords.Columns(220, 265, 21, 24), AlbumWords.columns(830))
-        assertEquals(AlbumWords.Columns(420, 560, 48, 24), AlbumWords.columns(2560))
+        assertEquals("an iPad sideways: Rouen's widths", AlbumWords.Columns(283, 377, 30, 32), AlbumWords.columns(1180))
+        assertEquals(AlbumWords.Columns(280, 340, 28, 32), AlbumWords.columns(1000))
+        assertEquals("a fold: narrower", AlbumWords.Columns(220, 265, 21, 24), AlbumWords.columns(830))
+        assertEquals(AlbumWords.Columns(420, 560, 48, 32), AlbumWords.columns(2560))
         assertTrue("About keeps room on a fold", AlbumWords.columns(830).middle(830) >= 240)
     }
 }

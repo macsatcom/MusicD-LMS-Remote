@@ -54,7 +54,7 @@
   if (typeof document === "undefined" || !document.getElementById("album-modal")) return;
 
   const modal = $("album-modal");
-  /** @type {{ album: any, lead: string, more: any, bio: boolean }|null} */
+  /** @type {{ album: any, lead: string, more: any, bio: boolean, told?: boolean }|null} */
   let cur = null;
   const wide = w.matchMedia ? w.matchMedia(WIDE) : null;
 
@@ -65,6 +65,14 @@
       b.classList.toggle("is-on", on); b.setAttribute("aria-selected", String(on));
     });
     if (t === "about") showMore();
+    empty();
+    clip();
+  }
+  /** About with nothing in it says so, once the album's facts are in (Rouen's album-phone.md §3, Mandarin's words). */
+  function empty() {
+    const none = modal.classList.contains("album-tab-about") && !$("album-about-head").childNodes.length && !$("album-more").childNodes.length
+      && $("album-bio-section").classList.contains("hidden") && !!(cur && cur.told);
+    $("album-tab-empty").classList.toggle("hidden", !none);
   }
   // "Show more" under the review: app.js measures it as it lands, which is while About is shut (Tracks opens first), so
   // nothing looks cut; measured again here, once About is open.
@@ -77,10 +85,51 @@
       text.dataset.clipped = shut ? "false" : "true"; more.textContent = shut ? "Show less" : "Show more";
     };
   }
+  const body = /** @type {HTMLElement} */ (modal.querySelector(".modal-body"));
+  const tabs = $("album-tabs");
+  /** One column on the album page (not Now playing, not the three columns): where the tabs are. */
+  const oneColumn = () => !modal.classList.contains("np-mode") && !modal.classList.contains("hidden") && !(wide && wide.matches);
+  /** The tabs held at the top (the page scrolled past their own place). */
+  const held = () => tabs.getBoundingClientRect().top <= body.getBoundingClientRect().top + 1;
+  /** Where the tabs stand in the page, scrolled to the top: under the buttons' row and its margin. */
+  const tabsAt = () => { const r = /** @type {HTMLElement} */ (modal.querySelector(".modal-action-row")); return r.getBoundingClientRect().bottom + parseFloat(getComputedStyle(r).marginBottom || "0") - body.getBoundingClientRect().top + body.scrollTop; };
   $("album-tabs").addEventListener("click", (e) => {
     const b = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest(".album-tab"));
-    if (b && b.dataset.atab) setTab(b.dataset.atab);
+    if (!b || !b.dataset.atab) return;
+    const was = oneColumn() && held();
+    setTab(b.dataset.atab);
+    // a tab tapped with the page scrolled past the tabs: its start under them, not partway down (Rouen's album-phone.js)
+    if (was) body.scrollTop = Math.min(body.scrollTop, tabsAt());
+    clip();
   });
+  // What scrolls up past the held tabs is clipped away, so the tabs need no ground of their own and the glow shows
+  // behind their words, never a track (Mallard's clipUnderTabs; Mandarin's items 358, 375; Rouen's album-phone.js).
+  const PARTS = [".modal-art", "#album-facts", "#modal-title", "#modal-subtitle", ".modal-action-row", ".track-list-wrap",
+    "#album-about-head", ".album-words", "#album-more", "#album-tab-empty"];
+  /** @type {Map<HTMLElement, string>} */
+  let clipped = new Map();
+  function clip() {
+    /** @type {Map<HTMLElement, string>} */
+    const want = new Map();
+    if (oneColumn() && held()) {
+      const line = tabs.getBoundingClientRect().bottom;
+      for (const sel of PARTS) {
+        const e = /** @type {HTMLElement|null} */ (modal.querySelector(sel));
+        if (!e) continue;
+        const r = e.getBoundingClientRect();
+        if (r.height && r.top < line) want.set(e, `inset(${Math.round(Math.min(r.height, line - r.top))}px 0 0 0)`);
+      }
+    }
+    for (const [e] of clipped) if (!want.has(e)) e.style.clipPath = "";
+    for (const [e, v] of want) if (clipped.get(e) !== v) e.style.clipPath = v;   // written only where it changed
+    clipped = want;
+  }
+  let queued = false;
+  body.addEventListener("scroll", () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; clip(); });
+  }, { passive: true });
   // The heart's word, shown only in the three columns' buttons (album-page.css)
   const fav = $("modal-fav-btn");
   if (fav && !fav.querySelector(".lbl")) { const l = document.createElement("span"); l.className = "lbl"; l.textContent = "Favourite"; fav.appendChild(l); }
@@ -92,6 +141,10 @@
     $("album-about-head").textContent = "";
     $("album-more").textContent = "";
     const bio = $("album-artist-bio"); bio.textContent = ""; bio.classList.add("hidden");
+    $("album-tab-empty").classList.add("hidden");
+    // every scroller from the top: the page, and in three columns About's and the tracks' (Rouen's album-view.js)
+    for (const e of [body, modal.querySelector(".album-words"), modal.querySelector(".track-list-wrap")]) if (e) e.scrollTop = 0;
+    clip();
   };
 
   /** The lead artist: the first of the title's artist links (app.js splits the credit as Mallard does). */
@@ -126,7 +179,8 @@
 
   // A screen turned or a fold opened into three columns: the artist's bio, read then (it is shown only there)
   if (wide) {
-    const turned = () => { if (wide.matches && cur && cur.lead) loadBio(cur); };
+    // and Show more measured again (cut one way, whole the other), and the clip, which only one column has
+    const turned = () => { if (wide.matches && cur && cur.lead) loadBio(cur); if (!wide.matches && modal.classList.contains("album-tab-about")) showMore(); clip(); };
     if (wide.addEventListener) wide.addEventListener("change", turned); else if (wide.addListener) wide.addListener(turned);
   }
 
@@ -162,6 +216,7 @@
       sec.appendChild(more);
     }
     box.appendChild(sec);
+    empty();
   }
 
   /** An album of the library's: its cover, its title in two lines, its artist; a tap opens it here. @param {any} a */
@@ -215,6 +270,8 @@
       head.appendChild(line);
     }
     if (!$("album-facts").textContent && extras.year) $("album-facts").textContent = String(extras.year);
+    cur.told = true;   // what's known about it is in: an empty About may say so
+    empty();
   };
 
   /**

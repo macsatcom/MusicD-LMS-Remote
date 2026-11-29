@@ -1743,52 +1743,19 @@ main {
   background: transparent; box-shadow: none;
   aspect-ratio: auto; border-radius: 0; overflow: visible;
 }
-/* ── THE NOW-PLAYING ARTWORK (v1.0.84) ────────────────────────────────
-   Now playing LEADS WITH THE ARTWORK. It was a framed card — height-driven,
-   object-fit: contain, capped at min(400px, 92vw, 100vw-36px), with a radius
-   and a card shadow — floating in the middle of a padded column. It is now the
-   screen: full width, cropping rather than letterboxing, with no radius and no
-   shadow (both are how a floating card reads, and this is no longer floating),
-   dissolving into the ground at the bottom so the title and the transport sit
-   in the tail of the image rather than under a hard edge.
-
-   FULL-BLEED FROM INSIDE A PADDED COLUMN. .modal-body pads 18px either side and
-   the art is one of its flex children, so the art cancels that padding with a
-   negative margin and takes the width back. THE ARITHMETIC HAS TO STAY EXACT:
-   .modal-body declares overflow-y: auto, and a box with one axis scrollable and
-   the other `visible` computes the visible one to `auto` — so a bleed ONE PIXEL
-   wider than the padding it cancels does not spill, it gives the whole screen a
-   horizontal scrollport. -18px/+36px are literally .modal-body's 18px padding;
-   if that padding ever changes, both numbers change with it.
-
-   THE FADE IS A MASK, not an overlaid gradient, because the ground behind it is
-   a theme token: masking to transparent lets whatever --bg is for the current
-   palette come through, so one rule works in all four. An overlay would have to
-   hard-code a colour to fade TO.
-
-   THE TEXT STAYS OFF THE ARTWORK. Two of this app's four palettes have a
-   near-white ground and near-black text, so letting the title overlap the cover
-   would put dark text on whatever the sleeve happens to be. The mask finishes
-   the art at the element's own bottom edge and .modal-info starts under it —
-   the same dissolve, with no unknown image behind any text. .modal-art is
-   `flex: 1 1 0`, so the art already takes every pixel the controls do not;
-   there is nothing to reclaim by overlapping them.
-
-   Landscape ≥720px puts all of this back — see the media query below. */
-.modal.np-mode.tab-album .modal-art {
-  width: calc(100% + 36px);
-  margin: 0 -18px;
-}
+/* THE NOW-PLAYING ARTWORK IS MALLARD'S (2026-11-29, the owner: the web page "exactly as the Mallard android app";
+   NowPlayingScreen.kt: "the cover whole: a framed square at the size the room left for it, never bled to the edges").
+   One rule for a phone and a tablet either way round: the art box takes whatever height the controls leave (flex
+   1 1 0, above), and the cover is the largest square that fits in it — the box is a SIZE CONTAINER, so the square is
+   min(100cqw, 100cqh) — rounded 12, a faint ring, centred, 22 over it and 14 under, as Mallard pads it. v1.0.84's
+   full-bleed masked cover and the sideways two-column grid are gone: neither is Mallard's. The title still never
+   overlaps the art (two palettes have a near-white ground). */
+.modal.np-mode.tab-album .modal-art { container-type: size; padding: 22px 0 14px; }
 .modal.np-mode.tab-album .modal-art img {
-  height: 100%;
-  width: 100%; max-width: none; max-height: none;
-  object-fit: cover;
-  border-radius: 0;
-  box-shadow: none;
-  -webkit-mask-image: linear-gradient(to bottom,
-    #000 0 62%, rgba(0,0,0,.7) 82%, transparent 100%);
-          mask-image: linear-gradient(to bottom,
-    #000 0 62%, rgba(0,0,0,.7) 82%, transparent 100%);
+  width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); max-width: none; max-height: none;
+  object-fit: cover; border-radius: 12px; background: var(--bg-elev);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .06);
+  -webkit-mask-image: none; mask-image: none;
 }
 .modal.np-mode.tab-album .modal-info { margin-top: 0; }
 /* NO dark scrim under Home and Share here, deliberately. The Roon build gives
@@ -1821,54 +1788,6 @@ main {
     max-height: 100dvh;
     border-radius: 0;
     border: 0;
-  }
-}
-
-/* Landscape tablets and desktops: tabs stay centred on top, then art on the
-   left and the track/seek/transport block on the right — instead of the
-   phone's single column. Grid (not a flex row) because the tabs share the
-   same container as art+info and must span both columns. */
-@media (min-width: 720px) and (orientation: landscape) {
-  .modal.np-mode.tab-album .modal-body {
-    display: grid;
-    grid-template-columns: minmax(0, 44%) minmax(280px, 460px);
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas:
-      "tabs tabs"
-      "art  info";
-    justify-content: center;
-    align-items: center;
-    column-gap: 56px;
-  }
-  .modal.np-mode.tab-album .modal-tabs { grid-area: tabs; justify-self: center; }
-  .modal.np-mode.tab-album .modal-art {
-    grid-area: art;
-    height: 100%;
-    min-height: 0;
-    justify-self: end;
-    /* Not full-bleed here — it is a column in a two-column grid. */
-    width: auto; margin: 0;
-  }
-  .modal.np-mode.tab-album .modal-art img {
-    /* Auto-size under BOTH max constraints (the grid row is definite, so the
-       height cap works): the element box shrink-wraps the cover at its
-       intrinsic ratio, so the frame shadow hugs the art with no letterboxing,
-       and big screens get big art (the portrait 400px cap is dropped). */
-    height: auto;
-    max-height: calc(100% - 16px);
-    width: auto; max-width: 100%;
-    object-fit: contain;
-    /* THE FRAMED CARD COMES BACK. Nothing bleeds off a screen edge in this
-       layout, so a hard-edged crop would just look like a mistake. */
-    border-radius: 8px;
-    box-shadow: var(--shadow-card);
-    -webkit-mask-image: none;
-            mask-image: none;
-  }
-  .modal.np-mode.tab-album .modal-info {
-    grid-area: info;
-    justify-self: start;
-    min-width: 0;
   }
 }
 
@@ -3619,11 +3538,8 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
 }
 .home-carousel::-webkit-scrollbar { display: none; }
 .home-carousel .album { width: auto; flex-shrink: 0; }
-/* Unplayed + Random: single row on phones, 2 rows on landscape tablets AND
-   desktops — 2 rows fills the width of wide screens better than 3 short rows. */
-@media (min-width: 768px) and (orientation: landscape) {
-  .home-carousel { grid-template-rows: repeat(2, auto); }
-}
+/* One row on every screen, as Mallard's Home (2026-11-29: tablets exactly as the phone app; the two rows a sideways
+   tablet had put each row's second tile under its first). */
 /* Label of the week is ALWAYS a single-row carousel on every screen (phone,
    landscape tablet, desktop). This two-class selector (specificity 0,2,0) beats
    the single-class multi-row rule in the breakpoint above (0,1,0) regardless of
