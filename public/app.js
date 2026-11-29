@@ -2422,15 +2422,13 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     build(menu);
     document.body.appendChild(albumOptionsBackdrop);
     document.body.appendChild(menu);
-    // Right-align under the button, clamped into the viewport.
-    const r = btn.getBoundingClientRect();
-    const w = menu.offsetWidth;
-    let left = r.right - w;
-    if (left < 8) left = 8;
-    if (left + w > window.innerWidth - 8) left = Math.max(8, window.innerWidth - 8 - w);
-    menu.style.left = left + "px";
-    menu.style.top  = (r.bottom + 6) + "px";
-    menu.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 20) + "px";
+    // Right-aligned to the button, clamped into the viewport; under it, or OVER it where there's more room above (a
+    // button near the foot — the album page's ⋯ More on a tablet — opened it off the bottom of the screen).
+    const r = btn.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
+    menu.style.left = Math.min(Math.max(8, r.right - w), Math.max(8, window.innerWidth - 8 - w)) + "px";
+    const below = window.innerHeight - r.bottom - 20, above = r.top - 20, up = h > below && above > below;
+    menu.style.maxHeight = Math.max(120, up ? above : below) + "px";
+    menu.style.top = (up ? Math.max(8, r.top - 6 - Math.min(h, above)) : r.bottom + 6) + "px";
     btn.setAttribute("aria-expanded", "true");
   }
   window.__closeOptionsMenu = closeAlbumOptionsMenu;
