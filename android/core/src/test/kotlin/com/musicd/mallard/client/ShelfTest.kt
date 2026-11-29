@@ -166,7 +166,7 @@ class ShelfTest {
         assertTrue(c.tiles(lib, "genre").all { it.fan.isEmpty() })
         assertEquals("Artists under #: names starting with 0, or with no letter A to Z", c.tiles(lib, "artist").first { it.id == "#" }.said)
         assertEquals(listOf(true, false), c.tiles(lib, "artist").filter { it.id in listOf("A", "B") }.map { it.zero })
-        assertEquals("Tap to choose. Choose as many as you like.", c.note(lib, "genre"))
+        assertEquals("Tap once to choose, again to leave out. Choose as many as you like.", c.note(lib, "genre"))
         assertEquals("How the shelf is filed. One order at a time.", c.note(lib, "order"))
         assertEquals("Columbia · CL 99 · Compilation · 2001", c.lineOf(lib, lib.albums[3]))
         c.toggle("artist", "B"); c.toggle("artist", "M")
@@ -175,6 +175,48 @@ class ShelfTest {
         // The cards along the shelf: a new letter or decade where its run begins.
         c.clearAll(); c.toggle("order", "year")
         assertEquals(listOf("1950s", "1960s", "1970s", "", "2000s", ""), c.tabsFor(lib, c.list(lib)))
+    }
+
+    @Test fun `a tile tapped again is left out, and a left-out one always wins (a user, not Compilations, not Live)`() {
+        val c = ShelfChoices()
+        c.toggle("type", "compilation")
+        assertEquals(listOf("Discovery (Deluxe Edition)", "Best Of"), titles(c.list(lib)))
+        c.toggle("type", "compilation")
+        assertTrue(c.isLeftOut("type", "compilation")); assertFalse(c.isChosen("type", "compilation"))
+        assertEquals(listOf("The Wall", "Abbey Road", "Kind of Blue", "an Album"), titles(c.list(lib)))
+        assertEquals("1 type left out", c.note(lib, "type"))
+        assertTrue(c.chips(lib).first.single().leftOut)
+        assertTrue(c.tiles(lib, "type").first { it.id == "compilation" }.leftOut)
+        // Albums chosen, Compilations left out: Best Of is both, and the left-out one wins
+        c.toggle("type", "album")
+        assertEquals(listOf("Abbey Road"), titles(c.list(lib)))
+        assertEquals(2, c.count("type"))
+        assertEquals("Nothing on this shelf", c.also { it.toggle("artist", "Z") }.empty(lib, 0)!!.first)
+        assertEquals("No albums match not Compilations, Albums and artists under Z.", c.empty(lib, 0)!!.second)
+        // a third time: off; Undo and a chip's × take a choice off altogether, chosen or left out
+        c.drop("artist", "Z"); c.toggle("type", "compilation")
+        assertEquals(1, c.count("type"))
+        c.toggle("year", "1970"); c.toggle("year", "1970"); c.undo()
+        assertEquals(0, c.count("year"))
+        assertTrue(ShelfChoices.matches(setOf("a"), setOf("b"), listOf("a")) && !ShelfChoices.matches(setOf("a"), setOf("b"), listOf("a", "b"))
+            && ShelfChoices.matches(emptySet(), setOf("b"), listOf("c")) && !ShelfChoices.matches(setOf("a"), emptySet(), listOf("c")))
+    }
+
+    @Test fun `the Years tab lists decades or single years, as its switch says (a user, both have their part to play)`() {
+        val y = ShelfChoices(keptYearMode = "year")
+        assertEquals(listOf("2001", "1979", "1975", "1969", "1959", "none"), y.years(lib))
+        assertEquals(listOf("2001", "1979", "1975", "1969", "1959", "Undated"), y.tiles(lib, "year").map { it.name })
+        y.toggle("year", "1979")
+        assertEquals(listOf("The Wall"), titles(y.list(lib)))
+        assertEquals("1979", y.chips(lib).first.single().text)
+        assertEquals("decade", y.setYearMode("decade"))
+        assertEquals(0, y.count("year"))
+        assertEquals(listOf("2000", "1970", "1960", "1950", "none"), y.years(lib))
+        assertNull(y.setYearMode("decade"))
+        assertEquals("decade", ShelfChoices(keptYearMode = "sideways").yearMode)
+        // Order by year keeps its decade cards whichever the tab shows
+        y.setYearMode("year"); y.toggle("order", "year")
+        assertEquals(listOf("1950s", "1960s", "1970s", "", "2000s", ""), y.tabsFor(lib, y.list(lib)))
     }
 
     @Test fun `Formats and Favourites narrow as the other choices do, the server's tiles in its order (item 208)`() {

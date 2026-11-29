@@ -70,16 +70,8 @@
     let waitingText = "Reading your library…";
 
     const ord = window.ShelfOrder.create(() => labels, rng), decadeOf = ord.decadeOf, labelName = ord.labelName;   // shelf-order.js
-    function passes(a, skip) {
-      if (skip !== "genre" && sel.genre.size && !a.g.some((i) => sel.genre.has(i))) return false;
-      if (skip !== "artist" && sel.artist.size && !sel.artist.has(a.b)) return false;
-      if (skip !== "year" && sel.year.size && !sel.year.has(decadeOf(a))) return false;
-      if (skip !== "label" && sel.label.size && !sel.label.has(a.l)) return false;
-      if (skip !== "type" && sel.type.size && !typesOf(a).some((t) => sel.type.has(t))) return false;
-      if (skip !== "format" && sel.format.size && !sel.format.has(a.fk)) return false;
-      if (skip !== "fav" && sel.fav.size && !a.fv) return false;
-      return true;
-    }
+    // What passes, the left-out choices and the Decades | Years switch (shelf-focus.js).
+    const focus = window.ShelfFocus.create({ sel, typesOf, decadeOf, esc, TICK }), passes = focus.passes;
     /** The order's tabs: where a new letter, label or decade begins. @param {any[]} list */
     function tabsFor(list) {
       const by = order();
@@ -101,7 +93,7 @@
       if (cat === "format") return String(id);
       if (cat === "fav") return "Favourites";
       if (cat === "order") return ORDER_TEXT[id] || String(id);
-      if (cat === "year") return id === "none" ? "Undated" : id + "s";
+      if (cat === "year") return focus.yearName(id);
       return id;
     }
     function newSeed() { return ((Math.random() * 4294967295) >>> 0) || 1; }
@@ -116,12 +108,15 @@
         h.refresh();
         return;
       }
-      if (s.has(id)) { s.delete(id); chosen = chosen.filter(([c, i]) => !(c === cat && i === id)); }
-      else { s.add(id); chosen.push([cat, id]); }
+      // Chosen, then left out, then off (shelf-focus.js); a chip stays while it is either.
+      const st = focus.cycle(cat, id);
+      if (st === "on") chosen.push([cat, id]); else if (st === "off") chosen = chosen.filter(([c, i]) => !(c === cat && i === id));
       h.refresh();
     }
-    function clearCat(cat) { sel[cat].clear(); chosen = chosen.filter(([c]) => c !== cat); h.refresh(); }
-    function clearAll() { for (const k in sel) sel[k].clear(); chosen = []; h.refresh(); }
+    /** A choice taken off altogether, chosen or left out (a chip's ×, Undo). @param {string} cat @param {any} id */
+    function drop(cat, id) { focus.off(cat, id); chosen = chosen.filter(([c, i]) => !(c === cat && i === id)); h.refresh(); }
+    function clearCat(cat) { focus.clear(cat); chosen = chosen.filter(([c]) => c !== cat); h.refresh(); }
+    function clearAll() { for (const k in sel) focus.clear(k); chosen = []; h.refresh(); }
 
     // ---- The selection centre ---------------------------------------------------
     const tilesEl = $("#tiles");
@@ -149,14 +144,7 @@
         html = LETTERS.map((l) => `<button class="tile t-letter" type="button" data-cat="artist" data-id="${l}" aria-pressed="false" aria-label="Artists under ${l === "#" ? "#: names starting with 0, or with no letter A to Z" : l}">
           <span class="ch">${l}</span><span class="t-count"></span><span class="tick">${TICK}</span></button>`).join("");
       } else if (tab === "year") {
-        // The decades the library has, newest first, then the albums with no year.
-        const ds = [...new Set(albums.map(decadeOf))];
-        const years = ds.filter((d) => d !== "none").sort((x, y) => +y - +x);
-        if (ds.includes("none")) years.push("none");
-        html = years.length && years[0] !== "none"
-          ? years.map((d) => `<button class="tile t-decade${d === "none" ? " undated" : ""}" type="button" data-cat="year" data-id="${d}" aria-pressed="false" aria-label="${d === "none" ? "Albums with no year" : "The " + d + "s"}">
-          <span class="ch">${d === "none" ? "Undated" : d + "s"}</span><span class="t-count"></span><span class="tick">${TICK}</span></button>`).join("")
-          : '<p class="tiles-msg">No release years yet: LMS reads them from your files’ YEAR or DATE tags. Genres, Artists and Random work now.</p>';
+        html = focus.yearHTML(albums);   // the decades or the years the library has, newest first, then Undated
       } else if (tab === "label") {
         // As the genre tiles: a fan of three covers, the name and how many (v1.9.67).
         html = labels.length ? labels.map((l, i) => `<button class="tile t-genre t-label" type="button" data-cat="label" data-id="${i}" aria-pressed="false">
@@ -202,7 +190,7 @@
         for (const a of albums) if (passes(a, "artist")) lCount[a.b] = (lCount[a.b] || 0) + 1;
       } else if (tab === "year") {
         yCount = {};
-        for (const a of albums) if (passes(a, "year")) { const d = decadeOf(a); yCount[d] = (yCount[d] || 0) + 1; }
+        for (const a of albums) if (passes(a, "year")) { const d = focus.yearOf(a); yCount[d] = (yCount[d] || 0) + 1; }
       } else if (tab === "label") {
         bCount = new Array(labels.length).fill(0);
         for (const a of albums) if (a.l !== null && passes(a, "label")) bCount[a.l]++;
@@ -218,7 +206,8 @@
       for (const el of tilesEl.querySelectorAll(".tile")) {
         const cat = el.dataset.cat;
         const id = cat === "genre" || cat === "label" ? +el.dataset.id : el.dataset.id;
-        el.setAttribute("aria-pressed", (cat === "order" ? order() === id : sel[cat].has(id)) ? "true" : "false");
+        const st = cat === "order" ? (order() === id ? "on" : "off") : focus.stateOf(cat, id);
+        el.setAttribute("aria-pressed", st === "on" ? "true" : "false"); el.classList.toggle("is-not", st === "not");
         const c = el.querySelector(".t-count");
         let n = null;
         if (cat === "genre") n = gCount[id];
@@ -238,32 +227,32 @@
       for (const t of document.querySelectorAll(".tab")) {
         const k = t.dataset.tab;
         t.setAttribute("aria-selected", k === tab ? "true" : "false");
-        t.querySelector(".badge").textContent = sel[k].size ? String(sel[k].size) : "";
+        t.querySelector(".badge").textContent = focus.count(k) ? String(focus.count(k)) : "";
       }
-      const filtered = NARROWING.some((c) => sel[c].size);
+      const filtered = NARROWING.some((c) => focus.count(c));
       $("#pick-sum").innerHTML = !ready ? esc(waitingText)
         : filtered ? `<b>${h.N.toLocaleString()}</b> of ${albums.length.toLocaleString()} albums on the shelf`
         : `The whole library · <b>${albums.length.toLocaleString()}</b> albums`;
       // a phone's way back to the shelf (v1.9.69-t1) says what it will show
       $("#pick-done").innerHTML = !ready ? "Show the shelf" : `Show <b>${h.N.toLocaleString()}</b> album${h.N === 1 ? "" : "s"}`;
       const shown = chosen.length > 7 ? chosen.slice(0, 6) : chosen;
-      $("#chips").innerHTML = shown.map(([c, i]) => `<span class="chip">${c === "artist" ? "<i>Artists</i>" : ""}<span>${esc(labelOf(c, i))}</span><button class="x" type="button" data-cat="${c}" data-id="${esc(i)}" aria-label="Remove ${esc(labelOf(c, i))}">×</button></span>`).join("")
+      $("#chips").innerHTML = shown.map(([c, i]) => `<span class="chip${c !== "order" && focus.stateOf(c, i) === "not" ? " is-not" : ""}">${c === "order" || focus.stateOf(c, i) !== "not" ? "" : "<i>not</i>"}${c === "artist" ? "<i>Artists</i>" : ""}<span>${esc(labelOf(c, i))}</span><button class="x" type="button" data-cat="${c}" data-id="${esc(i)}" aria-label="Remove ${esc(labelOf(c, i))}">×</button></span>`).join("")
         + (chosen.length > 7 ? `<span class="chip more">+${chosen.length - 6} more</span>` : "");
       const cats = new Set(chosen.map(([c]) => c));
       $("#reset-all").classList.toggle("hidden", !(chosen.length >= 2 && cats.size >= 2));
-      const n = sel[tab].size;
-      const noun = { genre: ["genre", "genres"], artist: ["letter", "letters"], year: ["decade", "decades"], label: ["label", "labels"], type: ["type", "types"],
+      const n = focus.count(tab), yrs = focus.yearMode() === "year" ? ["year", "years"] : ["decade", "decades"];
+      const noun = { genre: ["genre", "genres"], artist: ["letter", "letters"], year: yrs, label: ["label", "labels"], type: ["type", "types"],
         format: ["format", "formats"], fav: ["choice", "choices"] }[tab];
       $("#sec-note").textContent =
         tab === "order" ? (order() === "random" ? "On: the shelf is shuffled" : "How the shelf is filed. One order at a time.")
-        : n ? `${n} ${noun[n === 1 ? 0 : 1]} chosen`
+        : n ? `${n} ${noun[n === 1 ? 0 : 1]} ${focus.not[tab] && focus.not[tab].size === n ? "left out" : "chosen"}`
         : tab === "artist" ? "Tap letters. # holds names that start with 0, or have no letter A–Z."
-        : tab === "year" ? "Tap decades. Choose as many as you like."
+        : tab === "year" ? `Tap ${yrs[1]}: once to choose, again to leave out.`
         : tab === "label" ? "Tap labels. Choose as many as you like; the Order tab files the shelf by label."
-        : tab === "type" ? "Tap kinds of release. Choose as many as you like."
+        : tab === "type" ? "Tap kinds of release: once to choose, again to leave out (Albums, but not Compilations or Live)."
         : tab === "format" ? "Tap formats. Choose as many as you like."
         : tab === "fav" ? "Your favourites: the albums you have hearted in Mallard."
-        : "Tap to choose. Choose as many as you like.";
+        : "Tap once to choose, again to leave out. Choose as many as you like.";
       $("#sec-clear").classList.toggle("hidden", tab === "order" || n < 2);
       updateTiles();
     }
@@ -271,6 +260,8 @@
     tilesEl.addEventListener("error", (e) => { if (e.target.tagName === "IMG") e.target.parentNode.remove(); }, true);
     tilesEl.addEventListener("click", (e) => {
       if (e.target.closest("#spin-big")) { h.spin(1, 2.4); return; }
+      const ym = e.target.closest(".y-mode");   // Decades | Years: a decade isn't a year, so the year choices go
+      if (ym) { focus.setYearMode(ym.dataset.ymode); chosen = chosen.filter(([c]) => c !== "year"); renderTiles(true); h.refresh(); return; }
       const gs = e.target.closest(".g-sort");
       if (gs) {
         genreSort = gs.dataset.sort;
@@ -288,7 +279,7 @@
       if (!x) return;
       // An order's chip taken off is the artist order again.
       if (x.dataset.cat === "order") toggle("order", "artist");
-      else toggle(x.dataset.cat, x.dataset.cat === "genre" || x.dataset.cat === "label" ? +x.dataset.id : x.dataset.id);
+      else drop(x.dataset.cat, x.dataset.cat === "genre" || x.dataset.cat === "label" ? +x.dataset.id : x.dataset.id);
     });
     $("#sec-clear").addEventListener("click", () => clearCat(tab));
     $("#reset-all").addEventListener("click", clearAll);
@@ -296,7 +287,7 @@
     // Undo takes back the last choice that NARROWED the shelf (an order only refiles it).
     $("#undo").addEventListener("click", () => {
       const last = [...chosen].reverse().find(([c]) => c !== "order");
-      if (last) toggle(last[0], last[1]);
+      if (last) drop(last[0], last[1]);
     });
 
     // ---- Reading the library, and keeping up with it -------------------------------
@@ -320,30 +311,25 @@
           facts = j.facts || null;
           albums = Array.isArray(j.albums) ? j.albums : [];
           for (const a of albums) a.fk = FMT.keyOf(a.fx);   // its Formats tile, worked out once a list (shelf-format.js)
-          { const t = $('.tab[data-tab="type"]'); if (t) t.hidden = !kinds.length && !albums.some((a) => a.ty && a.ty.length); }   // Types only if a kind is named (LMS: never), as Mallard
+          { const t = $('.tab[data-tab="type"]'); if (t) t.hidden = !albums.some((a) => a.ty && a.ty.length); }   // Types only if an album has a kind (Lyrion 8.4+), as Mallard
           libRev = j.rev || null;
           libSig = j.sig || null;
           const at = new Map(genres.map((g, i) => [g.name, i]));
           const moved = (i) => { const n = namesChosen.get(i); return n != null && at.has(n) ? at.get(n) : -1; };
-          sel.genre = new Set([...sel.genre].map(moved).filter((i) => i > -1));
+          sel.genre = new Set([...sel.genre].map(moved).filter((i) => i > -1)); focus.not.genre = new Set([...focus.not.genre].map(moved).filter((i) => i > -1));
           const atL = new Map(labels.map((l, i) => [l.name, i]));
           const movedL = (i) => { const n = labelsChosen.get(i); return n != null && atL.has(n) ? atL.get(n) : -1; };
-          sel.label = new Set([...sel.label].map(movedL).filter((i) => i > -1));
+          sel.label = new Set([...sel.label].map(movedL).filter((i) => i > -1)); focus.not.label = new Set([...focus.not.label].map(movedL).filter((i) => i > -1));
           chosen = chosen.map(([c, i]) => (c === "genre" ? [c, moved(i)] : c === "label" ? [c, movedL(i)] : [c, i]))
             .filter(([c, i]) => (c !== "genre" && c !== "label") || i > -1);
-          // A decade the library no longer has has no tile to un-tick: let it go.
-          const decades = new Set(albums.map(decadeOf));
-          sel.year = new Set([...sel.year].filter((d) => decades.has(d)));
-          chosen = chosen.filter(([c, i]) => c !== "year" || decades.has(i));
-          // A kind the library no longer has, likewise (the review: a tile that has gone can't be un-ticked).
-          const have = new Set(albums.flatMap(typesOf));
-          sel.type = new Set([...sel.type].filter((t) => have.has(t)));
-          chosen = chosen.filter(([c, i]) => c !== "type" || have.has(i));
-          // A format the library no longer has, and Favourites with native mode off, likewise (v1.9.70-t5).
-          const fmts = new Set(albums.map((a) => a.fk).filter(Boolean));
-          sel.format = new Set([...sel.format].filter((k) => fmts.has(k)));
-          if (!facts || !facts.native) sel.fav.clear();
-          chosen = chosen.filter(([c, i]) => (c !== "format" || fmts.has(i)) && (c !== "fav" || sel.fav.has(i)));
+          // A decade or year, kind or format the library no longer has has no tile to un-tick, chosen or left out: let it go;
+          // and Favourites with native mode off (v1.9.70-t5).
+          const keep = (cat, have) => { sel[cat] = new Set([...sel[cat]].filter((v) => have.has(v))); focus.not[cat] = new Set([...focus.not[cat]].filter((v) => have.has(v))); };
+          keep("year", new Set(albums.map(focus.yearOf)));
+          keep("type", new Set(albums.flatMap(typesOf)));
+          keep("format", new Set(albums.map((a) => a.fk).filter(Boolean)));
+          if (!facts || !facts.native) focus.clear("fav");
+          chosen = chosen.filter(([c, i]) => !["year", "type", "format", "fav"].includes(c) || focus.stateOf(c, i) !== "off");
           // Three covers for each genre's tile, spread through its albums; and each label's.
           const fanOf = (name, keys) => {
             const out = [], step = Math.max(1, Math.floor(keys.length / 3)), start = hash(name) % Math.max(1, keys.length);
@@ -391,7 +377,7 @@
       return loading;
     }
 
-    return { sel, buildList, labelOf, renderTiles, renderPick, loadLibrary, order, tabsFor, lineOf, labelName,
+    return { sel, buildList, labelOf, renderTiles, renderPick, loadLibrary, order, tabsFor, lineOf, labelName, stateOf: focus.stateOf,
       orderText: () => ORDER_TEXT[order()],
       chosen: () => chosen, albumCount: () => albums.length, ready: () => ready, readyAt: () => readyAt, libRev: () => libRev };
   }

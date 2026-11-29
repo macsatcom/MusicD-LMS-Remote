@@ -326,7 +326,7 @@
     if (!pick.ready()) return;
     if (N === 0) {
       const labelOf = pick.labelOf;
-      const words = pick.chosen().filter(([c]) => c !== "order").map(([c, i]) => (c === "artist" ? "artists under " + labelOf(c, i)
+      const words = pick.chosen().filter(([c]) => c !== "order").map(([c, i]) => (pick.stateOf(c, i) === "not" ? "not " : "") + (c === "artist" ? "artists under " + labelOf(c, i)
         : c === "year" ? (i === "none" ? "no year" : "the " + labelOf(c, i)) : labelOf(c, i)));
       const joined = words.length > 1 ? words.slice(0, -1).join(", ") + " and " + words[words.length - 1] : words[0] || "";
       if (pick.albumCount()) showNote("Nothing on this shelf", `No albums match ${joined}.`, true);
