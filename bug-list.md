@@ -69,7 +69,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     dropdowns were grey bars (Material swaps every select for custom-select's widget, whose dark fix is in a stylesheet
     the proxy doesn't pass) and Save Settings landed on the settings (LMS sizes the settings box once, at load): now
     Mallard's fields, Save pinned to the foot, the accounts table inside the screen (`public/lms-embed.css`,
-    `lib/lmsembed.test.js`): *on dev (testing).* Qobuz next, another day.
+    `lib/lmsembed.test.js`): *on dev (testing).* Then SimonArnold002's five plugins' pages (ListenBrainz Fresh
+    Releases, Listen Later, Pitchfork Reviews, Listening History, Album Booklet): Save at the foot on a short page too:
+    *on dev (testing).* Qobuz next, another day.
 22. **SimonArnold002's plugins, natively** (owner request, 29 Nov: Pitchfork Reviews, ListenBrainz Fresh Releases,
     Listening History, Listen Later, Album Booklet). First, a compliance hole the research found: with Pitchfork
     Reviews installed, the generic Apps engine passed its review blurbs (each row's second line, the detail page's text)

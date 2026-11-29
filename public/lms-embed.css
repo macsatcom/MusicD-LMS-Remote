@@ -86,6 +86,10 @@ input[type="submit"], input[type="button"], button, .stdclick {
 /* index.js's embed fix clips sideways panning with overflow-x: hidden, which made <body> a scroll box of its own, so
    "sticky" was measured against it and never against the screen; clip stops the panning without that. */
 body { overflow-x: clip !important; }
+/* A short page's Save at the foot too: the page is a column the screen's height, the settings taking the room. */
+body { box-sizing: border-box !important; min-height: 100vh !important; display: flex !important; flex-direction: column !important; }
+#settingsRegion, #settingsForm { flex: 1 0 auto !important; display: flex !important; flex-direction: column !important; }
+#innerSettingsBlock { flex: 1 0 auto !important; }
 #prefsSubmit {
   position: sticky !important; bottom: 0 !important; z-index: 5 !important;
   margin: 0 -20px !important; padding: 12px 20px !important; background: #1f2226 !important; border-top: 1px solid #30353b !important;

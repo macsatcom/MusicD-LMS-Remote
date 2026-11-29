@@ -11,6 +11,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Changed - Releases and the server image are titled Mallard (the GitHub release read "MusicD LMS Remote v1.0.88").
 - Fixed - An album started from any screen shows in the player at once, not up to 6 seconds after it is heard: the web app and Mallard ask what is playing straight after every play, skip or queue change (only three of Mallard's buttons did; the web's none).
 - Fixed - A plugin's settings page in Mallard (TIDAL's first): its dropdowns are Mallard's dark fields instead of grey bars, Save Settings stays at the foot of the screen instead of landing on the settings, and a table of settings fits the screen.
+- Fixed - Every plugin's settings page keeps Save Settings at the foot of the screen, on a short page as on a long one (ListenBrainz Fresh Releases, Listen Later, Pitchfork Reviews, Listening History, Album Booklet checked).
 - Fixed - With the Pitchfork Reviews plugin installed, its pages in Apps no longer show Pitchfork's review blurbs: albums, covers, play and the link to the review only, as the app's own Pitchfork screen.
 
 ## v1.0.88
