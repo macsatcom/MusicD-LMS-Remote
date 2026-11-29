@@ -96,8 +96,9 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
             }
         }
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
+        val sleeve = minOf(maxWidth * 0.67f, 300.dp)   // read here: the list's items can't reach the box's width
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
-            item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Sleeve(cover, minOf(maxWidth * 0.67f, 300.dp), 10.dp) } }
+            item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Sleeve(cover, sleeve, 10.dp) } }
             item { Head(row, centred = true) }
             item { Buttons(row, onAct, onMore) }
             trackLines(rows, row, note, onAct, onMore)
