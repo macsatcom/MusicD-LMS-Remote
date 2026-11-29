@@ -8,6 +8,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard's test builds are 0.4.0-tN (versionCode 4000+N), above the v0.3.0 release (3999).
+- Changed - Releases and the server image are titled Mallard (the GitHub release read "MusicD LMS Remote v1.0.88").
 
 ## v1.0.88
 

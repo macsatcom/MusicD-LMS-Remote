@@ -71,7 +71,7 @@ jobs:
             ${{ steps.v.outputs.image }}:${{ steps.v.outputs.version }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.title=MusicD LMS Remote (dev)
+            org.opencontainers.image.title=Mallard (dev)
             org.opencontainers.image.description=Test build from the dev branch — not a release
             org.opencontainers.image.licenses=MIT
             org.opencontainers.image.version=${{ steps.v.outputs.version }}

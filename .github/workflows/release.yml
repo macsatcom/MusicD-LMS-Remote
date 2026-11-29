@@ -73,14 +73,14 @@ jobs:
             [ -n "$SHA" ] && git log -1 --format='%b' "$SHA" | sed '/^Co-Authored-By:/d;/^Claude-Session:/d' > /tmp/notes.md
           fi
           if [ ! -s /tmp/notes.md ] || ! grep -q '[^[:space:]]' /tmp/notes.md; then
-            echo "MusicD LMS Remote $TAG." > /tmp/notes.md
+            echo "Mallard $TAG." > /tmp/notes.md
           fi
           # Notes go through a FILE: commit bodies carry backticks, which a
           # double-quoted --notes argument would run as command substitution.
           gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "MusicD LMS Remote $TAG" \
+            --title "Mallard $TAG" \
             --notes-file /tmp/notes.md \
             --latest
 
@@ -137,7 +137,7 @@ jobs:
             ${{ steps.v.outputs.image }}:latest
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.title=MusicD LMS Remote
+            org.opencontainers.image.title=Mallard
             org.opencontainers.image.description=Music-discovery PWA and wall display for Lyrion Music Server
             org.opencontainers.image.licenses=MIT
             org.opencontainers.image.version=${{ steps.v.outputs.version }}
