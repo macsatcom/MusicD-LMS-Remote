@@ -70,3 +70,8 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     the proxy doesn't pass) and Save Settings landed on the settings (LMS sizes the settings box once, at load): now
     Mallard's fields, Save pinned to the foot, the accounts table inside the screen (`public/lms-embed.css`,
     `lib/lmsembed.test.js`): *on dev (testing).* Qobuz next, another day.
+22. **SimonArnold002's plugins, natively** (owner request, 29 Nov: Pitchfork Reviews, ListenBrainz Fresh Releases,
+    Listening History, Listen Later, Album Booklet). First, a compliance hole the research found: with Pitchfork
+    Reviews installed, the generic Apps engine passed its review blurbs (each row's second line, the detail page's text)
+    to both apps. Withheld now for that plugin (`REVIEW_TEXT_TAGS`, `lib/apps.js`): *on dev (testing).* The native
+    screens follow, one plugin at a time.

@@ -363,6 +363,9 @@ tags, no automatic releases, no cluttered history.
 - Pitchfork review TEXT must never reach a client (UK-law compliance):
   score / Best-New-Music flag / link only. Review text comes ONLY from the LMS
   Music & Artist Information (MAI) plugin (`lib/albuminfo.js`).
+  The generic apps engine WITHHOLDS text for plugins that carry Pitchfork review text (`REVIEW_TEXT_TAGS` in
+  `lib/apps.js`: SimonArnold002's Pitchfork Reviews, whose rows' second line is the blurb): no subtitles, text rows
+  or spoken answers on their pages. A new plugin that does the same goes in that set.
 - Reviews / bios / artwork / artist photos come from the LMS MAI plugin
   (`musicartistinfo` albumreview/biography/albumcovers/artistphoto[s]); there is
   NO app-side Qobuz/Tidal streaming integration — those were removed (v1.0.15).
