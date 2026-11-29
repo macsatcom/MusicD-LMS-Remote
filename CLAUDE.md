@@ -437,6 +437,17 @@ tags, no automatic releases, no cluttered history.
   counted, never fatal. `playlists new` on a NAME COLLISION creates nothing and
   returns `overwritten_playlist_id` — surfaced as `created:false` so the UI can
   say "added to the existing one" instead of implying a new playlist.
+- THE ALBUM PAGE IS MALLARD'S (2026-11-29, owner: the phone web page "exactly as the Mallard android app in every
+  way"; every tablet album view the Shelf's three columns). `public/album-page.css|js` draw it over app.js's modal
+  through four window hooks (`__albumOpening`, `__albumShown`, `__albumExtrasShown`, `__albumButtons`): the sleeve
+  centred (67vw up to 300), the facts line, the heart / Play Now / Queue / ⋯ row, Tracks | About tabs. THREE COLUMNS
+  by the screen's SHAPE, not its turn — `(min-aspect-ratio: 9/10) and (min-width: 700px) and (min-height: 600px)`, so
+  an opened fold (nearly square, a little taller than wide) gets them and an upright tablet doesn't; Mallard's core
+  `AlbumWords.wide`/`columns` hold the same numbers, `shelf-open.css` too, and `lib/albumpage.test.js` /
+  `AlbumWordsTest` run one table of screens. The 960px card and v1.0.85's full-bleed hero are GONE, so the two notes
+  below (the split pill, the hero) describe history: the split pill survives only as app.js's fallback.
+  A grid trap the e2e caught: a grid item sized by `aspect-ratio` alone, or a `-webkit-box` clamped title, tells the
+  grid it is no height and everything below it slides up under it — say the cover's height outright.
 - The album screen's PLAYBACK ROW is the app-Favourite heart plus one split
   pill (v1.0.79, owner decision; heart moved to the LEFT in v1.0.81 and back to
   the RIGHT in v1.0.82, where the pill also stopped stretching the full row):

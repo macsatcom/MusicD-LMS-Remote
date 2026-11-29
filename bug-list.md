@@ -83,3 +83,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Album card has Add to Listen Later; the web Shelf's album page has Listen Later and Wish List: *on dev (testing).* Its lists are folders
     in Apps (owner: "Listen Later (2) should be a folder with the albums within it"): *on dev (testing).* Home has
     Listen Later and Wish List rows, both apps, in Settings → Home Screen: *on dev (testing).*
+23. **Tablets and the album page as Mallard's** (owner, 29 Nov: "tablet webpages and android tablet app … exactly as
+    the phone Mallard app"; "the Shelf's three column view … for all tablet album views"; "fold phones … once opened
+    they should have the 3 column view"; and the phone web page "exactly as the Mallard android app in every way,
+    including no landscape view"). First, the album page: the web's is Mallard's on a phone and an upright tablet, and
+    every tablet held sideways or fold opened shows the Shelf's three columns, both apps, by one rule
+    (`public/album-page.css|js`, core `AlbumWords.wide`, `lib/albumpage.test.js`): *on dev (testing).* Next, the rest
+    of the tablet and sideways screens (Now playing, the top bar, Home's rows, Settings, the Shelf's upright album view,
+    "turn your phone upright" on the Shelf).

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.Album
+import com.musicd.mallard.client.AlbumWords
 import com.musicd.mallard.client.AlbumExtras
 import com.musicd.mallard.client.ArtistAct
 import com.musicd.mallard.client.Contract
@@ -198,18 +200,26 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             if (a == null) LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = pad) {
                 item { Text(failed ?: "Loading…", Modifier.parity("album.notice").padding(vertical = 24.dp), color = dim) }
             }
-            // A tablet held sideways: three columns, each scrolling on its own.
-            else if (tabletSideways()) Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                LazyColumn(Modifier.weight(0.3f).fillMaxHeight(), contentPadding = pad) {
-                    item { BoxWithConstraints { PhoneHead(a, cover, minOf(maxWidth, 300.dp), extras, onPage, badges = {
-                        SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart))
-                    }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } } }
-                    aboutHead(a, extras, onPage)
-                    actionItem(a)
-                    albumAbout(null, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl)
+            // A tablet held sideways, or a fold opened: the Shelf's three columns, each scrolling on its own, measured as
+            // the web page's (core's AlbumWords): the head and the buttons at the left, About in the middle, the tracks at the right.
+            else if (albumWide()) BoxWithConstraints(Modifier.fillMaxSize()) {
+                val cols = AlbumWords.columns(maxWidth.value.toInt())
+                Row(Modifier.fillMaxSize().padding(horizontal = cols.edge.dp), horizontalArrangement = Arrangement.spacedBy(cols.gap.dp)) {
+                    LazyColumn(Modifier.width(cols.left.dp).fillMaxHeight(), contentPadding = pad) {
+                        item { WideHead(a, cover, extras, onPage, badges = { SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart)) }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
+                        item {
+                            WideButtons(favourite, !starting, listenLater, onPlayNow = { play("") { it.playAlbum(offset, zone, "play_now") } },
+                                onQueue = { play("Queued") { it.playAlbum(offset, zone, "queue") } }, onLater = { addLater(it) }, onLike = { setFavourite(a, !favourite) }) { trigger ->
+                                MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
+                                    onListenLater = if (listenLater) { list -> addLater(list) } else null, trigger = trigger)
+                            }
+                        }
+                        aboutHead(a, extras, onPage)
+                        albumAbout(null, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl)
+                    }
+                    AlbumWordsColumn(a, extras?.review, client, ::openUrl, Modifier.weight(1f).fillMaxHeight().padding(top = 64.dp, bottom = foot))
+                    LazyColumn(Modifier.width(cols.right.dp).fillMaxHeight(), contentPadding = pad) { trackItems(a) }
                 }
-                AlbumWordsColumn(a, extras?.review, client, ::openUrl, Modifier.weight(0.33f).fillMaxHeight().padding(top = 64.dp, bottom = foot))
-                LazyColumn(Modifier.weight(0.37f).fillMaxHeight(), contentPadding = pad) { trackItems(a) }
             }
             // A phone held upright: the head, then the tabs, held at the top as the page scrolls, and the one open.
             else BoxWithConstraints(Modifier.fillMaxSize()) {

@@ -2885,7 +2885,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     modal.classList.toggle("qobuz-mode", isQobuz);   // hides Edit / bio (library-only)
     const oldNotice = document.querySelector(".qb-modal-notice");   // clear any prior Qobuz notice
     if (oldNotice) oldNotice.remove();
-    showTab("album");
+    showTab("album"); if (window.__albumOpening) window.__albumOpening(album, isNP || isQobuz);   // album-page.js
 
     modalTitle.textContent = album.title || "Untitled";
     setModalArtist(album.subtitle);
@@ -2951,7 +2951,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     // NOTE there is no "Play next" row here: /api/qobuz/play replays a stored
     // plugin menu action and the plugin only exposes play and add — it has no
     // insert-after-current, so offering one would be a button that lies.
-    modalActs.appendChild(buildSplitPlayButton(
+    modalActs.appendChild((window.__albumButtons || buildSplitPlayButton)(
       { label: "Play Now", onClick: (b) => qobuzModalPlay(album.token, "play_now", b) },
       album.can_queue !== false
         ? [{ label: "Add to queue", onClick: (b) => qobuzModalPlay(album.token, "queue", b) }]
@@ -3343,7 +3343,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     // Quality badge on the album's own artwork. Painted from the SERVER album,
     // not the tile that was tapped — a tile from a search result or a Qobuz row
     // carries no quality at all.
-    setModalQuality(j.album);
+    setModalQuality(j.album); queueMicrotask(() => { if (window.__albumShown && album === currentAlbum) window.__albumShown(j); });   // album-page.js, once the rows are built
 
     // Build action buttons in preferred order. The FIRST available kind is the
     // pill body; everything after it hangs off the caret. The server only ever
@@ -3372,7 +3372,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const available = order.filter(k => map.has(k));
     if (available.length) {
       const primary = available[0];
-      modalActs.appendChild(buildSplitPlayButton(
+      modalActs.appendChild((window.__albumButtons || buildSplitPlayButton)(   // album-page.js: Mallard's Play Now, Queue and ⋯
         { label: labels[primary], onClick: (b) => invoke(primary, b) },
         available.slice(1).map(k => ({ label: labels[k], onClick: (b) => invoke(k, b) })).concat(window.__albumMenuExtras ? window.__albumMenuExtras(j.album) : []),   // + a plugin's rows (listen-later.js)
         "More playback options"));
@@ -3722,9 +3722,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       else toggle.classList.add("hidden");
     }
 
-    // (Artist bio section removed — the album bio is enough, and the
-    // artist Wikipedia lookup was prone to returning wrong articles for
-    // less-famous artists.)
+    if (window.__albumExtrasShown) window.__albumExtrasShown(extras, album);   // album-page.js: label and score under About
+    // (No artist Wikipedia lookup: it returned wrong articles. A tablet held sideways shows LMS's own bio, album-page.js.)
   }
 
   function setupBioToggle(textEl, toggleEl) {

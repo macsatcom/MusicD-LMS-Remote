@@ -48,6 +48,7 @@
 
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/hifi.css">
+  <link rel="stylesheet" href="/album-page.css">
 </head>
 <body>
   <!-- Phone landscape blocker: hidden on portrait / tablet / desktop via CSS -->
@@ -589,6 +590,8 @@
           <span id="modal-quality" class="album-quality hidden"></span>
         </div>
         <div class="modal-info">
+          <!-- album-page.js: the date, the rate and the length (Mallard's facts line) -->
+          <div id="album-facts" class="album-facts"></div>
           <h2 id="modal-title">—</h2>
           <div id="modal-subtitle" class="modal-subtitle"></div>
 
@@ -762,6 +765,12 @@
             </button>
           </div>
 
+          <!-- Mallard's album tabs, Tracks | About (album-page.js); a tablet held sideways shows both, in columns -->
+          <div id="album-tabs" class="album-tabs" role="tablist">
+            <button type="button" class="album-tab is-on" data-atab="tracks" role="tab" aria-selected="true">Tracks</button>
+            <button type="button" class="album-tab" data-atab="about" role="tab" aria-selected="false">About</button>
+          </div>
+
           <div class="track-list-wrap">
             <h3 class="section-label">Tracks</h3>
             <!-- Track multi-select actions. Same Options dropdown as albums
@@ -788,6 +797,9 @@
             <ol id="modal-tracks" class="track-list"></ol>
           </div>
 
+          <!-- About: its genres, label and score; then the write-ups; then the artist's other albums (album-page.js) -->
+          <div id="album-about-head" class="album-about album-about-head"></div>
+          <div class="album-words album-about">
           <div class="bio-section hidden" id="album-bio-section">
             <h3 class="section-label">About this album</h3>
             <div class="bio-meta" id="album-meta"></div>
@@ -797,6 +809,10 @@
               <a class="bio-source hidden" id="album-bio-source" target="_blank" rel="noopener noreferrer"></a>
             </div>
           </div>
+
+          <div id="album-artist-bio" class="album-artist-bio hidden"></div>
+          </div>
+          <div id="album-more" class="album-about album-more"></div>
 
           </div><!-- /#tab-album -->
 
@@ -1759,6 +1775,7 @@
   <script src="/lms-plugins.js"></script>
   <script src="/home-head.js"></script>
   <script src="/listen-later.js"></script>
+  <script src="/album-page.js"></script>
   <script src="/home-later.js"></script>
 </body>
 </html>

@@ -109,7 +109,10 @@
    album in the middle; the tracks, with their lengths, at the right. The body is a grid; the side, the info and the
    review's box are laid out through (display: contents). The body scrolls the left column; the review and the tracks
    are held at the top, as tall as the view, each scrolling on its own. */
-@media (orientation: landscape) and (min-width: 1000px) and (min-height: 600px) {
+/* 2026-11-29 (the owner: "fold phones … once opened they should have the 3 column view like the shelf"): by the screen's
+   shape rather than its turn — 700 wide, 600 high, at least nine tenths as wide as high, a fold opened among them — and
+   narrower columns so About keeps room on one; the album page's album-page.css and Mallard's AlbumWords, the same. */
+@media (min-aspect-ratio: 9/10) and (min-width: 700px) and (min-height: 600px) {
   .ov { container-type: size; }
   .ov-body {
     /* where the library's columns start: its corner buttons' room (album-view.css). Not 8px more: the library's panel
@@ -117,12 +120,12 @@
        at rest it is at the top (v1.9.72-t8, found when a busy CI runner let the animation finish). */
     --av-top: calc(72px + env(safe-area-inset-top));
     --av-foot: 24px;
-    --av-left: clamp(280px, 24vw, 420px);
-    --av-right: clamp(340px, 32vw, 560px);
+    --av-left: clamp(220px, 25vw, 420px);
+    --av-right: clamp(260px, 32vw, 560px);
     display: grid; grid-template-columns: var(--av-left) minmax(0, 1fr) var(--av-right);
     grid-template-rows: repeat(5, auto) 1fr;
-    column-gap: clamp(28px, 2.6vw, 48px); row-gap: 0; align-items: start; align-content: start;
-    padding: var(--av-top) calc(32px + env(safe-area-inset-right)) var(--av-foot) calc(32px + env(safe-area-inset-left));
+    column-gap: clamp(20px, 2.6vw, 48px); row-gap: 0; align-items: start; align-content: start;
+    padding: var(--av-top) calc(24px + env(safe-area-inset-right)) var(--av-foot) calc(24px + env(safe-area-inset-left));
     /* the library's scrollbar, so the columns stand where its do (a thin one moved them 5px) */
     scrollbar-width: auto;
   }

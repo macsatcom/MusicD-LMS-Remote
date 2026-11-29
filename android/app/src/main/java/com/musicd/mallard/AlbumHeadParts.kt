@@ -37,11 +37,13 @@ import com.musicd.mallard.client.Palette
  * Add to playlist, every track of it (the web's shared sheet). No versions, booklets or downloads here.
  */
 @Composable
-internal fun MoreMenu(a: Album, onPlay: (String, String) -> Unit, onPage: (String, String?) -> Unit, onListenLater: ((String) -> Unit)? = null) {
+internal fun MoreMenu(a: Album, onPlay: (String, String) -> Unit, onPage: (String, String?) -> Unit, onListenLater: ((String) -> Unit)? = null,
+                      trigger: (@Composable (onOpen: () -> Unit) -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     val kinds = a.actions.map { it.kind }.toSet()
     Box {
-        OutlinedIconButton(onClick = { open = !open }, shape = RoundedCornerShape(999.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        // [trigger]: the three columns' quiet "⋯ More" pill (AlbumWideParts.kt) in place of the disc
+        if (trigger != null) trigger { open = !open } else OutlinedIconButton(onClick = { open = !open }, shape = RoundedCornerShape(999.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = paletteColor(Palette.MODAL_TEXT)),
             modifier = Modifier.parity("album.more", Contract.label("album.more")).size(40.dp, 42.dp)) {
             Icon(painterResource(R.drawable.np_more), contentDescription = null, modifier = Modifier.size(22.dp))
