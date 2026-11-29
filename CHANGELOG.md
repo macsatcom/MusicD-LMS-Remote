@@ -5,6 +5,10 @@ changed. Work merged into `dev` goes under `## Unreleased` until the owner says 
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
+## Unreleased
+
+- Changed - Mallard's test builds are 0.4.0-tN (versionCode 4000+N), above the v0.3.0 release (3999).
+
 ## v1.0.88
 
 ### What's new
