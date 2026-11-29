@@ -278,7 +278,9 @@ class ServerClient(
 
     fun getJson(path: String, timeout: Int = timeoutMs): JSONObject = transport.json("GET", path, null, timeout)
 
-    fun post(path: String, body: JSONObject, timeout: Int = timeoutMs): JSONObject = transport.json("POST", path, body, timeout)
+    /** A POST; one that changes what a room plays tells the screens to ask again at once (PlaybackChange). */
+    fun post(path: String, body: JSONObject, timeout: Int = timeoutMs): JSONObject =
+        transport.json("POST", path, body, timeout).also { PlaybackChange.after(path) }
 
     fun delete(path: String): JSONObject = transport.json("DELETE", path, null, timeoutMs)
 

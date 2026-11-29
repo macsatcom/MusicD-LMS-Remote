@@ -6016,9 +6016,9 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     }
   }, 1000);
 
-  // Let the modal code refresh bar visibility + the now-playing screen on open,
-  // tab switch, and close.
+  // Let the modal code refresh the bar + now-playing screen; play-watch.js asks LMS again just after a play.
   window.__refreshTransport = () => { refreshVisibility(); updateNpScreen(); };
+  window.__pollTransport = () => setTimeout(fetchState, 200);
 
   // Live getter for the share button: reads currentZone directly at call time
   // instead of relying on a mirrored global kept in sync by convention. This

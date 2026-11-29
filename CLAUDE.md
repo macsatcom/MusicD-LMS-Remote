@@ -404,6 +404,8 @@ tags, no automatic releases, no cluttered history.
   interpolated client-side). `/api/zone-state` hits LMS live per call, so
   concurrent app+display polls are coalesced server-side (`playerStatusShared`).
   Don't reintroduce fixed fast polls.
+  A request that changes what plays asks again AT ONCE: `public/play-watch.js` (wraps fetch) and Mallard's core
+  `PlaybackChange.kt` (in `ServerClient.post`) hold ONE list of those paths — keep the two in step. Never a per-button poke.
 - STORED playlists (`playlists …` CLI) are a different namespace from the live
   player queue (`playlist …` / `playlistcontrol`). Every `playlists` command is
   server-global — pass `""` as the player id, NOT a real one. In

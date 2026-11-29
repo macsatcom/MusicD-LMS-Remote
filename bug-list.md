@@ -59,3 +59,8 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     its repositories offer, and installs, updates, removes, switches on/off and restarts LMS — through LMS's own
     plugin page (it has no command for this), so LMS checks every download itself; Mallard has the same Plugins
     pane (Settings → LMS server → Plugins): *on dev (testing)*. Widens item 11.
+20. **Heard before it shows** (owner report, 29 Nov, Mallard log at 18:16): an album started from Random Album played
+    about 5 s before the player showed it. The screen's poll had just heard "stopped" and waited its 6 s; only three of
+    Mallard's buttons asked again after a tap, and none of the web app's did. Now every play, skip or queue change asks
+    again at once, in both apps (one list of those requests: `public/play-watch.js`, core `PlaybackChange.kt`): *on
+    dev (testing).*

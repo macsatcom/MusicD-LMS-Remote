@@ -29,6 +29,10 @@ class MusicDApp : Application() {
         com.musicd.mallard.client.ThisPhone.volume = PhoneVolume(this).also { phoneVolume = it }
         // Away, every screen's room is this phone's (Mandarin's AwayRoom): a screen opened on a room at home follows the phone.
         com.musicd.mallard.client.ThisPhone.awayRoom = { if (Store.awayVia) PhoneZone.id else null }
+        // Music started, skipped or moved from ANY screen: the room shown is asked again at once, not at the poll's next
+        // turn (6 s away when it had been stopped: the owner heard an album before the mini player showed it).
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        com.musicd.mallard.client.PlaybackChange.listener = { main.post { RoomPoke.poke() } }
     }
 
     companion object {

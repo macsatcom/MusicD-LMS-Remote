@@ -9,6 +9,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 - Changed - Mallard's test builds are 0.4.0-tN (versionCode 4000+N), above the v0.3.0 release (3999).
 - Changed - Releases and the server image are titled Mallard (the GitHub release read "MusicD LMS Remote v1.0.88").
+- Fixed - An album started from any screen shows in the player at once, not up to 6 seconds after it is heard: the web app and Mallard ask what is playing straight after every play, skip or queue change (only three of Mallard's buttons did; the web's none).
 
 ## v1.0.88
 
