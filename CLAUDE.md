@@ -281,6 +281,9 @@ tags, no automatic releases, no cluttered history.
 - `myapps items` is asked WITH a player, so each plugin's `condition()`
   applies. Without a player it falls back to `apps 0 200 menu:1`. Radio comes
   from `radios 0 200 menu:radio`.
+- **A plugin's own verbs, natively**: Listen Later (SimonArnold002) registers `listenlater add|move|remove` (no
+  player); `lib/listenlater.js` sends `add` for an album page's ⋯ rows (web `listen-later.js` via app.js's
+  `window.__albumMenuExtras`, Mallard core `ListenLater.kt`), shown only while `can listenlater add ?` says 1.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

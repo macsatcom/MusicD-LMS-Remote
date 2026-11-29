@@ -37,7 +37,7 @@ import com.musicd.mallard.client.Palette
  * Add to playlist, every track of it (the web's shared sheet). No versions, booklets or downloads here.
  */
 @Composable
-internal fun MoreMenu(a: Album, onPlay: (String, String) -> Unit, onPage: (String, String?) -> Unit) {
+internal fun MoreMenu(a: Album, onPlay: (String, String) -> Unit, onPage: (String, String?) -> Unit, onListenLater: ((String) -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     val kinds = a.actions.map { it.kind }.toSet()
     Box {
@@ -53,6 +53,9 @@ internal fun MoreMenu(a: Album, onPlay: (String, String) -> Unit, onPage: (Strin
                 onClick = { open = false; onPlay("play_next", "Playing next") })
             if (a.album.offset >= 0) DropdownMenuItem(text = { Text("Add to playlist", fontSize = 15.sp, lineHeight = 21.sp) }, contentPadding = PaddingValues(10.dp),
                 onClick = { open = false; PlaylistAdd.open(com.musicd.mallard.client.PlaylistAdds.albums(listOf(a.album.offset)), com.musicd.mallard.client.PlaylistAdds.describeAlbums(1)) })
+            // Listen Later's two lists (its plugin, while LMS has it: ListenLater in core; the web's listen-later.js)
+            if (onListenLater != null && a.album.offset >= 0) for ((list, words) in com.musicd.mallard.client.ListenLater.LISTS)
+                DropdownMenuItem(text = { Text(words, fontSize = 15.sp, lineHeight = 21.sp) }, contentPadding = PaddingValues(10.dp), onClick = { open = false; onListenLater(list) })
             val lead = com.musicd.mallard.client.Artists.lead(a.album.subtitle)
             if (lead.isNotEmpty()) DropdownMenuItem(text = { Text("Go to $lead", fontSize = 15.sp, lineHeight = 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }, contentPadding = PaddingValues(10.dp),
                 onClick = { open = false; onPage("artist", lead) })

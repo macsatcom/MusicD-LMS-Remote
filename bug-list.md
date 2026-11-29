@@ -76,4 +76,6 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Listening History, Listen Later, Album Booklet). First, a compliance hole the research found: with Pitchfork
     Reviews installed, the generic Apps engine passed its review blurbs (each row's second line, the detail page's text)
     to both apps. Withheld now for that plugin (`REVIEW_TEXT_TAGS`, `lib/apps.js`): *on dev (testing).* The native
-    screens follow, one plugin at a time.
+    screens follow, one plugin at a time. Listen Later first: Add to Listen Later / Wish List on every album page, both apps
+    (`lib/listenlater.js`, `public/listen-later.js`, core `ListenLater.kt`), and a plugin's Settings row in Mallard's Apps
+    opening in the app: *on dev (testing).*

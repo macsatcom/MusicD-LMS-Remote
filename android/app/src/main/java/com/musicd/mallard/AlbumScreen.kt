@@ -59,6 +59,8 @@ import com.musicd.mallard.client.LibraryClient
 import com.musicd.mallard.client.NavList
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.listenLaterAdd
+import com.musicd.mallard.client.listenLaterInstalled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -132,6 +134,13 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             } finally { starting = false }
         }
     }
+    // Listen Later (its LMS plugin): the menu offers its two lists while LMS has it, asked once a page.
+    var listenLater by remember { mutableStateOf(com.musicd.mallard.client.ListenLater.installed) }
+    LaunchedEffect(Unit) { client()?.let { c -> withContext(Dispatchers.IO) { runCatching { c.listenLaterInstalled() } }.onSuccess { listenLater = it } } }
+    fun addLater(list: String) {
+        val c = client() ?: return
+        scope.launch { toast(withContext(Dispatchers.IO) { runCatching { c.listenLaterAdd(offset, list) } }.getOrElse { Failure.said(it, "Listen Later couldn't save it") }) }
+    }
     // The heart: set on the server (and mirrored into LMS's own Favorites, best-effort); what LMS made of it said only
     // when it is worth saying.
     fun setFavourite(a: Album, on: Boolean) {
@@ -169,7 +178,8 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                             modifier = Modifier.parity("album.play-now", Contract.label("album.play-now")).weight(1f).height(42.dp)) { Text(Contract.label("album.play-now"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                         Button(onClick = { play("Queued") { it.playAlbum(offset, zone, "queue") } }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.parity("album.queue", Contract.label("album.queue")).weight(1f).height(42.dp)) { Text(Contract.label("album.queue"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                        MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage)
+                        MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
+                            onListenLater = if (listenLater) { list -> addLater(list) } else null)
                     }
                 }
             }

@@ -13,6 +13,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - A plugin's settings page in Mallard (TIDAL's first): its dropdowns are Mallard's dark fields instead of grey bars, Save Settings stays at the foot of the screen instead of landing on the settings, and a table of settings fits the screen.
 - Fixed - Every plugin's settings page keeps Save Settings at the foot of the screen, on a short page as on a long one (ListenBrainz Fresh Releases, Listen Later, Pitchfork Reviews, Listening History, Album Booklet checked).
 - Fixed - With the Pitchfork Reviews plugin installed, its pages in Apps no longer show Pitchfork's review blurbs: albums, covers, play and the link to the review only, as the app's own Pitchfork screen.
+- Added - Listen Later (its LMS plugin): an album page's ⋯ menu offers Add to Listen Later and Add to Wish List, in the web app and Mallard, while LMS has the plugin.
+- Fixed - A plugin's own Settings row in Mallard's Apps (Listen Later's "Plugin Settings") opens its page in the app instead of doing nothing.
 
 ## v1.0.88
 

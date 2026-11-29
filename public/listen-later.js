@@ -1,0 +1,32 @@
+// @ts-check
+/*
+ * listen-later.js — "Add to Listen Later" / "Add to Wish List" in the album page's menu, when LMS has SimonArnold002's
+ * Listen Later plugin (owner request: its user functions natively, as Mallard's album page offers them). The server
+ * (lib/listenlater.js) says whether the plugin is there and sends its `listenlater add`; app.js asks
+ * window.__albumMenuExtras(album) for the rows when it builds the album's menu.
+ */
+(() => {
+  "use strict";
+  /** @type {any} */ const w = window;
+  let installed = false;
+  async function ask() {
+    try { const r = await fetch("/api/listenlater", { cache: "no-store" }); installed = r.ok && !!(await r.json()).installed; }
+    catch (e) { installed = false; }
+  }
+  /** @param {number} offset @param {"later"|"wishlist"} list */
+  async function add(offset, list) {
+    try {
+      const r = await fetch("/api/listenlater/add", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offset, list }) });
+      const j = await r.json().catch(() => ({}));
+      if (w.__showToast) w.__showToast(r.ok ? j.said : (j.error || "Listen Later couldn't save it"), r.ok ? undefined : "error");
+    } catch (e) { if (w.__showToast) w.__showToast("Couldn't reach the server", "error"); }
+  }
+  /** The menu's rows for [album] (it needs a library offset), none while the plugin isn't there. @param {any} album */
+  w.__albumMenuExtras = (album) => (!installed || !album || !Number.isInteger(album.offset) ? [] : [
+    { label: "Add to Listen Later", onClick: () => add(album.offset, "later") },
+    { label: "Add to Wish List", onClick: () => add(album.offset, "wishlist") },
+  ]);
+  ask();
+  // a plugin installed or removed while the page is open: asked again when the page comes back into view
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) ask(); });
+})();

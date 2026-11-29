@@ -3374,7 +3374,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       const primary = available[0];
       modalActs.appendChild(buildSplitPlayButton(
         { label: labels[primary], onClick: (b) => invoke(primary, b) },
-        available.slice(1).map(k => ({ label: labels[k], onClick: (b) => invoke(k, b) })),
+        available.slice(1).map(k => ({ label: labels[k], onClick: (b) => invoke(k, b) })).concat(window.__albumMenuExtras ? window.__albumMenuExtras(j.album) : []),   // + a plugin's rows (listen-later.js)
         "More playback options"));
     } else {
       modalActs.innerHTML =

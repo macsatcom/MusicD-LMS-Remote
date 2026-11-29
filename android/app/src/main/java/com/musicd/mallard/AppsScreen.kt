@@ -178,8 +178,12 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
     var reload by remember(token, term) { mutableIntStateOf(0) }
     var asking by remember { mutableStateOf<AppRow?>(null) }   // a search row waiting for its term
     var busy by remember { mutableStateOf(false) }
+    // A link to a page on LMS itself (a plugin's "Plugin Settings": /plugins/<name>/settings.html) opens in the app, as
+    // Plugins' Settings do (LmsPage, through the server's proxy); the phone's browser has no idea where "/plugins" is.
+    var page by remember { mutableStateOf<Pair<String, String>?>(null) }
     BackHandler(onBack = onBack)
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    page?.let { (path, name) -> LmsPage(path, name, client) { page = null }; return }
 
     // A page from [start]: the first replaces, the rest append. An expired token goes back (its menu is gone on the server).
     suspend fun page(start: Int) {
@@ -226,7 +230,7 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
             "play" -> act(row.play, null)
             "search" -> asking = row
             "choose" -> act(row.doToken, null)
-            "link" -> row.weblink?.let { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) } }
+            "link" -> row.weblink?.let { if (it.startsWith("/")) page = it to row.title else runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) } }
         }
     }
 
