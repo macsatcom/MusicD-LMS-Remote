@@ -640,7 +640,7 @@ function indexCacheSig(total) {
   const scan = state.server && state.server.lastScan;
   // No lastScan (older/odd servers) → no signature we can trust, so no cache.
   if (scan == null) return null;
-  return String(scan) + "|" + String(total);
+  return "k1|" + String(scan) + "|" + String(total);   // k1: rows carry release kinds; an older cache is read afresh
 }
 
 function readIndexCache(sig) {

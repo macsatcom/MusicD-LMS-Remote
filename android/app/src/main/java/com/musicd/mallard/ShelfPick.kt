@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -67,14 +68,16 @@ internal fun ShelfPick(shelf: ShelfControl, rem: Dp, client: () -> ServerClient?
         if (lib != null && c.made().isNotEmpty()) {
             val (chips, more) = c.chips(lib)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(rem * 0.4f), verticalArrangement = Arrangement.spacedBy(rem * 0.4f)) {
-                for (chip in chips) Row(Modifier.parity("shelf-choices.chip").height(rem * 2f).clip(CircleShape).border(1.dp, SHELF_BRASS_DIM, CircleShape)
-                    .background(paletteColor(Palette.ACCENT_SOFT)).padding(start = rem * 0.75f, end = rem * 0.3f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(rem * 0.3f)) {
+                // a left-out one in red: "not", its name struck through (shelf-pick.css .chip.is-not)
+                for (chip in chips) Row(Modifier.parity("shelf-choices.chip").height(rem * 2f).clip(CircleShape).border(1.dp, if (chip.leftOut) paletteColor(Palette.DANGER) else SHELF_BRASS_DIM, CircleShape)
+                    .background(if (chip.leftOut) paletteColor(Palette.DANGER).copy(alpha = 0.16f) else paletteColor(Palette.ACCENT_SOFT)).padding(start = rem * 0.75f, end = rem * 0.3f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(rem * 0.3f)) {
                     Text(buildAnnotatedString {
+                        if (chip.leftOut) withStyle(SpanStyle(color = paletteColor(Palette.DANGER), fontWeight = FontWeight.W600)) { append("not ") }
                         if (chip.artists) withStyle(SpanStyle(color = paletteColor(Palette.TEXT_FAINT), fontWeight = FontWeight.W600, fontStyle = FontStyle.Normal)) { append("Artists ") }
-                        append(chip.text)
+                        if (chip.leftOut) withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append(chip.text) } else append(chip.text)
                     }, Modifier.widthIn(max = rem * 16f), color = paletteColor(Palette.ACCENT_TEXT), fontSize = (rem.value * 0.78f).sp, fontWeight = FontWeight.W700, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Box(Modifier.parity("shelf-choices.chip-remove", Contract.label("shelf-choices.chip-remove", 0, chip.text)).size(rem * 1.45f).clip(CircleShape)
-                        .clickable { shelf.choose { if (chip.cat == "order") toggle("order", "artist") else toggle(chip.cat, chip.id) } }, contentAlignment = Alignment.Center) {
+                        .clickable { shelf.choose { if (chip.cat == "order") toggle("order", "artist") else { drop(chip.cat, chip.id); null } } }, contentAlignment = Alignment.Center) {
                         Text("×", color = paletteColor(Palette.ACCENT_TEXT), fontSize = (rem.value).sp)
                     }
                 }

@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
@@ -40,6 +41,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -77,6 +79,9 @@ internal fun ShelfTilesGrid(shelf: ShelfControl, tab: String, rem: Dp, client: (
         // read inside: it isn't Compose state, so the keyed item would be skipped and #N stay lit (item 220).
         val sort = shelf.choices.genreSort
         if (tab == "genre" && tiles.isNotEmpty()) item(key = "genre-sorts", span = { GridItemSpan(maxLineSpan) }) { GenreSorts(shelf, sort, rem) }
+        // Decades | Years above the Years tab's tiles (a user: "both have their part to play"), passed in as the genres' order is
+        val years = shelf.choices.yearMode
+        if (tab == "year" && tiles.isNotEmpty()) item(key = "year-modes-$years", span = { GridItemSpan(maxLineSpan) }) { YearModes(shelf, years, rem) }
         items(tiles, key = { it.id }) { t ->
             val fan = rem * 0.85f
             when (tab) {
@@ -86,7 +91,7 @@ internal fun ShelfTilesGrid(shelf: ShelfControl, tab: String, rem: Dp, client: (
                 "artist" -> TileBox(Modifier.parity("shelf-choices.letter", Contract.label("shelf-choices.letter", 0, t.id)).clickable { toggle(t.id) }.aspectRatio(1f), t, rem, rem * 0.7f) {
                     WordFace(t, rem, 1f, serif = true)
                 }
-                "year" -> TileBox(Modifier.parity("shelf-choices.decade", Contract.label("shelf-choices.decade", if (t.id == "none") 1 else 0, t.id)).clickable { toggle(t.id) }.aspectRatio(1.6f), t, rem, rem * 0.7f) {
+                "year" -> TileBox(Modifier.parity("shelf-choices.decade", Contract.label("shelf-choices.decade", if (t.id == "none") 1 else if (years == "year") 2 else 0, t.id)).clickable { toggle(t.id) }.aspectRatio(1.6f), t, rem, rem * 0.7f) {
                     WordFace(t, rem, 1.6f, serif = t.id != "none")
                 }
                 // a record label as the page's .t-label: three of its covers fanned, its name under them
@@ -144,6 +149,21 @@ private fun GenreSorts(shelf: ShelfControl, sort: String, rem: Dp) {
     }
 }
 
+/** Decades or single years on the Years tab: two pills as the genres' order (shelf-pick.css .y-mode); a change lets the year choices go. */
+@Composable
+private fun YearModes(shelf: ShelfControl, mode: String, rem: Dp) {
+    Row(Modifier.padding(bottom = rem * 0.2f), horizontalArrangement = Arrangement.spacedBy(rem * 0.4f)) {
+        listOf("decade" to "Decades", "year" to "Years").forEachIndexed { i, (id, name) ->
+            val on = mode == id
+            Box(Modifier.parity("shelf-choices.year-mode", Contract.label("shelf-choices.year-mode", i)).heightIn(min = rem * 2.2f).clip(CircleShape)
+                .then(if (on) Modifier.background(paletteColor(Palette.ACCENT)) else Modifier.border(1.dp, SHELF_BRASS_DIM, CircleShape))
+                .clickable { shelf.setYearMode(id) }.padding(horizontal = rem * 0.95f), contentAlignment = Alignment.Center) {
+                Text(name, color = paletteColor(if (on) Palette.ON_ACCENT else Palette.TEXT), fontSize = (rem.value * 0.82f).sp, fontWeight = FontWeight.W700)
+            }
+        }
+    }
+}
+
 /** A tile's ground: its outline, in the brass with a soft ring when chosen, faint when it would bring nothing, and its tick. */
 @Composable
 private fun TileBox(modifier: Modifier, t: ShelfTile, rem: Dp, radius: Dp, content: @Composable BoxScope.() -> Unit) {
@@ -155,10 +175,16 @@ private fun TileBox(modifier: Modifier, t: ShelfTile, rem: Dp, radius: Dp, conte
         val out = 5.dp.toPx()
         drawRoundRect(soft, Offset(-out, -out), Size(size.width + out * 2, size.height + out * 2), CornerRadius(radius.toPx() + out))
     }
+    // left out (tapped again): a red outline and ground, a minus in the corner, the name struck through (WordFace, FanFace)
+    val red = paletteColor(Palette.DANGER)
     val ground = if (t.chosen) Modifier.background(lerp(paletteColor(Palette.BG_ELEV), brass, 0.09f), shape).border(1.dp, brass, shape)
+    else if (t.leftOut) Modifier.background(lerp(paletteColor(Palette.BG_ELEV), red, 0.10f), shape).border(1.dp, red, shape)
     else Modifier.background(paletteColor(Palette.BG_ELEV), shape).border(1.dp, paletteColor(Palette.BORDER), shape)
-    Box(modifier.then(ring).clip(shape).then(ground).alpha(if (t.zero && !t.chosen) 0.4f else 1f)) {
+    Box(modifier.then(ring).clip(shape).then(ground).alpha(if (t.zero && !t.chosen && !t.leftOut) 0.4f else 1f)) {
         content()
+        if (t.leftOut) Box(Modifier.align(Alignment.TopEnd).padding(rem * 0.3f).size(rem * 1.1f).clip(CircleShape).background(red), contentAlignment = Alignment.Center) {
+            Text("−", color = Color.White, fontSize = (rem.value * 0.9f).sp, fontWeight = FontWeight.W800, lineHeight = (rem.value * 0.9f).sp)
+        }
         if (t.chosen) Box(Modifier.align(Alignment.TopEnd).padding(rem * 0.3f).size(rem * 1.1f).clip(CircleShape).background(brass), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.dv_tick), contentDescription = null, tint = paletteColor(Palette.ON_ACCENT), modifier = Modifier.size(rem * 0.7f))
         }
@@ -180,7 +206,7 @@ private fun BoxScope.FanFace(t: ShelfTile, rem: Dp, client: () -> ServerClient?)
     Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = rem * 0.8f, vertical = rem * 0.75f), verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.SpaceBetween) {
         Text(t.name, Modifier.weight(1f), color = paletteColor(Palette.TEXT), fontSize = (rem.value * 0.95f).sp, fontWeight = FontWeight.W800, lineHeight = (rem.value * 1.1f).sp,
-            maxLines = 3, overflow = TextOverflow.Ellipsis)
+            maxLines = 3, overflow = TextOverflow.Ellipsis, textDecoration = if (t.leftOut) TextDecoration.LineThrough else null)
         Text(t.count?.toString().orEmpty(), color = paletteColor(Palette.TEXT_FAINT), fontSize = (rem.value * 0.76f).sp, fontWeight = FontWeight.W600)
     }
 }
@@ -190,7 +216,7 @@ private fun BoxScope.FanFace(t: ShelfTile, rem: Dp, client: () -> ServerClient?)
 private fun BoxScope.WordFace(t: ShelfTile, rem: Dp, ratio: Float, serif: Boolean, lines: Int = 1) {
     Text(t.name, Modifier.align(Alignment.Center).padding(horizontal = rem * 0.5f), color = paletteColor(Palette.TEXT), fontFamily = if (serif) youngSerif else null,
         fontSize = (rem.value * if (!serif) 0.95f else if (ratio > 1f) 1.3f else 1.55f).sp, fontWeight = if (serif) FontWeight.W400 else FontWeight.W800, maxLines = lines,
-        lineHeight = (rem.value * 1.1f).sp, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+        lineHeight = (rem.value * 1.1f).sp, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, textDecoration = if (t.leftOut) TextDecoration.LineThrough else null)
     Text(t.count?.toString().orEmpty(), Modifier.align(Alignment.BottomEnd).padding(end = rem * 0.4f, bottom = rem * 0.3f), color = paletteColor(Palette.TEXT_FAINT),
         fontSize = (rem.value * 0.62f).sp, fontWeight = FontWeight.W600)
 }

@@ -344,8 +344,11 @@ tags, no automatic releases, no cluttered history.
   answers 403 WITHOUT reading the index — test that by counting reads, not by a hidden row. The switch is
   `/api/settings/shelf`, which the web app (`shelf-entry.js`: menu row + Settings → Shelf) and Mallard (Settings → Shelf) both
   read. No `/api/live` here: the page re-asks the list every 30 s with its signature and is told `same`. Its player
-  bar polls ADAPTIVELY (2 s playing / 6 s not), never the Roon build's fixed 4 s. LMS has no catalogue numbers or
-  release kinds (sent null); formats come from the album's first track (`fmtType/fmtRate/fmtBits` → `factsOf`, the
+  bar polls ADAPTIVELY (2 s playing / 6 s not), never the Roon build's fixed 4 s. LMS has no catalogue numbers (sent
+  null); release KINDS come from its `release_type` (tag W, 8.4+, ONE per album: the first a file names, so "album; live"
+  is ALBUM) and `compilation` (tag w), mapped to Rouen's vocabulary by `lib/albumkinds.js`. Every tile can be LEFT OUT
+  (tap: chosen → left out → off; a left-out one always wins), and Years is decades or single years: the web's
+  `shelf-focus.js` and Mallard's `ShelfChoices.kt` hold the same rules (`lib/shelffocus.test.js` / `ShelfTest.kt`). Formats come from the album's first track (`fmtType/fmtRate/fmtBits` → `factsOf`, the
   Roon file codes the Formats tab reads). Every file stays under the 400-line watch: `shelf-touch.js` and
   `shelf-order.js` were cut out of the Roon build's `shelf.js` / `shelf-pick.js` for it, reaching the page's state
   through the hub as the other parts do.
