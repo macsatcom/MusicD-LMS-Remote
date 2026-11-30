@@ -429,4 +429,4 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     volume sheet lived inside the shelf column, which is a size container — and Safari makes that a stacking context of
     its own, so their z-index (25) counted only inside it and the album view (22) covered them. Now both are the
     screen's, placed against the column as before (shelf.html, shelf-bar.css). Headless Chromium doesn't make the column
-    a stacking context, so the e2e gives it Safari's (`contain: layout`) and sees the old page fail: *on dev (testing).*
+    a stacking context, so the e2e gives it Safari's (`contain: layout`) and sees the old page fail: **Fixed** (owner, 30 Nov: "iPad shelf fixed").
