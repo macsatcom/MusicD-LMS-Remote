@@ -119,7 +119,7 @@ private fun MetadataPane(client: () -> ServerClient?, onBack: () -> Unit, info: 
         SettingsDivider()
         Block {   // the share card's review on or off (bug-list item 35; the page's share-card-prefs.js)
             SetupRow("Review on the share card", Modifier, Modifier.clickable { info("The album's review, from the Music & Artist Information plugin, printed on the share card. Its reviews are sometimes for the wrong album: switched off, the card carries the title, artist, release and Pitchfork score only. The album page's About still shows the review.") }) {
-                Toggle(review, Modifier.clickable { val was = review; review = !review; saveSetting(scope, context, client, "share-card", JSONObject().put("review", review), SetupSettings.shareReviewSaid(review)) { review = was } }, known)
+                Toggle(review, Modifier.clickable { val was = review; review = !review; saveSetting(scope, context, client, "share-card", JSONObject().put("review", review), SetupSettings.shareReviewSaid(review), undo = { review = was }) }, known)
             }
             SetupNote("On by default. Both apps draw the same card.", Modifier)
         }
