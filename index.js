@@ -745,7 +745,7 @@ async function applyAddedTimes(sig, albumCount) {
   if (addedSweeping || !state.lms) return;
   addedSweeping = true;
   try {
-    const { added, format } = await state.lms.albumAddedTimes();
+    const { added, format } = await require("./lib/helperfacts").albumFacts(state.lms, { log: log.child("index") });   // Lyrion's database through Mallard helper, else the track sweep (item 70)
     const hit = stampAddedTimes(added);
     const qhit = stampAlbumFormats(format); albumVersions.apply(index); index.builtAt = Date.now(); libraryViewCache.clear();
     writeAddedCache(sig, added, format);

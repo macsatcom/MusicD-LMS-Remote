@@ -42,6 +42,9 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-audit --no-fund
+      # Mallard helper's library command runs REAL SQL in its test (lms-plugin/test/helper.t), against SQLite as Lyrion's is.
+      - name: Perl's SQLite driver, for the plugin's test
+        run: sudo apt-get install -y --no-install-recommends libdbd-sqlite3-perl
       - name: Syntax check of the pages
         run: node --check public/app.js && node --check public/display.js
       - run: npm test

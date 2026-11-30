@@ -65,6 +65,7 @@ package MockClient;                      our @executed; sub new { bless {}, shif
 
 package main;
 require "$FindBin::Bin/../MallardHelper/ById.pm"; $INC{'Plugins/MallardHelper/ById.pm'} = 1;   # LMS finds it in the plugin's folder
+require "$FindBin::Bin/../MallardHelper/Library.pm"; $INC{'Plugins/MallardHelper/Library.pm'} = 1;
 require "$FindBin::Bin/../MallardHelper/Plugin.pm";
 Plugins::MallardHelper::Plugin->initPlugin;
 
@@ -74,7 +75,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.2.0' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.3.0' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -212,6 +213,73 @@ ok('…queued: added after what is there', $MockClient::executed[1][1] eq 'addtr
 $MockQobuzAPI::qAlbum = undef; @MockClient::executed = ();
 $r = $ask->('play', service => 'qobuz', id => 'gone', cmd => 'play', _client => $client);
 ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{results}{error} && !@MockClient::executed && $r->{done} == 1);
+
+# ---- the library from Lyrion's database (Library.pm, item 70): LMS's own albums rows, with the facts its albums query
+# has no tag for, read by REAL SQL from a stand-in of LMS's schema (the columns its own queries use) in SQLite --------
+{
+	require DBI;
+	my $dbh = DBI->connect('dbi:SQLite:dbname=:memory:', '', '', { RaiseError => 1, PrintError => 0 });
+	$dbh->do($_) for (
+		'CREATE TABLE tracks (id INTEGER PRIMARY KEY, album INT, urlmd5 TEXT, audio INT, content_type TEXT, bitrate INT, vbr_scale INT, samplerate INT, samplesize INT, tracknum INT, disc INT, added_time INT)',
+		'CREATE TABLE tracks_persistent (id INTEGER PRIMARY KEY, urlmd5 TEXT, playcount INT, lastplayed INT)',
+		'CREATE TABLE genres (id INTEGER PRIMARY KEY, name TEXT)',
+		'CREATE TABLE genre_track (genre INT, track INT)');
+	my $t = $dbh->prepare('INSERT INTO tracks VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
+	#            id album md5  audio ct     bitrate  vbr  rate   bits tn    disc added
+	$t->execute(@$_) for (
+		[1, 10, 'a1', 1, 'flc', 1411000, undef, 44100, 16, 2, 1, 1700000500],
+		[2, 10, 'a2', 1, 'flc', 1411000, undef, 44100, 16, 1, 1, 1700000900],   # track 1: the first, though not the first row
+		[3, 10, 'a3', 1, 'cpl', 0, undef, 0, 0, undef, undef, 1600000000],      # a playlist file in the folder: not a track
+		[4, 20, 'b1', 1, 'mp3', 320000, undef, 44100, undef, undef, undef, 1710000000],   # unnumbered: fills a gap only
+		[5, 20, 'b2', 1, 'flc', 4608000, undef, 96000, 24, 1, 2, 1710000100],   # numbered beats unnumbered
+		[6, 20, 'b3', 1, 'flc', 4608000, undef, 96000, 24, 1, 1, 1710000200],   # …and disc 1 before disc 2
+		[7, 30, 'c1', 1, 'aac', 256000, 1, 44100, undef, 1, 1, 1720000000]);
+	$dbh->do('INSERT INTO tracks_persistent (urlmd5, playcount, lastplayed) VALUES (?,?,?)', undef, @$_)
+		for (['a1', 3, 1730000000], ['a2', 4, 1731000000], ['b2', 1, 1725000000]);
+	$dbh->do('INSERT INTO genres VALUES (?,?)', undef, @$_) for ([1, 'Electronic'], [2, 'Ambient'], [3, 'Jazz']);
+	$dbh->do('INSERT INTO genre_track VALUES (?,?)', undef, @$_) for ([2, 2], [1, 2], [3, 6], [3, 7]);   # track 2 Ambient+Electronic: the lowest id
+
+	no warnings 'once';
+	*Slim::Schema::dbh = sub { $dbh };
+	*Slim::Schema::Track::buildPrettyBitRate = sub { my ($c, $br, $vbr) = @_; int($br / 1000) . 'kbps' . ($vbr ? ' VBR' : ' CBR') };
+	my @asked;
+	*Slim::Control::Request::executeRequest = sub {
+		my ($client, $cmd) = @_; push @asked, "@$cmd";
+		my $q = MockRequest->new;
+		$q->{results}{count} = 4;
+		$q->{results}{albums_loop} = [ { id => 10, album => 'In Rainbows', artist => 'Radiohead' }, { id => 20, album => 'Kid A' },
+			{ id => 30, album => 'Amnesiac' }, { id => 40, album => 'Empty' } ];
+		$q;
+	};
+	*MockRequest::getResult = sub { $_[0]{results}{$_[1]} };
+	*MockRequest::isStatusError = sub { 0 };
+
+	ok('the library command is registered, a query with no player', $dispatch{'mallard albums'} && $dispatch{'mallard albums'}[0] == 0 && $dispatch{'mallard albums'}[1] == 1);
+	my $r = MockRequest->new(_index => 0, _quantity => 50000);
+	$dispatch{'mallard albums'}[3]->($r);
+	ok('LMS\'s OWN albums query, sorted by album, the tags the server reads, at most 1000 a page (' . $asked[0] . ')', $asked[0] eq 'albums 0 1000 tags:laySjeEMKgGwW sort:album');
+	my %by = map { $_->{id} => $_ } @{ $r->{loops}{albums_loop} || [] };
+	ok('its rows as LMS gave them, and the count', $r->{results}{count} == 4 && $by{10}{album} eq 'In Rainbows' && $by{10}{artist} eq 'Radiohead' && $r->{results}{facts} == 1 && $r->{done} == 1);
+	my $a = $by{10}{facts};
+	ok('added: the earliest TRACK (a playlist file in the folder is not one)', $a->{added} == 1700000500);
+	ok('the first track\'s format: track 1, whatever order the rows come in', $a->{type} eq 'flc' && $a->{samplerate} == 44100 && $a->{samplesize} == 16 && $a->{tracknum} == 1 && $a->{bitrate} eq '1411kbps CBR');
+	ok('its genre as Lyrion names a track\'s: the lowest genre id (Electronic, not Ambient)', $a->{genre} eq 'Electronic');
+	ok('plays: its tracks\' summed, and the latest', $a->{playcount} == 7 && $a->{lastplayed} == 1731000000);
+	my $b = $by{20}{facts};
+	ok('a numbered track beats an unnumbered one, and disc 1 its disc 2 namesake', $b->{type} eq 'flc' && $b->{samplerate} == 96000 && $b->{samplesize} == 24 && $b->{genre} eq 'Jazz');   # track 6 (disc 1) is Jazz; track 5 (disc 2) has none
+	ok('…an album played once', $b->{playcount} == 1 && $b->{added} == 1710000000);
+	my $c = $by{30}{facts};
+	ok('never played: 0 plays, no last play; a VBR bitrate', $c->{playcount} == 0 && !defined $c->{lastplayed} && $c->{bitrate} eq '256kbps VBR' && $c->{genre} eq 'Jazz');
+	ok('an album with no tracks: facts, empty — never left without', ref $by{40}{facts} eq 'HASH' && !%{ $by{40}{facts} });
+
+	$r = MockRequest->new(_index => 1000, _quantity => 5, tags => 'e;drop table');
+	$dispatch{'mallard albums'}[3]->($r);
+	ok('a page asked for, and tags kept to letters', $asked[1] eq 'albums 1000 5 tags:edroptable sort:album');
+	*Slim::Schema::dbh = sub { die "no database\n" };
+	$r = MockRequest->new(_index => 0, _quantity => 5);
+	$dispatch{'mallard albums'}[3]->($r);
+	ok('the database unreadable: the rows still, facts 0 — never facts that say "none"', $r->{results}{facts} == 0 && !exists $r->{loops}{albums_loop}[0]{facts} && $r->{done} == 1);
+}
 
 print "\n$pass/" . ($pass + $fail) . " Mallard helper plugin tests passed.\n";
 exit($fail ? 1 : 0);

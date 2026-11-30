@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Mallard helper 1.3.0: the server reads each album's added date, format and genre straight from Lyrion's database through the helper, instead of sweeping every track (the first step towards Mallard without Docker).
 - Fixed - A track played on the phone could stop part-way with "corrupted stream": the server could skip a stretch of a track it was still receiving or encoding.
 - Fixed - Android Auto's lists no longer come up empty on a busy mobile connection: they wait longer and keep what was shown last.
 - Fixed - Updating a Lyrion plugin from Mallard or the web page: Mallard helper's row offers Update only when Lyrion has one (or adds this server's repository when Lyrion's is behind), an update waits visibly for the restart instead of vanishing, and Restart waits for downloads to finish.

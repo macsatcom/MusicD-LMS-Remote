@@ -438,3 +438,14 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     its own, so their z-index (25) counted only inside it and the album view (22) covered them. Now both are the
     screen's, placed against the column as before (shelf.html, shelf-bar.css). Headless Chromium doesn't make the column
     a stacking context, so the e2e gives it Safari's (`contain: layout`) and sees the old page fail: **Fixed** (owner, 30 Nov: "iPad shelf fixed").
+70. **Mallard without Docker** (owner, 30 Nov: "move to a native experience and in the end stop the need for a docker
+    container"). The plan (nine steps, each its own pull request; the server stays as the fallback until the last): the
+    server's work moves into the Mallard plugin inside Lyrion (library, edits/merges/versions, favourites, Dynamic
+    Playlists, Smart Picks, MPP, Home, settings, backups; the web app, wall display and Shelf served by Lyrion), a
+    companion program the plugin ships and runs (Tailscale, Opus), and Mallard itself (This phone a real Lyrion player;
+    live control and Lyrion's push straight to Lyrion). OWNER'S DECISIONS: the plugin runs on EVERY OS Lyrion runs on,
+    no exceptions; away from home lives in the plugin — no container, no external software, only Lyrion, the plugin and
+    Mallard; record labels stay (from the Music & Artist Information plugin); the wall display and web Shelf stay.
+    **Step 1 — the library from Lyrion's database**: helper 1.3.0 `mallard albums` (Library.pm: LMS's own `albums`
+    rows, each with its added time, first track's format and genre, and plays, three queries a page of 1,000) replaces
+    the server's sweep of every track (lib/helperfacts.js; the sweep stays as the fallback): *on dev (testing).*

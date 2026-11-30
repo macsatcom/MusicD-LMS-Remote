@@ -394,6 +394,11 @@ tags, no automatic releases, no cluttered history.
   `confirmed:0`). Play builds the track list itself and touches NOTHING when it can't (core's explode clears the queue
   first). Server: `lmshelper.shared()` `byId/search/library/play`, null = not here (the menus); used by streaminglib and
   Smart Picks' play/add.
+  1.3.0 THE LIBRARY FROM LYRION'S DATABASE (`Library.pm`, item 70, Step 1 of "Mallard without Docker"): `mallard albums
+  <start> <count>` — LMS's OWN `albums` rows (run through its own query) each with `facts` (earliest track added, the
+  first track's format and genre as genrename picks it, plays), at most 1000 a call (one thread); `facts` 0 when the
+  database can't say. Server: `lib/helperfacts.js` reads it, else the track sweep. `helper.t` runs the SQL for real
+  (Perl's SQLite driver; CI installs it). Every step of item 70 keeps the server's old path as the fallback.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
