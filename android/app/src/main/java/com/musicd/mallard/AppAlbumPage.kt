@@ -78,6 +78,12 @@ import kotlinx.coroutines.withContext
  * through the Apps engine (the Qobuz screen's album: QobuzScreen) gives its own [load] for the tracks, and [extra]
  * under the buttons (its ＋ Add to Qobuz).
  */
+/** A plugin's album to open straight on its page (a Smart Pick found on TIDAL…): AppMenuScreen takes it, and Back leaves. */
+internal object AppAlbumOpen {
+    @Volatile var row: AppRow? = null
+    fun take(): AppRow? = row.also { row = null }
+}
+
 @Composable
 internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit,
                           load: (suspend (ServerClient) -> AppMenu)? = null, extra: (@Composable () -> Unit)? = null,

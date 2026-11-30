@@ -202,9 +202,9 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
     // Plugins' Settings do (LmsPage, through the server's proxy); the phone's browser has no idea where "/plugins" is.
     var page by remember { mutableStateOf<Pair<String, String>?>(null) }
     // a plugin's album or playlist, open as Mallard's album page (AppAlbumPage.kt); Back closes it first
-    var albumRow by remember(token, term) { mutableStateOf<AppRow?>(null) }
+    var albumRow by remember(token, term) { mutableStateOf(AppAlbumOpen.take()) }; val alone = remember { albumRow != null }   // a pick's (AppAlbumOpen): Back leaves
     BackHandler(onBack = onBack)
-    BackHandler(enabled = albumRow != null) { albumRow = null }
+    BackHandler(enabled = albumRow != null) { if (alone) onBack() else albumRow = null }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     page?.let { (path, name) -> LmsPage(path, name, client) { page = null }; return }
 
@@ -299,7 +299,7 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
                 if (loading && rows.isNotEmpty()) item { Text("Loading more…", Modifier.padding(vertical = 14.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 13.sp) }
             }
         }
-        WallBack { if (albumRow != null) albumRow = null else onBack() }
+        WallBack { if (albumRow != null && !alone) albumRow = null else onBack() }
         Column(Modifier.align(Alignment.BottomCenter)) {
             MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
             TouchNav("", onTap = onNav)

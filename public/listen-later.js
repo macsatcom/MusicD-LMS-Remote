@@ -26,6 +26,7 @@
     { label: "Add to Listen Later", onClick: () => add(album.offset, "later") },
     { label: "Add to Wish List", onClick: () => add(album.offset, "wishlist") },
   ]);
+  w.__listenLaterInstalled = () => installed;   // Smart Picks' cards (smart-pick-album.js)
   ask();
   // a plugin installed or removed while the page is open: asked again when the page comes back into view
   document.addEventListener("visibilitychange", () => { if (!document.hidden) ask(); });

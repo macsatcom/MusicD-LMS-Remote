@@ -135,13 +135,14 @@ private fun PicksPane(client: () -> ServerClient?, onBack: () -> Unit, info: (St
     val kept = remember { keptSetting("smart-picks") }
     var on by remember { mutableStateOf(kept?.optBoolean("enabled") ?: false) }
     var hour by remember { mutableStateOf(kept?.optInt("hour", 4) ?: 4) }
-    var auto by remember { mutableStateOf(kept?.optBoolean("auto_add") ?: false) }
+    var auto by remember { mutableStateOf(kept?.let { addToOf(it) } ?: "off") }
+    var later by remember { mutableStateOf(kept?.optBoolean("later_installed") ?: false) }
     var ready by remember { mutableStateOf(kept?.optBoolean("service_ready") ?: true) }
     var known by remember { mutableStateOf(kept != null) }
     var rebuilding by remember { mutableStateOf(false) }
     var tuning by remember { mutableStateOf(false) }
     if (tuning) TuneSheet(client) { tuning = false }
-    LaunchedEffect(Unit) { readSetting(client, "smart-picks")?.let { on = it.optBoolean("enabled"); hour = it.optInt("hour", hour); auto = it.optBoolean("auto_add"); ready = it.optBoolean("service_ready", true); known = true } }
+    LaunchedEffect(Unit) { readSetting(client, "smart-picks")?.let { on = it.optBoolean("enabled"); hour = it.optInt("hour", hour); auto = addToOf(it); later = it.optBoolean("later_installed"); ready = it.optBoolean("service_ready", true); known = true } }
     fun save(patch: JSONObject, said: String, undo: () -> Unit) = saveSetting(scope, context, client, "smart-picks", patch, said, undo)
     SettingsFrame {
         PaneHead("Smart Picks", onBack)
@@ -159,10 +160,13 @@ private fun PicksPane(client: () -> ServerClient?, onBack: () -> Unit, info: (St
             }
         }
         Block {
-            SetupRow("Add the genre picks automatically", Modifier, Modifier.clickable { info("Favourites the five adjacent picks in your Qobuz account as soon as they are chosen. They only become playable from the library after your next scan. The stretch pick is never added automatically. Off by default.") }) {
-                Toggle(auto, Modifier.clickable { val was = auto; auto = !auto; save(JSONObject().put("auto_add", auto), if (auto) "Picks will be added to Qobuz" else "Picks won't be added") { auto = was } }, known)
+            SetupRow("Add the genre picks", Modifier, Modifier.clickable { info("What happens to the five genre-based picks as soon as they are chosen. Add to library saves each one in its service's library (Qobuz or TIDAL, wherever it was found); a scan then brings it into this library. Add to Listen Later puts each on the Listen Later plugin's list (only while that plugin is installed in LMS). The stretch pick is never added automatically. Every card can still go on Listen Later by hand. Off by default.") }) {
+                val choices = SetupSettings.addTo(later, auto)
+                SelectBox(choices.firstOrNull { it.value == auto }?.words ?: "Off", choices, null, Modifier.clickable {
+                    pickChoice(context, choices, auto) { v -> val was = auto; auto = v; save(JSONObject().put("add_to", v), SetupSettings.addToSaid(v)) { auto = was } }
+                })
             }
-            if (!ready) SetupNote("Qobuz isn't usable on your server right now, so picks can't be found or played.", Modifier)
+            if (!ready) SetupNote("Neither Qobuz nor TIDAL is usable on your server right now, so picks can't be found or played.", Modifier)
         }
         Block {
             SetupRow("Tune", Modifier, Modifier.clickable { info("Where Smart Picks starts from, and how far it goes: how far back your listening counts (Listening window), how far from it the picks stray (Adventure), the genres and decades it starts from, and artists to start from more or never. Saving rebuilds today's picks. Left as it is, Smart Picks works as it always has.") }) {
@@ -251,3 +255,6 @@ private fun AppearancePane(onBack: () -> Unit, info: (String) -> Unit) {
         SetupNote("Saved on this phone only.", Modifier.padding(bottom = 12.dp))
     }
 }
+
+/** Smart Picks' auto-add as the server says it: add_to, else the older yes/no auto_add (yes: library). */
+private fun addToOf(j: JSONObject): String = j.optString("add_to").ifEmpty { if (j.optBoolean("auto_add")) "library" else "off" }

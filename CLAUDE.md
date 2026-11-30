@@ -1629,6 +1629,15 @@ tags, no automatic releases, no cluttered history.
 - `.pick-block` is the DISMISS button only (it blocks the artist). Secondary
   pills share its skin as `.pick-secondary` — reusing `.pick-block` for Queue
   and Add made "the dismiss button" un-selectable, which an e2e caught.
+- SMART PICKS FROM EVERY SOURCE (`lib/smartsources.js`, owner, bug-list items 31/34): a pick is found on Qobuz first
+  (its own path, which keeps the favourite node), then on TIDAL, Deezer or Spotify through the app's OWN search
+  (`lib/appsearch.js`); the pick stores `service`, `url` (tidal://album:<id>) and `image_key` (smartpicks.js `clean`
+  keeps them; an older pick is Qobuz's). Play/Queue/Add/the album page find it again ON THAT SERVICE (`find`): Qobuz's
+  plugin actions, else the engine's tokens (`/api/apps/act`), Add as `tidal_action add`; its album page answers
+  `{ app: row }` for a non-Qobuz pick. The build needs ANY service (`services()`), not Qobuz. Auto-add is THREE-VALUED,
+  `smartPicksAddTo` off|library|later (an older `smartPicksAutoAdd: true` reads as library); Listen Later
+  (`/api/smart-picks/later`, every card while its plugin is in LMS) saves an owned pick as the library's album, else
+  `listenlater add source:<service> svc:<service> [albumid:<id>]` — names alone are a "search" ref the plugin finds again.
 - Auto-add defaults OFF here, ON in the Roon build (v1.0.63). There it makes
   Roon import overnight; on LMS favouriting is favourite-only (no rescan,
   owner decision v1.0.22), so it would write five albums a day into the owner's

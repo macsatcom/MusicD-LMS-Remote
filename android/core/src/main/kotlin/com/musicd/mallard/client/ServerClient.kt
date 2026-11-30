@@ -201,17 +201,22 @@ class ServerClient(
     /** Never this artist again in Smart Picks (the page's "Not for me"). */
     fun blockSmartPick(artist: String) { post("/api/smart-picks/block", JSONObject().put("artist", artist)) }
 
-    /** A pick played straight from the streaming service ([kind] play_now or queue); found again by search each time. */
-    fun playSmartPick(artist: String, album: String, zoneId: String, kind: String): JSONObject =
-        post("/api/smart-picks/play", JSONObject().put("artist", artist).put("album", album).put("zone_or_output_id", zoneId).put("kind", kind), 30_000)
+    /** A pick named for the server: its names, and the service it was found on (Qobuz, TIDAL…) with its album's url there. */
+    private fun pickBody(p: Pick): JSONObject = JSONObject().put("artist", p.artist).put("album", p.album).put("service", p.service ?: "qobuz").put("url", p.url ?: JSONObject.NULL)
 
-    /** A pick kept: favourited in the streaming account, so a later scan brings it in. */
-    fun addSmartPick(artist: String, album: String): JSONObject =
-        post("/api/smart-picks/add", JSONObject().put("artist", artist).put("album", album), 30_000)
+    /** A pick played straight from its streaming service ([kind] play_now or queue); found again by search each time. */
+    fun playSmartPick(p: Pick, zoneId: String, kind: String): JSONObject =
+        post("/api/smart-picks/play", pickBody(p).put("zone_or_output_id", zoneId).put("kind", kind), 30_000)
 
-    /** A pick's own album page (bug-list item 29): found again in its service, as the Qobuz browser's album row. */
-    fun smartPickAlbum(artist: String, album: String): QobuzItem =
-        QobuzItem.parse(getJson("/api/smart-picks/album?artist=" + enc(artist) + "&album=" + enc(album), 30_000).getJSONObject("album"))
+    /** A pick kept: into its service's library (Qobuz's favourites, TIDAL's), so a later scan brings it in. Says `said`. */
+    fun addSmartPick(p: Pick): JSONObject = post("/api/smart-picks/add", pickBody(p), 30_000)
+
+    /** A pick onto Listen Later (its plugin; bug-list item 34): the library's album, else the album on its service. */
+    fun laterSmartPick(p: Pick): JSONObject = post("/api/smart-picks/later", pickBody(p), 30_000)
+
+    /** A pick's own album page (bug-list item 29): found again on its service ([service]: Qobuz unless named). */
+    fun smartPickAlbum(artist: String, album: String, service: String? = null): PickPage =
+        PickPage.parse(getJson("/api/smart-picks/album?artist=" + enc(artist) + "&album=" + enc(album) + "&service=" + enc(service ?: "qobuz"), 30_000))
 
     fun rebuildPicks(): JSONObject = post("/api/smart-picks/rebuild", JSONObject())
 
