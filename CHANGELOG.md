@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - The server listens to Lyrion's own push channel: a player's changes, a finished scan, a library change, a player coming or going and a plugin installed or switched reach it at once (random album radio tops up straight away, Qobuz/TIDAL appear as soon as a plugin is added), and it asks Lyrion for each player's status far less often. If the channel drops it carries on polling as before.
 - Added - Qobuz and TIDAL tracks are kept ahead on the phone like your own files (your cache-ahead setting: the next tracks, at full quality at home, as Opus away), so they play on through a dead spot. Needs Mallard helper 1.1.0 in Lyrion (Lyrion offers it as an update under Plugins).
 - Added - Mallard helper, Mallard's own small Lyrion plugin: Settings → LMS server → Plugins → Repositories adds Mallard's repository in one tap, then Mallard helper installs from Available. With it, whether a Qobuz or TIDAL album is in your library comes straight from those plugins, by the album's own id, quickly and without guessing by name. It only reads; it changes nothing in Lyrion or its other plugins.
 - Fixed - Screens no longer reload when you come back to them: in both apps the album page, a plugin's pages (Back keeps your place), Home's rows, Smart Picks and Playlists, and on the web page Apps & radio, Dynamic Playlists and Favourites, are drawn at once as they were and only redrawn when something in them changed.

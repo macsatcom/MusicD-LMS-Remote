@@ -345,5 +345,10 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     track's stream as its own plugin would play it on that player; the server (`lib/phonestreams.js`) names each
     `qobuz-<n>`/`tidal-<n>` in the phone's queue ahead and as it starts, fetches it (the address kept 5 min, asked again
     once when refused) and makes its Opus as a file's; only a track seen in a phone's queue is ever fetched, and the
-    service's address never leaves the server. Mallard takes those ids as it takes a file's. Still to do: events — they
-    need no plugin: Lyrion's own Cometd (`/cometd`) pushes player status, scans and plugin changes.
+    service's address never leaves the server. Mallard takes those ids as it takes a file's.
+    Third part, EVENTS (no plugin needed): the server keeps a session on Lyrion's own push channel, Cometd
+    (`lib/lmscometd.js`, `lib/lmspush.js`, checked against Slim/Web/Cometd.pm). A player's status is pushed when it
+    changes and every 30 s, applied as the poll applies it (random album radio tops up at once), and the 2.5 s poll
+    leaves that player alone while its pushes come; a finished scan, a library change or a player come or gone runs the
+    poll's check at once; a plugin installed or switched (`prefset plugin.state`) asks its services and apps again at
+    once. The poll stays the authority (connected or not) and takes a player back the moment its pushes stop.

@@ -500,6 +500,13 @@ tags, no automatic releases, no cluttered history.
   Pitchfork review TEXT — URL/score/status only. `setLogFile()` (called once in
   index.js) tees every line to a rotating file under `data/logs/` (8MB × 10
   archives, Roon-style); console output is unchanged so `docker logs` works.
+- LYRION'S PUSH CHANNEL (item 59; `lib/lmscometd.js` → `lib/lmspush.js`, checked against Slim/Web/Cometd.pm): one
+  long-poll session on `/cometd` (response channels MUST carry the clientId; `id` set on every subscribe). A player's
+  status is pushed with lib/lms.js playerStatus's OWN tags (a test compares them) and `subscribe:30` (scrobble needs time
+  moving), parsed by the same `statusState`; the 2.5 s poll skips a player while `lmsPush.fresh(id)` (pushed within
+  35 s) and takes it back when pushes stop. Scan done / library changed / client new|disconnect → refreshConnection()
+  now; `prefset plugin.state` → lmsChanged(). The POLL ALONE decides `state.connected`; a dead session only means
+  polling as before. `/api/zone-state` is still a live call (a push lags a tap by 1.3–2.5 s).
 - Transport polling is ADAPTIVE and must stay cheap: the phone app
   (`public/app.js` fetchState loop) and the wall (`public/display.js` pollLoop)
   poll `/api/zone-state` ~2s while playing, ~6s when paused/stopped (progress is

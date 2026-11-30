@@ -470,12 +470,10 @@ async function refreshConnectionInner() {
     state.connected = true;
     state.lastError = null;
     state.server = ss;
-    state.players = ss.players; serviceStore.kick();   // probed as soon as a player is there after a change (item 57)
-    // Refresh per-player status (cheap for a handful of players).
-    // Poll every player at once rather than one after another: this tick runs
-    // every 2.5s forever, and serialising it made the whole tick as slow as the
-    // SUM of its players. One unreachable player still must not fail the rest.
-    await Promise.all(ss.players.map(async (p) => {
+    state.players = ss.players; serviceStore.kick(); lmsPush.players(ss.players.map((p) => p.id));   // probed as soon as a player is there (item 57); their statuses pushed (item 59)
+    // Every player at once (serialised, the tick was as slow as the SUM of its players; one unreachable must not fail the
+    // rest) — but not one whose status Lyrion is pushing now (lib/lmspush.js): the poll takes it back when the pushes stop.
+    await Promise.all(ss.players.filter((p) => !lmsPush.fresh(p.id)).map(async (p) => {
       try {
         const st = await state.lms.playerStatus(p.id);
         state.statuses.set(p.id, st);
@@ -3809,6 +3807,8 @@ async function searchQobuz(q, playerId, limit) {
 const { SERVICE_LABEL, makeServices } = require("./lib/services");
 const serviceStore = makeServices({ connected: () => state.connected, lms: () => state.lms, player: () => state.players[0] && state.players[0].id, log });
 const services = serviceStore.services, serviceUsable = serviceStore.usable;
+const lmsPush = require("./lib/lmspush").makeLmsPush({ target: () => (state.lms ? state.lms.cfg : null), log: log.child("push"), onChange: () => { refreshConnection().catch(() => {}); }, onPlugins: () => lmsChanged(),   // Lyrion's pushes (lib/lmspush.js, item 59): a status as the poll applies it; the poll's check now on a scan, library change or player come or gone; a plugin's state → its services
+  onPlayer: (id, st) => { state.statuses.set(id, st); scrobbleUpdate(id, st); if (radio.isOn(id)) runRadioFor(id, false).catch(() => {}); } }); lmsPush.start();
 /** Lyrion came back or its plugins changed: which services and apps it has, asked again now (item 57). */
 function lmsChanged() { serviceStore.invalidate(); if (appsEngine) appsEngine.reset(); require("./lib/lmshelper").shared().reset(); }   // + whether LMS has the helper plugin (item 59)
 
