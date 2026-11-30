@@ -275,7 +275,8 @@ tags, no automatic releases, no cluttered history.
   - The engine is rebuilt (dropping every token) when `state.lms` changes,
     NOT on `refreshConnection()`, which runs every 2.5 s.
 - **Allowlist** (`allowedCommand`): only app tags LMS advertised, which may
-  use any verb of their own, or STANDARD info/favourites menus with a known
+  use any verb of their own, and their own `<tag>_…` commands (TIDAL's rows play through `tidal_browse`, ⋯ through
+  `tidal_info`, favourite through `tidal_action`), or STANDARD info/favourites menus with a known
   verb. An undispatchable verb makes LMS CLOSE THE SOCKET; the engine never
   guesses, and maps that close to 503 `{unavailable:true}`.
 - Both apps draw it: Mallard's Apps and Radio screens, and the web app's

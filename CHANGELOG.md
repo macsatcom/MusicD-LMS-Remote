@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - A TIDAL album in Apps (and on its album page) plays, queues and opens its ⋯ menu: TIDAL sends those through its own tidal_browse and tidal_info commands, which the server refused as "That action isn't available".
 - Added - Every Smart Pick shows where it is from, in the web app and Mallard: the service's mark (Qobuz, TIDAL) or the library's at the cover's top right, as the Library's tiles do, on Home and the Smart Picks screen, which also says "from Qobuz" / "from TIDAL" / "from your library". The web's Library tiles now wear TIDAL's mark too, as Mallard's do.
 - Changed - A Qobuz album opens as the album page, in Mallard's Qobuz screen as in the web app's: the library's own page when your library has the album, else the album page filled from Qobuz (Play Now, Queue, ＋ Add to Qobuz, its tracks and its About). Mallard's older Qobuz album page is gone.
 - Added - A plugin's album (Qobuz, TIDAL, Listening History, ListenBrainz, Pitchfork Reviews…) now has the album page's Tracks | About tabs, in the web app and Mallard: About shows the album's review from the Music & Artist Information plugin, looked up by its title and artist as a library album's is (in three columns, the middle column with the artist's bio). A playlist, which has no artist, keeps the page as it was.
