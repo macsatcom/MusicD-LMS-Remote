@@ -144,8 +144,10 @@
     // per screen size"); "grid" is the engine's older word for it
     const albums = (m.layout === "albums" || m.layout === "grid") && !!window.__buildAlbumTile, grid = !albums && m.layout === "grid";
     // an album grid (Listen Later's folders, the owner: "as album grids like other album grid screens"): the Library's tiles
+    // in a grid, what isn't an album (a plugin's "View: Genre (tap to change)", Refresh) is a line above it (r.line)
+    if (albums && rows.some((r) => r.line)) { const top = document.createElement("div"); top.className = "qb-nodes app-lines"; for (const r of rows) if (r.line) top.appendChild(line(r)); body.appendChild(top); }
     const box = document.createElement("div"); box.className = albums ? "album-grid app-albums" : grid ? "qb-grid" : "qb-nodes";
-    for (const r of rows) box.appendChild(albums ? albumTile(r) : grid && (r.kind === "playable" || r.kind === "node") ? tile(r) : line(r));
+    for (const r of rows) if (!(albums && r.line)) box.appendChild(albums ? albumTile(r) : grid && (r.kind === "playable" || r.kind === "node") ? tile(r) : line(r));
     body.appendChild(box);
     if (rows.length < (m.total || 0)) {
       const b = document.createElement("button"); b.type = "button"; b.className = "qb-act-btn app-more"; b.textContent = `More (${rows.length} of ${m.total})`;

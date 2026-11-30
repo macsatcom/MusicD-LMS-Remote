@@ -309,7 +309,15 @@ tags, no automatic releases, no cluttered history.
   the album grid; its plugin icon is never a cover. A row whose `go` says nextWindow refresh/parent RUNS and redraws
   (`RUN_THEN` in lib/apps.js — its sort row, Pitchfork Reviews' year sort), never opens an empty page. Its item ids are
   PLACES and shift with every new play: the apps re-read lists on each visit. Its Home shelf (`LHHome`) is Material's.
-  It files itself under LMS's RADIO menu (`menu => 'radios'`), so the engine moves it to the apps (`appFromRadio`).
+  Its `menu => 'radios'` does NOT put it under Radio: OPMLBased forces every `is_app` into the apps menu.
+- **Pitchfork Reviews** (`lib/pitchforkreviews.js`): a review row is "Artist - Album" over "Score 8.4/10 · date · genre
+  - CAPSULE". Its label is CUT to the first line before the engine sees it, and the ONLY thing read from the second is
+  the score at its very start (`SCORE`, one translated word then N.N/10, anchored) — so the tile is album, artist ·
+  score. The engine's REVIEW_TEXT_TAGS guard stays as the second wall; `lib/pitchforkreviews.test.js` proves no text
+  leaves even with one wall down. Lists are read WHOLE (500): the withheld text rows would otherwise leave LMS's count
+  promising rows ("More (3 of 5)"). Names come from favorites_url's &a=/&al= (an artist may contain " - ").
+- **In an album grid, a row that isn't an album is a LINE above it** (`markLines`, both apps: an action, or a folder
+  wearing the plugin's icon); an album with no cover at all stays a blank tile.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

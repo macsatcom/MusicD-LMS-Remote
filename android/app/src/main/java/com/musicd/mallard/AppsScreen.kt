@@ -279,7 +279,10 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
             LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize(), grid, contentPadding = WALL_PADDING,
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(span = { GridItemSpan(maxLineSpan) }) { WallHead(heading, prefs, notice) }
-                itemsIndexed(rows) { _, row -> AppAlbumTile(row, prefs, coverPx, client, onTap = { tap(row) }, onAct = ::act, onMore = { t -> onMenu(t, row.title, "") }) }
+                for (row in rows.filter { it.line }) item(span = { GridItemSpan(maxLineSpan) }) {   // not an album: a line above
+                    AppListRow(row, client, onTap = { tap(row) }, onAct = ::act, onMore = { t -> onMenu(t, row.title, "") })
+                }
+                itemsIndexed(rows.filter { !it.line }) { _, row -> AppAlbumTile(row, prefs, coverPx, client, onTap = { tap(row) }, onAct = ::act, onMore = { t -> onMenu(t, row.title, "") }) }
             }
         } else {
             val list = rememberLazyListState()

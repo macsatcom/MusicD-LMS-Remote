@@ -7,7 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
-- Added - Listening History (its LMS plugin) as the app's own screens, in the web app and Mallard. It is listed under Apps (the plugin files itself under LMS's Radio menu, so it wasn't there): an album you played that your library has opens the app's album page; what was played is a list, newest first; By release is the album grid; its folders wear brass icons.
+- Added - Pitchfork Reviews (its LMS plugin) as the app's own screens, in the web app and Mallard: each list (Best New Music, High Scoring Albums, Latest Reviews, a year's best) is the album grid, each review its album over its artist and score; a reviewed album your library has opens the app's album page. No review text is ever shown — the score and the link to the review only.
+- Changed - In a plugin's album grid, its own controls ("View: Genre (tap to change)", Refresh, Settings) are lines above the grid instead of blank album tiles, in the web app and Mallard.
+- Added - Listening History (its LMS plugin) as the app's own screens, in the web app and Mallard.: an album you played that your library has opens the app's album page; what was played is a list, newest first; By release is the album grid; its folders wear brass icons.
 - Fixed - A plugin's "tap to change" row (Listening History's and Pitchfork Reviews' sort) now changes the order and redraws the list, instead of opening an empty page.
 - Added - Why these picks, as Rouen's, in the web app and Mallard (beside Tune at the top of the Smart Picks screen): the day's starting artists by genre, each with its score and what it came from, the artists next in line, the Tune the picks were made with, and how the scores are counted.
 - Added - Tune for Smart Picks, as Rouen's, in the web app and Mallard (Settings → Smart Picks → Tune, the Smart Picks screen's Tune, and Tune on each pick): how far back your listening counts (Listening window), how far the picks stray (Adventure), each genre and decade of your listening Never / Less / As I listen / More, and artists to start from More or Never. Saving rebuilds today's picks.

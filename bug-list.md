@@ -83,8 +83,14 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Album card has Add to Listen Later; the web Shelf's album page has Listen Later and Wish List: *on dev (testing).* Its lists are folders
     in Apps (owner: "Listen Later (2) should be a folder with the albums within it"): *on dev (testing).* Home has
     Listen Later and Wish List rows, both apps, in Settings → Home Screen: *on dev (testing).* Its folders are album grids of
-    the Library's tiles, and its icons Mallard's, in brass (owner, with screenshots): *on dev (testing).* Listening History next (owner's choice, 30 Nov): listed under Apps (it files itself under LMS's Radio), albums played open the album page, its lists newest first, By release
+    the Library's tiles, and its icons Mallard's, in brass (owner, with screenshots): *on dev (testing).* Listening History next (owner's choice, 30 Nov): albums played open the album page, its lists newest first, By release
     the album grid, its sort row working (`lib/listeninghistory.js`, `lib/mpphooks.js`, `lib/apps.js` RUN_THEN): *on dev (testing).*
+    It shows in Mallard's Apps and works (owner, 30 Nov; missing on first look, most likely the app list kept from
+    before the install). #211's "it files itself under Radio" was wrong (OPMLBased puts every is_app in the apps
+    menu) and is taken out. Pitchfork Reviews next:
+    its lists the album grid, each review its album, artist and score, never its text; a reviewed album the library has
+    opens the album page; its controls lines above the grid (`lib/pitchforkreviews.js`, `lib/appalbums.js` markLines):
+    *on dev (testing).*
 23. **Tablets and the album page as Mallard's** (owner, 29 Nov: "tablet webpages and android tablet app … exactly as
     the phone Mallard app"; "the Shelf's three column view … for all tablet album views"; "fold phones … once opened
     they should have the 3 column view"; and the phone web page "exactly as the Mallard android app in every way,

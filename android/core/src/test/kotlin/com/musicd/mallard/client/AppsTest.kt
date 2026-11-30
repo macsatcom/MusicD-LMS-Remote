@@ -71,6 +71,14 @@ class AppsTest {
         assertEquals("open", AppRow.parse(JSONObject().put("kind", "playable").put("title", "x").put("go", "g")).tap)   // others as before
     }
 
+    @Test fun `in a grid, a row that isn't an album is a line above it`() {
+        val m = AppMenu.parse(JSONObject("""{"title":"Best New Music","total":2,"offset":0,"layout":"albums","rows":[
+            {"kind":"do","title":"View: Genre (tap to change)","do":"t1","line":true},
+            {"kind":"playable","title":"Mezzanine","subtitle":"Massive Attack · 9.0","go":"t2","album_page":true}]}"""))
+        assertEquals(true, m.albums)
+        assertEquals(listOf(true, false), m.rows.map { it.line })
+    }
+
     @Test fun `routes carry the token and the term`() {
         assertEquals("appmenu?token=a%2Fb&title=My%20Mixes&term=&zone=aa%3Abb", ShellRoute.appMenu("a/b", "My Mixes", "aa:bb"))
         assertEquals("apps?kind=radio&zone=z", ShellRoute.apps("radio", "z"))

@@ -49,7 +49,9 @@ data class AppRow(
     val glyph: Boolean = false,
     /** An album or playlist: opens as Mallard's album page, filled from the plugin (AppAlbumPage), with its [year]. */
     val albumPage: Boolean = false,
-    val year: Int? = null
+    val year: Int? = null,
+    /** In an album grid, not an album (a plugin's "View: Genre (tap to change)", Refresh): drawn as a line above the grid. */
+    val line: Boolean = false
 ) {
     val hasPicture: Boolean get() = imageKey != null || imagePath != null
     /** What a tap does: "album" (Mallard's own album page), "play", "open", "search", "choose", "link", or nothing. */
@@ -70,7 +72,8 @@ data class AppRow(
             doToken = j.str("do"), search = j.str("search"), prompt = j.str("prompt"), tapPlays = j.optBoolean("tap_plays", false),
             choice = j.str("choice"), selected = j.optBoolean("selected", false), weblink = j.str("weblink"), url = j.str("url"), textkey = j.str("textkey"),
             albumOffset = if (j.has("album_offset")) j.optLong("album_offset") else null, symbol = j.str("symbol"),
-            glyph = j.optBoolean("glyph", false), albumPage = j.optBoolean("album_page", false), year = if (j.has("year")) j.optInt("year") else null)
+            glyph = j.optBoolean("glyph", false), albumPage = j.optBoolean("album_page", false), year = if (j.has("year")) j.optInt("year") else null,
+            line = j.optBoolean("line", false))
     }
 }
 
