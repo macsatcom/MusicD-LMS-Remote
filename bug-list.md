@@ -188,7 +188,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
 44. **A Favourites carousel** (list item 17): opens to an album grid.
 45. **Playback to the phone, reviewed** (list item 18): look for quirks against Mandarin's and Rouen's away-from-home
     playback; the owner pulls logs when this comes up.
-46. **The side menu is read once** (list item 19): it re-reads its rows each time it opens; cache them.
+46. **The side menu is read once** (list item 19): it re-reads its rows each time it opens; cache them. Why: Mallard
+    built the menu afresh on each opening and asked four things in turn (the server's name, its switches, the services,
+    the apps), rows popping in as each answered. Now `MenuKept` (MenuDrawer.kt) keeps them for the app's life, read in the
+    background on coming on screen, after a setting is saved, or when five minutes old; the web's Pitchfork lookup is kept
+    per room (`apps-browser.js`): *on dev (testing).*
 47. **Music on Device** (owner, 30 Nov, list item 20): local playback of the music stored on the phone — a "Music on
     Device" Home carousel opening its own album grid screen — exactly as Mandarin does it (Mallard; the web page cannot
     reach a phone's own storage).

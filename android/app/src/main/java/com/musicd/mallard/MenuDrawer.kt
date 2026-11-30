@@ -102,6 +102,40 @@ internal fun MenuOver(nav: NavHostController, client: () -> ServerClient?) {
  */
 internal object MenuStandIns { @Volatile var pitchfork: AppEntry? = null }
 
+/**
+ * What the menu's rows depend on, kept for the app's life (owner, 2026-11-30, bug-list item 46: "it re-renders/fetches
+ * every time I open it … this must be cached"): the LMS server's name, the server's switches (Labels, Smart Picks; the
+ * Shelf's bottom bar), Qobuz's name while usable, the Pitchfork stand-in. The menu draws from it at once; it is read
+ * again in the background, each request on its own, when the app comes on screen (NativeShell's Shell), after a setting
+ * is saved ([stale]), or when an opening finds it five minutes old — and an answer never blanks what is shown.
+ */
+internal object MenuKept {
+    val lms = mutableStateOf("")
+    val features = mutableStateOf(Features(setOf("shelf")))
+    val qobuz = mutableStateOf<String?>(null)
+    @Volatile private var at = 0L
+    @Volatile private var busy = false
+    fun stale() { at = 0L }
+
+    suspend fun refresh(c: ServerClient, force: Boolean = false) {
+        if (busy || (!force && System.currentTimeMillis() - at < FRESH_MS)) return
+        busy = true
+        try {
+            kotlinx.coroutines.coroutineScope {
+                launch { withContext(Dispatchers.IO) { runCatching { c.health().lms }.getOrNull() }?.let { lms.value = it } }
+                launch { withContext(Dispatchers.IO) { runCatching { c.features() }.getOrNull() }?.let { features.value = it; NavShelf.set(it.on("shelf")) } }
+                // Qobuz, while the server's plugin is there and signed in (the page's /api/services), under the plugin's own name
+                launch { withContext(Dispatchers.IO) { runCatching { c.services() } }.getOrNull()?.let { s -> qobuz.value = s.firstOrNull { it.tag == "qobuz" && it.usable }?.name } }
+                // The Pitchfork row is the Pitchfork Reviews plugin's while LMS has it (owner, 2026-11-30); else the built-in screen
+                launch { withContext(Dispatchers.IO) { runCatching { c.apps(NativeShell.zone) } }.getOrNull()?.let { MenuStandIns.pitchfork = it.app(AppList.PITCHFORK_REVIEWS) } }
+            }
+            at = System.currentTimeMillis()
+        } finally { busy = false }
+    }
+
+    private const val FRESH_MS = 5 * 60 * 1000L
+}
+
 /** An item of the menu chosen ([what]): the menu closes and, as the row's buttons do, the screen opens over Home. */
 internal fun menuTap(nav: NavHostController, what: String, context: android.content.Context) {
     AppLog.line("MENU", "item $what")
@@ -143,21 +177,11 @@ private fun MenuDrawer(zoom: Double, client: () -> ServerClient?, scope: Corouti
         if (open) slide.animateTo(0f, tween(240, easing = SLIDE))
         else { withFrameNanos { }; withFrameNanos { }; slide.animateTo(-1f, tween(SLIDE_OUT_MS, easing = SLIDE)); onGone() }
     }
-    // The LMS server's name under Rescan library, as the server reports it.
-    var lms by remember { mutableStateOf("") }
-    // The server's switches, read as the page's menu reads them (/api/settings/features): the Shelf row only while it is
-    // on; Smart Picks unless it is switched off.
-    var features by remember { mutableStateOf(Features(setOf("shelf"))) }
-    var qobuz by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        val c = client() ?: return@LaunchedEffect
-        lms = withContext(Dispatchers.IO) { runCatching { c.health().lms }.getOrNull() }.orEmpty()
-        withContext(Dispatchers.IO) { runCatching { c.features() }.getOrNull() }?.let { features = it; NavShelf.set(it.on("shelf")) }
-        // Qobuz, while the server's plugin is there and signed in (the page's /api/services), under the plugin's own name.
-        qobuz = withContext(Dispatchers.IO) { runCatching { c.services() }.getOrNull() }?.firstOrNull { it.tag == "qobuz" && it.usable }?.name
-        // The Pitchfork row is the Pitchfork Reviews plugin's while LMS has it (owner, 2026-11-30); else the built-in screen.
-        MenuStandIns.pitchfork = withContext(Dispatchers.IO) { runCatching { c.apps(NativeShell.zone).app(AppList.PITCHFORK_REVIEWS) }.getOrNull() }
-    }
+    // The rows' facts as kept (MenuKept): drawn at once, read again behind only when five minutes old.
+    val lms by MenuKept.lms
+    val features by MenuKept.features
+    val qobuz by MenuKept.qobuz
+    LaunchedEffect(Unit) { client()?.let { MenuKept.refresh(it) } }
     Box(Modifier.fillMaxSize().parity("menu.close", Contract.label("menu.close")).pointerInput(widthPx, open) {
         detectTapGestures { at -> if (!open) return@detectTapGestures; if (at.x > widthPx) onClose() }
     }) {

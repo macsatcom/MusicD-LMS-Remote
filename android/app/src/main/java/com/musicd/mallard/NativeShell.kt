@@ -145,7 +145,7 @@ private fun Shell(client: () -> ServerClient?) {
     androidx.compose.runtime.LaunchedEffect(onScreen) {
         if (!onScreen) return@LaunchedEffect
         val c = client() ?: return@LaunchedEffect
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { c.features() }.getOrNull() }?.let { NavShelf.set(it.on("shelf")) }
+        MenuKept.refresh(c, force = true)   // the menu's facts too (item 46), the Shelf's switch among them
     }
     DisposableEffect(nav) {
         NativeShell.nav = nav

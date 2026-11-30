@@ -304,13 +304,18 @@
   // built-in screen's trigger (app.js initPitchfork); caught first here: with Pitchfork Reviews among this player's apps
   // it opens that, else the click goes on to the built-in screen. Mallard's menuTap does the same.
   const pfBtn = document.getElementById("pitchfork-toggle");
+  /** @type {{ zone: string, at: number, app: any }|null} */ let pfKept = null;
   let pfOwn = false;
   if (pfBtn) pfBtn.addEventListener("click", async (e) => {
     if (pfOwn) return;
     e.stopImmediatePropagation(); e.preventDefault();
     let app;
-    try { app = ((await call("/api/apps?zone=" + encodeURIComponent(zone()))).apps || []).find((/** @type {any} */ a) => a.tag === PITCHFORK_APP); }
-    catch { app = null; }   // the server can't say: the built-in screen
+    const z = zone();   // the answer kept five minutes for this room (bug-list item 46: no asking on every tap)
+    if (pfKept && pfKept.zone === z && Date.now() - pfKept.at < 5 * 60 * 1000) app = pfKept.app;
+    else {
+      try { app = ((await call("/api/apps?zone=" + encodeURIComponent(z))).apps || []).find((/** @type {any} */ a) => a.tag === PITCHFORK_APP) || null; pfKept = { zone: z, at: Date.now(), app }; }
+      catch { app = null; }   // the server can't say: the built-in screen
+    }
     if (app) { openApp(app); return; }
     pfOwn = true; try { pfBtn.click(); } finally { pfOwn = false; }
   }, true);
