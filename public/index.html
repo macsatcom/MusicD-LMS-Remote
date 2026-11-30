@@ -1703,6 +1703,32 @@
           </div>
           <div class="settings-note">One file: this server's log, with Mallard's and this page's lines while logging is on, and Lyrion's own server and scanner logs. Look through it before you send it.</div>
         </div>
+
+        <!-- Backup and restore (settings-backup.js, lib/backup.js; Mallard's Settings → System): bug-list item 41. -->
+        <div class="settings-divider"></div>
+        <div class="settings-block" id="backup-block">
+          <div class="settings-row">
+            <span class="settings-label">Backup <button class="settings-info-btn" data-info="Everything this server keeps of its own: its settings (the Lyrion connection and your keys too), favourites, album edits and merges, Dynamic Playlists, label choices, play history, Smart Picks and rescued covers. One file each, kept in the server's data folder (outside the container); ten are kept, the oldest dropped. Restore puts one back, keeping a copy of how things were just before, then restarts the server. A backup can be downloaded to keep on your phone or computer, and brought back with Restore from a file. There is no passphrase: keep the file somewhere safe." aria-label="Info">ⓘ</button></span>
+            <button class="settings-update-btn" id="backup-now" type="button">Back up now</button>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">Back up on a schedule</span>
+            <label class="switch">
+              <input type="checkbox" id="backup-sched" aria-label="Back up on a schedule">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="settings-row" id="backup-when">
+            <span class="settings-label">At</span>
+            <select id="backup-hour" aria-label="Back up at"></select>
+          </div>
+          <div class="backup-days" id="backup-days" role="group" aria-label="On these days"></div>
+          <div id="backup-list" class="backup-list"></div>
+          <div class="settings-row">
+            <span class="settings-label">Restore from a file</span>
+            <label class="settings-update-btn">Choose a file<input type="file" id="backup-file" accept=".json,application/json" hidden></label>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1827,6 +1853,7 @@
   <script src="/app-search.js"></script>
   <script src="/artist-disc.js"></script>
   <script src="/album-versions.js"></script>
+  <script src="/settings-backup.js"></script>
   <script src="/smart-picks-tune.js"></script>
   <script src="/smart-picks-why.js"></script>
 </body>

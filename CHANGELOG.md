@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Backup and restore, in Settings → System in the web app and Mallard: everything the server keeps of its own (settings, favourites, album edits and merges, Dynamic Playlists, play history, Smart Picks, rescued covers) in one file in its data folder, by hand or on a schedule (a time and the weekdays), ten kept; each can be saved on your phone or computer and brought back, and restoring one keeps a copy of how things were first.
 - Added - An artist's page lists every album of theirs, in the web app and Mallard: after your library's, "More on Qobuz and TIDAL" shows the albums you don't have, one edition each, newest first, each with its service's mark and a ＋ that adds it to that service's library.
 - Added - Versions on the album page, in the web app and Mallard: the other editions of the album (remastered, deluxe, another year), yours and the streaming services', each saying where it is from, with ＋ to add a service's and − to take one back out.
 - Changed - Away from home, Mallard now holds the whole playing track (up to 30 minutes, at most 48 MB) as soon as the network allows, a Qobuz or TIDAL track too, then the next one; it was 5 minutes. Playback still starts as quickly as before.
