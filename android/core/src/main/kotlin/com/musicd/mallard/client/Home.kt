@@ -23,7 +23,13 @@ private fun <T> JSONArray?.each(parse: (JSONObject) -> T): List<T> =
  */
 data class Pick(
     val artist: String, val album: String, val image: String?, val reason: String?, val offset: Long?,
-    val libraryTitle: String?, val librarySubtitle: String?, val imageKey: String?, val added: Boolean, val albumId: String?, val service: String?
+    val libraryTitle: String?, val librarySubtitle: String?, val imageKey: String?, val added: Boolean, val albumId: String?, val service: String?,
+    /** The library artists it came from ("Because you play …"), for its Tune; none for a stretch pick. */
+    val seeds: List<String> = emptyList(),
+    /** Where it is from: "qobuz", "tidal", or "library" once the library has it (its badge; bug-list item 28). */
+    val source: String? = null,
+    /** Its album's favourites url on its service (tidal://album:<id>), which Play, Add and Listen Later pass back. */
+    val url: String? = null
 ) {
     /** The pick as the library's album, where the library has it: the words the page opens it with. */
     val inLibrary: AlbumSummary? get() = offset?.let { AlbumSummary(it, libraryTitle ?: album, librarySubtitle ?: artist, imageKey, null, null, null, null) }
@@ -33,16 +39,25 @@ data class Pick(
             artist = j.optString("artist", ""), album = j.optString("album", ""), image = j.text("image"), reason = j.text("reason"),
             offset = if (!j.has("offset") || j.isNull("offset")) null else j.optLong("offset"),
             libraryTitle = j.text("library_title"), librarySubtitle = j.text("library_subtitle"), imageKey = j.text("image_key"),
-            added = j.optBoolean("added", false), albumId = j.text("album_id"), service = j.text("service")
+            added = j.optBoolean("added", false), albumId = j.text("album_id"), service = j.text("service"),
+            seeds = j.optJSONArray("seeds")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).ifEmpty { null } } } ?: emptyList(),
+            source = j.text("source") ?: j.text("service"), url = j.text("url")
         )
     }
 }
 
+/** A pick's album page (/api/smart-picks/album): Qobuz's catalogue album, or the album row of the app it was found on (TIDAL…). */
+class PickPage(val qobuz: QobuzItem?, val app: AppRow?) {
+    companion object { fun parse(j: JSONObject) = PickPage(j.optJSONObject("album")?.let(QobuzItem::parse), j.optJSONObject("app")?.let(AppRow::parse)) }
+}
+
 /** Today's Smart Picks: the [day] they are for, whether the feature is on, [building] while the first set is made. */
-data class SmartPicks(val day: String, val enabled: Boolean, val serviceReady: Boolean, val building: Boolean, val picks: List<Pick>, val error: String? = null) {
+data class SmartPicks(val day: String, val enabled: Boolean, val serviceReady: Boolean, val building: Boolean, val picks: List<Pick>, val error: String? = null,
+                      /** Listen Later's plugin is in LMS: every card offers it (bug-list item 34). */
+                      val later: Boolean = false) {
     companion object {
         fun parse(j: JSONObject) = SmartPicks(j.optString("day", ""), j.optBoolean("enabled", true), j.optBoolean("service_ready", false), j.optBoolean("building", false),
-            j.optJSONArray("picks").each(Pick::parse), j.text("error"))
+            j.optJSONArray("picks").each(Pick::parse), j.text("error"), j.optBoolean("later", false))
     }
 }
 
@@ -240,4 +255,9 @@ data class LocalView(val sort: String = "album", val dir: String = "asc", val se
             )
         }
     }
+}
+
+/** Where an album is from, in words (the web's source-badge.js): "from Qobuz", "from TIDAL", "from your library"; null for any other. */
+object Sources {
+    fun words(source: String?): String? = when (source) { "qobuz" -> "from Qobuz"; "tidal" -> "from TIDAL"; "library" -> "from your library"; else -> null }
 }

@@ -113,6 +113,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
     // A tile tapped: the album's page over Home with its row as the list.
     fun open(albums: List<AlbumSummary>, i: Int) {
         val a = albums[i]
+        HomeKept.phoneKey(a.offset)?.let { onPage("phone-album", it); return }   // Music on device's (item 47)
         val items = albums.filter { it.offset >= 0 }
         onAlbum(a.offset, zone, NavList(items.map { NavItem(it.offset, it.title) }, items.indexOfFirst { it.offset == a.offset }))
     }
@@ -140,9 +141,28 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                     "picks" -> if (HomeKept.picks.isNotEmpty()) item(row.id) {
                         Column {
                             SectionTitle(Modifier.parity("home.picks-title", Contract.label("home.picks-title")).clickable(onClick = onPicks), "Smart Picks", true)
-                            // A pick the library has opens as any album; one it doesn't opens Smart Picks, where Add and the reason live.
+                            // A pick the library has opens as any album; one it doesn't, its own album page from the catalogue (item 29).
                             Carousel(HomeKept.picks, key = { it.artist + "|" + it.album }) { _, p ->
-                                PickCardHome(p, prefs, client) { p.inLibrary?.let { open(listOf(it), 0) } ?: onPicks() }
+                                PickCardHome(p, prefs, client) { p.inLibrary?.let { open(listOf(it), 0) } ?: openPickAlbum(scope, client, p, { onPage("album-over", it.toString()) }, onPage, ::toast) }
+                            }
+                            Spacer(Modifier.height(ROW_GAP))
+                        }
+                    }
+                    // ListenBrainz For You (its LMS plugin): a release the library has opens its album page, any other the
+                    // plugin's page for it, as in Apps; the title the whole list (the page's home-lbforyou.js)
+                    // and New Releases, its This Week (item 39), the same way
+                    "lbforyou", "lbnew" -> if ((if (row.id == "lbnew") HomeKept.lbNew else HomeKept.lbForYou).isNotEmpty()) item(row.id) {
+                        Column {
+                            val new = row.id == "lbnew"
+                            val page = if (new) HomeKept.lbNewPage else HomeKept.lbForYouPage
+                            SectionTitle(Modifier.clickable(enabled = page != null) { page?.let { onPage("app-page", (if (new) "New Releases" else "For You") + "\n$it") } }, if (new) "New Releases" else "ListenBrainz For You", page != null)
+                            Carousel((if (new) HomeKept.lbNew else HomeKept.lbForYou).toList(), key = { it.go ?: (it.title + "|" + it.subtitle) }) { _, r ->
+                                Box(Modifier.width((144 * prefs.tile).dp)) {
+                                    AlbumTile(AlbumSummary(r.albumOffset ?: -1L, r.title, r.subtitle.orEmpty(), r.imageKey, null, null, null, null), prefs, coverPx, client, dl = null, fourLines = true) {
+                                        val o = r.albumOffset
+                                        if (o != null) onAlbum(o, zone, NavList(listOf(NavItem(o, r.title)), 0)) else r.go?.let { onPage("app-page", r.title + "\n" + it) }
+                                    }
+                                }
                             }
                             Spacer(Modifier.height(ROW_GAP))
                         }
@@ -163,10 +183,15 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                                 when (row.id) {
                                     "unplayed" -> SectionTitle(Modifier.parity("home.unplayed-title", Contract.label("home.unplayed-title")).clickable { onWall("unplayed", "") }, "Not played in 6 months", true)
                                     "lotw" -> SectionTitle(Modifier.clickable { onWall("lotw", "") }, "Label of the week" + (HomeKept.lotwLabel?.let { ": $it" } ?: ""), true)
+                                    "phone" -> SectionTitle(Modifier.clickable { onWall("phone", "") }, "Music on device", true)
                                     "favourites" -> SectionTitle(Modifier.parity("home.favourites-title", Contract.label("home.favourites-title")).clickable { onWall("favourites", "") }, "Favourites", true)
                                     "history" -> SectionTitle(Modifier.parity("home.history-title", Contract.label("home.history-title")).clickable { onWall("history", "") }, "Recently played", true)
                                     "random" -> SectionTitle(Modifier.parity("home.random-title", Contract.label("home.random-title")).clickable { onWall("random", "") }, "Random albums", true)
                                     "library" -> SectionTitle(Modifier.parity("home.library-title", Contract.label("home.library-title")).clickable(onClick = onLibrary), "Library", true)
+                                    // its list's page in Apps, the album grid (item 43; the page's home-later.js)
+                                    "later", "wishlist" -> HomeKept.laterPages[row.id].let { page ->
+                                        SectionTitle(Modifier.parity("home.${row.id}-title").clickable(enabled = page != null) { page?.let { onPage("app-page", it) } }, if (row.id == "later") "Listen Later" else "Wish List", page != null)
+                                    }
                                 }
                                 AlbumRowItems(kept, prefs, coverPx, client, badges = false, onOpen = { list, i -> open(list, i) })
                             }

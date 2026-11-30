@@ -201,15 +201,38 @@ class ServerClient(
     /** Never this artist again in Smart Picks (the page's "Not for me"). */
     fun blockSmartPick(artist: String) { post("/api/smart-picks/block", JSONObject().put("artist", artist)) }
 
-    /** A pick played straight from the streaming service ([kind] play_now or queue); found again by search each time. */
-    fun playSmartPick(artist: String, album: String, zoneId: String, kind: String): JSONObject =
-        post("/api/smart-picks/play", JSONObject().put("artist", artist).put("album", album).put("zone_or_output_id", zoneId).put("kind", kind), 30_000)
+    /** A pick named for the server: its names, and the service it was found on (Qobuz, TIDAL…) with its album's url there. */
+    private fun pickBody(p: Pick): JSONObject = JSONObject().put("artist", p.artist).put("album", p.album).put("service", p.service ?: "qobuz").put("url", p.url ?: JSONObject.NULL)
 
-    /** A pick kept: favourited in the streaming account, so a later scan brings it in. */
-    fun addSmartPick(artist: String, album: String): JSONObject =
-        post("/api/smart-picks/add", JSONObject().put("artist", artist).put("album", album), 30_000)
+    /** A pick played straight from its streaming service ([kind] play_now or queue); found again by search each time. */
+    fun playSmartPick(p: Pick, zoneId: String, kind: String): JSONObject =
+        post("/api/smart-picks/play", pickBody(p).put("zone_or_output_id", zoneId).put("kind", kind), 30_000)
+
+    /** A pick kept: into its service's library (Qobuz's favourites, TIDAL's), so a later scan brings it in. Says `said`. */
+    fun addSmartPick(p: Pick): JSONObject = post("/api/smart-picks/add", pickBody(p), 30_000)
+
+    /** A pick onto Listen Later (its plugin; bug-list item 34): the library's album, else the album on its service. */
+    fun laterSmartPick(p: Pick): JSONObject = post("/api/smart-picks/later", pickBody(p), 30_000)
+
+    /** A pick's own album page (bug-list item 29): found again on its service ([service]: Qobuz unless named). */
+    fun smartPickAlbum(artist: String, album: String, service: String? = null): PickPage =
+        PickPage.parse(getJson("/api/smart-picks/album?artist=" + enc(artist) + "&album=" + enc(album) + "&service=" + enc(service ?: "qobuz"), 30_000))
 
     fun rebuildPicks(): JSONObject = post("/api/smart-picks/rebuild", JSONObject())
+
+    /** Tune (SmartTune.kt): the sheet's view; with [names] (a pick's starting artists) each one's More / Never. */
+    fun smartTune(names: List<String>? = null): TuneView =
+        TuneView.parse(getJson("/api/smart-picks/tune" + (names?.let { "?names=" + enc(JSONArray(it).toString()) } ?: "")))
+
+    /** The whole Tune saved; today's picks are rebuilt. */
+    fun saveSmartTune(tune: Tune): TuneView = TuneView.parse(post("/api/smart-picks/tune", JSONObject().put("tune", tune.json())))
+
+    /** Why these picks (SmartWhy.kt): the last build's starting artists; null before the first build that keeps one. */
+    fun smartWhy(): SmartWhy? = SmartWhy.parse(getJson("/api/smart-picks/why"))
+
+    /** One of a pick's artists set to More from or Never start from ([as] more, never or none); today's picks are rebuilt. */
+    fun smartTuneArtist(name: String, `as`: String, names: List<String>): TuneView =
+        TuneView.parse(post("/api/smart-picks/tune/artist", JSONObject().put("name", name).put("as", `as`).put("names", JSONArray(names))))
 
     // ---- plugins (LMS apps) ----------------------------------------------------------------------------------
 
@@ -278,9 +301,14 @@ class ServerClient(
 
     fun getJson(path: String, timeout: Int = timeoutMs): JSONObject = transport.json("GET", path, null, timeout)
 
-    fun post(path: String, body: JSONObject, timeout: Int = timeoutMs): JSONObject = transport.json("POST", path, body, timeout)
+    /** A POST; one that changes what a room plays tells the screens to ask again at once (PlaybackChange). */
+    fun post(path: String, body: JSONObject, timeout: Int = timeoutMs): JSONObject =
+        transport.json("POST", path, body, timeout).also { PlaybackChange.after(path) }
 
     fun delete(path: String): JSONObject = transport.json("DELETE", path, null, timeoutMs)
+
+    /** [bytes] of [type] posted to [path] given [timeout] ms (a backup file brought back from this phone). */
+    fun upload(path: String, bytes: ByteArray, type: String, timeout: Int): JSONObject = transport.upload(path, bytes, type, timeout)
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 }

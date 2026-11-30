@@ -282,7 +282,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   const homeSections = document.getElementById("home-sections");
   const homeUnplayed = document.getElementById("home-unplayed");
   const homeRandom   = document.getElementById("home-random");
-  const homePicks    = document.getElementById("home-picks");
   const homeLotw     = document.getElementById("home-lotw");
   const homeGenres   = document.getElementById("home-genres");
   const homeLibrary  = document.getElementById("home-library");
@@ -354,14 +353,9 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     }
     // Label of the week depends on the background labels scan, which may not be
     // ready on the first visit — retry each visit until it populates, then stop.
-    if (homeRowOn("history") && !homeHistoryLoaded) loadHomeHistory();
+    if (homeRowOn("history") && !homeHistoryLoaded) loadHomeHistory(); if (window.__homeExtras) window.__homeExtras(homeRowOn);   // + Listen Later's rows
     if (homeRowOn("lotw") && !homeLotwLoaded) loadHomeLabelOfWeek();
-    // Compared by DAY KEY rather than a loaded-once flag: a phone left open
-    // overnight has to pick up the next day's picks.
-    const today = new Date();
-    const dayKey = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") +
-                   "-" + String(today.getDate()).padStart(2, "0");
-    if (homeRowOn("picks") && homePicksDay !== dayKey) loadHomeSmartPicks();
+    if (homeRowOn("picks") && window.__homePicks) window.__homePicks.visit(() => homeRowOn("picks"));   // home-picks.js
     if (homeRowOn("genres") && !homeSectionsLoaded) loadHomeGenres();
     if (homeRowOn("library") && (homeLibraryStale || !rowHasContent(homeLibrary))) loadHomeLibrary();
   }
@@ -374,12 +368,12 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
    */
   const HOME_ROW_TITLES = {
     unplayed: "Not played in 6 months",
-    history:  "Recently played",
+    history:  "Recently played", favourites: "Favourites",   // favourites: home-later.js
     picks:    "Smart Picks",
     random:   "Random albums",
     library:  "Library",
     lotw:     "Label of the week",
-    genres:   "Browse by genre",
+    genres:   "Browse by genre", later: "Listen Later", wishlist: "Wish List", lbforyou: "ListenBrainz For You", lbnew: "New Releases",   // later, wishlist: Listen Later's (home-later.js); lbforyou, lbnew: home-lbforyou.js
   };
   let homeLayout = Object.keys(HOME_ROW_TITLES).map(id => ({ id, on: true }));
   window.__homeRowTitles = () => ({ ...HOME_ROW_TITLES });
@@ -393,7 +387,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   const homeRowEl = (id) => homeSections && homeSections.querySelector('[data-row="' + id + '"]');
   // Rows that hide themselves when they have nothing in them — re-showing a
   // row the layout enables must not un-hide one that is simply empty.
-  const rowHidesWhenEmpty = (id) => id === "picks" || id === "lotw" || id === "history";
+  const rowHidesWhenEmpty = (id) => id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist" || id === "lbforyou" || id === "lbnew";
   const rowHasAnyContent = (el) => !!(el && el.querySelector(".album, .pick-card, .home-genre-card"));
 
   function applyHomeLayout() {
@@ -467,7 +461,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     if (topbarBackOverride) { const f = topbarBackOverride; topbarBackOverride = null; f(); }
     else showHome();
   });
-  if (topbarRefresh) topbarRefresh.addEventListener("click", () => loadRandom());
+  if (topbarRefresh) topbarRefresh.addEventListener("click", () => loadRandom(true));
 
   // Home unplayed/random rows are reused within this TTL instead of being
   // rebuilt (and re-randomised) on every visit — see showHome.
@@ -777,51 +771,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   }
 
 
-  // The Home row. Hidden until there is something in it, deliberately: the
-  // first build takes a minute or two, and an empty row with a heading reads
-  // as broken where an absent one reads as "not yet".
-  let homePicksDay = null;
-  function renderHomePicks(picks) {
-    const sec = homePicks && homePicks.closest(".home-section");
-    if (!homePicks) return;
-    if (!picks || !picks.length) { if (sec) sec.classList.add("hidden"); return; }
-    homePicks.innerHTML = "";
-    const frag = document.createDocumentFragment();
-    for (const p of picks) {
-      const tile = smartPickCard(p, false);
-      // On Home the whole tile opens the full screen, where the reason and the
-      // actions live — a tile that did nothing on tap would read as broken. A
-      // pick the library already has behaves like any other album tile.
-      tile.setAttribute("role", "button");
-      tile.tabIndex = 0;
-      const open = () => {
-        if (p.offset !== null && p.offset !== undefined) {
-          openAlbum({ offset: p.offset, title: p.library_title || p.album || "",
-                      subtitle: p.library_subtitle || p.artist || "",
-                      image_key: p.image_key || null }, { filter: null });
-        } else showSmartPicks();
-      };
-      tile.addEventListener("click", open);
-      tile.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
-      });
-      frag.appendChild(tile);
-    }
-    homePicks.appendChild(frag);
-    if (sec) sec.classList.remove("hidden");
-  }
-
-  async function loadHomeSmartPicks() {
-    if (!homePicks) return;
-    try {
-      const r = await fetch("/api/smart-picks", { cache: "no-store" });
-      if (!r.ok) return;
-      const j = await r.json();
-      homePicksDay = j.day || null;
-      renderHomePicks(j.picks || []);
-    } catch (e) { /* the row simply stays hidden */ }
-  }
-
   // ----- Smart Picks -------------------------------------------------------
   // Six albums a day by artists NOT in the library: five drawn from the
   // neighbourhood it already lives in, and one deliberate stretch. The server
@@ -850,6 +799,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       flag.textContent = "Stretch";
       art.appendChild(flag);
     }
+    const srcBadge = window.__sourceBadge ? window.__sourceBadge(pick.source) : null;   // where it's from, as the Library's tiles (bug-list item 28)
+    if (srcBadge) art.appendChild(srcBadge);
     card.appendChild(art);
 
     const meta = document.createElement("div");
@@ -862,6 +813,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     album.className = "pick-album";
     album.textContent = pick.album || "";
     meta.appendChild(album);
+    const srcLine = full && window.__sourceLine ? window.__sourceLine(pick.source) : null;   // the screen's smaller art: "from Qobuz" too
+    if (srcLine) meta.appendChild(srcLine);
     if (full && pick.reason) {
       const why = document.createElement("div");
       why.className = "pick-reason";
@@ -953,7 +906,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     try {
       const r = await fetch("/api/smart-picks/play", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ artist: pick.artist, album: pick.album, kind,
+        body: JSON.stringify({ artist: pick.artist, album: pick.album, kind, service: pick.service, url: pick.url,
                                zone_or_output_id: selectedZoneId }),
       });
       const j = await r.json().catch(() => ({}));
@@ -973,7 +926,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     try {
       const r = await fetch("/api/smart-picks/add", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ artist: pick.artist, album: pick.album }),
+        body: JSON.stringify({ artist: pick.artist, album: pick.album, service: pick.service, url: pick.url }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || "Couldn’t add that album");
@@ -982,7 +935,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       btn.classList.add("is-done");
       btn.textContent = "✓ Added";
       // Deliberately does NOT say "now you can play it" — you always could.
-      showToast("Saved to your Qobuz favourites — it joins the library on the next scan");
+      showToast((j.said || "Added") + " — it joins the library on the next scan");
     } catch (e) {
       btn.disabled = false; btn.textContent = was;
       showToast(e.message, "error");
@@ -1032,15 +985,15 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     if (!picks.length) {
       setBanner(j.service_ready
         ? "Building today’s picks — this takes a minute the first time. Come back shortly."
-        : "Smart Picks needs the Qobuz plugin signed in on your server, so it can " +
-          "suggest albums you’re able to add.", false);
+        : "Smart Picks needs a streaming service (Qobuz or TIDAL) signed in on your server, so it can " +
+          "suggest albums you’re able to play.", false);
       return;
     }
     setBanner(j.service_ready ? null
-      : "Sign in to Qobuz on your server to add any of these.", false);
+      : "Sign in to Qobuz or TIDAL on your server to play any of these.", false);
     const wrap = document.createElement("div");
     wrap.className = "pick-list";
-    for (const p of picks) wrap.appendChild(smartPickCard(p, true));
+    for (const p of picks) wrap.appendChild(window.__smartPickCard(p, true));   // smart-pick-album.js: the cover opens the album
     grid.appendChild(wrap);
     // The sixth card reaches OUTSIDE the library and can legitimately find
     // nothing. Five cards with no explanation reads as broken, so the day's
@@ -1053,7 +1006,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       grid.appendChild(note);
     }
   }
-  window.__showSmartPicks = showSmartPicks;
+  window.__showSmartPicks = showSmartPicks; window.__smartPickCard = smartPickCard;
   window.__exitSmartPicks = () => { smartPicksActive = false; };
 
   // ----- Library: ordered, paginated browse with Sort + Focus -------------
@@ -1188,7 +1141,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // only, not the Focus facets: the row is labelled "Library" and links to the
   // whole library, so silently hiding most of it behind an active filter would
   // be a surprise. Set from the Library wall via applyLibView().
-  let homeLibraryStale = false;
+  let homeLibraryStale = false, homeLibraryFor = "";   // the sort Home's Library row was drawn for (item 56)
   function homeLibrarySortQuery() {
     const p = new URLSearchParams();
     p.set("sort", libView.sort);
@@ -1198,9 +1151,9 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   }
   async function loadHomeLibrary() {
     if (!homeLibrary) return;
-    homeLibraryStale = false;
+    homeLibraryStale = false; homeLibraryFor = homeLibrarySortQuery();
     try {
-      const r = await fetch("/api/library/albums?offset=0&count=30&" + homeLibrarySortQuery(), { cache: "no-store" });
+      const r = await fetch("/api/library/albums?offset=0&count=30&" + homeLibraryFor, { cache: "no-store" });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
       const albums = (j && j.albums) || [];
@@ -1262,7 +1215,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
   async function applyLibView() {
     saveLibView();
-    homeLibraryStale = true;   // Home's Library row follows this sort
+    if (homeLibrarySortQuery() !== homeLibraryFor) homeLibraryStale = true;   // Home's Library row follows this sort: drawn again only when it moved (item 56)
     renderLibraryControls();
     libWall.seq++;
     const mySeq = libWall.seq;
@@ -2203,23 +2156,9 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       artWrap.classList.add("no-image");
     }
 
-    // Online-source badge (top-right of the art). Best-effort: only lights up
-    // when the backend threaded a recognised `source` (from the LMS library
-    // extend the map below to badge other sources.
-    if (a.source === "qobuz") {
-      const badge = document.createElement("div");
-      badge.className = "album-source-badge qobuz";
-      badge.setAttribute("aria-label", "Qobuz");
-      badge.title = "Qobuz";
-      // Same "Q" logomark as the header toggle (Arcticons, CC BY 4.0).
-      badge.innerHTML =
-        '<svg width="16" height="16" viewBox="0 0 48 48" fill="none" stroke="currentColor" ' +
-        'stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        '<path d="M39.203 39.203A21.43 21.43 0 0 0 45.5 24c0-11.874-9.626-21.5-21.5-21.5S2.5 12.126 2.5 24S12.126 45.5 24 45.5c4.89 0 9.4-1.633 13.012-4.383"/>' +
-        '<circle cx="24" cy="24" r="4.873"/>' +
-        '<path d="M32.944 32.944L45.5 45.5"/></svg>';
-      artWrap.appendChild(badge);
-    }
+    // Where it's from, top right of the art: a Qobuz or TIDAL album wears its service's mark (source-badge.js)
+    const srcBadge = a.source !== "library" && window.__sourceBadge ? window.__sourceBadge(a.source) : null;
+    if (srcBadge) artWrap.appendChild(srcBadge);
 
     // Favourite heart for a Qobuz album that IS in the library. It was imported
     // BECAUSE it's a Qobuz favourite, so the heart starts filled; a tap removes
@@ -2422,15 +2361,13 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     build(menu);
     document.body.appendChild(albumOptionsBackdrop);
     document.body.appendChild(menu);
-    // Right-align under the button, clamped into the viewport.
-    const r = btn.getBoundingClientRect();
-    const w = menu.offsetWidth;
-    let left = r.right - w;
-    if (left < 8) left = 8;
-    if (left + w > window.innerWidth - 8) left = Math.max(8, window.innerWidth - 8 - w);
-    menu.style.left = left + "px";
-    menu.style.top  = (r.bottom + 6) + "px";
-    menu.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 20) + "px";
+    // Right-aligned to the button, clamped into the viewport; under it, or OVER it where there's more room above (a
+    // button near the foot — the album page's ⋯ More on a tablet — opened it off the bottom of the screen).
+    const r = btn.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
+    menu.style.left = Math.min(Math.max(8, r.right - w), Math.max(8, window.innerWidth - 8 - w)) + "px";
+    const below = window.innerHeight - r.bottom - 20, above = r.top - 20, up = h > below && above > below;
+    menu.style.maxHeight = Math.max(120, up ? above : below) + "px";
+    menu.style.top = (up ? Math.max(8, r.top - 6 - Math.min(h, above)) : r.bottom + 6) + "px";
     btn.setAttribute("aria-expanded", "true");
   }
   window.__closeOptionsMenu = closeAlbumOptionsMenu;
@@ -2515,7 +2452,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     }
   }
 
-  async function loadRandom() {
+  async function loadRandom(refresh) {   // refresh: the wall's Refresh, a new set for the day (lib/randomalbums.js)
     refreshBtn.disabled = true;
     // Size the wall grid (phone-fit) and take its count in one measurement;
     // off-phone applyWallGridSizing returns null and we use computeAlbumCount.
@@ -2523,7 +2460,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     albumCount = wallCount != null ? Math.min(96, wallCount) : computeAlbumCount();
     renderSkeletons(albumCount);
     try {
-      const r = await fetch(`/api/random-albums?count=${albumCount}${filterQS()}`);
+      const r = await fetch(`/api/random-albums?count=${albumCount}${filterQS()}${refresh === true ? "&refresh=1" : ""}`); if (refresh === true) homeRowsLoadedAt = 0;   // Home's row then follows it
       if (r.status === 503) {
         const j = await r.json().catch(() => ({}));
         setBanner(j.error || "Waiting for LMS. Check the server connection in Settings.", true);
@@ -2808,7 +2745,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
   // This app's Favourite, in the album modal chrome. Reuses the shared
   // helpers so its identity payload matches the grid/sheet exactly.
-  const modalFavBtn = document.getElementById("modal-fav-btn");
+  const modalFavBtn = document.getElementById("modal-fav-btn"); window.__paintModalFav = () => paintModalFav();   // streaming-lib.js gives the heart back after its ⊕
   function paintModalFav() {
     if (!modalFavBtn) return;
     const on = !!(currentAlbum && window.__isFavourite && window.__isFavourite(currentAlbum));
@@ -2866,7 +2803,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     // Qobuz catalogue album (not in the library): reuses this modal's chrome
     // (cover, ambient, TRACKS, action pills) but loads tracks/actions from the
     // Qobuz plugin via its opaque token instead of a library offset.
-    const isQobuz = !!(album && album.source === "qobuz" && album.token);
+    const isQobuz = !!(album && (album.source === "qobuz" || album.app) && album.token), appAbout = !!(isQobuz && window.__aboutArtistOf && window.__aboutArtistOf(album));   // album.app: a plugin's album (album-page.js); About when its artist is known (app-album.js)
 
     // Persist so the modal survives a Safari reload after tapping an external
     // link — skip Qobuz albums (their token is short-lived / server-side).
@@ -2882,13 +2819,13 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const tabsEl = document.getElementById("modal-tabs");
     tabsEl.classList.toggle("hidden", !isNP);
     modal.classList.toggle("np-mode", isNP);
-    modal.classList.toggle("qobuz-mode", isQobuz);   // hides Edit / bio (library-only)
+    modal.classList.toggle("qobuz-mode", isQobuz); modal.classList.toggle("app-album", appAbout);   // hides Edit / bio (library-only), a plugin's album keeping About
     const oldNotice = document.querySelector(".qb-modal-notice");   // clear any prior Qobuz notice
     if (oldNotice) oldNotice.remove();
-    showTab("album");
+    showTab("album"); if (window.__albumOpening) window.__albumOpening(album, isNP || (isQobuz && !appAbout));   // album-page.js
 
     modalTitle.textContent = album.title || "Untitled";
-    setModalArtist(album.subtitle);
+    setModalArtist(album.about_artist || album.subtitle);   // a Qobuz album's artist without its "(Year)"
     // Rebuilding the row destroys the play caret, so any menu it opened would
     // be left anchored to a detached button.
     closeAlbumOptionsMenu();
@@ -2917,9 +2854,9 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       // refresh it immediately from the latest zone state.
       if (typeof window.__refreshTransport === "function") window.__refreshTransport();
     } else if (isQobuz) {
-      fetchQobuzAlbumDetail(album).catch(err => {
+      (album.app && window.__appAlbumDetail ? window.__appAlbumDetail(album) : fetchQobuzAlbumDetail(album)).catch(err => {
         modalActs.innerHTML = `<div class="modal-error">${esc(err.message)}</div>`;
-      });
+      }); if (appAbout) fetchAlbumExtras(album).catch(() => { /* About is non-critical */ });
     } else {
       fetchAlbumDetail(album).catch(err => {
         modalActs.innerHTML = `<div class="modal-error">${esc(err.message)}</div>`;
@@ -2951,33 +2888,13 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     // NOTE there is no "Play next" row here: /api/qobuz/play replays a stored
     // plugin menu action and the plugin only exposes play and add — it has no
     // insert-after-current, so offering one would be a button that lies.
-    modalActs.appendChild(buildSplitPlayButton(
+    modalActs.appendChild((window.__albumButtons || buildSplitPlayButton)(
       { label: "Play Now", onClick: (b) => qobuzModalPlay(album.token, "play_now", b) },
       album.can_queue !== false
         ? [{ label: "Add to queue", onClick: (b) => qobuzModalPlay(album.token, "queue", b) }]
         : [],
       "More playback options"));
-    let favBtn = null;
-    if (album.can_favorite) {
-      favBtn = document.createElement("button"); favBtn.className = "action-btn qobuz-fav"; favBtn.type = "button";
-      // "+ Add to Qobuz" / "✓ In Qobuz" — never a heart: the app's own
-      // favourite heart sits in this very row (see the note in index.html).
-      const paint = (on) => { favBtn.classList.toggle("is-fav", !!on); favBtn.textContent = on ? "✓ In Qobuz" : "＋ Add to Qobuz"; };
-      paint(false);
-      favBtn.addEventListener("click", async () => {
-        const want = !favBtn.classList.contains("is-fav");
-        favBtn.disabled = true;
-        try {
-          const r = await fetch("/api/qobuz/favorite", { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ token: album.token, favorite: want }) });
-          const j = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
-          paint(j.favorite); showToast(j.favorite ? "Added to Qobuz favourites" : "Removed from Qobuz favourites");
-        } catch (e) { showToast(e.message, "error"); }
-        finally { favBtn.disabled = false; }
-      });
-      modalActs.appendChild(favBtn);
-    }
+    // In Qobuz or not: the heart's ⊕ and ⋯'s Add / Remove (streaming-lib.js, bug-list item 30)
 
     const trackWrap = document.querySelector(".track-list-wrap");
     modalTracks.innerHTML = "";
@@ -2986,7 +2903,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const j = await r.json();
     if (album !== currentAlbum) return;                 // navigated away while loading
     if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
-    if (favBtn && j.favorite != null) { favBtn.classList.toggle("is-fav", !!j.favorite); favBtn.textContent = j.favorite ? "✓ In Qobuz" : "＋ Add to Qobuz"; }
     const tracks = j.tracks || [];
     if (j.notice) {   // re-auth / error prompt from the plugin — clean message, not a "track"
       trackWrap.classList.add("hidden");
@@ -3000,7 +2916,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       const tx = document.createElement("div"); tx.className = "t-text";
       const ti = document.createElement("span"); ti.className = "t-title"; ti.textContent = t.title || "";
       tx.appendChild(ti);
-      if (t.artist) { const su = document.createElement("span"); su.className = "t-sub"; su.textContent = t.artist; tx.appendChild(su); }
+      if (t.artist && t.artist !== (album.about_artist || album.subtitle)) { const su = document.createElement("span"); su.className = "t-sub"; su.textContent = t.artist; tx.appendChild(su); }   // not where it is the album's (as Mallard's)
       li.appendChild(tx);
       li.addEventListener("click", () => qobuzModalPlay(t.token, "play_now", li));
       modalTracks.appendChild(li);
@@ -3343,7 +3259,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     // Quality badge on the album's own artwork. Painted from the SERVER album,
     // not the tile that was tapped — a tile from a search result or a Qobuz row
     // carries no quality at all.
-    setModalQuality(j.album);
+    setModalQuality(j.album); queueMicrotask(() => { if (window.__albumShown && album === currentAlbum) window.__albumShown(j); });   // album-page.js, once the rows are built
 
     // Build action buttons in preferred order. The FIRST available kind is the
     // pill body; everything after it hangs off the caret. The server only ever
@@ -3372,9 +3288,9 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const available = order.filter(k => map.has(k));
     if (available.length) {
       const primary = available[0];
-      modalActs.appendChild(buildSplitPlayButton(
+      modalActs.appendChild((window.__albumButtons || buildSplitPlayButton)(   // album-page.js: Mallard's Play Now, Queue and ⋯
         { label: labels[primary], onClick: (b) => invoke(primary, b) },
-        available.slice(1).map(k => ({ label: labels[k], onClick: (b) => invoke(k, b) })),
+        available.slice(1).map(k => ({ label: labels[k], onClick: (b) => invoke(k, b) })).concat(window.__albumMenuExtras ? window.__albumMenuExtras(j.album) : []),   // + a plugin's rows (listen-later.js)
         "More playback options"));
     } else {
       modalActs.innerHTML =
@@ -3626,7 +3542,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     if (!album) return;
     const params = new URLSearchParams({
       title:  album.title    || "",
-      artist: album.subtitle || ""
+      artist: album.about_artist || album.subtitle || ""
     });
     const r = await fetch(`/api/album/extras?${params}`);
     if (!r.ok) return;
@@ -3722,9 +3638,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       else toggle.classList.add("hidden");
     }
 
-    // (Artist bio section removed — the album bio is enough, and the
-    // artist Wikipedia lookup was prone to returning wrong articles for
-    // less-famous artists.)
+    if (window.__albumExtrasShown) window.__albumExtrasShown(extras, album);   // album-page.js: label and score under About
+    // (No artist Wikipedia lookup: it returned wrong articles. A tablet held sideways shows LMS's own bio, album-page.js.)
   }
 
   function setupBioToggle(textEl, toggleEl) {
@@ -4120,15 +4035,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
     async function runExternal(q, mySeq) {
       try {
-        const r = await fetch(`/api/search/external?q=${encodeURIComponent(q)}`, { cache: "no-store" });
+        const r = await fetch(`/api/search/external?q=${encodeURIComponent(q)}${window.__appSearch ? "&qobuz=0" : ""}`, { cache: "no-store" });
         if (mySeq !== seq || !r.ok) return;
         const j = await r.json();
         if (mySeq !== seq) return;
         const wrap = document.createElement("div");
         wrap.className = "ext-search-wrap";
         let added = 0;
-        added += extQobuzSection(wrap, j.qobuz);        // playable online albums first
-        added += extPitchforkSection(wrap, j.pitchfork);
+        added += extPitchforkSection(wrap, j.pitchfork) + (window.__appSearch ? window.__appSearch(q, wrap, () => mySeq === seq, () => { if (extWrapSeq !== mySeq) { extWrap = wrap; extWrapSeq = mySeq; if (extAllowBannerClear) setBanner(null); grid.appendChild(wrap); } }) : extQobuzSection(wrap, j.qobuz));   // every app's own search, each as it answers (app-search.js)
         if (!added) return;
         extWrap = wrap;
         extWrapSeq = mySeq;
@@ -4351,7 +4265,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         btn.appendChild(artWrap); btn.appendChild(meta);
         // Open the SHARED album modal (same look as the main library) rather than
         // a bespoke detail — it inherits the cover / ambient / TRACKS styling.
-        btn.addEventListener("click", () => { if (window.__openAlbum) window.__openAlbum(a, { source: "qobuz" }); });
+        btn.addEventListener("click", () => { if (window.__openAlbum) window.__openAlbum(a.album || a, a.album ? { source: "qobuz", filter: null } : { source: "qobuz" }); });   // the library's own page when it has it
         // Built here rather than by buildAlbumTile, so it doesn't inherit that
         // long-press. Wire it explicitly, or a catalogue album can't be added
         // to this app's Favourites from the place you actually find it.
@@ -5585,8 +5499,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
             window.__openAlbum(match, { source: "search" }); return;
           }
         }
-      } catch (e) {} // sessionStorage/JSON parse error — fall through to "not indexed" toast
-      if (window.__showToast) window.__showToast("Album not yet indexed — try again in a moment");
+      } catch (e) {} // sessionStorage/JSON parse error — fall through to the catalogue's page, else "not indexed"
+      if (window.__nowServiceAlbum && await window.__nowServiceAlbum(currentZone.zone_id, albumTitle, artist)) return; if (window.__showToast) window.__showToast("Album not yet indexed — try again in a moment");
     });
   }
 
@@ -6016,9 +5930,9 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     }
   }, 1000);
 
-  // Let the modal code refresh bar visibility + the now-playing screen on open,
-  // tab switch, and close.
+  // Let the modal code refresh the bar + now-playing screen; play-watch.js asks LMS again just after a play.
   window.__refreshTransport = () => { refreshVisibility(); updateNpScreen(); };
+  window.__pollTransport = () => setTimeout(fetchState, 200);
 
   // Live getter for the share button: reads currentZone directly at call time
   // instead of relying on a mirrored global kept in sync by convention. This
@@ -6613,13 +6527,10 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     });
   }
 
-  // ----- Wall display (/display): toggle + rotation interval + YouTube key -----
+  // ----- Wall display (/display): toggle + rotation interval (no YouTube: item 51) -----
   const displayToggle    = document.getElementById("display-toggle");
   const displaySeconds   = document.getElementById("display-seconds");
   const displaySecsValue = document.getElementById("display-seconds-value");
-  const youtubeKeyInput  = document.getElementById("youtube-key-input");
-  const youtubeKeySave   = document.getElementById("youtube-key-save");
-  const youtubeKeyStatus = document.getElementById("youtube-key-status");
 
   async function loadDisplaySettings() {
     try {
@@ -6631,11 +6542,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         if (displaySecsValue) displaySecsValue.textContent = j.seconds + "s";
       }
     } catch (_) { /* display-only status — if the fetch fails, the sheet just shows defaults */ }
-    try {
-      const r = await fetch("/api/settings/youtube-key");
-      const j = await r.json();
-      if (youtubeKeyStatus) youtubeKeyStatus.textContent = j.set ? ("Current: " + j.masked) : "Not set (video slides off)";
-    } catch (_) { /* same — status stays stale */ }
   }
 
   async function saveDisplaySettings() {
@@ -6663,33 +6569,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     });
     displaySeconds.addEventListener("change", saveDisplaySettings);
   }
-  if (youtubeKeySave) {
-    youtubeKeySave.addEventListener("click", async () => {
-      const key = youtubeKeyInput ? youtubeKeyInput.value.trim() : "";
-      if (!key) return;
-      youtubeKeySave.disabled = true;
-      try {
-        const r = await fetch("/api/settings/youtube-key", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key })
-        });
-        const j = await r.json();
-        if (j.ok) {
-          if (youtubeKeyInput) youtubeKeyInput.value = "";
-          showToast("YouTube key saved", "ok");
-          loadDisplaySettings();
-        } else {
-          showToast(j.error || "Failed to save key", "error");
-        }
-      } catch (e) {
-        showToast("Failed: " + e.message, "error");
-      } finally {
-        youtubeKeySave.disabled = false;
-      }
-    });
-  }
-
   const lfdInput  = document.getElementById("label-folder-depth-input");
   const lfdSave   = document.getElementById("label-folder-depth-save");
   const lfdStatus = document.getElementById("label-folder-depth-status");
@@ -6938,10 +6817,10 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         if (en) en.checked = !!j.enabled;
         if (window.__applyFeatureMenu) window.__applyFeatureMenu({ smartPicks: !!j.enabled });
         if (hourSel) hourSel.value = String(j.hour);
-        if (autoAdd) autoAdd.checked = !!j.auto_add;
+        if (autoAdd) { autoAdd.value = j.add_to || (j.auto_add ? "library" : "off"); autoAdd.options[2].hidden = !j.later_installed && autoAdd.value !== "later"; }
         if (svcNote) svcNote.textContent = j.service_ready
           ? "The stretch pick is never added automatically — that one is always yours to accept or reject."
-          : "Sign in to Qobuz on your server first — without it, picks can be shown but not added.";
+          : "Sign in to Qobuz or TIDAL on your server first — without one, there is nothing to find the picks on.";
       } catch (e) { /* leave the controls at their last state */ }
     };
 
@@ -6983,9 +6862,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       save({ hour: h }, "Smart Picks will build at " + String(h).padStart(2, "0") + ":00");
     });
     if (autoAdd) autoAdd.addEventListener("change", () => {
-      save({ auto_add: autoAdd.checked }, autoAdd.checked
-        ? "The genre picks will be added to Qobuz automatically"
-        : "All six picks will ask before adding");
+      save({ add_to: autoAdd.value }, ({ library: "The genre picks will be added to their service's library", later: "The genre picks will go on Listen Later" })[autoAdd.value] || "All six picks will ask before adding");
     });
     if (rebuild) rebuild.addEventListener("click", async () => {
       rebuild.disabled = true;
@@ -7055,7 +6932,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     if (!homeRowsList) return;
     homeRowsList.innerHTML = "";
     const titles = window.__homeRowTitles ? window.__homeRowTitles() : {};
-    for (const row of homeRowsDraft) {
+    for (const row of homeRowsDraft) { if (!titles[row.id]) continue;   // Mallard's own (Music on device): kept in its place, not listed here
       const li = document.createElement("li");
       li.className = "home-row-item";
       li.dataset.row = row.id;
@@ -7821,7 +7698,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       }
 
       if (!total) {
-        grid.innerHTML = `<div class="artist-view-empty">No albums found for "${esc(artistName)}"</div>`;
+        grid.innerHTML = `<div class="artist-view-empty">No albums found for "${esc(artistName)}"</div>`; if (window.__artistDiscography) window.__artistDiscography(artistName, grid);   // the services' (artist-disc.js, item 32)
         return;
       }
 
@@ -7849,7 +7726,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         }
       }
 
-      grid.appendChild(frag);
+      grid.appendChild(frag); if (window.__artistDiscography) window.__artistDiscography(artistName, grid);   // then the services' (artist-disc.js, item 32)
     } catch (e) {
       if (countBar) {
         countBar.innerHTML =
@@ -7893,39 +7770,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   const toggle  = document.getElementById("menu-toggle");
   if (!overlay || !toggle) return;
 
-  // Streaming services the SERVER can actually use. A plugin the owner removed,
-  // or one they've signed out of, must leave no trace in the UI — an entry that
-  // only fails when tapped is worse than no entry. /api/services distinguishes
-  // "not installed" from "not signed in"; both hide.
-  let servicesReady = false;
-  const usable = new Set();
-  window.__serviceUsable = (tag) => !servicesReady || usable.has(tag);
-  async function loadServices(force) {
-    try {
-      const r = await fetch("/api/services" + (force ? "?refresh=1" : ""), { cache: "no-store" });
-      if (!r.ok) return;
-      const j = await r.json();
-      usable.clear();
-      for (const s of (j.services || [])) if (s.usable) usable.add(s.tag);
-      servicesReady = true;
-      paintServiceItems(j.services || []);
-    } catch (e) { /* leave everything shown rather than hiding on a blip */ }
-  }
-  function paintServiceItems(list) {
-    const browse = overlay.querySelector('.menu-item[data-target="server-browse-toggle"]');
-    if (browse) {
-      browse.classList.toggle("hidden", !usable.has("qobuz"));
-      // The label is the bare service name — "Qobuz", not "Browse Qobuz" —
-      // matching the Roon build's menu. Still taken from what the server
-      // reports rather than hard-coded, so a Tidal row needs no new string.
-      const q = list.find(s => s.tag === "qobuz");
-      const label = browse.querySelector("span");
-      if (label && q && q.name) label.textContent = q.name;
-    }
-    if (window.__repaintServiceUI) window.__repaintServiceUI();
-  }
-  window.__refreshServices = () => loadServices(true);
-  loadServices(false);
+  // The streaming services' rows (Qobuz, TIDAL): public/menu-services.js.
 
   /* Opt-in features reflected into the side menu.
    *
@@ -7940,7 +7785,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
    */
   window.__applyFeatureMenu = (state) => {
     const rows = { labels: document.getElementById("menu-item-labels"),
-                   smartPicks: document.getElementById("menu-item-picks") };
+                   smartPicks: document.getElementById("menu-item-picks"), merged: document.getElementById("menu-item-merged") };   // merged: once an album is (item 39)
     for (const [key, el] of Object.entries(rows)) {
       if (el && typeof state[key] === "boolean") el.classList.toggle("hidden", !state[key]);
     }
@@ -7950,7 +7795,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       const r = await fetch("/api/settings/features", { cache: "no-store" });
       if (!r.ok) return;                       // older server: leave the markup as-is
       const j = await r.json();
-      if (j && j.features) window.__applyFeatureMenu(j.features);
+      if (j && j.features) window.__applyFeatureMenu({ ...j.features, merged: !!j.merged });
     } catch (e) { /* leave both entries as the markup has them */ }
   };
 
@@ -7958,7 +7803,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // is a root-level fixed element and the drawer is inside `.app`, a z-index:0
   // stacking context, so no z-index on the overlay can lift it above the bar.
   // See the `body.menu-open .mini-transport` rule.
-  const openMenu  = () => { overlay.classList.remove("hidden"); document.body.classList.add("menu-open"); };
+  const openMenu  = () => { overlay.classList.remove("hidden"); document.body.classList.add("menu-open"); window.__applyFeatureMenuFromServer(); document.dispatchEvent(new Event("mallard-menu")); };   // rows shown when needed, asked afresh (items 39, 57)
   const closeMenu = () => { overlay.classList.add("hidden"); document.body.classList.remove("menu-open"); };
 
   toggle.addEventListener("click", openMenu);
@@ -7975,19 +7820,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       const target = item.dataset.target;
       closeMenu();
 
-      if (action === "home") {
-        if (window.__showHome) window.__showHome();
-        return;
-      }
       if (action === "smart-picks") {
         if (window.__showSmartPicks) window.__showSmartPicks();
-        return;
-      }
-      if (action === "import-playlist") {
-        // Lives in the side menu (owner decision), matching the Roon build —
-        // it is a thing you DO, not a place you browse, so it doesn't belong
-        // behind the Playlists screen.
-        if (window.__openImportSheet) window.__openImportSheet();
         return;
       }
       if (action === "rescan") {
@@ -8007,13 +7841,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
             if (window.__watchLmsScan) window.__watchLmsScan();
           } catch (e) { window.__showToast("Couldn't start rescan: " + e.message, "error"); }
         })();
-        return;
-      }
-      if (action === "shuffle") {
-        // Clear any active filter/labels so "Random albums" is a fresh wall.
-        // applyFilter(null) reveals the wall and loads it.
-        if (window.__applyFilter) window.__applyFilter(null);
-        else if (window.__loadRandom) window.__loadRandom();
         return;
       }
 
@@ -8303,11 +8130,12 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   const overlay = document.getElementById("playlists-overlay");
   const body    = document.getElementById("pl-body");
   const titleEl = document.getElementById("pl-title");
-  const backBtn = document.getElementById("pl-back");
+  const backBtn = document.getElementById("pl-back"), importBtn = document.getElementById("pl-import");   // Import, the list's top right (item 39)
   if (!openBtn || !overlay || !body) return;
+  if (importBtn) importBtn.addEventListener("click", () => { if (window.__openImportSheet) window.__openImportSheet(); });
 
   let stack = [];     // [{kind:"list"} | {kind:"playlist", id, title}]
-  let seq = 0;
+  let seq = 0; const kept = window.__listKeeper ? window.__listKeeper() : null;   // the list as last drawn, put back at once (item 56)
 
   const msg = (cls, text) => {
     body.innerHTML = "";
@@ -8330,14 +8158,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   function render() {
     const f = stack[stack.length - 1] || { kind: "list", title: "Playlists" };
     titleEl.textContent = f.title || "Playlists";
-    backBtn.hidden = stack.length <= 1;
-    body.scrollTop = 0;
+    backBtn.hidden = stack.length <= 1; if (importBtn) importBtn.hidden = f.kind !== "list";
     if (f.kind === "playlist") loadPlaylist(f);
     else loadList();
+    body.scrollTop = f.scroll || 0;   // Back to the list: where it was
   }
 
   async function loadList() {
-    msg("qb-loading", "Loading…");
+    if (!(kept && kept.show(body))) msg("qb-loading", "Loading…");
     const mine = ++seq;
     let j;
     try {
@@ -8345,8 +8173,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       j = await r.json();
       if (mine !== seq) return;
       if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
-    } catch (e) { if (mine === seq) msg("qb-empty", "Couldn’t load: " + e.message); return; }
-    const list = (j && j.playlists) || [];
+    } catch (e) { if (mine === seq && !(kept && kept.showing(body))) msg("qb-empty", "Couldn’t load: " + e.message); return; }
+    const list = (j && j.playlists) || []; if (kept && kept.same(body, list)) return;   // what it shows already
     body.innerHTML = "";
     if (!list.length) {
       msg("qb-empty", "No playlists yet. Select some albums or tracks and use “Add to playlist”.");
@@ -8361,12 +8189,12 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         title: pl.title || "Untitled",
         subtitle: n == null ? "" : n + (n === 1 ? " track" : " tracks"),
         art: pl.art || [],
-      }, () => { stack.push({ kind: "playlist", id: pl.id, title: pl.title,
+      }, () => { stack[stack.length - 1].scroll = body.scrollTop; stack.push({ kind: "playlist", id: pl.id, title: pl.title,
                             url: pl.url, extid: pl.extid, remote: pl.remote }); render(); });
       tile.classList.add("is-playlist");
       grid.appendChild(tile);
     }
-    body.appendChild(grid);
+    body.appendChild(grid); if (kept) kept.keep(body, list);
   }
 
   // An affirmative "this is a local playlist we own" — never merely "not known
@@ -8671,7 +8499,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   if (!openBtn || !overlay || !body) return;
 
   let stack = [];      // [{kind:"list"} | {kind:"detail", id, name}]
-  let seq = 0;
+  let seq = 0; const kept = window.__listKeeper ? window.__listKeeper() : null;   // the wall as last drawn, put back at once (item 56)
   const PAGE = 60;
 
   const msg = (cls, text) => {
@@ -8702,14 +8530,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const f = stack[stack.length - 1] || { kind: "list" };
     backBtn.hidden = stack.length <= 1;
     titleEl.textContent = f.kind === "detail" ? (f.name || "Dynamic Playlist") : "Dynamic Playlists";
-    body.scrollTop = 0;
     if (f.kind === "detail") loadDetail(f);
     else loadList();
+    body.scrollTop = f.scroll || 0;   // Back to the wall: where it was
   }
 
   // ---- The wall of playlists ----
   async function loadList() {
-    msg("qb-loading", "Loading…");
+    if (!(kept && kept.show(body))) msg("qb-loading", "Loading…");
     const mine = ++seq;
     let j;
     try {
@@ -8717,9 +8545,9 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       j = await r.json();
       if (mine !== seq) return;
       if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
-    } catch (e) { if (mine === seq) msg("qb-empty", "Couldn’t load: " + e.message); return; }
+    } catch (e) { if (mine === seq && !(kept && kept.showing(body))) msg("qb-empty", "Couldn’t load: " + e.message); return; }
 
-    const list = (j && j.playlists) || [];
+    const list = (j && j.playlists) || []; if (kept && kept.same(body, list)) return;   // what it shows already
     body.innerHTML = "";
     const intro = document.createElement("div");
     intro.className = "lp-intro";
@@ -8738,7 +8566,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const grid = document.createElement("div");
     grid.className = "album-grid";
     for (const pl of list) grid.appendChild(tile(pl));
-    body.appendChild(grid);
+    body.appendChild(grid); if (kept) kept.keep(body, list);
   }
 
   // A 2x2 mosaic of the first four covers — a Live Playlist has no artwork of
@@ -8757,7 +8585,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
                 + (pl.order === "random" ? " · random" : "")
                 + " · " + ruleSummary(pl.view),
       art: pl.art || [],
-    }, () => { stack.push({ kind: "detail", id: pl.id, name: pl.name }); render(); });
+    }, () => { stack[stack.length - 1].scroll = body.scrollTop; stack.push({ kind: "detail", id: pl.id, name: pl.name }); render(); });
     btn.classList.add("is-playlist");
     return btn;
   }
@@ -9039,22 +8867,22 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   window.__openAlbumSheet = openAlbumSheet;
 
   // ---- the Favourites screen --------------------------------------------
-  const close = () => { overlay.classList.add("hidden"); document.body.style.overflow = ""; };
+  const favKept = window.__listKeeper ? window.__listKeeper() : null; const close = () => { overlay.classList.add("hidden"); document.body.style.overflow = ""; };
   overlay.querySelectorAll("[data-fav-close]").forEach(el => el.addEventListener("click", close));
   const msg = (cls, text) => { body.innerHTML = ""; const d = document.createElement("div"); d.className = cls; d.textContent = text; body.appendChild(d); };
 
   async function open() {
     overlay.classList.remove("hidden");
     document.body.style.overflow = "hidden";
-    msg("qb-loading", "Loading\u2026");
+    if (!(favKept && favKept.show(body))) msg("qb-loading", "Loading\u2026");   // the grid as last drawn, put back at once (item 56)
     await refreshKeys();
     let j;
     try {
       const r = await fetch("/api/favourites", { cache: "no-store" });
       j = await r.json();
       if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
-    } catch (e) { msg("qb-empty", "Couldn\u2019t load: " + e.message); return; }
-    const albums = (j && j.albums) || [];
+    } catch (e) { if (!(favKept && favKept.showing(body))) msg("qb-empty", "Couldn\u2019t load: " + e.message); return; }
+    const albums = (j && j.albums) || []; if (favKept && favKept.same(body, albums)) return;   // what it shows already
     if (!albums.length) {
       msg("qb-empty", "No favourites yet. Long-press any album and choose \u201cAdd to Favourites\u201d.");
       return;
@@ -9071,7 +8899,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       });
       grid.appendChild(tile);
     }
-    body.appendChild(grid);
+    body.appendChild(grid); if (favKept) favKept.keep(body, albums);
   }
   openBtn.addEventListener("click", open);
   window.__openFavourites = open;

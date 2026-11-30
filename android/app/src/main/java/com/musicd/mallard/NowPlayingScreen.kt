@@ -150,7 +150,10 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                     }
                     Text(v.album, Modifier.parity("now-playing.album", Contract.label("now-playing.album", 0, v.album)).padding(top = 3.dp).clickable {
                         // Its album found as the page finds it (item 111): by the playing track, else the library searched by its name.
-                        scope.launch { findNowAlbum(client, zoneId, v.album, v.artist)?.let { onPage("album", it.toString()) } ?: Toast.makeText(context, NowAlbum.NOT_INDEXED, Toast.LENGTH_SHORT).show() } },
+                        // Not in the library but streamed from Qobuz: its catalogue page, as a Smart Pick opens (item 29).
+                        scope.launch { findNowAlbum(client, zoneId, v.album, v.artist)?.let { onPage("album", it.toString()) }
+                            ?: nowStreamed(client, zoneId)?.let { (ar, al) -> openCatalogueAlbum(scope, client, ar, al, { onPage("album", it.toString()) }, onPage) { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() } }
+                            ?: Toast.makeText(context, NowAlbum.NOT_INDEXED, Toast.LENGTH_SHORT).show() } },
                         fontSize = 14.sp, lineHeight = 19.sp, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // What the room is hearing: the format, centred under the album.
                     v.infoLines.forEach { line -> Text(line, Modifier.parity("now-playing.format").padding(top = 8.dp), color = dim, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.W500) }

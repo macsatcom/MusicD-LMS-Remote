@@ -109,7 +109,7 @@ internal fun AlbumSelectMenu(n: Int, onAct: (String) -> Unit, modifier: Modifier
  * says it (multiOutcome); an exception's message when the server refused. Run off the main thread.
  */
 internal fun selectAct(c: ServerClient, picks: List<AlbumSummary>, zoneId: String, zoneName: String?, act: String): String {
-    if (act == "merge") { val j = c.mergeAlbums(picks); return "Merged ${picks.size} albums" + (j.optString("title").takeIf { it.isNotEmpty() }?.let { " into “$it”" } ?: "") }
+    if (act == "merge") { val j = c.mergeAlbums(picks); MenuKept.stale(); return "Merged ${picks.size} albums" + (j.optString("title").takeIf { it.isNotEmpty() }?.let { " into “$it”" } ?: "") }
     if (act == "favourite") { val j = c.favouriteMany(picks, true); val n = j.optInt("added", picks.size); return if (n == 1) "Added to Favourites" else "$n albums added to Favourites" }
     val j = c.playMulti(picks, zoneId, act)
     val verb = when (act) { "play_now" -> "Playing"; "shuffle" -> "Shuffling"; "play_next" -> "Playing next:"; else -> "Queued" }

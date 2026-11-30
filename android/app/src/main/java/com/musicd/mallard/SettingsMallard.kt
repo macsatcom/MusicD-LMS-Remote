@@ -103,14 +103,25 @@ private fun KeyRow(client: () -> ServerClient?, name: String, path: String, fiel
 
 @Composable
 private fun MetadataPane(client: () -> ServerClient?, onBack: () -> Unit, info: (String) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var review by remember { mutableStateOf(true) }
+    var known by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { review = it.optBoolean("review", true); known = true } }
     SettingsFrame {
         PaneHead("Artwork & metadata", onBack)
         KeyRow(client, "Discogs token", "discogs-token", "token", "A Discogs personal access token improves label logos and label look-ups. Free from discogs.com → Settings → Developers.", info)
         SettingsDivider()
-        KeyRow(client, "FanArt.tv key", "fanart-key", "key", "A FanArt.tv personal API key adds artist and label artwork. Free from fanart.tv.", info)
+        KeyRow(client, "FanArt.tv key", "fanart-key", "key", "A FanArt.tv personal API key fetches record-label logos (used only while Labels is on). Free from fanart.tv.", info)
         SettingsDivider()
-        KeyRow(client, "YouTube key", "youtube-key", "key", "A YouTube Data API key lets the wall display show the playing track's video. Free from Google Cloud Console.", info)
         SetupNote("Keys are saved on the server and shown masked.", Modifier.padding(bottom = 12.dp))
+        SettingsDivider()
+        Block {   // the share card's review on or off (bug-list item 35; the page's share-card-prefs.js)
+            SetupRow("Review on the share card", Modifier, Modifier.clickable { info("The album's review, from the Music & Artist Information plugin, printed on the share card. Its reviews are sometimes for the wrong album: switched off, the card carries the title, artist, release and Pitchfork score only. The album page's About still shows the review.") }) {
+                Toggle(review, Modifier.clickable { val was = review; review = !review; saveSetting(scope, context, client, "share-card", JSONObject().put("review", review), SetupSettings.shareReviewSaid(review), undo = { review = was }) }, known)
+            }
+            SetupNote("On by default. Both apps draw the same card.", Modifier)
+        }
     }
 }
 
@@ -123,11 +134,14 @@ private fun PicksPane(client: () -> ServerClient?, onBack: () -> Unit, info: (St
     val kept = remember { keptSetting("smart-picks") }
     var on by remember { mutableStateOf(kept?.optBoolean("enabled") ?: false) }
     var hour by remember { mutableStateOf(kept?.optInt("hour", 4) ?: 4) }
-    var auto by remember { mutableStateOf(kept?.optBoolean("auto_add") ?: false) }
+    var auto by remember { mutableStateOf(kept?.let { addToOf(it) } ?: "off") }
+    var later by remember { mutableStateOf(kept?.optBoolean("later_installed") ?: false) }
     var ready by remember { mutableStateOf(kept?.optBoolean("service_ready") ?: true) }
     var known by remember { mutableStateOf(kept != null) }
     var rebuilding by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { readSetting(client, "smart-picks")?.let { on = it.optBoolean("enabled"); hour = it.optInt("hour", hour); auto = it.optBoolean("auto_add"); ready = it.optBoolean("service_ready", true); known = true } }
+    var tuning by remember { mutableStateOf(false) }
+    if (tuning) TuneSheet(client) { tuning = false }
+    LaunchedEffect(Unit) { readSetting(client, "smart-picks")?.let { on = it.optBoolean("enabled"); hour = it.optInt("hour", hour); auto = addToOf(it); later = it.optBoolean("later_installed"); ready = it.optBoolean("service_ready", true); known = true } }
     fun save(patch: JSONObject, said: String, undo: () -> Unit) = saveSetting(scope, context, client, "smart-picks", patch, said, undo)
     SettingsFrame {
         PaneHead("Smart Picks", onBack)
@@ -145,10 +159,19 @@ private fun PicksPane(client: () -> ServerClient?, onBack: () -> Unit, info: (St
             }
         }
         Block {
-            SetupRow("Add the genre picks automatically", Modifier, Modifier.clickable { info("Favourites the five adjacent picks in your Qobuz account as soon as they are chosen. They only become playable from the library after your next scan. The stretch pick is never added automatically. Off by default.") }) {
-                Toggle(auto, Modifier.clickable { val was = auto; auto = !auto; save(JSONObject().put("auto_add", auto), if (auto) "Picks will be added to Qobuz" else "Picks won't be added") { auto = was } }, known)
+            SetupRow("Add the genre picks", Modifier, Modifier.clickable { info("What happens to the five genre-based picks as soon as they are chosen. Add to library saves each one in its service's library (Qobuz or TIDAL, wherever it was found); a scan then brings it into this library. Add to Listen Later puts each on the Listen Later plugin's list (only while that plugin is installed in LMS). The stretch pick is never added automatically. Every card can still go on Listen Later by hand. Off by default.") }) {
+                val choices = SetupSettings.addTo(later, auto)
+                SelectBox(choices.firstOrNull { it.value == auto }?.words ?: "Off", choices, null, Modifier.clickable {
+                    pickChoice(context, choices, auto) { v -> val was = auto; auto = v; save(JSONObject().put("add_to", v), SetupSettings.addToSaid(v)) { auto = was } }
+                })
             }
-            if (!ready) SetupNote("Qobuz isn't usable on your server right now, so picks can't be found or played.", Modifier)
+            if (!ready) SetupNote("Neither Qobuz nor TIDAL is usable on your server right now, so picks can't be found or played.", Modifier)
+        }
+        Block {
+            SetupRow("Tune", Modifier, Modifier.clickable { info("Where Smart Picks starts from, and how far it goes: how far back your listening counts (Listening window), how far from it the picks stray (Adventure), the genres and decades it starts from, and artists to start from more or never. Saving rebuilds today's picks. Left as it is, Smart Picks works as it always has.") }) {
+                SetupButton("Tune", false, Modifier.clickable { tuning = true })
+            }
+            SetupNote("Your listening window, how adventurous the picks are, and the genres, decades and artists they start from.", Modifier)
         }
         Block {
             SetupRow("Rebuild today's picks now", Modifier, null) {
@@ -183,7 +206,7 @@ private fun DisplayPane(client: () -> ServerClient?, onBack: () -> Unit, info: (
     SettingsFrame {
         PaneHead("Wall display", onBack)
         Block {
-            SetupRow("Wall display", Modifier, Modifier.clickable { info("An always-on now-playing screen for a spare tablet or TV, at /display on the server. It shows the cover, the track, the album's details and, with a YouTube key, the track's video.") }) {
+            SetupRow("Wall display", Modifier, Modifier.clickable { info("An always-on now-playing screen for a spare tablet or TV, at /display on the server. It shows the cover, the track, the album's details and, where one is found, the track's video.") }) {
                 Toggle(on, Modifier.clickable { on = !on; save() }, known)
             }
             SetupRow("Rotate every ${seconds}s", Modifier, null) {
@@ -231,3 +254,6 @@ private fun AppearancePane(onBack: () -> Unit, info: (String) -> Unit) {
         SetupNote("Saved on this phone only.", Modifier.padding(bottom = 12.dp))
     }
 }
+
+/** Smart Picks' auto-add as the server says it: add_to, else the older yes/no auto_add (yes: library). */
+private fun addToOf(j: JSONObject): String = j.optString("add_to").ifEmpty { if (j.optBoolean("auto_add")) "library" else "off" }

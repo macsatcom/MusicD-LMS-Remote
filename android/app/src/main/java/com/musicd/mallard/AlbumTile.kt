@@ -136,11 +136,7 @@ internal fun TileArt(a: AlbumSummary, cover: ImageBitmap?, selected: Boolean, mo
         if (cover != null) Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(if (dl != null) 0.55f else 1f))
         else if (a.imageKey == null) Text("♪", Modifier.align(Alignment.Center), color = paletteColor(Palette.TEXT_FAINT), fontSize = 48.sp, lineHeight = 48.sp)
         // The service's mark, top right: only a Qobuz or Tidal album wears one (the page's .album-source).
-        when (a.source) { "qobuz" -> R.drawable.src_qobuz; "tidal" -> R.drawable.src_tidal; else -> null }?.let { icon ->
-            Box(Modifier.parity("library.album-source wall.album-source artist.album-source home.album-source search.album-source").align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(RoundedCornerShape(6.dp)).background(badge), contentAlignment = Alignment.Center) {
-                Icon(painterResource(icon), contentDescription = null, tint = onBadge, modifier = Modifier.size(13.dp))
-            }
-        }
+        TileSource(a.source.takeIf { it != "library" }, Modifier.parity("library.album-source wall.album-source artist.album-source home.album-source search.album-source").align(Alignment.TopEnd))
         // The files' rate, bottom left, in brass when better than CD (the page's .album-quality).
         a.quality?.let { q ->
             Box(Modifier.parity("library.album-quality wall.album-quality artist.album-quality home.album-quality search.album-quality").align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(5.dp)).background(badge).padding(horizontal = 5.dp, vertical = 2.dp)) {
@@ -163,5 +159,17 @@ internal fun TileArt(a: AlbumSummary, cover: ImageBitmap?, selected: Boolean, mo
         if (selected) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(20.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
             Text("✓", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
         }
+    }
+}
+
+/**
+ * Where an album is from, at its cover's top right (the page's .album-source-badge, source-badge.js): Qobuz's or TIDAL's
+ * mark, or the library's own for "library" (Smart Picks; bug-list item 28); nothing for any other.
+ */
+@Composable
+internal fun TileSource(source: String?, modifier: Modifier = Modifier) {
+    val icon = when (source) { "qobuz" -> R.drawable.src_qobuz; "tidal" -> R.drawable.src_tidal; "library" -> R.drawable.tn_library; else -> null } ?: return
+    Box(modifier.padding(6.dp).size(22.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x9E0A0E14)), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), contentDescription = null, tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(13.dp))
     }
 }

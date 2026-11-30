@@ -1,16 +1,10 @@
 package com.musicd.mallard
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,9 +12,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,15 +29,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.Palette
-import com.musicd.mallard.client.QobuzAlbum
 import com.musicd.mallard.client.QobuzItem
+import com.musicd.mallard.client.QobuzTokens
 import com.musicd.mallard.client.QobuzWords
 import com.musicd.mallard.client.ServerClient
 import com.musicd.mallard.client.ServiceAlbum
@@ -104,7 +94,7 @@ internal fun QobuzScreen(zoneId: String, client: () -> ServerClient?, nav: Colle
     val inner = CollectionNav(onBack = ::back, onNowPlaying = nav.onNowPlaying, onRoom = nav.onRoom, onNav = nav.onNav, onPage = nav.onPage)
     CollectionFrame(zoneId, client, inner) { zone ->
         val a = album
-        if (a != null) { QobuzAlbumPage(a, zone, client, favs[a.token]) { on -> favs[a.token] = on }; return@CollectionFrame }
+        if (a != null) { QobuzAlbumPage(a, zone, client); return@CollectionFrame }
         LazyVerticalGrid(GridCells.Adaptive(140.dp), Modifier.fillMaxSize().padding(horizontal = 14.dp), state = grid, contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -126,66 +116,33 @@ internal fun QobuzScreen(zoneId: String, client: () -> ServerClient?, nav: Colle
                 } else item {
                     val on = favs[row.token] ?: false
                     ServiceAlbumTile(ServiceAlbum("qobuz", row.token, row.title, "", row.subtitle, null, on, row.imageKey), on, prefs,
-                        onFav = { if (row.canFavorite) toggleFav(row.token, on) }, onOpen = { album = row }, client = client)
+                        onFav = { if (row.canFavorite) toggleFav(row.token, on) }, onOpen = { row.albumOffset?.let { nav.onPage("album-over", it.toString()) } ?: run { album = row } }, client = client)
                 }
             }
         }
     }
 }
 
-/** An album's page in Qobuz (the shared album page's Qobuz mode): its cover, Play Now, Add to queue, the account favourite, its tracks. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * An album's page in Qobuz: the album page, as any plugin's album (AppAlbumPage; bug-list item 26, owner: "do all 3"),
+ * its tracks read from /api/qobuz/album and every button this album's or a track's token with its kind
+ * ([QobuzTokens]); in Qobuz or not as every streaming album page has it (items 29-30: the heart's ⊕ while the account
+ * hasn't it, ⋯ Add to / Remove from Qobuz library; ServiceLibraryRef.qobuz names it by its token). One the library has
+ * opens the library's own page instead (the tile's onOpen, by the server's album_offset).
+ */
 @Composable
-private fun QobuzAlbumPage(a: QobuzItem, zone: String, client: () -> ServerClient?, knownFav: Boolean?, onFav: (Boolean) -> Unit) {
+private fun QobuzAlbumPage(a: QobuzItem, zone: String, client: () -> ServerClient?) {
     val scope = rememberCoroutineScope()
     val toast = rememberToast()
     val room = followRoom(zone, client)
-    var detail by remember(a.token) { mutableStateOf<QobuzAlbum?>(null) }
-    var failed by remember(a.token) { mutableStateOf<String?>(null) }
-    LaunchedEffect(a.token) {
-        val c = client() ?: return@LaunchedEffect
-        withContext(Dispatchers.IO) { runCatching { c.qobuzAlbum(a.token) } }.fold({ detail = it; onFav(it.favorite) }, { failed = Failure.said(it, QobuzWords.EXPIRED) })
-    }
-    fun play(token: String, kind: String) {
+    fun play(tok: String?, @Suppress("UNUSED_PARAMETER") said: String?) {
         val c = client() ?: return
+        val (kind, token) = QobuzTokens.split(tok ?: return)
         if (zone.isEmpty()) { toast("Pick a zone first"); return }
         scope.launch {
             withContext(Dispatchers.IO) { runCatching { c.qobuzPlay(token, zone, kind) } }.fold({ toast(QobuzWords.played(kind, room.zoneName ?: zone)) }, { toast(Failure.said(it, QobuzWords.EXPIRED)) })
         }
     }
-    val fav = knownFav ?: detail?.favorite ?: false
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 64.dp, bottom = 176.dp)) {
-        val cover = rememberTileCover(a.imageKey, 800, client)
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(paletteColor(Palette.BG_ELEV_2))) {
-            if (cover != null) Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        }
-        Text(a.title, Modifier.padding(top = 16.dp), color = MaterialTheme.colorScheme.onSurface, fontFamily = youngSerif, fontSize = 24.sp, lineHeight = 30.sp)
-        if (a.subtitle.isNotEmpty()) Text(a.subtitle, Modifier.padding(top = 4.dp), color = paletteColor(Palette.TEXT_DIM), fontSize = 15.sp)
-        FlowRow(Modifier.padding(top = 16.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActPill("Play Now", true) { play(a.token, "play_now") }
-            if (a.canQueue) ActPill("Add to queue", false) { play(a.token, "queue") }
-            if (detail?.canFavorite != false) ActPill(QobuzWords.favourite(fav), false) {
-                val c = client() ?: return@ActPill
-                scope.launch {
-                    withContext(Dispatchers.IO) { runCatching { c.qobuzFavorite(a.token, !fav) } }.fold({ on -> onFav(on); toast(QobuzWords.favourited(on)) }, { toast(Failure.said(it, QobuzWords.EXPIRED)) })
-                }
-            }
-        }
-        val d = detail
-        when {
-            failed != null -> ListNote(failed!!, error = true)
-            d == null -> ListNote("Loading…")
-            d.notice != null && d.tracks.isEmpty() -> ListNote(d.notice.orEmpty())
-            else -> for ((i, t) in d.tracks.withIndex()) {
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { play(t.token, "play_now") }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${i + 1}", Modifier.padding(end = 12.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 13.sp)
-                    Column(Modifier.weight(1f)) {
-                        Text(t.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (t.artist.isNotEmpty() && t.artist != a.subtitle) Text(t.artist, color = paletteColor(Palette.TEXT_DIM), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    t.duration?.let { s -> Text("%d:%02d".format(s.toInt() / 60, s.toInt() % 60), color = paletteColor(Palette.TEXT_FAINT), fontSize = 13.sp) }
-                }
-            }
-        }
-    }
+    AppAlbumPage(a.asAlbumRow(), zone, client, onAct = ::play, onMore = {}, load = { c -> c.qobuzAlbum(a.token).asMenu(a.title) },
+        libraryRef = com.musicd.mallard.client.ServiceLibraryRef.qobuz(a.token, a.title, a.artist))
 }

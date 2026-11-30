@@ -69,4 +69,12 @@ class PluginsTest {
         assertTrue(!PluginRepos.valid("https://dev.example/plugins"))
         assertEquals("https://dev.example/repo.xml", PluginRepos.trim(" https://dev.example/repo.xml/ "))
     }
+
+    @Test fun `Mallard's helper plugin in the Repositories tab (item 59)`() {
+        val h = LmsHelper.parse(JSONObject("""{"repo":"http://192.168.1.5:3390/lms-helper/repo.xml","installed":false,"version":"1.0.0"}"""))
+        assertEquals(null, PluginRepos.helperSaid(h, emptyList()))   // neither: the Add button
+        assertEquals("Mallard's repository is added — install Mallard helper under Available.", PluginRepos.helperSaid(h, listOf(h.repo!!)))
+        assertEquals("Mallard helper 1.0.0 is installed.", PluginRepos.helperSaid(h.copy(installed = true), emptyList()))
+        assertEquals(null, LmsHelper.parse(JSONObject("""{"repo":null,"installed":false,"version":"1.0.0"}""")).repo)
+    }
 }

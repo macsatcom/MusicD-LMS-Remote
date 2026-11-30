@@ -17,13 +17,15 @@ data class CardFields(val releaseRaw: String, val reviewText: String, val review
     companion object {
         val NONE = CardFields("", "", "", null, false)
 
-        /** From an extras answer (none: the card with title and artist only); the review always, where there is one (item 336). */
+        /** From an extras answer (none: the card with title and artist only); the review where there is one, unless the
+         *  server's switch (`card.review`, Settings → Artwork & metadata; bug-list item 35) leaves it off the card. */
         fun parse(j: JSONObject?): CardFields {
             if (j == null) return NONE
             val a = j.optJSONObject("album")
             val release = text(j, "year") ?: a?.let { text(it, "year") }.orEmpty()
             val score = a?.takeIf { it.has("score") && !it.isNull("score") }?.optDouble("score")?.takeIf { !it.isNaN() }
-            val review = a?.let { text(it, "description") }?.let(ShareCard::trimReview).orEmpty()
+            val reviewOn = j.optJSONObject("card")?.optBoolean("review", true) ?: true
+            val review = a?.takeIf { reviewOn }?.let { text(it, "description") }?.let(ShareCard::trimReview).orEmpty()
             // This server names it descriptionSource; Mandarin's, description_source.
             val source = if (review.isNotEmpty()) a?.let { text(it, "descriptionSource") ?: text(it, "description_source") }.orEmpty() else ""
             return CardFields(release, review, source, score, a?.optBoolean("isBestNewMusic") ?: false)

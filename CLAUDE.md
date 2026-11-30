@@ -33,17 +33,19 @@ tags, no automatic releases, no cluttered history.
   `v*.*.*` tag or Run workflow, refuses a tag that isn't the commit's own
   `package.json` version, and waits for CI to pass on that commit
   (`.github/wait-for-ci.sh`).
-- The release publishes the GitHub release (marked Latest; notes = that
-  version's CHANGELOG.md section) and the Docker image
-  `ghcr.io/meltface-80/musicd-lms-remote:<version>` + `:latest`. The in-app
-  updater reads `releases/latest` FIRST, so a version on `main` without its
-  release is invisible to every install — if the workflow fails, fix it and
-  re-run it.
+- The release publishes the GitHub release (notes = that version's
+  CHANGELOG.md section, headed What's new / What's changed / What's fixed,
+  short) and the Docker image `ghcr.io/meltface-80/musicd-lms-remote:<version>`.
+  LATEST IS THE OWNER'S CALL: Run workflow leaves the release unmarked and
+  `:latest` where it was; the owner marks it (Run workflow again with "latest"
+  ticked does both). The in-app updater reads `releases/latest` FIRST, so a
+  version on `main` is invisible to every install until it is marked — if the
+  workflow fails, fix it and re-run it.
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
   publishes the server image `:dev` + `:<test version>` (`server-dev.yml`;
   `tools/test-version.js` gives e.g. `1.0.87-t3`) and Mallard's
   `mallard-test.apk` on the rolling `mallard-test` PRE-release (`mallard.yml`,
-  `0.3.0-tN`). Neither is ever "latest". A `:dev` server knows it is one
+  `0.4.0-tN`). Neither is ever "latest". A `:dev` server knows it is one
   (`APP_CHANNEL=dev`, `lib/build.js`) and its updater says "pull :dev again"
   instead of offering a release.
 
@@ -194,7 +196,8 @@ tags, no automatic releases, no cluttered history.
     (`CardLayout`, + `ShareCardPainter.kt`, `ShareSheet.kt`). The owner rule is
     that the two apps' cards are the same picture: `lib/sharecard.test.js` and
     `ShareCardTest.kt` run the same cases with the same stand-in font, so a
-    number changed in one copy alone fails a suite.
+    number changed in one copy alone fails a suite. Whether the card carries the
+    review is the server's ONE switch (`lib/sharecardprefs.js`, extras `card.review`).
 - **USB DAC** (owner request, as Mandarin): Mandarin's own USB Audio Class
   driver, ported PCM-only — `src/main/cpp/usb_jni.cc` (its JNI names
   `Java_com_musicd_mallard_*`; built by CMake with NDK 27.2.12479018, which
@@ -212,6 +215,17 @@ tags, no automatic releases, no cluttered history.
   `mallard.yml`) because Android's decoder gives 16-bit; the renderers prefer
   extensions. Keep the proguard keeps (`SimpleDecoderOutputBuffer` is called
   back by name from native code). The server encodes from `-sample_fmt flt`.
+- **Music on device** (owner, item 47; Mandarin's): `LocalMusic` reads ONE folder chosen with the document picker (its
+  persisted read grant; no storage permission), keeps local-music.json + local-art/, keys albums with core
+  `PhoneAlbumKeys`; core `PhoneMusic` makes its tiles (offsets -1, -2… — `HomeKept.phoneKey` turns a tile back into its
+  key) and its page. It PLAYS on PhoneStreamService's one player in LOCAL MODE (`ACTION_PLAY_PHONE`, `LocalNow`): the
+  relay (PhoneRelay) ignores the player and Lyrion's pause/resume/stop while local, and a FRESH add from Lyrion (asked
+  to play to this phone again) ends local mode — Mandarin's rule. Lyrion's player for this phone is paused first.
+  Lyrion is never told of these tracks: the mini player (`LocalMini`) and the lock screen's buttons follow LocalNow.
+- **Android Auto** (owner, item 36): `CarService`, a FRAMEWORK MediaBrowserService (no media3-session), its lists core
+  `CarShelf` (Random albums, Smart Picks; ids "al:<offset>" / "pk:<n>"), covers sent as bitmaps (the car can't reach the
+  server). Its session is NowPlayingService's (`token`), which follows this phone's player while it runs and is held up
+  while the car is connected (`CarPlay.held`); a tap (`onPlayFromMediaId`) makes This phone the room, then plays there.
 - **Versioning**: Mallard has its own `versionName`/`versionCode` in
   `android/app/build.gradle.kts`, separate from the server's
   `package.json`. `versionCode` is `mallardBase*1000 + N` for test build N
@@ -251,6 +265,11 @@ tags, no automatic releases, no cluttered history.
 
 ## Plugins ("apps"), the generic engine
 
+- **MPP = Mallard Plugin Proxy** (owner's name): everything this server does to present LMS plugins in the apps — the
+  generic engine (`lib/apps.js`), the settings-page proxy and its styling (`lmsProxy`, `public/lms-embed.css`), and the
+  per-plugin native pieces (`lib/listenlater.js`). THE PLUGINS THEMSELVES ARE NEVER TOUCHED (owner rule): no files
+  written into them, only their own commands and pages used as they are.
+
 - `lib/apps.js` with `/api/apps`, `/api/apps/browse`, `/api/apps/act` and
   `/api/apps/search` browses EVERY LMS plugin's XMLBrowser menus, with no
   per-plugin code. Owner decision: Mallard supports all plugins.
@@ -270,7 +289,8 @@ tags, no automatic releases, no cluttered history.
   - The engine is rebuilt (dropping every token) when `state.lms` changes,
     NOT on `refreshConnection()`, which runs every 2.5 s.
 - **Allowlist** (`allowedCommand`): only app tags LMS advertised, which may
-  use any verb of their own, or STANDARD info/favourites menus with a known
+  use any verb of their own, and their own `<tag>_…` commands (TIDAL's rows play through `tidal_browse`, ⋯ through
+  `tidal_info`, favourite through `tidal_action`), or STANDARD info/favourites menus with a known
   verb. An undispatchable verb makes LMS CLOSE THE SOCKET; the engine never
   guesses, and maps that close to 503 `{unavailable:true}`.
 - Both apps draw it: Mallard's Apps and Radio screens, and the web app's
@@ -281,6 +301,82 @@ tags, no automatic releases, no cluttered history.
 - `myapps items` is asked WITH a player, so each plugin's `condition()`
   applies. Without a player it falls back to `apps 0 200 menu:1`. Radio comes
   from `radios 0 200 menu:radio`.
+- **A plugin's own verbs, natively**: Listen Later (SimonArnold002) registers `listenlater add|move|remove` (no
+  player); `lib/listenlater.js` sends `add` for an album page's ⋯ rows (web `listen-later.js` via app.js's
+  `window.__albumMenuExtras`, Mallard core `ListenLater.kt`), shown only while `can listenlater add ?` says 1.
+  A saved album row the MPP recognises (`albumFinder`: a streaming release by its extid, a library one by its
+  "Artist – Album (Year)" label through `findRecordByName`) carries `album`/`album_offset`, so a tap opens the app's
+  own album page; a row's More always answers a MENU (`act.menu`, whatever its command's last word), and a context
+  menu's plain `do` row is kind `do` (tap runs it, then `nextWindow` — Listen Later's Move/Remove say "parent").
+  Its top menu's headers become FOLDERS (`folders`, the engine's `reshape` hook): known by PLACE (Listen Later, Wish
+  List, Played; the names are translated), a folder's index rides as `mpp_section` and is never sent to LMS.
+- **Plugins as the app's own screens** (`lib/appalbums.js`, owner): a menu that is mostly albums/playlists with REAL
+  covers is layout `albums` — the Library's tiles and wall columns in both apps (tracks, `type:"audio"`, and rows wearing
+  the plugin's icons stay lists); a `type:"playlist"` row with a go is `album_page` and opens the album page: the
+  library's own when `serviceAlbumFinder` (favourites url → extid, else "Album\nArtist (Year)" names through
+  `findRecordByName`) knows it, else the same layout filled from the plugin (web `app-album.js` through the modal's token
+  mode, `album.app`; Mallard `AppAlbumPage.kt`). A row whose picture is a plugin's own file (`glyphPath`: not
+  `/music/…`, not an image proxy) is `glyph`: both apps turn it into a mask and paint it brass (web `glyph.js`, core
+  `Glyph.kt`, one rule and one test table). A tile's edge is looked for a few pixels IN (LMS's own menu tiles sit 8px
+  inside a clear margin, and read as "a shape on nothing" they painted solid squares), only as a near-whole ring. `dressRows` never reads a REVIEW_TEXT_TAGS plugin's second line.
+- **Listening History** (`lib/listeninghistory.js`; the per-plugin hooks are gathered in `lib/mpphooks.js`): an album
+  row (`playlist`) or a release (`link`, "Album\nArtist" — XMLBrowser sends line1+"\n"+line2) finds the library album by
+  `extid` (TIDAL's `tidal:` AND `wimp:`), else its names; entry lists stay LISTS (albums and tracks mix), releases are
+  the album grid; its plugin icon is never a cover. A row whose `go` says nextWindow refresh/parent RUNS and redraws
+  (`RUN_THEN` in lib/apps.js — its sort row, Pitchfork Reviews' year sort), never opens an empty page. Its item ids are
+  PLACES and shift with every new play: the apps re-read lists on each visit. Its Home shelf (`LHHome`) is Material's.
+  Its `menu => 'radios'` does NOT put it under Radio: OPMLBased forces every `is_app` into the apps menu.
+- **Pitchfork Reviews** (`lib/pitchforkreviews.js`): a review row is "Artist - Album" over "Score 8.4/10 · date · genre
+  - CAPSULE". Its label is CUT to the first line before the engine sees it, and the ONLY thing read from the second is
+  the score at its very start (`SCORE`, one translated word then N.N/10, anchored) — so the tile is album, artist ·
+  score. The engine's REVIEW_TEXT_TAGS guard stays as the second wall; `lib/pitchforkreviews.test.js` proves no text
+  leaves even with one wall down. Lists are read WHOLE (500): the withheld text rows would otherwise leave LMS's count
+  promising rows ("More (3 of 5)"). Names come from favorites_url's &a=/&al= (an artist may contain " - ").
+  THE SIDE MENU'S PITCHFORK, QOBUZ AND TIDAL ARE THEIR PLUGINS' PAGES (owner): web `apps-browser.js` `standIn` catches
+  the row's click first (capture) and opens the plugin straight (`openApp`, Back from its top closes), else lets the click
+  through to the built-in screen (Pitchfork's; the native Qobuz browser, which Mallard's Search still opens); Mallard reads
+  the app list with the menu (`MenuStandIns`, core `AppList.app`; a list older than 25 min isn't used: tokens live 30).
+  Qobuz's rows carry no url, so `withService` (lib/appalbums.js) names an album page's service for /api/streaming/library.
+- **ListenBrainz Fresh Releases** (`lib/listenbrainzfresh.js`): a release is "Artist – Album (Year)" (EN DASH) over
+  "Type · Family (subs)  ★★★", a `link` to the plugin's own page (its streaming matches); a list of them is read WHOLE,
+  its week dividers and "Options" header dropped (the count is what is shown), the tile "album / artist · kind". The
+  library album is found by the MusicBrainz RELEASE id in its cover url (`/release/<mbid>/`, against records' `mbid`,
+  LMS tag M) before the names. Its top menu's headers (text rows wearing its logo) become FOLDERS, as Listen Later's (`mpp_section`). Home's ListenBrainz For You row (`lib/lbforyou.js`) walks the plugin's OWN For You list through
+  the engine (tokens kept, a release the library lacks opens the plugin's page), never `LBFForYou` (Material's shelf). Its top tiles are named by DATE SPAN (the picture carries the title): named here by
+  picture. Its own diagnostics (`lbf diag|cachestats|…`) and Material shelves (`LBFForYou`…) are not used.
+- **In an album grid, a row that isn't an album is a LINE above it** (`markLines`, both apps: an action, or a folder
+  wearing the plugin's icon); an album with no cover at all stays a blank tile.
+- **One search for everything** (`lib/appsearch.js`, `lib/search-routes.js`; owner): the library, then EVERY app's OWN
+  search, found by the server through the engine (a `kind:"search"` row on its top page — TIDAL's —, else one level down
+  under a row named or pictured Search — Qobuz's "New search"), kept 20 min per app and player; each app answered on its
+  own (`/api/search/app`), two at a time, 12 s each, and its answer's album folder peeked by its ROWS (never a translated
+  name: a search's few results never reach the engine's four-row album grid). Both apps draw it with the Apps screen's
+  rows and tiles (web `app-search.js` + `apps-browser.js` `__appRows`, Mallard core `AppSearch.kt`); a plugin's Search row
+  opens it with that app first (`menu.tag`). REVIEW_TEXT_TAGS plugins are never searched.
+- **Every album of an artist, and an album's versions** (`lib/discography.js`; owner, items 32/33): each service's
+  albums of an artist found by the engine as the one search finds them (its artist row, by name, on the answer or in a
+  folder; the artist's page; its album folders judged by their ROWS), kept 15 min per artist and player. The artist page
+  adds those the library hasn't (a row the MPP knows as the library's, `album_offset`, is out; one edition each, the
+  plain one; an album two services have, under the first). Versions group by `baseOf()`: lib/album-version.js's edition
+  words, a bracketed year and bareTitle's marks off — "Live"/"Remix" stay another record. ＋/− go through item 30's
+  `/api/streaming/library`.
+- **Backup and restore** (`lib/backup.js`; owner, item 41): ONE JSON file per backup in data/backups (the volume), the
+  server's own STATE files and artwork/ — never caches, logs, or `tailscale/` (the node's identity). Ten of manual,
+  scheduled and uploaded together, three "before" apart. A restore writes a "before" backup first, then the files, then
+  exits 75 (the updater's restart: Docker's restart policy brings it back). Uploads are raw bytes (`express.raw`, sent
+  as application/octet-stream: the global JSON parser's limit would refuse a big one). A new state file goes in STATE.
+- **Mallard helper** (`lms-plugin/MallardHelper`, Perl; `lib/lmshelper.js`; owner, item 59): Mallard's OWN Lyrion plugin,
+  for what JSON-RPC can't give. It registers only `mallard …` commands and only CALLS the Qobuz/TIDAL plugins' own
+  functions, read-only, each guarded (enabled, `->can`, `eval`, a 20 s time-out, answered ONCE); a service that can't
+  say is an `error` with no `count`, never "none" (`lms-plugin/test/helper.t` runs it on stand-ins, in `npm test`).
+  THIS SERVER IS ITS REPOSITORY — no release: `/lms-helper/repo.xml` + `MallardHelper.zip`, packed deterministically
+  (fixed dates) so the sha1 holds; the address is the Host the app used, else (loopback/tailnet) the server's own on its
+  way to LMS. Bump `install.xml`'s version AND Plugin.pm's VERSION together (the test checks) or LMS won't update it.
+  THE FIXED PUBLIC ADDRESS (owner): `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml` — the website
+  (docs/ on main) serves `docs/helper/` with the SAME zip; after changing the plugin run `npm run helper:pack`
+  (`tools/helper-pack.js`), or lib/lmshelper.test.js fails (a stale zip's sha1 would make Lyrion refuse it).
+  Both apps' Plugins → Repositories add it in one tap; the install is LMS's own, from Available. 1.1.0 added
+  `<player> mallard stream url:` (needsClient: the stream as that player would get it), for the phone's cache ahead.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
@@ -316,10 +412,18 @@ tags, no automatic releases, no cluttered history.
   STMs,DSCO,STMd. The caps' FORMAT ORDER (`wav,alc,ogg,ops,flc,…`) is what makes each a passthrough; `flc` first
   re-encodes WAV/ALAC. Player prefs `digitalVolumeControl 0`, level 100, `mp3StreamingMethod 1`; audg is ignored.
   Away, over the tailnet, `/api/zones` is that phone's player alone ("This phone").
+  NO AUDIO FROM LMS (`lib/relayrecover.js`): LMS's stream answer always starts with headers, so a stream that connects
+  and brings NOTHING in 6 s (`STALL_MS`) means LMS hasn't read it (busy, or out of file descriptors). The relay lets it
+  go WITHOUT telling LMS — STMn or a failing DSCO make it SKIP, STMd says delivered — and the recovery probes LMS on a
+  NEW connection (never the pooled one): answering → `playlist index N` (twice at most in two minutes); not → the phone
+  is told (`say`). It never runs through the queue.
   CACHE AHEAD, AS MANDARIN'S (`lib/phonefiles.js`, Mallard `StreamCache`/`PhoneAhead`/`CachePlan`): LMS hands a player
   ONE track ahead, so the phone asks `/api/phone/ahead` (LMS's own play order) and fetches each track by its LMS id from
   `/api/phone/file?id=[&q=opus]` (the file via LMS's `/music/<id>/download`, Range passed through; or Opus made once and
-  kept in data/cache/phone-opus, LRU 2 GB) into its own LRU cache keyed `t<id>:orig|opus`. `identify` tells the phone
+  kept in data/cache/phone-opus, LRU 2 GB) into its own LRU cache keyed `t<id>:orig|opus`. QOBUZ'S AND TIDAL'S TOO with
+  Mallard helper in LMS (`lib/phonestreams.js`, item 59, owner's choice): ids `qobuz-<n>`/`tidal-<n>` from the queue
+  row's address, their stream from `<player> mallard stream`, fetched HERE (the signed address never leaves the server)
+  and ONLY for a track seen in a phone's queue; core `PhoneStream.TRACK_ID` takes them. `identify` tells the phone
   which track each `strm s` is (`track_id`), so it plays it from its cache WHEN IT HOLDS IT WHOLE (else the player's bytes); a streaming service's track or a
   part-way start (a seek) has none and plays as the player's bytes. Relative addresses, resolved at open: a track
   cached at home plays away.
@@ -329,6 +433,11 @@ tags, no automatic releases, no cluttered history.
   the server; `/api/zone-state` for it carries the phone's level. Never send it to LMS. AT HOME, Mallard names itself
   (`X-Mallard-Device`) and `/api/zones` lists its own player (`macFor`, = core `ThisPhone.playerId`) as "This phone",
   last; choosing it says hello (`PhoneZone.here`), choosing a room says goodbye (`leaveHere`).
+  A NETWORK CHANGE NEVER STARTS PLAYBACK (item 60): a goodbye while LMS thinks the player plays makes LMS keep
+  `playingAtPowerOff` and resume on the next hello. So `bye` PAUSES it in LMS first (`quiet`, at most `QUIET_MS` 2 s),
+  `playerUp` sets `powerOnResume PauseOff-NoneOn`, relayrecover asks `mode ?` and starts nothing unless it plays, and
+  Mallard tells LMS of its OWN pauses (noisy, focus loss; Stop too); only a FRESH add calls `play()` — an error skip or a
+  non-fresh add to an idle player only prepares.
   AWAY, EVERY SCREEN'S ROOM IS THE PHONE'S (Mandarin's AwayRoom): core `AwayRooms` rewrites any room a request names
   (`zone`, `zone_or_output_id`, `/api/lms/player/<id>/…`) to this phone's player in `HttpTransport` while
   `ThisPhone.awayRoom` names it — so a screen opened on a room at home follows the phone with nothing chosen by hand.
@@ -363,6 +472,9 @@ tags, no automatic releases, no cluttered history.
 - Pitchfork review TEXT must never reach a client (UK-law compliance):
   score / Best-New-Music flag / link only. Review text comes ONLY from the LMS
   Music & Artist Information (MAI) plugin (`lib/albuminfo.js`).
+  The generic apps engine WITHHOLDS text for plugins that carry Pitchfork review text (`REVIEW_TEXT_TAGS` in
+  `lib/apps.js`: SimonArnold002's Pitchfork Reviews, whose rows' second line is the blurb): no subtitles, text rows
+  or spoken answers on their pages. A new plugin that does the same goes in that set.
 - Reviews / bios / artwork / artist photos come from the LMS MAI plugin
   (`musicartistinfo` albumreview/biography/albumcovers/artistphoto[s]); there is
   NO app-side Qobuz/Tidal streaming integration — those were removed (v1.0.15).
@@ -398,12 +510,27 @@ tags, no automatic releases, no cluttered history.
   Pitchfork review TEXT — URL/score/status only. `setLogFile()` (called once in
   index.js) tees every line to a rotating file under `data/logs/` (8MB × 10
   archives, Roon-style); console output is unchanged so `docker logs` works.
+- LYRION'S PUSH CHANNEL (item 59; `lib/lmscometd.js` → `lib/lmspush.js`, checked against Slim/Web/Cometd.pm): one
+  long-poll session on `/cometd` (response channels MUST carry the clientId; `id` set on every subscribe). A player's
+  status is pushed with lib/lms.js playerStatus's OWN tags (a test compares them) and `subscribe:30` (scrobble needs time
+  moving), parsed by the same `statusState`; the 2.5 s poll skips a player while `lmsPush.fresh(id)` (pushed within
+  35 s) and takes it back when pushes stop. Scan done / library changed / client new|disconnect → refreshConnection()
+  now; `prefset plugin.state` → lmsChanged(). The POLL ALONE decides `state.connected`; a dead session only means
+  polling as before. `/api/zone-state` is still a live call (a push lags a tap by 1.3–2.5 s).
 - Transport polling is ADAPTIVE and must stay cheap: the phone app
   (`public/app.js` fetchState loop) and the wall (`public/display.js` pollLoop)
   poll `/api/zone-state` ~2s while playing, ~6s when paused/stopped (progress is
   interpolated client-side). `/api/zone-state` hits LMS live per call, so
   concurrent app+display polls are coalesced server-side (`playerStatusShared`).
   Don't reintroduce fixed fast polls.
+  A request that changes what plays asks again AT ONCE: `public/play-watch.js` (wraps fetch) and Mallard's core
+  `PlaybackChange.kt` (in `ServerClient.post`) hold ONE list of those paths — keep the two in step. Never a per-button poke.
+- A SCREEN COMING BACK IS DRAWN AS IT WAS (owner, bug-list item 56): from what it last showed, at once, and read again
+  quietly, redrawn only when what it SHOWS changed — compared by what is seen (names, covers, places), never by the
+  engine's tokens, which are new in every answer (keep the newest tokens: they live 30 minutes). Web `screen-keep.js`
+  (`__showsAlready`, `__listKeeper`), apps-browser.js's Back; Mallard `AlbumKept` (cleared when the albums move: an
+  offset names another album after a rescan), core `AppMenuKeep`, HomeKept's `same()`. Don't bring back a "Loading…"
+  over a screen that has something to show.
 - STORED playlists (`playlists …` CLI) are a different namespace from the live
   player queue (`playlist …` / `playlistcontrol`). Every `playlists` command is
   server-global — pass `""` as the player id, NOT a real one. In
@@ -418,6 +545,17 @@ tags, no automatic releases, no cluttered history.
   counted, never fatal. `playlists new` on a NAME COLLISION creates nothing and
   returns `overwritten_playlist_id` — surfaced as `created:false` so the UI can
   say "added to the existing one" instead of implying a new playlist.
+- THE ALBUM PAGE IS MALLARD'S (2026-11-29, owner: the phone web page "exactly as the Mallard android app in every
+  way"; every tablet album view the Shelf's three columns). `public/album-page.css|js` draw it over app.js's modal
+  through four window hooks (`__albumOpening`, `__albumShown`, `__albumExtrasShown`, `__albumButtons`): the sleeve
+  centred (67vw up to 300), the facts line, the heart / Play Now / Queue / ⋯ row, Tracks | About tabs. THREE COLUMNS
+  by the screen's SHAPE, not its turn — `(min-aspect-ratio: 9/10) and (min-width: 700px) and (min-height: 600px)`, so
+  an opened fold (nearly square, a little taller than wide) gets them and an upright tablet doesn't; Mallard's core
+  `AlbumWords.wide`/`columns` hold the same numbers, `shelf-open.css` too, and `lib/albumpage.test.js` /
+  `AlbumWordsTest` run one table of screens. The 960px card and v1.0.85's full-bleed hero are GONE, so the two notes
+  below (the split pill, the hero) describe history: the split pill survives only as app.js's fallback.
+  A grid trap the e2e caught: a grid item sized by `aspect-ratio` alone, or a `-webkit-box` clamped title, tells the
+  grid it is no height and everything below it slides up under it — say the cover's height outright.
 - The album screen's PLAYBACK ROW is the app-Favourite heart plus one split
   pill (v1.0.79, owner decision; heart moved to the LEFT in v1.0.81 and back to
   the RIGHT in v1.0.82, where the pill also stopped stretching the full row):
@@ -572,8 +710,14 @@ tags, no automatic releases, no cluttered history.
   not have its plugins declared missing, so null falls through to the root
   probe, which is authoritative. `apps 0 999` enumerates enabled app plugins
   but CANNOT see login state (neither the Qobuz nor Tidal plugin declares a
-  `condition()`). `/api/services` caches for 5 min and coalesces concurrent
-  probes; `requireService()` fronts every `/api/qobuz/*` route so an unusable
+  `condition()`). `/api/services` (`lib/services.js`) caches for 5 min and coalesces concurrent
+  probes; a probe that FAILED (no answer: Lyrion restarting or slow) is not an answer — the service keeps what was last
+  known of it and is probed again within a minute (ITEM 57: answered from what is kept without waiting, a stale list
+  probed behind it; `known:false` before any answer, and the clients keep their rows; probed by the 2.5 s poll as soon
+  as a reconnect — `lmsChanged()`, also the apps engine's reset, after a plugin change or `restartserver` too — has a
+  player, every 10 s for two minutes after it, when a menu back empty with no sign-in prompt is NOT an answer; the apps
+  list never keeps "none"; web `menu-services.js` and Mallard `MenuKept` keep the rows on the device and ask again as
+  the menu opens); `requireService()` fronts every `/api/qobuz/*` route so an unusable
   service answers 503 `{unavailable:true}` instead of a raw socket-error 500.
   The client hides the side-menu entry and the tile heart, and skips the
   external Qobuz search entirely. The Qobuz SOURCE BADGE stays — the album
@@ -652,6 +796,14 @@ tags, no automatic releases, no cluttered history.
   extracts that copy and runs both over one table — a change to either alone
   fails the build. Album edits, rescued artwork and merges key the same way and
   have the SAME defect; only favourites is fixed.
+- A STREAMING ALBUM IN ITS SERVICE'S LIBRARY (owner, 30 Nov; `lib/streaminglib.js`, GET/POST /api/streaming/library, web
+  `streaming-lib.js`, Mallard core `ServiceLibrary`): named by offset (extid), url (tidal://album:<id>) or Qobuz token.
+  TIDAL: `tidal_info items … type:album id: menu:1` — the row's go `tidal_action add|remove` second word IS the state;
+  the change is fire-and-forget, so it is held a minute. Qobuz: the favourites list says the state (rows carry no id;
+  `lib/qobuzfavcache.js`: a walk that fails or stops part-way is NULL, never "none", and never replaces the last good
+  read — item 58, every album flipped to ⊕);
+  the album menu's own Add/Remove row changes it. While not in the library, the heart's place is a ⊕ (Add); ⋯ has Add
+  to / Remove from X library. This replaces the album modal's "＋ Add to Qobuz / ✓ In Qobuz" pill described below.
 - Favourites (`lib/favourites.js`, `data/favourites.json`) are THIS APP'S own
   collection, nothing to do with the Qobuz heart (which writes to the Qobuz
   account). Keyed on normalised title+artist like album edits, because ids and
@@ -1381,15 +1533,14 @@ tags, no automatic releases, no cluttered history.
   (v1.0.59): a sheet can be opened over the album modal, which sets
   `overflow:hidden` itself, and blanking it unlocked the page behind a still-open
   modal.
-- Import lives in the SIDE MENU (owner decision, v1.0.61), matching the Roon
-  build — it is a thing you DO, not a place you browse. The menu now mirrors
-  Roon v1.7.43's list (v1.0.62): Home / Random albums | Labels, Favourites,
-  Merged albums, Qobuz, Pitchfork, Dynamic Playlists, Playlists, Import a
-  playlist | Rescan library | Settings. Favourites and Merged albums are this
-  app's own and have no other entry point; Roon's whole-house zone rows stay in
-  the zone picker (v1.0.56). The v1.0.56 e2e measures the budget with the Qobuz
-  row FORCED VISIBLE — the fake reports the plugin absent, so measuring as-is
-  read the menu one row shorter than the owner's phone. 817px of 900.
+- THE SIDE MENU'S ORDER IS THE OWNER'S (30 Nov, bug-list item 39; replaces v1.0.61/62's Roon list), the same in both
+  apps: Qobuz, TIDAL, Smart Picks, Listening History, Pitchfork, Playlists, Dynamic Playlists; then the rows shown
+  ONLY WHEN NEEDED — Labels while its feature is on, Merged albums once an album is merged (`/api/settings/features`
+  `merged`, asked as the web menu opens; Mallard's MenuKept, made stale by a merge) — and Apps (Mallard: Apps, Radio);
+  Rescan library (LMS's scan; the server rebuilds its own index when `lastScan` moves); Settings. Home, Random albums and
+  Favourites left it (Home's rows and the bottom bar reach them: Home's Favourites row title opens Favourites); Import a
+  playlist is the Playlists screen's TOP RIGHT (`#pl-import`; Mallard's PlaylistsScreen). Listening History is its
+  plugin's page (stand-in, as Pitchfork's), its row shown only while LMS has the plugin. Local Music is ON HOLD.
 - DELETING a stored playlist is the one action in this app that destroys
   something irrecoverably (v1.0.61). LMS's `playlistsDeleteCommand` →
   `_wipePlaylist` → `removePlaylistFromDisk` does a bare `unlink` of the .m3u —
@@ -1457,9 +1608,21 @@ tags, no automatic releases, no cluttered history.
   cache; index.js is the I/O around them. THE IDEA THAT MAKES IT WORK:
   similarity quality INVERTS with seed popularity — seed from the library's
   biggest names and you get Nirvana/Coldplay, seed from its obscure end and you
-  get real finds. So seeds are the library's least famous WELL-PLAYED artists,
-  "famous" is decided by the world listen chart, and if that chart can't be
-  fetched THE WHOLE BUILD ABORTS rather than inverting.
+  get real finds. "Famous" is decided by the world listen chart, and if that
+  chart can't be fetched THE WHOLE BUILD ABORTS rather than inverting.
+  SEEDS AND TUNE ARE ROUEN'S (owner, 2026-11-30): `lib/smartseeds.js` (scoring:
+  albums sat through, recent ones up to twice; a famous artist at a QUARTER, no
+  longer never; slots shared by genre and dealt across decades), `lib/smarttune.js`
+  (Listening window, Adventure, Genres/Decades Never-Less-As-More, More from /
+  Never start from), `lib/smartlisten.js` (our per-track log → album plays: 4+
+  different tracks of one library album, each within an hour; a title two
+  albums share goes to the one crediting the row's artist, else to neither).
+  Rouen's own tests run on the port (`smartseeds/smarttune.test.js`) — keep them.
+  A rebuild asked for mid-build is DONE when it ends, never dropped (`smartAgain`),
+  and a rebuild a Tune change asks for favourites nothing. Both apps draw Tune
+  (web `smart-picks-tune.js`, Mallard `SmartTuneSheet.kt` + core `SmartTune.kt`), and Why these picks: the
+  build keeps `whyOf` in smartCache (`why`, a month) for GET /api/smart-picks/why; web `smart-picks-why.js`,
+  Mallard `WhySheet` + core `SmartWhy.kt` make the SAME words (SmartWhyTest holds them).
 - "Already owned" means the WHOLE collection, not `index.records` (v1.0.66,
   owner decision). `smartLibraryArtists()` folds in the streaming service's own
   favourites and this app's favourites, because an album favourited in Qobuz
@@ -1514,7 +1677,9 @@ tags, no automatic releases, no cluttered history.
   in-memory `Slim::Schema::RemoteTrack`). The Roon build MUST add before it can
   play, because Roon's API only plays what is in the library — that is THEIR
   constraint, and carrying it over here was a porting mistake. Add survives as a
-  KEEP action (favourite it; a later scan imports it).
+  KEEP action (favourite it; a later scan imports it). A pick not in the library OPENS its own album page
+  (`lib/smartpickalbum.js`, `/api/smart-picks/album`: found again by `smartResolveRow`, answered as the Qobuz browser's
+  album row; web `smart-pick-album.js`, Mallard `openPickAlbum` → QobuzOpen), where ⊕ adds it.
 - Two Smart Picks constraints are forced by LMS and differ from the Roon build.
   (a) A pick CANNOT carry a stored handle: the LMS Qobuz plugin exposes no album
   ids, only menu nodes that expire with the session — so a pick stores artist +
@@ -1528,6 +1693,15 @@ tags, no automatic releases, no cluttered history.
 - `.pick-block` is the DISMISS button only (it blocks the artist). Secondary
   pills share its skin as `.pick-secondary` — reusing `.pick-block` for Queue
   and Add made "the dismiss button" un-selectable, which an e2e caught.
+- SMART PICKS FROM EVERY SOURCE (`lib/smartsources.js`, owner, bug-list items 31/34): a pick is found on Qobuz first
+  (its own path, which keeps the favourite node), then on TIDAL, Deezer or Spotify through the app's OWN search
+  (`lib/appsearch.js`); the pick stores `service`, `url` (tidal://album:<id>) and `image_key` (smartpicks.js `clean`
+  keeps them; an older pick is Qobuz's). Play/Queue/Add/the album page find it again ON THAT SERVICE (`find`): Qobuz's
+  plugin actions, else the engine's tokens (`/api/apps/act`), Add as `tidal_action add`; its album page answers
+  `{ app: row }` for a non-Qobuz pick. The build needs ANY service (`services()`), not Qobuz. Auto-add is THREE-VALUED,
+  `smartPicksAddTo` off|library|later (an older `smartPicksAutoAdd: true` reads as library); Listen Later
+  (`/api/smart-picks/later`, every card while its plugin is in LMS) saves an owned pick as the library's album, else
+  `listenlater add source:<service> svc:<service> [albumid:<id>]` — names alone are a "search" ref the plugin finds again.
 - Auto-add defaults OFF here, ON in the Roon build (v1.0.63). There it makes
   Roon import overnight; on LMS favouriting is favourite-only (no rescan,
   owner decision v1.0.22), so it would write five albums a day into the owner's
@@ -1621,6 +1795,7 @@ tags, no automatic releases, no cluttered history.
 - The native Qobuz BROWSER (`qobuzBrowse()` → `/api/qobuz/browse`, side-menu
   "Browse Qobuz") walks the same menu tree, classifying rows as navigable NODEs
   (`addAction:"go"`/`type:link`) or playable ALBUMs; the frontend overlay
-  (`initQobuzBrowse`) renders nodes as category rows and albums via the shared
-  `window.__buildQobuzRow` (same Play/Queue/Heart used by search). Replaced the
+  (`initQobuzBrowse`) renders nodes as category rows and albums as tiles that open the shared album page (the
+  library's own when a row carries `album_offset`, `lib/qobuzlibrary.js`; else qobuz-mode with About). Mallard's Qobuz
+  screen opens the same: AppAlbumPage fed from /api/qobuz/album, one token per kind (`QobuzTokens`). Replaced the
   old Material-frame deep-link (Material has no app deep-link param).

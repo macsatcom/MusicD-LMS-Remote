@@ -31,6 +31,12 @@ internal fun handOn(what: String, arg: String?) {
  * The album of what is playing in [zone] (Now playing's album tapped), as the page finds it (core NowAlbum): by the
  * playing track's own id, else [album] searched for in the library and matched by [artist]. Its offset, or null.
  */
+/** What is playing in [zone], when it is a streamed Qobuz album the library hasn't: (artist, title) (core NowAlbum.streamed). */
+internal suspend fun nowStreamed(client: () -> ServerClient?, zone: String): Pair<String, String>? {
+    val c = client() ?: return null
+    return withContext(Dispatchers.IO) { runCatching { NowAlbum.streamed(c.getJson("/api/album/now-playing?zone=" + Uri.encode(zone))) }.getOrNull() }
+}
+
 internal suspend fun findNowAlbum(client: () -> ServerClient?, zone: String, album: String, artist: String): Long? {
     val c = client() ?: return null
     return withContext(Dispatchers.IO) {

@@ -1,7 +1,7 @@
 /* shelf-open.css — the Shelf's album view (v1.9.67-t5, dev/design/album-view.md): a case turned over at the front
-   unfolds into it, over the whole screen above the bar, in the remote's album-screen style (style.css's .modal:
-   the cover full-bleed over the title on a phone, a 320px cover beside the title and the tracks from 720px up,
-   the track rows as hairlines with their numbers). Loaded by shelf.html after shelf.css, whose variables it reads.
+   unfolds into it, over the whole screen above the bar, in the album page's style (album-page.css, Mallard's: one
+   column with the sleeve centred on a phone and a tablet upright, three columns on a tablet sideways or a fold
+   opened; the track rows as hairlines with their numbers). Loaded by shelf.html after shelf.css, whose variables it reads.
    Copyright (c) 2026 Lewis Menzies (Music Duck / MusicD). Released under the MIT License. See the LICENSE file. */
 
 /* Over the panes and the shelf, down to the bar (--foot-h: shelf.js layout measures it). Grows out of the case it
@@ -20,10 +20,11 @@
 .ov-close .ico-close { display: none; }
 .ov-body { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
   display: flex; flex-direction: column; padding: 0 1.2rem 2rem; }
-/* The cover, edge to edge, fading into the ground; the title under it, never on it */
-.ov-art { position: relative; flex: 0 0 auto; width: calc(100% + 2.4rem); margin: 0 -1.2rem; aspect-ratio: 1; background: var(--bg-elev-2); overflow: hidden; }
+/* The cover: Mallard's sleeve, centred under the corner button; the title under it */
+.ov-art { position: relative; flex: 0 0 auto; width: min(67vw, 300px); margin: 64px auto 0; aspect-ratio: 1; background: var(--bg-elev-2); overflow: hidden;
+  border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }   /* Mallard's sleeve (AlbumPhone.kt), as the album page's (album-page.css) */
 .ov-art img, .ov-art .blank { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; user-select: none; pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0 58%, rgba(0,0,0,.72) 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0 58%, rgba(0,0,0,.72) 78%, transparent 100%); }
+  }
 .ov-info { display: flex; flex-direction: column; min-width: 0; }
 .ov-title { margin: .9rem 0 .35rem; font-family: var(--font-display); font-weight: 400; font-size: 1.9rem; line-height: 1.12; letter-spacing: -.01em; text-align: center; overflow-wrap: anywhere; }
 .ov-sub { margin: 0; color: var(--text-dim); font-size: 1.05rem; text-align: center; }
@@ -79,27 +80,12 @@
 .ov-credits .credit-name { font-size: .92rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 .ov-credits .credit-roles { font-size: .78rem; line-height: 1.35; color: var(--text-dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ov-credits .more-toggle { margin-top: .4rem; color: var(--accent-hi); font-size: .85rem; font-weight: 700; }
-/* A phone: one column — the cover, the album's name, its buttons, the tracks, the credits, then the review and the other albums */
-@media (max-width: 719px) {
+/* One column — a phone, a tablet upright (2026-11-29: tablets exactly as the phone app; this was two columns from 720px
+   up): the cover, the album's name, its buttons, the tracks, the credits, then the review and the other albums. Every
+   screen the three columns below don't take. */
+@media not all and (min-aspect-ratio: 9/10) and (min-width: 700px) and (min-height: 600px) {
   .ov-side, .ov-info { display: contents; }
   .ov-art { order: 0; } .ov-head { order: 1; } .ov-acts-slot { order: 2; } .ov-tracks { order: 3; } .ov-credits-slot { order: 4; } .ov-about { order: 5; }
-}
-/* Two columns, from 720px up: the cover with its buttons, the review and the other albums at the left; the album's
-   name and its tracks at the right. Square and flat, no fade; × to close */
-@media (min-width: 720px) {
-  .ov-close .ico-back { display: none; }
-  .ov-close .ico-close { display: block; }
-  /* × at the top right, over nothing: the cover takes the top left */
-  .ov-close { left: auto; right: max(14px, env(safe-area-inset-right)); }
-  .ov-body { flex-direction: row; align-items: flex-start; gap: 2rem; padding: 1.8rem 1.8rem 2.4rem; }
-  .ov-side { flex: 0 0 auto; width: clamp(220px, 34%, 400px); }
-  .ov-art { width: 100%; margin: 0; border-radius: 3px; }
-  .ov-art img, .ov-art .blank { -webkit-mask-image: none; mask-image: none; }
-  .ov-acts .mt-acts, .ov-acts .tsel { justify-content: flex-start; }
-  .ov-acts .mt-acts .act { flex: 1 1 0; justify-content: center; }
-  .ov-info { flex: 1 1 auto; min-width: 0; }
-  .ov-title { margin-top: 0; text-align: left; font-size: 2.1rem; }
-  .ov-sub, .ov-line { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { .ov, .ov.on { transition: none; } }
 /* A landscape screen at least 1000px wide and 600px tall — a desktop, a TV, a tablet on its side (v1.9.71; the owner,
@@ -109,7 +95,10 @@
    album in the middle; the tracks, with their lengths, at the right. The body is a grid; the side, the info and the
    review's box are laid out through (display: contents). The body scrolls the left column; the review and the tracks
    are held at the top, as tall as the view, each scrolling on its own. */
-@media (orientation: landscape) and (min-width: 1000px) and (min-height: 600px) {
+/* 2026-11-29 (the owner: "fold phones … once opened they should have the 3 column view like the shelf"): by the screen's
+   shape rather than its turn — 700 wide, 600 high, at least nine tenths as wide as high, a fold opened among them — and
+   narrower columns so About keeps room on one; the album page's album-page.css and Mallard's AlbumWords, the same. */
+@media (min-aspect-ratio: 9/10) and (min-width: 700px) and (min-height: 600px) {
   .ov { container-type: size; }
   .ov-body {
     /* where the library's columns start: its corner buttons' room (album-view.css). Not 8px more: the library's panel
@@ -117,17 +106,34 @@
        at rest it is at the top (v1.9.72-t8, found when a busy CI runner let the animation finish). */
     --av-top: calc(72px + env(safe-area-inset-top));
     --av-foot: 24px;
-    --av-left: clamp(280px, 24vw, 420px);
-    --av-right: clamp(340px, 32vw, 560px);
+    --av-left: clamp(220px, 25vw, 420px);
+    --av-right: clamp(260px, 32vw, 560px);
     display: grid; grid-template-columns: var(--av-left) minmax(0, 1fr) var(--av-right);
     grid-template-rows: repeat(5, auto) 1fr;
-    column-gap: clamp(28px, 2.6vw, 48px); row-gap: 0; align-items: start; align-content: start;
-    padding: var(--av-top) calc(32px + env(safe-area-inset-right)) var(--av-foot) calc(32px + env(safe-area-inset-left));
+    column-gap: clamp(20px, 2.6vw, 48px); row-gap: 0; align-items: start; align-content: start;
+    padding: var(--av-top) calc(24px + env(safe-area-inset-right)) var(--av-foot) calc(24px + env(safe-area-inset-left));
     /* the library's scrollbar, so the columns stand where its do (a thin one moved them 5px) */
     scrollbar-width: auto;
   }
+  /* × at the top right, over nothing: the cover takes the top left (the owner's reference) */
+  .ov-close .ico-back { display: none; }
+  .ov-close .ico-close { display: block; }
+  .ov-close { left: auto; right: max(14px, env(safe-area-inset-right)); }
+  .ov-art img, .ov-art .blank { -webkit-mask-image: none; mask-image: none; }
+  .ov-acts .mt-acts, .ov-acts .tsel { justify-content: flex-start; }
+  /* two by two, as the reference has them, in a column as narrow as a fold's (220) too */
+  .ov-acts .mt-acts { display: grid; grid-template-columns: 1fr 1fr; }
+  .ov-acts .mt-acts .act { min-width: 0; padding: 0 .7rem; justify-content: center; font-size: clamp(.8rem, 1.1vw, .95rem); }
+  .ov-title { text-align: left; }
+  .ov-sub, .ov-line { text-align: left; }
+  /* A tablet, 1000 wide and over: the widths as they were (Rouen's, "Tablet, keep column widths as they are"); the
+     narrower ones above are a fold's (album-page.css, Mallard's AlbumWords.columns, the same). */
+  @media (min-width: 1000px) {
+    .ov-body { --av-left: clamp(280px, 24vw, 420px); --av-right: clamp(340px, 32vw, 560px); column-gap: clamp(28px, 2.6vw, 48px);
+      padding-left: calc(32px + env(safe-area-inset-left)); padding-right: calc(32px + env(safe-area-inset-right)); }
+  }
   .ov-side, .ov-info, .ov-about { display: contents; }
-  .ov-art { grid-column: 1; grid-row: 1; width: var(--av-left); height: var(--av-left); min-height: var(--av-left); }
+  .ov-art { grid-column: 1; grid-row: 1; width: var(--av-left); height: var(--av-left); min-height: var(--av-left); margin: 0; border-radius: 3px; box-shadow: none; }
   .ov-head { grid-column: 1; grid-row: 2; }
   .ov-title { margin-top: 18px; font-size: 1.9rem; }
   .ov-acts-slot { grid-column: 1; grid-row: 3; }

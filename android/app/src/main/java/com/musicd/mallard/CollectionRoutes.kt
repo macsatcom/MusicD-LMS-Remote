@@ -24,7 +24,7 @@ internal fun NavGraphBuilder.collectionRoutes(nav: NavHostController, client: ()
     }
     composable(CollectionRoute.PLAYLISTS, arguments = listOf(str(CollectionRoute.ZONE))) { e ->
         PlaylistsScreen(e.arguments?.getString(CollectionRoute.ZONE).orEmpty(), client, chrome,
-            onOpen = { p -> nav.navigate(CollectionRoute.playlist(p, NativeShell.zone)) })
+            onOpen = { p -> nav.navigate(CollectionRoute.playlist(p, NativeShell.zone)) }, onImport = { nav.navigate(CollectionRoute.import(NativeShell.zone)) })
     }
     composable(CollectionRoute.PLAYLIST, arguments = listOf(str(CollectionRoute.ID), str(CollectionRoute.NAME), str(CollectionRoute.OWN, "false"), str(CollectionRoute.ZONE))) { e ->
         val a = e.arguments

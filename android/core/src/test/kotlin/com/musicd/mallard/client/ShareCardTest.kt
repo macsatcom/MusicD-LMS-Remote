@@ -71,7 +71,7 @@ class ShareCardTest {
         assertTrue(t.endsWith("word…"))
     }
 
-    @Test fun `what the card says, from the extras answer, the review always where there is one (item 336)`() {
+    @Test fun `what the card says, from the extras answer, the review where there is one and the switch has it`() {
         val j = JSONObject("""{"year":2006,"album":{"score":8,"isBestNewMusic":true,"description":"Good. Very good.","description_source":"Wikipedia"}}""")
         val f = CardFields.parse(j)
         assertEquals("2006", f.releaseRaw)
@@ -80,9 +80,11 @@ class ShareCardTest {
         assertEquals(8.0, f.score!!, 0.0)
         assertTrue(f.bestNew)
         assertEquals("2006|Good. Very good.|Wikipedia|8|true", f.signature)
-        val once = CardFields.parse(JSONObject(j.toString()).put("card", JSONObject().put("review", false)))
-        assertEquals("a review once switched off in Settings is on the card now", "Good. Very good.", once.reviewText)
-        assertEquals("Wikipedia", once.reviewSource)
+        val off = CardFields.parse(JSONObject(j.toString()).put("card", JSONObject().put("review", false)))
+        assertEquals("switched off in Settings: no review and no one's words", listOf("", ""), listOf(off.reviewText, off.reviewSource))
+        assertEquals("the rest of the card stays", "2006||8|true", listOf(off.releaseRaw, off.reviewText, off.score!!.toInt(), off.bestNew).joinToString("|"))
+        val on = CardFields.parse(JSONObject(j.toString()).put("card", JSONObject().put("review", true)))
+        assertEquals("Good. Very good.", on.reviewText)
         val none = CardFields.parse(JSONObject("""{"year":2006,"album":{"description_source":"Wikipedia"}}"""))
         assertEquals("no review: no one's words", listOf("", ""), listOf(none.reviewText, none.reviewSource))
         assertEquals(CardFields.NONE, CardFields.parse(null))

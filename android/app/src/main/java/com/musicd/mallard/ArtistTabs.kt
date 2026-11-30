@@ -58,6 +58,8 @@ import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
 import com.musicd.mallard.client.WallPrefs
+import com.musicd.mallard.client.artistDiscography
+import com.musicd.mallard.client.setServiceLibrary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -133,14 +135,49 @@ internal fun OverviewAlbums(albums: List<AlbumSummary>, prefs: WallPrefs, coverP
 }
 
 /**
- * Discography's albums on the default service that the library hasn't (item 522; the page's artist-discography.js): asked
- * once the library's are in ([ready]), so the page never waits on the service; nothing for no default service, none of
- * theirs, or the service not answering, and nothing once another artist is open. Each drawn as the search draws a
- * service's album (ServiceAlbumTile, its favourite too); a tap makes it the library's and opens its page ([onAlbum], its
- * offset), as the search's does. Under "More on {service}", ahead of block [before].
+ * Every album of theirs (owner, bug-list item 32; the web's artist-disc.js): the albums the library hasn't, on each
+ * streaming service Lyrion has (Qobuz first, then TIDAL…; /api/artist-discography, lib/discography.js), one edition each,
+ * newest first. Asked once the library's are in ([ready]), so the page never waits on a service; nothing when no service
+ * has any. Each tile wears its service's mark and a ＋ that puts it in that service's library (item 30); a tap opens its
+ * album page (AppAlbumOpen, through [onPage]). Under the server's heading ("More on Qobuz and TIDAL"), ahead of block [before].
  */
 @Composable
-internal fun serviceShelf(asked: String, ready: Boolean, before: Int, prefs: WallPrefs, client: () -> ServerClient?, onAlbum: (Long) -> Unit): GridExtra? = null
+internal fun serviceShelf(asked: String, ready: Boolean, before: Int, prefs: WallPrefs, client: () -> ServerClient?, onPage: (String, String?) -> Unit): GridExtra? {
+    var disc by remember(asked) { mutableStateOf<com.musicd.mallard.client.ArtistDiscography?>(null) }
+    LaunchedEffect(asked, ready) {
+        if (!ready || disc != null) return@LaunchedEffect
+        val c = client() ?: return@LaunchedEffect
+        disc = withContext(Dispatchers.IO) { runCatching { c.artistDiscography(asked, NativeShell.zone) }.getOrNull() }
+    }
+    val d = disc?.takeIf { it.albums.isNotEmpty() } ?: return null
+    val (_, coverPx) = wallColumns(prefs)
+    return GridExtra(before, d.heading, d.albums.size, key = { d.albums[it].go ?: "disc$it" }) { i -> DiscTile(d.albums[i], prefs, coverPx, client, onPage) }
+}
+
+/** One of an artist's albums on a service: its mark, ＋ into that service's library (then ✓), a tap its album page. */
+@Composable
+private fun DiscTile(r: com.musicd.mallard.client.AppRow, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, onPage: (String, String?) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var added by remember(r) { mutableStateOf(false) }
+    Box {
+        AlbumTile(AlbumSummary(-1L, r.title, r.year?.toString() ?: r.subtitle.orEmpty(), r.imageKey, null, r.year, null, r.service), prefs, coverPx, client) {
+            r.go?.let { go -> AppAlbumOpen.row = r; onPage("app-page", r.title + "\n" + go) }
+        }
+        val ref = com.musicd.mallard.client.ServiceLibraryRef.app(r)
+        if (ref != null) Box(Modifier.align(Alignment.TopStart).padding(6.dp).size(30.dp).clip(CircleShape).background(Color(0x8C000000))
+            .clickable(enabled = !added) {
+                val c = client() ?: return@clickable
+                scope.launch {
+                    val got = withContext(Dispatchers.IO) { runCatching { c.setServiceLibrary(ref, true) } }
+                    got.onSuccess { s -> added = s.inLibrary != false; Toast.makeText(context, if (added) s.said() else "Couldn't add that album", Toast.LENGTH_SHORT).show() }
+                        .onFailure { Toast.makeText(context, Failure.said(it, "Couldn't add that album"), Toast.LENGTH_SHORT).show() }
+                }
+            }, contentAlignment = Alignment.Center) {
+            Text(if (added) "✓" else "＋", color = if (added) MaterialTheme.colorScheme.secondary else Color.White, fontSize = 17.sp, lineHeight = 20.sp)
+        }
+    }
+}
 
 /**
  * About: the biography ([bio]; [bioDone] once it has answered), then a band's members or a person's bands from [about],

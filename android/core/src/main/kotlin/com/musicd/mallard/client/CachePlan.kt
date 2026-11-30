@@ -27,8 +27,9 @@ object CachePlan {
     /**
      * The tracks to fetch, nearest first: the next [count] tracks in play
      * order (shuffle and repeat already applied in [upcoming], the playing
-     * track not in it), leaving out those already cached and those that aren't
-     * the library's (a streaming service's track — null keys). A track that comes
+     * track not in it), leaving out those already cached and those the server
+     * can't fetch ahead (null keys: a streaming service's track while Lyrion has
+     * no Mallard helper; with it, Qobuz's and TIDAL's are ids too, item 59). A track that comes
      * up twice (repeat) is fetched once.
      */
     fun toFetch(upcoming: List<String?>, count: Int, cached: (String) -> Boolean): List<String> {

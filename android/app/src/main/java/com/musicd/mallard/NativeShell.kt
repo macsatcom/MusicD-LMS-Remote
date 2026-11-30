@@ -18,6 +18,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.musicd.mallard.client.features
 import com.musicd.mallard.client.LibraryView
 import com.musicd.mallard.client.ScreenPrefs
 import com.musicd.mallard.client.ServerClient
@@ -127,6 +128,7 @@ internal object NativeShell {
         libraryView = LibraryView.kept(runCatching { JSONObject(prefs ?: "{}").optString(ScreenPrefs.VIEW) }.getOrDefault(""))
         zone = Store.playRoom(activity)
         homeArgs.value = prefs.orEmpty() to zone
+        NavShelf.attach(activity)
         return ComposeView(activity).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent { MallardTheme { Shell(client = { Store.screenClient(activity) }) } }
@@ -138,6 +140,14 @@ internal object NativeShell {
 @Composable
 private fun Shell(client: () -> ServerClient?) {
     val nav = rememberNavController()
+    // The Shelf's switch asked again each time the app comes on screen (another device may have changed it; item 37)
+    val onScreen = NativeShell.onScreen.value
+    MenuKept.load(androidx.compose.ui.platform.LocalContext.current)   // the service rows last known, before any answer (item 57)
+    androidx.compose.runtime.LaunchedEffect(onScreen) {
+        if (!onScreen) return@LaunchedEffect
+        val c = client() ?: return@LaunchedEffect
+        MenuKept.refresh(c, force = true)   // the menu's facts too (item 46), the Shelf's switch among them
+    }
     DisposableEffect(nav) {
         NativeShell.nav = nav
         onDispose { if (NativeShell.nav === nav) NativeShell.nav = null }
@@ -258,6 +268,12 @@ private fun Shell(client: () -> ServerClient?) {
                 // Another album of the library's, from the rows under the tracks: its own page over this one; Back returns here.
                 onAlbum = { id, zone -> nav.navigate(ShellRoute.album(id, zone, lit)) }
             )
+        }
+        // One of the phone's own albums (Music on device, item 47): its page, played on this phone.
+        composable(ShellRoute.PHONE_ALBUM, arguments = listOf(navArgument(ShellRoute.KEY) { type = NavType.StringType }, navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
+            PhoneAlbumScreen(entry.arguments?.getString(ShellRoute.KEY).orEmpty(), entry.arguments?.getString(ShellRoute.ZONE).orEmpty(), client, onBack = { nav.popBackStack() },
+                onPage = { what, arg -> handOver(nav, what, arg) }, onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
+                onRoom = NativeShell::roomChosen, onNav = { what -> navTap(nav, what) })
         }
     }
     MenuOver(nav, client)   // the side menu over whichever screen is on (item 67)

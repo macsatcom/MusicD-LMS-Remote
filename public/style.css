@@ -915,13 +915,6 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: none; }
 }
-@media (min-width: 720px) {
-  .modal { padding: 24px; align-items: center; justify-content: center; }
-  .modal-panel {
-    width: min(960px, 100%); height: auto; max-height: calc(100vh - 48px);
-    border-radius: 12px; border: 1px solid var(--border);
-  }
-}
 
 /* NO safe-area-inset-top on the modal family — matched to Roon v1.6.50, the
    last build that displays correctly on the owner's phone (v1.0.78).
@@ -997,18 +990,6 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
   color: var(--text-dim); font-size: 15px;
 }
 
-@media (min-width: 720px) {
-  .modal-body {
-    flex-direction: row; align-items: flex-start;
-    gap: 28px;
-    padding: 28px;
-  }
-  .modal-art {
-    flex: 0 0 320px; max-width: 320px; margin: 0;
-  }
-  .modal-info { flex: 1 1 auto; min-width: 0; }
-  .modal-info h2 { font-size: 26px; }
-}
 
 .modal-loading { color: var(--text-faint); font-size: 13px; padding: 8px 0; }
 .modal-error   { color: var(--danger);     font-size: 13px; padding: 8px 0; }
@@ -1762,52 +1743,19 @@ main {
   background: transparent; box-shadow: none;
   aspect-ratio: auto; border-radius: 0; overflow: visible;
 }
-/* ── THE NOW-PLAYING ARTWORK (v1.0.84) ────────────────────────────────
-   Now playing LEADS WITH THE ARTWORK. It was a framed card — height-driven,
-   object-fit: contain, capped at min(400px, 92vw, 100vw-36px), with a radius
-   and a card shadow — floating in the middle of a padded column. It is now the
-   screen: full width, cropping rather than letterboxing, with no radius and no
-   shadow (both are how a floating card reads, and this is no longer floating),
-   dissolving into the ground at the bottom so the title and the transport sit
-   in the tail of the image rather than under a hard edge.
-
-   FULL-BLEED FROM INSIDE A PADDED COLUMN. .modal-body pads 18px either side and
-   the art is one of its flex children, so the art cancels that padding with a
-   negative margin and takes the width back. THE ARITHMETIC HAS TO STAY EXACT:
-   .modal-body declares overflow-y: auto, and a box with one axis scrollable and
-   the other `visible` computes the visible one to `auto` — so a bleed ONE PIXEL
-   wider than the padding it cancels does not spill, it gives the whole screen a
-   horizontal scrollport. -18px/+36px are literally .modal-body's 18px padding;
-   if that padding ever changes, both numbers change with it.
-
-   THE FADE IS A MASK, not an overlaid gradient, because the ground behind it is
-   a theme token: masking to transparent lets whatever --bg is for the current
-   palette come through, so one rule works in all four. An overlay would have to
-   hard-code a colour to fade TO.
-
-   THE TEXT STAYS OFF THE ARTWORK. Two of this app's four palettes have a
-   near-white ground and near-black text, so letting the title overlap the cover
-   would put dark text on whatever the sleeve happens to be. The mask finishes
-   the art at the element's own bottom edge and .modal-info starts under it —
-   the same dissolve, with no unknown image behind any text. .modal-art is
-   `flex: 1 1 0`, so the art already takes every pixel the controls do not;
-   there is nothing to reclaim by overlapping them.
-
-   Landscape ≥720px puts all of this back — see the media query below. */
-.modal.np-mode.tab-album .modal-art {
-  width: calc(100% + 36px);
-  margin: 0 -18px;
-}
+/* THE NOW-PLAYING ARTWORK IS MALLARD'S (2026-11-29, the owner: the web page "exactly as the Mallard android app";
+   NowPlayingScreen.kt: "the cover whole: a framed square at the size the room left for it, never bled to the edges").
+   One rule for a phone and a tablet either way round: the art box takes whatever height the controls leave (flex
+   1 1 0, above), and the cover is the largest square that fits in it — the box is a SIZE CONTAINER, so the square is
+   min(100cqw, 100cqh) — rounded 12, a faint ring, centred, 22 over it and 14 under, as Mallard pads it. v1.0.84's
+   full-bleed masked cover and the sideways two-column grid are gone: neither is Mallard's. The title still never
+   overlaps the art (two palettes have a near-white ground). */
+.modal.np-mode.tab-album .modal-art { container-type: size; padding: 22px 0 14px; }
 .modal.np-mode.tab-album .modal-art img {
-  height: 100%;
-  width: 100%; max-width: none; max-height: none;
-  object-fit: cover;
-  border-radius: 0;
-  box-shadow: none;
-  -webkit-mask-image: linear-gradient(to bottom,
-    #000 0 62%, rgba(0,0,0,.7) 82%, transparent 100%);
-          mask-image: linear-gradient(to bottom,
-    #000 0 62%, rgba(0,0,0,.7) 82%, transparent 100%);
+  width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); max-width: none; max-height: none;
+  object-fit: cover; border-radius: 12px; background: var(--bg-elev);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .06);
+  -webkit-mask-image: none; mask-image: none;
 }
 .modal.np-mode.tab-album .modal-info { margin-top: 0; }
 /* NO dark scrim under Home and Share here, deliberately. The Roon build gives
@@ -1818,113 +1766,6 @@ main {
    have. If the artwork is ever taken up behind them it comes back — and it must
    be dark in every palette, because white-on-dark is the only pair that
    survives an unknown sleeve. */
-/* ── THE ALBUM-ART HERO (v1.0.85) ─────────────────────────────────────
-   The album view leads with the cover now, the same way Now playing does. It
-   used to be a 280px square floating in the middle of a padded column with a
-   card radius and a shadow; it is the cover itself, edge to edge, running up
-   under the corner buttons and dissolving into the ground with the title in the
-   tail of the fade.
-
-   SCOPED TO THE PHONE, deliberately, with a max-width query rather than by
-   source order. At ≥720px `.modal-panel` is a 960px CENTRED CARD with 28px of
-   padding and a two-column body — "full-bleed" there would bleed off the card's
-   own padding, not off the screen, which is not a bleed, it is a misalignment.
-   The Roon build leaves these rules unscoped and relies on its ≥720px block
-   coming later in the file; ours says what it means, so reordering cannot
-   silently turn the hero on for the tablet layout.
-
-   FULL-BLEED FROM INSIDE A PADDED COLUMN. `.modal-body` pads 18px either side
-   and the art is one of its flex children, so the art cancels that padding with
-   a negative margin and takes the width back. THE ARITHMETIC HAS TO STAY EXACT:
-   `.modal-body` declares `overflow-y: auto`, and a box with one axis scrollable
-   and the other `visible` computes the visible one to `auto` — so a bleed ONE
-   PIXEL wider than the padding it cancels does not spill, it gives the whole
-   album view a horizontal scrollport. `-18px` / `+36px` ARE that padding; if it
-   ever changes, both change with it.
-
-   `padding-top: 0` is what lets the art reach the top of the panel, and it is
-   the ONLY place in this file allowed to give that reserve up — the base
-   `.modal-body` rule's 64px is what keeps the track list clear of the pinned
-   corner buttons on every other screen. `lib/safearea.test.js` pins exactly
-   that: one `.modal-body` block may zero its top padding, and its selector must
-   name `:not(.np-mode)`. */
-@media (max-width: 719px) {
-  .modal:not(.np-mode) .modal-body {
-    padding-top: 0;
-    gap: 0;
-  }
-  .modal:not(.np-mode) .modal-art {
-    width: calc(100% + 36px);
-    max-width: none;
-    margin: 0 -18px;
-    aspect-ratio: 1 / 1;
-    /* Both go: a radius and a card shadow are how a FLOATING card reads, and
-       this is no longer floating. */
-    border-radius: 0;
-    box-shadow: none;
-    /* AND SO DOES THE BACKGROUND. The mask is on the img, so with the wrapper
-       still painting --bg-elev-2 the cover dissolves into an OPAQUE RECTANGLE
-       one step lighter than the page — #1d2125 on a #0e1012 ground, worse in
-       copper — with a hard bottom edge exactly where the dissolve is meant to
-       finish. Transparent lets it reach the real ground. np-mode's own hero
-       nulls this for the same reason. */
-    background: transparent;
-  }
-  /* The fade is a MASK, not an overlaid gradient, because the ground behind it
-     is a theme token: masking to transparent lets whatever `--bg` is for the
-     current palette come through, so one rule works in all four. An overlay
-     would have to hard-code a colour to fade TO, and would be wrong in two of
-     them. */
-  .modal:not(.np-mode) .modal-art img {
-    -webkit-mask-image: linear-gradient(to bottom,
-      #000 0 58%, rgba(0,0,0,.72) 78%, transparent 100%);
-            mask-image: linear-gradient(to bottom,
-      #000 0 58%, rgba(0,0,0,.72) 78%, transparent 100%);
-  }
-  /* THE TEXT STAYS OFF THE ARTWORK — the same rule as Now playing, for the same
-     reason: two of this app's four palettes have a near-white ground and
-     near-black text, so a title overlapping the cover puts dark text on
-     whatever the sleeve happens to be, invisible on the first cover tried. The
-     mask finishes the art at the element's own bottom edge and the title starts
-     under it: the same dissolve, with no unknown image behind any text.
-     Only the title, the subtitle and the action row centre. `.modal-info` holds
-     the TRACK LIST too, and centring that would centre every row. */
-  .modal:not(.np-mode) #modal-title,
-  .modal:not(.np-mode) .modal-subtitle { text-align: center; }
-  .modal:not(.np-mode) .modal-action-row { justify-content: center; }
-  /* The quality chip is welded to the artwork, so in the hero it has to stay on
-     the part of the artwork that is still THERE: at the art's bottom edge it
-     would sit in the fully dissolved tail and read as a chip floating on the
-     page. 58% is where the mask starts to fall away, so this parks it just
-     inside the solid region. Left, to stay clear of the chrome cluster. */
-  .modal:not(.np-mode) .modal-art #modal-quality {
-    top: auto; bottom: 44%; left: 12px;
-  }
-  /* Back, Share and Edit sit ON the artwork now, and it can be any colour at
-     all. A scrim under each is what makes them legible on a white sleeve as
-     well as a black one, and it is dark in EVERY palette on purpose:
-     white-on-dark is the pair that survives an unknown image, where the glass
-     chip they wear elsewhere would vanish into half the covers in a library.
-     No backdrop-filter: the art scrolls underneath these, which is the same
-     per-frame re-blur the transport pill has to avoid.
-     Written as their own selectors and never folded into the standalone
-     `.modal-close` / `.modal-share` / `.modal-edit` rules above —
-     `lib/safearea.test.js` resolves those by exact selector text, and a rule
-     whose selector merely CONTAINS the name is deliberately not matched. */
-  .modal:not(.np-mode) .modal-close,
-  .modal:not(.np-mode) .modal-share,
-  .modal:not(.np-mode) .modal-edit {
-    background: rgba(0,0,0,.42);
-    border-color: rgba(255,255,255,.24);
-    color: #fff;
-  }
-  .modal:not(.np-mode) .modal-close:hover,
-  .modal:not(.np-mode) .modal-share:hover,
-  .modal:not(.np-mode) .modal-edit:hover {
-    background: rgba(0,0,0,.58);
-    color: #fff;
-  }
-}
 
 /* Very short viewports (small desktop windows — phone landscape is already
    blocked by the rotate overlay): let the body scroll again rather than
@@ -1947,54 +1788,6 @@ main {
     max-height: 100dvh;
     border-radius: 0;
     border: 0;
-  }
-}
-
-/* Landscape tablets and desktops: tabs stay centred on top, then art on the
-   left and the track/seek/transport block on the right — instead of the
-   phone's single column. Grid (not a flex row) because the tabs share the
-   same container as art+info and must span both columns. */
-@media (min-width: 720px) and (orientation: landscape) {
-  .modal.np-mode.tab-album .modal-body {
-    display: grid;
-    grid-template-columns: minmax(0, 44%) minmax(280px, 460px);
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas:
-      "tabs tabs"
-      "art  info";
-    justify-content: center;
-    align-items: center;
-    column-gap: 56px;
-  }
-  .modal.np-mode.tab-album .modal-tabs { grid-area: tabs; justify-self: center; }
-  .modal.np-mode.tab-album .modal-art {
-    grid-area: art;
-    height: 100%;
-    min-height: 0;
-    justify-self: end;
-    /* Not full-bleed here — it is a column in a two-column grid. */
-    width: auto; margin: 0;
-  }
-  .modal.np-mode.tab-album .modal-art img {
-    /* Auto-size under BOTH max constraints (the grid row is definite, so the
-       height cap works): the element box shrink-wraps the cover at its
-       intrinsic ratio, so the frame shadow hugs the art with no letterboxing,
-       and big screens get big art (the portrait 400px cap is dropped). */
-    height: auto;
-    max-height: calc(100% - 16px);
-    width: auto; max-width: 100%;
-    object-fit: contain;
-    /* THE FRAMED CARD COMES BACK. Nothing bleeds off a screen edge in this
-       layout, so a hard-edged crop would just look like a mistake. */
-    border-radius: 8px;
-    box-shadow: var(--shadow-card);
-    -webkit-mask-image: none;
-            mask-image: none;
-  }
-  .modal.np-mode.tab-album .modal-info {
-    grid-area: info;
-    justify-self: start;
-    min-width: 0;
   }
 }
 
@@ -3308,9 +3101,9 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
 /* Qobuz albums reuse the shared album modal — hide the library-only Edit button
    and bio, and give the "add to Qobuz" pill its in-account state. */
 .modal.qobuz-mode .modal-edit,
-.modal.qobuz-mode #album-bio-section,
-.modal.qobuz-mode #album-bio-toggle,
-.modal.qobuz-mode #album-bio-source { display: none !important; }
+.modal.qobuz-mode:not(.app-album) #album-bio-section,
+.modal.qobuz-mode:not(.app-album) #album-bio-toggle,
+.modal.qobuz-mode:not(.app-album) #album-bio-source { display: none !important; }
 /* In the account already: accent, not the favourite pink. Pink is reserved for
    the app's own heart, which sits in this same row on a Qobuz album. */
 .action-btn.qobuz-fav.is-fav { color: var(--accent-text, var(--accent)); border-color: var(--accent); }
@@ -3745,11 +3538,8 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
 }
 .home-carousel::-webkit-scrollbar { display: none; }
 .home-carousel .album { width: auto; flex-shrink: 0; }
-/* Unplayed + Random: single row on phones, 2 rows on landscape tablets AND
-   desktops — 2 rows fills the width of wide screens better than 3 short rows. */
-@media (min-width: 768px) and (orientation: landscape) {
-  .home-carousel { grid-template-rows: repeat(2, auto); }
-}
+/* One row on every screen, as Mallard's Home (2026-11-29: tablets exactly as the phone app; the two rows a sideways
+   tablet had put each row's second tile under its first). */
 /* Label of the week is ALWAYS a single-row carousel on every screen (phone,
    landscape tablet, desktop). This two-class selector (specificity 0,2,0) beats
    the single-class multi-row rule in the breakpoint above (0,1,0) regardless of
@@ -3787,6 +3577,8 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
   font-size: 12px; color: var(--text-dim);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* Where a pick is from, under its album on the Smart Picks screen (source-badge.js): "from Qobuz" */
+.pick-source { font-size: 12px; color: var(--accent-text, var(--accent)); margin-top: 2px; }
 .pick-reason {
   font-size: 12px; color: var(--text-faint); margin-top: 4px;
   white-space: normal;              /* the reason is the point — never clip it */
@@ -4554,13 +4346,12 @@ body.show-quality .album-quality.hidden { display: none; }
 /* The rows run edge to edge. .modal-body's horizontal padding is shared with
    the album view and the Now playing screen, so it is cancelled HERE with a
    negative margin rather than removed there, and paid back as row padding so
-   the text still lines up. --queue-gutter tracks .modal-body's padding, which
-   is 18px and becomes 28px at >=720px (see the @media block on .modal-body). */
+   the text still lines up. --queue-gutter tracks .modal-body's padding, 18px
+   at every width (the screen is never a card, as Mallard's). */
 #tab-queue {
   --queue-gutter: 18px;
   margin-inline: calc(var(--queue-gutter) * -1);
 }
-@media (min-width: 720px) { #tab-queue { --queue-gutter: 28px; } }
 /* The summary line keeps the text gutter; only the ROWS go full-bleed. */
 #tab-queue .queue-summary { padding-inline: var(--queue-gutter); }
 #tab-queue .queue-list li { padding-inline: var(--queue-gutter); }
@@ -4711,6 +4502,22 @@ body.show-quality .album-quality.hidden { display: none; }
 .app-tile-art { display: block; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; background: var(--bg-elev-2); }
 .app-tile-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .app-tile-t { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The MPP's rows (Listen Later's folders, its Settings): the app's own icon in brass on the tile's ground, as Mallard's */
+.app-sym { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 8px;
+  background: var(--bg-elev-2); color: var(--accent); }
+.app-sym svg { width: 24px; height: 24px; }
+/* A plugin's own icon in the app's colours (glyph.js): its mark laid as a mask over --accent on the tile's ground */
+.app-glyph { position: relative; display: inline-block; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 8px; background: var(--bg-elev-2); overflow: hidden; }
+.app-glyph-mark { position: absolute; top: 5px; right: 5px; bottom: 5px; left: 5px; background: var(--accent);
+  -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+.app-glyph-plain { background-size: cover; background-position: center; }
+.app-glyph-plain .app-glyph-mark { display: none; }
+/* An album grid in the sheet (Listen Later's folders): the Library's tiles, ⋯ at each cover's corner */
+.app-albums { margin-top: 6px; }
+.app-albums .album-art-wrap { position: relative; }
+.app-tile-more { position: absolute; top: 6px; right: 6px; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(0, 0, 0, .55); color: #fff; cursor: pointer; }
+.app-tile-more svg { width: 16px; height: 16px; }
 .app-more { align-self: center; margin-top: 8px; }
 
 /* ------------------------------------------------------------------ */
@@ -4745,6 +4552,10 @@ body.show-quality .album-quality.hidden { display: none; }
 .plugin-repo { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .plugin-repo-url { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 500; }
 .plugin-repo .action-btn { flex: 0 0 auto; padding: 6px 14px; font-size: 13px; }
+/* Mallard's own helper plugin, at the head of Repositories (lms-plugins.js, item 59) */
+.plugin-helper { padding: 0 0 14px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.plugin-helper h4 { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--text); }
+.plugin-helper-said { margin: 8px 0 0; font-size: 14px; color: var(--accent-text); }
 
 /* Random Album's disc (Mallard's RandomAlbumTile): an outline drawing at about half the sleeve. */
 .unheard-glyph svg { display: block; width: 3.2rem; height: 3.2rem; }
@@ -4778,6 +4589,7 @@ body.show-quality .album-quality.hidden { display: none; }
     -webkit-tap-highlight-color: transparent;
   }
   .tnav-btn.feature-off { display: none; }
+  #menu-item-shelf { display: none !important; }   /* the Shelf is the bottom bar's where there is one (bug-list item 37) */
   .tnav-btn svg { width: 26px; height: 26px; }
   .tnav-btn span { font-size: 11px; font-weight: 600; letter-spacing: .02em; }
   .tnav-btn:active { transform: scale(.94); }

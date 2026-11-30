@@ -37,5 +37,12 @@ object SetupSettings {
 
     /** What Smart Picks' switch says once saved. */
     fun picksSaid(on: Boolean): String = if (on) "Smart Picks on — the first set builds at the scheduled hour" else "Smart Picks off — nothing runs in the background"
+    /** What the share card's review switch says once saved (the page's share-card-prefs.js says the same). */
+    fun shareReviewSaid(on: Boolean): String = if (on) "The share card carries the review" else "The share card leaves the review out"
+    /** Smart Picks' auto-add (bug-list item 34; the page's #picks-autoadd): Listen Later only while its plugin is in LMS. */
+    fun addTo(later: Boolean, current: String): List<Choice> = listOf(Choice("off", "Off"), Choice("library", "Add to library")) +
+        (if (later || current == "later") listOf(Choice("later", "Add to Listen Later")) else emptyList())
+    /** What it says once saved (the page's words). */
+    fun addToSaid(v: String): String = when (v) { "library" -> "The genre picks will be added to their service's library"; "later" -> "The genre picks will go on Listen Later"; else -> "All six picks will ask before adding" }
     fun hourSaid(hour: Int): String = "Smart Picks will build at " + (if (hour < 10) "0$hour" else "$hour") + ":00"
 }

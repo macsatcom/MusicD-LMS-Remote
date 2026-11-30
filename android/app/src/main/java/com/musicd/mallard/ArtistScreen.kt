@@ -177,7 +177,7 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
         if (a.featured.isNotEmpty()) GridBlock("Appears on", a.featured) else null
     ) + bands.map { GridBlock("With ${it.band}", it.albums) } + listOfNotNull(if (credited.isNotEmpty()) GridBlock("Credited on", credited) else null)
     // The default service's albums of theirs the library hasn't (item 522), right after its own: ahead of what follows "Albums", else first.
-    val shelf = serviceShelf(asked, albums != null, blocks.indexOfFirst { it.title == "Albums" } + 1, prefs, client) { id -> onAlbum(id, zone, NavList(listOf(NavItem(id, "")), 0)) }
+    val shelf = serviceShelf(asked, albums != null, blocks.indexOfFirst { it.title == "Albums" } + 1, prefs, client, onPage)
 
     // A similar album (the library's alone) opens with the others as its list.
     fun openSimilar(i: Int) {

@@ -412,3 +412,12 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent
 .help-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .help-never { display: inline-flex; align-items: center; gap: .55rem; color: var(--text-dim); font-size: .92rem; cursor: pointer; }
 .help-never input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
+/* A phone turned sideways: held upright, as the remote and Mallard hold it — the remote's notice over everything, by
+   the remote's own rule (style.css .landscape-block; a tablet's shorter side is over 500, so it turns freely). */
+.landscape-block { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; background: var(--bg);
+  flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 32px; color: var(--text-dim);
+  font-size: 15px; line-height: 1.5; text-align: center; -webkit-user-select: none; user-select: none; }
+.landscape-block p { margin: 0; }
+.landscape-block svg { opacity: .55; }
+@media (orientation: landscape) and (max-height: 500px) { .landscape-block { display: flex; } }
+

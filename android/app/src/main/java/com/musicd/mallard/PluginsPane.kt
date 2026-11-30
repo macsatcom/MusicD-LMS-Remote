@@ -45,6 +45,7 @@ import com.musicd.mallard.client.ServerClient
 import com.musicd.mallard.client.acceptPluginRisk
 import com.musicd.mallard.client.addPluginRepo
 import com.musicd.mallard.client.changePlugin
+import com.musicd.mallard.client.lmsHelper
 import com.musicd.mallard.client.plugins
 import com.musicd.mallard.client.removePluginRepo
 import com.musicd.mallard.client.restartLms
@@ -76,11 +77,13 @@ internal fun PluginsPane(client: () -> ServerClient?, onBack: () -> Unit) {
     var restarting by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     var page by remember { mutableStateOf<LmsPlugin?>(null) }   // a plugin's own settings, open in the app
+    var helper by remember { mutableStateOf<com.musicd.mallard.client.LmsHelper?>(null) }   // Mallard's own plugin (item 59)
     val toast = { t: String -> setupToast(context, t) }
 
     suspend fun load() {
         val c = client() ?: return
         withContext(Dispatchers.IO) { runCatching { c.plugins() } }.fold({ list = it }, { list = null; said = Failure.said(it, "LMS didn't answer") })
+        withContext(Dispatchers.IO) { runCatching { c.lmsHelper() } }.onSuccess { helper = it }
     }
     LaunchedEffect(Unit) { load() }
 
@@ -153,7 +156,7 @@ internal fun PluginsPane(client: () -> ServerClient?, onBack: () -> Unit) {
                     TabPill("Available", tab == "available", Modifier.weight(1f)) { tab = "available" }
                     TabPill(PluginRepos.TAB, tab == "repos", Modifier.weight(1f)) { tab = "repos" }
                 }
-                if (tab == "repos") ReposTab(l.repos, busy == "repos", { u -> repo(u, null) }, { u -> asking = PluginRepos.REMOVE to { repo(null, u) } })
+                if (tab == "repos") ReposTab(l.repos, busy == "repos", { u -> repo(u, null) }, { u -> asking = PluginRepos.REMOVE to { repo(null, u) } }, helper)
                 else {
                     FindField(query) { query = it }
                     if (l.restart || restarting) RestartBlock(restarting) { asking = "Restart LMS now? Music stops for a moment while it starts again." to { restart() } }

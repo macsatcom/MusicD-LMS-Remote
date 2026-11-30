@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>This phone and away from home · Mallard</title>
-<meta name="description" content="Mallard for Android as a Lyrion player of its own: Opus 24/48 or bit-perfect, a USB DAC, the phone's own volume, tracks kept ahead, and Tailscale built in.">
+<meta name="description" content="Mallard for Android as a Lyrion player of its own: Opus 24/48 or bit-perfect, a USB DAC, the phone's own volume, tracks kept ahead, music on the phone, Android Auto, and Tailscale built in.">
 <link rel="icon" href="mallard-mark.png">
 <link rel="stylesheet" href="site.css">
 </head>
@@ -60,8 +60,17 @@
      using any: 20 on Wi-Fi and 10 on mobile data unless you choose otherwise, in a cache of 2 GB, and a track played again
      is already there. Settings → Audio Devices → This phone shows what it holds, and Clear.</p>
   <div class="note"><b>Which tracks.</b> Your own music files, read from the music folder mounted into the server's
-     container (<a href="install.html#music">how</a>). Qobuz and TIDAL tracks are held one ahead: Lyrion streams those to
-     its players one track at a time, and they are not files to fetch ahead.</div>
+     container (<a href="install.html#music">how</a>), and — with <a href="plugins.html#helper">Mallard helper</a> in
+     Lyrion — Qobuz and TIDAL tracks: at full quality at home, as Opus away. Away from home, the playing track is also
+     held whole as soon as the network allows (up to 30 minutes).</div>
+  <h2 id="device">Music on device</h2>
+  <p>Choose a folder of music on the phone (Settings → Audio Devices → Music on device): its albums show on Home and in
+     a wall of their own, and play on the phone itself — through a USB DAC too — with the lock screen's controls.</p>
+  <h2 id="auto">Android Auto</h2>
+  <p>In the car, Random albums and Smart Picks to choose from; a tap plays the album on the phone, through the car, with
+     the car's own play, pause and skip.</p>
+  <h2 id="network">Changing networks</h2>
+  <p>Moving between Wi-Fi, mobile data and the VPN never starts the music by itself: if it was paused, it stays paused.</p>
   <nav class="pager"><a class="back" href="index.html">← Back to contents</a><a class="pill" href="plugins.html">Next: Plugins, radio and streaming →</a></nav>
 </main>
 

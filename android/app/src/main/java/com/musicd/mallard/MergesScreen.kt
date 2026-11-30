@@ -64,7 +64,7 @@ internal fun MergesScreen(zoneId: String, client: () -> ServerClient?, nav: Coll
         busy = m.id
         scope.launch {
             withContext(Dispatchers.IO) { runCatching { c.unmerge(m.id) } }
-                .fold({ toast("Unmerged — ${m.title} is listed as its separate albums again"); reload++ }, { toast(Failure.said(it, "Couldn't unmerge")) })
+                .fold({ toast("Unmerged — ${m.title} is listed as its separate albums again"); reload++; MenuKept.stale() }, { toast(Failure.said(it, "Couldn't unmerge")) })
             busy = ""
         }
     }

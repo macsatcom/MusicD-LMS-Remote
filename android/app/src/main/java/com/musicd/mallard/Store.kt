@@ -20,6 +20,12 @@ object Store {
 
     /** The Shelf's own keeps, as the page keeps them in localStorage: "order" (the order last chosen), "genre-sort", "help". */
     fun shelf(context: Context, key: String): String? = prefs(context).getString("shelf_$key", null)
+    /** The Shelf's switch as last heard (the bottom bar's Shelf from the first frame, NavShelf). */
+    /** Music on device's folder (LocalMusic, item 47): the document tree chosen, its read permission kept. */
+    fun localFolder(context: Context): String? = prefs(context).getString("local_folder", null)
+    fun setLocalFolder(context: Context, uri: String?) { prefs(context).edit().putString("local_folder", uri).apply() }
+    fun navShelf(context: Context): Boolean = prefs(context).getBoolean("nav_shelf", false)
+    fun setNavShelf(context: Context, on: Boolean) { prefs(context).edit().putBoolean("nav_shelf", on).apply() }
     fun setShelf(context: Context, key: String, value: String) { prefs(context).edit().putString("shelf_$key", value).apply() }
 
     fun server(context: Context): ServerAddress? {
@@ -85,6 +91,9 @@ object Store {
     /** The side menu's rows as the owner arranged them. */
     fun menuKept(context: Context): String? = prefs(context).getString("menu_kept", null)
     fun setMenuKept(context: Context, kept: String) { prefs(context).edit().putString("menu_kept", kept).apply() }
+    /** The side menu's service rows last known (Qobuz's and TIDAL's names, Listening History): drawn at once after a restart (item 57). */
+    fun menuServices(context: Context): String? = prefs(context).getString("menu_services", null)
+    fun setMenuServices(context: Context, kept: String) { prefs(context).edit().putString("menu_services", kept).apply() }
 
     /**
      * The server's address on its tailnet ("http://100.x.y.z:3390"), as it last said it (/api/status `tailscale`): where

@@ -8,18 +8,23 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.musicd.mallard.client.AlbumSummary
+import com.musicd.mallard.client.AppRow
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.GenreCard
 import com.musicd.mallard.client.HomeLayoutSync
 import com.musicd.mallard.client.HomeRow
 import com.musicd.mallard.client.HomeRowsSettings
 import com.musicd.mallard.client.LibraryClient
+import com.musicd.mallard.client.lbFeed
+import com.musicd.mallard.client.lbForYou
+import com.musicd.mallard.client.listenLaterRow
 import com.musicd.mallard.client.LibraryView
 import com.musicd.mallard.client.Pick
 import com.musicd.mallard.client.ServerClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -46,15 +51,25 @@ internal object HomeKept {
     const val RANDOM_ROW = 24
     /** The Not played row is kept five minutes once it has answered, as the page's (rowsTtlFresh). */
     private const val TTL_MS = 5 * 60 * 1000L
+    private const val PICKS_AGAIN_MS = 30_000L
+    private const val PICKS_TRIES = 20
     /** The rows in the page's own order (HOME_ROWS), the app's two first. */
     val ROW_IDS = HomeRowsSettings.TITLES.keys.toList()
 
     /** The rows in the owner's order, each on or off (/api/settings/home-rows), the app's own at the top where the server doesn't know them. */
     val layout = mutableStateListOf<HomeRow>()
-    val rows: Map<String, RowKept> = listOf("unplayed", "favourites", "history", "random", "library", "lotw").associateWith { RowKept() }
+    val rows: Map<String, RowKept> = listOf("unplayed", "favourites", "phone", "history", "random", "library", "lotw", "later", "wishlist").associateWith { RowKept() }
     /** Label of the week's label, for its row's title. */
     var lotwLabel by mutableStateOf<String?>(null)
     val picks = mutableStateListOf<Pick>()
+    /** ListenBrainz For You's releases (its LMS plugin, through the MPP; the page's home-lbforyou.js), and its whole list's token. */
+    val lbForYou = mutableStateListOf<AppRow>()
+    var lbForYouPage by mutableStateOf<String?>(null)
+    /** Its New Releases (this week's, item 39), and that list's token. */
+    val lbNew = mutableStateListOf<AppRow>()
+    var lbNewPage by mutableStateOf<String?>(null)
+    /** Listen Later's lists' pages in Apps ("title\ntoken"), for their rows' titles (bug-list item 43). */
+    val laterPages = androidx.compose.runtime.mutableStateMapOf<String, String?>()
     val genres = mutableStateListOf<GenreCard>()
     var genresNote by mutableStateOf<String?>(null)
     /** A row of the last visit's failed, worth asking again (item 157: Home asks again — [AskAgain] — rather than keep "Couldn’t load."). */
@@ -72,19 +87,30 @@ internal object HomeKept {
     /** Everything kept forgotten, for the rows to be read afresh: the app gone offline, or back online (item 109). */
     fun reset() {
         rows.values.forEach { it.albums.clear(); it.note = null; it.at = 0 }
-        picks.clear(); genres.clear(); genresNote = null; aotd = null
+        picks.clear(); genres.clear(); genresNote = null; aotd = null; lbForYou.clear(); lbForYouPage = null; lbNew.clear(); lbNewPage = null
         lotwLabel = null
         rowsAt = 0; unplayedLoaded = false; genresLoaded = false
     }
 
     /** Whether a row hides itself when it has nothing to show (the page's rowHidesWhenEmpty). */
-    fun hidesWhenEmpty(id: String) = id in setOf("unplayed", "history", "picks", "favourites", "lotw")
+    fun hidesWhenEmpty(id: String) = id in setOf("unplayed", "history", "picks", "favourites", "phone", "lotw", "later", "wishlist")
+
+    /** Music on device's row (item 47): the phone's own albums (LocalMusic), read from the phone, no server asked. */
+    fun loadPhone() {
+        val row = rows["phone"]!!
+        val got = LocalMusic.albums.mapIndexed { i, a -> com.musicd.mallard.client.PhoneMusic.summary(LocalMusic.phone(a), i) }
+        same(row.albums, got); row.at = System.currentTimeMillis()
+    }
+
+    /** The phone album a tile's offset stands for (its place among LocalMusic's), or null for the server's. */
+    fun phoneKey(offset: Long): String? = if (offset >= 0) null else LocalMusic.albums.getOrNull((-1L - offset).toInt())?.key
 
     /** Whether [row] is on. */
     fun on(row: HomeRow): Boolean = row.unavailable == null && row.on
 
     /** Every row loaded as the page loads it on a visit: at once from what is kept, the rest behind. */
     fun refresh(scope: CoroutineScope, context: Context, client: ServerClient?, libraryView: String) {
+        loadPhone()
         if (client == null) return
         failed = false
         val lib = LibraryClient { client.getJson(it) }
@@ -107,10 +133,31 @@ internal object HomeKept {
             scope.launch { plainRow("random", lib) { it.randomAlbums(RANDOM_ROW).albums } }
             scope.launch { hidingRow("favourites", lib) { it.favourites(30).albums } }
             scope.launch { hidingRow("history", lib) { it.history(30).albums } }
+            // Listen Later's two lists (its LMS plugin, through the MPP): read every visit, so an album just added shows
+            for (list in listOf("later", "wishlist")) scope.launch { hidingRow(list, lib) { client.listenLaterRow(list).also { laterPages[list] = it.page }.albums } }
+            // ListenBrainz For You: the plugin's own list for this room's player; kept as it was when the server can't say
+            scope.launch {
+                val got = withContext(Dispatchers.IO) { runCatching { client.lbForYou(NativeShell.zone) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null }
+                if (got != null) { same(lbForYou, got.rows); lbForYouPage = got.page }
+            }
+            scope.launch {
+                val got = withContext(Dispatchers.IO) { runCatching { client.lbFeed("lbnew", NativeShell.zone) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null }
+                if (got != null) { same(lbNew, got.rows); lbNewPage = got.page }
+            }
             // The Library row in the Library's order alone: its Focus and name filter narrow the wall, never the row (the page's libSortKey).
             val order = LibraryView.parse(libraryView).sortQuery()
             scope.launch { plainRow("library", lib) { it.albums(0, 30, order).albums } }
-            scope.launch { val got = withContext(Dispatchers.IO) { runCatching { lib.smartPicks().picks }.getOrNull() }; if (got != null && (got.isNotEmpty() || picks.isEmpty())) { picks.clear(); picks.addAll(got) } }
+            // Smart Picks: a day's first visit starts its build and is answered `building` with none, so while it is made
+            // Home asks again every 30 s until they come (owner report, 2026-11-30: "being formed and no carousel appears";
+            // the page's home-picks.js). [scope] is Home's own: leaving Home stops asking.
+            scope.launch {
+                repeat(PICKS_TRIES) {
+                    val got = withContext(Dispatchers.IO) { runCatching { lib.smartPicks() }.getOrNull() } ?: return@launch
+                    if (got.picks.isNotEmpty() || picks.isEmpty()) same(picks, got.picks)
+                    if (got.picks.isNotEmpty() || !got.building) return@launch
+                    delay(PICKS_AGAIN_MS)
+                }
+            }
             // Read again when the other rows are (not only once an app's run, as they were): what the server says of them
             // changes, its genres in English since it said them in French; the cards shown stay until the answer comes.
             if (!genresLoaded || !ttlFresh) scope.launch { genres(lib) }
@@ -120,7 +167,7 @@ internal object HomeKept {
                     lotwLabel = got.optString("label", "").takeIf { it.isNotEmpty() && !got.isNull("label") }
                     val a = got.optJSONArray("albums")
                     val list = if (a == null || lotwLabel == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let { o -> runCatching { AlbumSummary.parse(o) }.getOrNull() } }
-                    rows["lotw"]!!.albums.clear(); rows["lotw"]!!.albums.addAll(list)
+                    same(rows["lotw"]!!.albums, list)
                 }
             }
         }
@@ -172,14 +219,20 @@ internal object HomeKept {
     /** The layout as the server keeps it ([saved]: Settings → Home Screen's answer too), made whole for this phone. */
     fun setLayout(saved: List<HomeRow>) {
         val next = HomeRowsSettings.complete(saved, ROW_IDS)
-        layout.clear(); layout.addAll(next)
+        same(layout, next)
     }
+
+    /**
+     * [list] made [got] only when it differs (owner, bug-list item 56: "UI is refreshing repeatedly when returning"): Home
+     * asks its rows again on each visit, and a row whose answer is what it shows keeps its tiles, pictures and place.
+     */
+    private fun <T> same(list: MutableList<T>, got: List<T>) { if (list.toList() != got) { list.clear(); list.addAll(got) } }
 
     /** A row that hides itself when empty: its tiles, or none; what it had kept when the server can't say. True once answered. */
     private suspend fun hidingRow(id: String, lib: LibraryClient, load: (LibraryClient) -> List<AlbumSummary>): Boolean {
         val row = rows[id]!!
         val got = withContext(Dispatchers.IO) { runCatching { load(lib) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; return false }
-        row.albums.clear(); row.albums.addAll(got); row.at = System.currentTimeMillis()
+        same(row.albums, got); row.at = System.currentTimeMillis()
         return true
     }
 
@@ -189,7 +242,7 @@ internal object HomeKept {
         if (row.albums.isEmpty()) row.note = "Loading…"
         val r = withContext(Dispatchers.IO) { runCatching { load(lib) } }
         r.onSuccess { got ->
-            if (got.isNotEmpty() || row.albums.isEmpty()) { row.albums.clear(); row.albums.addAll(got); row.note = if (got.isEmpty()) "No albums." else null; row.at = System.currentTimeMillis() }
+            if (got.isNotEmpty() || row.albums.isEmpty()) { same(row.albums, got); row.note = if (got.isEmpty()) "No albums." else null; row.at = System.currentTimeMillis() }
         }.onFailure { e ->
             if (row.albums.isEmpty()) row.note = if (e is ServerClient.ServerException && e.status == 503) "Reading your music library…" else "Couldn’t load."
             if (Failure.worthAgain(e)) failed = true
@@ -200,7 +253,7 @@ internal object HomeKept {
         if (genres.isEmpty()) genresNote = "Loading…"
         val r = withContext(Dispatchers.IO) { runCatching { lib.genreCards() } }
         r.onSuccess { cards ->
-            if (cards.isNotEmpty()) { genres.clear(); genres.addAll(cards); genresNote = null; genresLoaded = true }
+            if (cards.isNotEmpty()) { same(genres, cards); genresNote = null; genresLoaded = true }
             else if (genres.isEmpty()) genresNote = "No genres found."
         }.onFailure { e ->
             if (genres.isEmpty()) genresNote = if (e is ServerClient.ServerException && e.status == 503) "Reading your music library…" else "Couldn’t load genres."

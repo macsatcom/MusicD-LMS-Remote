@@ -16,8 +16,11 @@ data class ListedRow(val id: String, val name: String, val why: String?, val on:
 object HomeRowsSettings {
     /** Each row's name, in MusicD LMS Remote's own order (public/app.js HOME_ROW_TITLES): the server keeps only these ids. */
     val TITLES: Map<String, String> = linkedMapOf(
-        "unplayed" to "Not played in 6 months", "history" to "Recently played", "picks" to "Smart Picks",
-        "random" to "Random albums", "library" to "Library", "lotw" to "Label of the week", "genres" to "Browse by genre")
+        "unplayed" to "Not played in 6 months", "history" to "Recently played", "favourites" to "Favourites", "phone" to "Music on device", "picks" to "Smart Picks",
+        "random" to "Random albums", "library" to "Library", "lotw" to "Label of the week", "genres" to "Browse by genre",
+        "later" to "Listen Later", "wishlist" to "Wish List",   // Listen Later's (its LMS plugin), hidden while empty
+        "lbforyou" to "ListenBrainz For You",   // ListenBrainz Fresh Releases' For You (its LMS plugin), hidden while empty
+        "lbnew" to "New Releases")   // the same plugin's This Week (bug-list item 39), hidden while empty
 
     /** What Downloaded albums says while albums are on the phone: it stays on until they are removed. */
     const val HELD = "On while albums are downloaded to this phone"

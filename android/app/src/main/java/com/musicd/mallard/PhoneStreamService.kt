@@ -30,6 +30,8 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.Player
+import com.musicd.mallard.client.PhoneShuffle
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.musicd.mallard.client.PhoneStream
@@ -60,7 +62,15 @@ class PhoneStreamService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
+        if (intent?.action == ACTION_STOP) {   // Lyrion's player paused too, or Lyrion resumes it at its next hello (item 60)
+            relayFor?.let { id -> Thread { runCatching { Store.client(this)?.control(id, "pause") } }.start() }
+            stopSelf(); return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_PLAY_PHONE) {   // Music on device (item 47): the phone's own files, here
+            foreground("", local = true)
+            playLocal(intent.getStringExtra(EXTRA_KEY) ?: return START_STICKY, intent.getIntExtra(EXTRA_INDEX, -1), intent.getStringExtra(EXTRA_KIND) ?: "play_now")
+            return START_STICKY
+        }
         val playerId = intent?.getStringExtra(EXTRA_PLAYER) ?: return START_NOT_STICKY
         foreground(intent.getStringExtra(EXTRA_NAME).orEmpty())
         if (playerId != relayFor || relay == null) play(playerId)
@@ -79,7 +89,37 @@ class PhoneStreamService : Service() {
         val opus = { PhoneStream.opus(Store.awayVia, Store.awayQuality(this)) }
         val ahead = PhoneAhead(this, p, cached, client, playerId, opus)
         relay = PhoneRelay(p, client, playerId, opus, DefaultMediaSourceFactory(cached).setLoadErrorHandlingPolicy(retrying),
-            DefaultMediaSourceFactory(routed).setLoadErrorHandlingPolicy(retrying), ahead) { StreamCache.complete(this, it) }.also { it.start() }
+            DefaultMediaSourceFactory(routed).setLoadErrorHandlingPolicy(retrying), ahead, { StreamCache.complete(this, it) },
+            { text -> android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }).also { it.start() }
+    }
+
+    /**
+     * Music on device (item 47; Mandarin's localPlay): album [key]'s tracks on this player, from track [index] (-1: the
+     * whole album), as [kind] says — play_now (and shuffle) replaces what plays, queue adds them at the end, add_next after
+     * the track playing. Through the USB DAC too, when it plays. Lyrion's relay leaves the player alone meanwhile (LocalNow),
+     * and Lyrion's player for this phone, if it runs, is paused so the two don't fight.
+     */
+    private fun playLocal(key: String, index: Int, asked: String) {
+        val kind = if (asked == "play_next") "add_next" else asked   // a track's menu says play_next
+        val all = LocalMusic.mediaItems(this, key)
+        if (all.isEmpty()) return
+        val picked = if (index in all.indices && kind != "play_now" && kind != PhoneShuffle.KIND) listOf(all[index]) else all
+        val items = PhoneShuffle.order(picked, kind)
+        val p = ensurePlayer()
+        val wasLocal = LocalNow.on
+        PhoneZone.id?.let { lms -> Store.client(this)?.let { c -> Thread { runCatching { c.control(lms, "pause") } }.start() } }
+        val sources = items.map { localSources.createMediaSource(it) }
+        when {
+            kind == "queue" && wasLocal -> p.addMediaSources(sources)
+            kind == "add_next" && wasLocal -> p.addMediaSources((p.currentMediaItemIndex + 1).coerceAtMost(p.mediaItemCount), sources)
+            else -> { p.setMediaSources(sources, if (kind == "play_now" && index in all.indices) index else 0, 0); p.prepare(); p.play() }
+        }
+        LocalNow.begin(p)
+        AppLog.line("PHONE", "music on device: ${items.size} track(s) of ${LocalMusic.album(key)?.title} ($kind)")
+    }
+    private val localSources by lazy { DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(this)) }
+    private val localWatch = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) { LocalNow.from(player) }
     }
 
     /** The one player, built once: its audio through WordsSink and UsbAudioSink, so a USB DAC can take it. */
@@ -104,24 +144,26 @@ class PhoneStreamService : Service() {
         }.setEnableAudioFloatOutput(true)
             // The app's own Opus decoder (libopus, float out) ahead of Android's, which gives 16-bit: Opus 256 at 24/48.
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
-        // Mandarin's: the playing track fetched whole as fast as the network allows (up to 5 minutes or 48 MB ahead), so
-        // leaving the house is heard from what's on the phone.
+        // Mandarin's: the playing track fetched whole as fast as the network allows, so leaving the house is heard from
+        // what's on the phone. Up to 30 minutes or 48 MB ahead (owner, bug-list item 38: was 5 minutes): a whole track,
+        // a streamed one too (one the server can't fetch ahead by id: with Mallard helper in Lyrion, Qobuz's and TIDAL's
+        // can, item 59) — and then the next one LMS hands over. Playing still starts at 1.5 s held.
         val load = DefaultLoadControl.Builder().setBufferDurationsMs(AHEAD_MS, AHEAD_MS, 1_500, 3_000)
             .setTargetBufferBytes(AHEAD_BYTES).setPrioritizeTimeOverSizeThresholds(false).build()
         return ExoPlayer.Builder(this, renderers).setLoadControl(load)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
-            .build().also { player = it }
+            .build().also { player = it; it.addListener(localWatch) }
     }
 
-    private fun foreground(name: String) {
+    private fun foreground(name: String, local: Boolean = false) {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Playing on this phone", NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, PhoneStreamService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         val n: Notification = Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("This phone").setContentText(if (name.isNotEmpty()) "Lyrion plays to “$name”" else "Lyrion plays to this phone")
+            .setContentTitle("This phone").setContentText(if (local) "Playing music on this phone" else if (name.isNotEmpty()) "Lyrion plays to “$name”" else "Lyrion plays to this phone")
             .setContentIntent(open).setOngoing(true)
             .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_media_pause), "Stop", stop).build()).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(ID, n)
@@ -165,6 +207,7 @@ class PhoneStreamService : Service() {
         UsbDac.unlisten(onUsb)
         main.removeCallbacksAndMessages(null)
         relay?.stop(); relay = null; relayFor = null
+        LocalNow.end()
         player?.release(); player = null; usbSink = null
         super.onDestroy()
     }
@@ -182,19 +225,29 @@ class PhoneStreamService : Service() {
 
     companion object {
         private const val CHANNEL = "away"
-        private const val AHEAD_MS = 5 * 60 * 1000
+        private const val AHEAD_MS = 30 * 60 * 1000
         private const val AHEAD_BYTES = 48 * 1024 * 1024
         private const val RETRIES = 40
         private const val ID = 4207
         private const val EXTRA_NAME = "name"
         private const val EXTRA_PLAYER = "relay"
         private const val ACTION_STOP = "com.musicd.mallard.AWAY_STOP"
+        private const val ACTION_PLAY_PHONE = "com.musicd.mallard.PLAY_PHONE"
+        private const val EXTRA_KEY = "key"
+        private const val EXTRA_INDEX = "index"
+        private const val EXTRA_KIND = "kind"
 
         /** This phone's player [playerId], as [name]: its tracks played here. False when Android won't let it start now. */
         fun start(c: Context, playerId: String, name: String): Boolean = runCatching {
             c.startForegroundService(Intent(c, PhoneStreamService::class.java).putExtra(EXTRA_PLAYER, playerId).putExtra(EXTRA_NAME, name))
             true
         }.getOrElse { AppLog.line("PHONE", "couldn't start the phone's player yet: ${it.message}", anomaly = true); false }
+
+        /** Music on device: album [key] (from track [index], -1 the whole) played on this phone as [kind] (play_now, queue, add_next, shuffle). */
+        fun playPhone(c: Context, key: String, index: Int, kind: String): Boolean = runCatching {
+            c.startForegroundService(Intent(c, PhoneStreamService::class.java).setAction(ACTION_PLAY_PHONE).putExtra(EXTRA_KEY, key).putExtra(EXTRA_INDEX, index).putExtra(EXTRA_KIND, kind))
+            true
+        }.getOrElse { AppLog.line("PHONE", "couldn't start the phone's player: ${it.message}", anomaly = true); false }
 
         fun stop(c: Context) { runCatching { c.stopService(Intent(c, PhoneStreamService::class.java)) } }
     }

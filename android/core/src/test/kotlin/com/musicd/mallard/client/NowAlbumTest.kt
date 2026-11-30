@@ -15,6 +15,10 @@ class NowAlbumTest {
     @Test fun `the playing track's own album first`() {
         assertEquals(42L, NowAlbum.playing(JSONObject("""{"album":{"offset":42,"title":"X"}}""")))
         assertNull(NowAlbum.playing(JSONObject("""{"album":null}""")))
+        // a streamed Qobuz album the library hasn't: its names, for its catalogue page (item 29); anything else: none
+        assertEquals("TOOL" to "10,000 Days", NowAlbum.streamed(JSONObject("""{"album":{"title":"10,000 Days","subtitle":"TOOL","service":"qobuz"}}""")))
+        assertNull(NowAlbum.streamed(JSONObject("""{"album":{"title":"10,000 Days","subtitle":"TOOL","service":null}}""")))
+        assertNull(NowAlbum.streamed(JSONObject("""{"album":{"title":"","subtitle":"","service":"qobuz"}}""")))
         assertNull(NowAlbum.playing(null))
     }
 

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -49,16 +50,22 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.musicd.mallard.client.serviceLibrary
+import com.musicd.mallard.client.setServiceLibrary
 import com.musicd.mallard.client.Album
+import com.musicd.mallard.client.AlbumWords
 import com.musicd.mallard.client.AlbumExtras
 import com.musicd.mallard.client.ArtistAct
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.Failure
+import com.musicd.mallard.client.albumVersions
 import com.musicd.mallard.client.FavouriteKey
 import com.musicd.mallard.client.LibraryClient
 import com.musicd.mallard.client.NavList
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.listenLaterAdd
+import com.musicd.mallard.client.listenLaterInstalled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -83,12 +90,27 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
     val scope = rememberCoroutineScope()
     var zone by remember(offset) { mutableStateOf(zoneId) }
     var tab by remember(offset) { mutableStateOf("tracks") }
-    var album by remember(offset) { mutableStateOf<Album?>(null) }
-    var extras by remember(offset) { mutableStateOf<AlbumExtras?>(null) }
-    var more by remember(offset) { mutableStateOf<AlbumMore?>(null) }
+    // Versions (item 33; AlbumVersions.kt): read when first shown, the Versions tab or three columns
+    var versions by remember(offset) { mutableStateOf<List<com.musicd.mallard.client.AlbumVersion>?>(null) }
+    var versionsFailed by remember(offset) { mutableStateOf<String?>(null) }
+    val wantVersions = tab == "versions" || albumWide()
+    LaunchedEffect(offset, wantVersions) {
+        if (!wantVersions || versions != null) return@LaunchedEffect
+        val c = client() ?: return@LaunchedEffect
+        versionsFailed = null
+        withContext(Dispatchers.IO) { runCatching { c.albumVersions(offset, zone) } }.fold({ versions = it }, { versionsFailed = Failure.said(it, "the server didn't answer") })
+    }
+    // As it was last drawn, at once (AlbumKept, item 56), and asked again behind
+    val kept = remember(offset) { AlbumKept.kept.get(offset) }
+    var album by remember(offset) { mutableStateOf<Album?>(kept?.album) }
+    var extras by remember(offset) { mutableStateOf<AlbumExtras?>(kept?.extras) }
+    var more by remember(offset) { mutableStateOf<AlbumMore?>(kept?.more) }
     var picks by remember(offset) { mutableStateOf<List<Int>?>(null) }   // selecting tracks: their places, in order of picking
     var failed by remember(offset) { mutableStateOf<String?>(null) }
-    var favourite by remember(offset) { mutableStateOf(false) }
+    var favourite by remember(offset) { mutableStateOf(kept?.favourite ?: false) }
+    var service by remember(offset) { mutableStateOf<com.musicd.mallard.client.ServiceLibrary?>(kept?.service) }   // its service's library (bug-list item 30)
+    // What it shows when left (the heart may have changed), kept for the next time, its time as it was
+    androidx.compose.runtime.DisposableEffect(offset) { onDispose { album?.let { a -> AlbumKept.kept.update(offset, AlbumKept.Page(a, favourite, extras, more, service)) { AlbumKept.Page(a, favourite, extras, more, service) } } } }
     var sharing by remember(offset) { mutableStateOf(false) }   // its Share card open
     var editing by remember(offset) { mutableStateOf(false) }   // the editor open (AlbumEditSheet.kt)
     var loads by remember(offset) { mutableIntStateOf(0) }
@@ -103,14 +125,20 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
         val lib = LibraryClient { c.getJson(it) }
         val got = withContext(Dispatchers.IO) { runCatching { lib.album(offset) } }
             .onSuccess { album = it; LibraryWall.coverIs(offset, it.album.imageKey) }
-            .onFailure { failed = if (it is ServerClient.ServerException && it.stale) "That album has moved — the library was rescanned. Go back and open it again."
+            .onFailure { if (it is ServerClient.ServerException && it.stale) { album = null; AlbumKept.kept.clear() }   // what was kept is another album now
+                failed = if (it is ServerClient.ServerException && it.stale) "That album has moved — the library was rescanned. Go back and open it again."
                                   else Failure.said(it, "Couldn't load the album") + if (Failure.worthAgain(it)) ". Trying again…" else "" }
         again = album == null && got.exceptionOrNull()?.let(Failure::worthAgain) == true
         val a = album ?: return@LaunchedEffect
+        val aboutFresh = loads == 0 && AlbumKept.kept.fresh(offset) && extras != null   // its About kept ten minutes (item 56)
         // The heart, as the server's favourites have it (keyed on title and artist, so it survives a rescan).
         withContext(Dispatchers.IO) { runCatching { c.favouriteKeys() }.getOrNull() }?.let { keys -> favourite = FavouriteKey.of(a.album.title, a.album.subtitle) in keys }
-        extras = withContext(Dispatchers.IO) { runCatching { lib.albumExtras(a.album.title, a.album.subtitle) }.getOrNull() }
-        more = withContext(Dispatchers.IO) { runCatching { loadMore(lib, a) }.getOrNull() }
+        if (!aboutFresh) {
+            withContext(Dispatchers.IO) { runCatching { lib.albumExtras(a.album.title, a.album.subtitle) }.getOrNull() }?.let { extras = it }
+            withContext(Dispatchers.IO) { runCatching { loadMore(lib, a) }.getOrNull() }?.let { more = it }
+        }
+        withContext(Dispatchers.IO) { runCatching { c.serviceLibrary(com.musicd.mallard.client.ServiceLibraryRef.library(offset)) }.getOrNull() }?.takeIf { it.known }?.let { service = it }
+        if (!aboutFresh) AlbumKept.kept.put(offset, AlbumKept.Page(a, favourite, extras, more, service))
     }
     // A write-up's page: the phone's browser.
     fun openUrl(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
@@ -132,6 +160,13 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             } finally { starting = false }
         }
     }
+    // Listen Later (its LMS plugin): the menu offers its two lists while LMS has it, asked once a page.
+    var listenLater by remember { mutableStateOf(com.musicd.mallard.client.ListenLater.installed) }
+    LaunchedEffect(Unit) { client()?.let { c -> withContext(Dispatchers.IO) { runCatching { c.listenLaterInstalled() } }.onSuccess { listenLater = it } } }
+    fun addLater(list: String) {
+        val c = client() ?: return
+        scope.launch { toast(withContext(Dispatchers.IO) { runCatching { c.listenLaterAdd(offset, list) } }.getOrElse { Failure.said(it, "Listen Later couldn't save it") }) }
+    }
     // The heart: set on the server (and mirrored into LMS's own Favorites, best-effort); what LMS made of it said only
     // when it is worth saying.
     fun setFavourite(a: Album, on: Boolean) {
@@ -141,6 +176,15 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             val r = withContext(Dispatchers.IO) { runCatching { c.favourite(a.album, on) } }
             r.onFailure { favourite = !on; toast(Failure.said(it, "Couldn't reach the server")) }
             r.onSuccess { j -> favourite = j.optBoolean("favourite", on); toast(FavouriteKey.said(favourite, j.optString("lms_reason", ""))) }
+        }
+    }
+
+    // Added to (or removed from) its service's library, through LMS (lib/streaminglib.js)
+    fun setService(add: Boolean) {
+        val c = client() ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { c.setServiceLibrary(com.musicd.mallard.client.ServiceLibraryRef.library(offset), add) } }
+                .onSuccess { service = it.takeIf { s -> s.known } ?: service; toast(it.said()) }.onFailure { toast(Failure.said(it, "Couldn't reach the server")) }
         }
     }
 
@@ -163,13 +207,14 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 item {
                     // The heart, Play Now and Queue in brass, and ⋯, 42 tall.
                     Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AlbumHeartButton(null, null, favourite, onLike = { setFavourite(a, !favourite) }, onAdd = {})
+                        AlbumHeartButton(service?.service, service?.inLibrary, favourite, onLike = { setFavourite(a, !favourite) }, onAdd = { setService(true) })
                         val pill = ButtonDefaults.buttonColors(containerColor = brass, contentColor = MaterialTheme.colorScheme.onPrimary)
                         Button(onClick = { play("") { it.playAlbum(offset, zone, "play_now") } }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.parity("album.play-now", Contract.label("album.play-now")).weight(1f).height(42.dp)) { Text(Contract.label("album.play-now"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                         Button(onClick = { play("Queued") { it.playAlbum(offset, zone, "queue") } }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.parity("album.queue", Contract.label("album.queue")).weight(1f).height(42.dp)) { Text(Contract.label("album.queue"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                        MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage)
+                        MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
+                            onListenLater = if (listenLater) { list -> addLater(list) } else null, service = service, onService = { setService(service?.inLibrary != true) })
                     }
                 }
             }
@@ -188,18 +233,28 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             if (a == null) LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = pad) {
                 item { Text(failed ?: "Loading…", Modifier.parity("album.notice").padding(vertical = 24.dp), color = dim) }
             }
-            // A tablet held sideways: three columns, each scrolling on its own.
-            else if (tabletSideways()) Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                LazyColumn(Modifier.weight(0.3f).fillMaxHeight(), contentPadding = pad) {
-                    item { BoxWithConstraints { PhoneHead(a, cover, minOf(maxWidth, 300.dp), extras, onPage, badges = {
-                        SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart))
-                    }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } } }
-                    aboutHead(a, extras, onPage)
-                    actionItem(a)
-                    albumAbout(null, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl)
+            // A tablet held sideways, or a fold opened: the Shelf's three columns, each scrolling on its own, measured as
+            // the web page's (core's AlbumWords): the head and the buttons at the left, About in the middle, the tracks at the right.
+            else if (albumWide()) BoxWithConstraints(Modifier.fillMaxSize()) {
+                val cols = AlbumWords.columns(maxWidth.value.toInt())
+                Row(Modifier.fillMaxSize().padding(horizontal = cols.edge.dp), horizontalArrangement = Arrangement.spacedBy(cols.gap.dp)) {
+                    LazyColumn(Modifier.width(cols.left.dp).fillMaxHeight(), contentPadding = pad) {
+                        item { WideHead(a, cover, extras, onPage, badges = { SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart)) }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
+                        item {
+                            WideButtons(favourite, !starting, listenLater, onPlayNow = { play("") { it.playAlbum(offset, zone, "play_now") } },
+                                onQueue = { play("Queued") { it.playAlbum(offset, zone, "queue") } }, onLater = { addLater(it) }, onLike = { setFavourite(a, !favourite) },
+                                serviceAdd = service?.takeIf { it.inLibrary == false }?.let { "Add to ${it.name} library" }, onServiceAdd = { setService(true) }) { trigger ->
+                                MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
+                                    onListenLater = if (listenLater) { list -> addLater(list) } else null, trigger = trigger, service = service, onService = { setService(service?.inLibrary != true) })
+                            }
+                        }
+                        aboutHead(a, extras, onPage)
+                        albumAbout(null, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl)
+                        albumVersions(versions, versionsFailed, client, onAlbum = { id -> onAlbum(id, zone) }, onPage = onPage)   // under More, as the page's
+                    }
+                    AlbumWordsColumn(a.album.title, a.album.subtitle, extras?.review, client, ::openUrl, Modifier.weight(1f).fillMaxHeight().padding(top = 64.dp, bottom = foot))
+                    LazyColumn(Modifier.width(cols.right.dp).fillMaxHeight(), contentPadding = pad) { trackItems(a) }
                 }
-                AlbumWordsColumn(a, extras?.review, client, ::openUrl, Modifier.weight(0.33f).fillMaxHeight().padding(top = 64.dp, bottom = foot))
-                LazyColumn(Modifier.weight(0.37f).fillMaxHeight(), contentPadding = pad) { trackItems(a) }
             }
             // A phone held upright: the head, then the tabs, held at the top as the page scrolls, and the one open.
             else BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -211,13 +266,14 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart))
                     }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
                     actionItem(a)
-                    phoneTabs(tab, 0, tabsScroll) { tab = it }
+                    phoneTabs(tab, versions?.size ?: 0, tabsScroll) { tab = it }
                     when (tab) {
+                        "versions" -> albumVersions(versions, versionsFailed, client, onAlbum = { id -> onAlbum(id, zone) }, onPage = onPage)
                         "about" -> { aboutHead(a, extras, onPage); albumAbout(extras?.review, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl) }
                         else -> trackItems(a, head = false)
                     }
                 }
-                HeldTabs(held, tab, 0, tabsScroll) { tab = it }
+                HeldTabs(held, tab, versions?.size ?: 0, tabsScroll) { tab = it }
             }
             // Back at the corner, over the glow.
             FilledIconButton(onClick = onBack, colors = disc, modifier = Modifier.parity("album.back", Contract.label("album.back")).padding(start = 12.dp, top = 12.dp).size(40.dp).align(Alignment.TopStart)) {

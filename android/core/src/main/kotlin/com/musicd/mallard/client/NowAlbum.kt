@@ -18,6 +18,13 @@ object NowAlbum {
         return if (a.opt("offset") is Number) a.getLong("offset") else null
     }
 
+    /** A streamed album the library hasn't (bug-list item 29): its (artist, title) when /api/album/now-playing says Qobuz. */
+    fun streamed(j: JSONObject?): Pair<String, String>? {
+        val a = j?.optJSONObject("album") ?: return null
+        if (a.optString("service") != "qobuz" || a.optString("title").isEmpty()) return null
+        return a.optString("subtitle") to a.optString("title")
+    }
+
     /** The offset of the album named [album] by [artist] among /api/search's answer [j] (its "results"), or null. */
     fun match(j: JSONObject?, album: String, artist: String): Long? {
         val rs = j?.optJSONArray("results") ?: return null

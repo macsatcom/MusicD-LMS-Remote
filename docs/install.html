@@ -126,12 +126,14 @@
     <li><b>On a TV or tablet</b><span><code>http://&lt;this machine&gt;:3390/display</code> — the
         <a href="apps.html#wall">wall display</a>.</span></li>
     <li><b>Away from home</b><span>Sign the server and the Android app in to Tailscale (<a href="this-phone.html#tailscale">how</a>).</span></li>
+    <li><b>Mallard helper (optional)</b><span>In the app, Settings → LMS server → Plugins → Repositories adds Mallard's
+        repository in one tap; install Mallard helper from Available (<a href="plugins.html#helper">what it does</a>).</span></li>
   </ol>
   <h2 id="music">Your music folder (optional)</h2>
   <p>If the machine running the server can see your music files, mount them read-only into the container — the configurator's
      <b>Mount local music library</b> does it, or add this to <code>docker run</code>:</p>
   <div class="codebox"><button class="copy-btn" type="button" data-copy>Copy</button><pre>-v /path/to/your/music:/music:ro</pre></div>
-  <p>The Android app then keeps the next tracks of your own music on the phone ahead of time, read straight from the folder, and the
+  <p>The Android app then keeps the next tracks of your own music on the phone ahead of time (Qobuz and TIDAL tracks come through <a href="plugins.html#helper">Mallard helper</a> instead), read straight from the folder, and the
      record-label scan reads each file's <code>LABEL</code> tag. Use the folder Lyrion scans. If it lives somewhere other
      than <code>/music</code> inside the container, set <code>MUSIC_DIR</code> to match.</p>
   <h2 id="updating">Updating</h2>
@@ -139,7 +141,8 @@
      with the same command — with Compose, <code>docker compose up -d</code> fetches it by itself
      (<code>pull_policy: always</code>). Everything the app keeps — settings, favourites, play history, caches, the
      server's Tailscale identity — lives in the <code>musicd-lms-remote-data</code> volume and carries over. The Android app
-     offers its own updates on its Home screen and in Settings → System.</p>
+     offers its own updates on its Home screen and in Settings → System. Settings → System → Backup keeps a copy of
+     everything the server holds, to bring back if anything goes wrong.</p>
   <nav class="pager"><a class="back" href="index.html">← Back to contents</a><a class="pill" href="apps.html">Next: On your phone, browser and TV →</a></nav>
 </main>
 

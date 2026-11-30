@@ -5,6 +5,50 @@ changed. Work merged into `dev` goes under `## Unreleased` until the owner says 
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
+## Unreleased
+
+## v1.0.89
+
+### What's new
+
+- **Mallard helper**, Mallard's own small Lyrion plugin (optional): your Qobuz and TIDAL favourites read straight from
+  their plugins, and their tracks kept ahead on the phone. Add it from Plugins → Repositories in the app, or in Lyrion
+  with `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml`. Lyrion's plugin updater keeps it up to date.
+- **One search for everything**: your library and every app in Lyrion (Qobuz, TIDAL and the rest).
+- **Every album of an artist**, and an album's **other versions**, from your library, Qobuz and TIDAL.
+- **Add or remove** a Qobuz or TIDAL album from that service's library, on its album page.
+- **Plugins as Mallard's own screens**: Listen Later, Listening History, Pitchfork Reviews, ListenBrainz Fresh Releases.
+- **Home rows**: New Releases, ListenBrainz For You, Favourites, Listen Later, Wish List.
+- **Smart Picks**: Tune, Why these picks, and picks found on TIDAL as well as Qobuz.
+- **Backup and restore**, in Settings → System.
+- **Android**: Music on device, and Android Auto.
+
+### What's changed
+
+- The web app's album page is Mallard's; a sideways tablet or an opened fold shows three columns.
+- The side menu has a new order, and its Qobuz and TIDAL open their full pages.
+- Away from home, the phone holds the whole playing track (up to 30 minutes).
+- The server hears Lyrion's changes at once, and asks it far less often.
+- YouTube is gone from the wall display.
+
+### What's fixed
+
+- The phone no longer starts playing by itself when it moves between Wi-Fi, mobile data and the VPN.
+- A Qobuz album in your library no longer flips to "not in your library" now and then.
+- Qobuz and TIDAL come back to the side menu within seconds after a restart or update.
+- Screens no longer reload when you come back to them.
+- What you start shows in the player at once, and Smart Picks show on Home as soon as they are made.
+
+## Mallard v0.4.0
+
+- Added - Music on device: a folder of music on the phone, on Home, played on the phone.
+- Added - Android Auto: Random albums and Smart Picks in the car.
+- Added - One search for everything, an artist's albums on Qobuz and TIDAL, an album's other versions.
+- Added - Add or remove a Qobuz or TIDAL album from its library; backup and restore; Smart Picks Tune and Why.
+- Changed - Away from home, the whole playing track is held, and Qobuz and TIDAL tracks are kept ahead (Mallard helper).
+- Fixed - Playback no longer starts by itself when the network changes.
+- Fixed - Screens no longer reload when you come back; Qobuz and TIDAL return to the side menu within seconds.
+
 ## v1.0.88
 
 ### What's new

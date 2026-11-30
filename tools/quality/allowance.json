@@ -5,7 +5,7 @@
       "lines": 427
     },
     "index.js": {
-      "lines": 5183
+      "lines": 4767
     },
     "lib/labels.js": {
       "lines": 1129
@@ -14,10 +14,10 @@
       "lines": 1464
     },
     "public/app.js": {
-      "lines": 9201
+      "lines": 9029
     },
     "public/display.js": {
-      "lines": 570
+      "lines": 525
     }
   }
 }

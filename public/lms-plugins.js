@@ -30,7 +30,13 @@
     bad: "A repository is the address of its .xml file (http:// or https://, ending .xml)",
     added: "Repository added — its plugins show under Available once LMS has read it",
     remove: "Remove this repository? Plugins installed from it stay installed.",
+    // Mallard's own helper plugin (bug-list item 59; the server is its repository): Mallard's words (core PluginRepos)
+    helper: "Mallard helper", helperAdd: "Add Mallard’s repository",
+    helperNote: "Mallard’s own small plugin for LMS: it reads your Qobuz and TIDAL favourites straight from their plugins, so an album’s ♥ is always right. Add Mallard’s repository, then install Mallard helper under Available.",
   };
+  /** @type {{ repo: string|null, installed: boolean, version: string }|null} */ let helper = null;
+  /** What the tab says of the helper, or null for its Add button (core PluginRepos.helperSaid). */
+  const helperSaid = (h, repos) => h.installed ? `Mallard helper ${h.version} is installed.` : h.repo && repos.includes(h.repo) ? "Mallard’s repository is added — install Mallard helper under Available." : null;
   const repoValid = (u) => /^https?:\/\/\S*\.xml/i.test(String(u || "").trim().replace(/\W*$/, ""));
   const DOING = { install: "Installing", update: "Updating", remove: "Removing", enable: "Enabling", disable: "Disabling" };
 
@@ -68,6 +74,7 @@
     say("Reading LMS’s plugins…");
     try { list = await call("/api/lms/plugins"); } catch (e) { list = null; say(e.message || "LMS didn’t answer"); return; }
     draw();
+    call("/api/lms/helper").then((h) => { helper = h; if (tab === "repos") draw(); }).catch(() => {});
   }
 
   /** LMS's own warning, in its words, before it shows a plugin: accepted here for a year, as on LMS's page. */
@@ -159,6 +166,16 @@
     add.textContent = busy === "repos" ? "Adding…" : "Add"; add.disabled = !!busy;
     form.append(input, add);
     form.addEventListener("submit", (e) => { e.preventDefault(); if (input.value.trim()) repo({ add: input.value }); });
+    if (helper && (helper.repo || helper.installed)) {   // Mallard's own helper plugin, added with one tap
+      const box = document.createElement("div"); box.className = "plugin-helper";
+      const t = document.createElement("h4"); t.textContent = REPO.helper;
+      const n = document.createElement("p"); n.className = "plugins-repo-note"; n.textContent = REPO.helperNote;
+      box.append(t, n);
+      const said = helperSaid(helper, list.repos || []);
+      if (said) { const p = document.createElement("p"); p.className = "plugin-helper-said"; p.textContent = said; box.appendChild(p); }
+      else { const b = document.createElement("button"); b.type = "button"; b.className = "action-btn primary"; b.textContent = REPO.helperAdd; b.disabled = !!busy; b.addEventListener("click", () => repo({ add: helper.repo })); box.appendChild(b); }
+      body.appendChild(box);
+    }
     body.append(note, form);
     const repos = list.repos || [];
     if (!repos.length) say(REPO.none, true);

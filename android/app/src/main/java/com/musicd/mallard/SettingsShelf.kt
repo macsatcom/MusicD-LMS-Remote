@@ -25,16 +25,16 @@ internal fun ShelfBlock(client: () -> ServerClient?, info: (String) -> Unit) {
     val kept = remember { keptSetting("shelf") }
     var on by remember { mutableStateOf(kept?.optBoolean("enabled") ?: false) }
     var known by remember { mutableStateOf(kept != null) }
-    LaunchedEffect(Unit) { readSetting(client, "shelf")?.let { on = it.optBoolean("enabled"); known = true; NavShelf.on.value = on } }
-    fun save() = saveSetting(scope, context, client, "shelf", JSONObject().put("enabled", on), if (on) "Shelf on — it's in the bottom bar and the menu" else "Shelf off",
-        undo = { on = !on; NavShelf.on.value = on }) { j ->
+    LaunchedEffect(Unit) { readSetting(client, "shelf")?.let { on = it.optBoolean("enabled"); known = true; NavShelf.set(on) } }
+    fun save() = saveSetting(scope, context, client, "shelf", JSONObject().put("enabled", on), if (on) "Shelf on — it's in the bottom bar" else "Shelf off",
+        undo = { on = !on; NavShelf.set(on) }) { j ->
         if (j.has("enabled")) on = j.optBoolean("enabled")
-        NavShelf.on.value = on
+        NavShelf.set(on)
     }
     Block {
-        SetupRow("Shelf", Modifier, Modifier.clickable { info("A full-screen way to browse the whole library like a record shop's racks — flick through the spines, narrow by genre, artist, decade, label, format or favourites, tap to turn a case over and play it. At /shelf on the server, and while it is on, in Mallard's bottom bar and in both apps' menus.") }) {
-            Toggle(on, Modifier.clickable { on = !on; NavShelf.on.value = on; save() }, known)
+        SetupRow("Shelf", Modifier, Modifier.clickable { info("A full-screen way to browse the whole library like a record shop's racks — flick through the spines, narrow by genre, artist, decade, label, format or favourites, tap to turn a case over and play it. At /shelf on the server, and while it is on, in both apps' bottom bar.") }) {
+            Toggle(on, Modifier.clickable { on = !on; NavShelf.set(on); save() }, known)
         }
-        SetupNote(if (on) "On: Shelf is in the bottom bar and the menu." else "Off. Switch it on to add Shelf to the bottom bar and the menu.", Modifier)
+        SetupNote(if (on) "On: Shelf is in the bottom bar." else "Off. Switch it on to add Shelf to the bottom bar.", Modifier)
     }
 }

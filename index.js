@@ -32,7 +32,7 @@ const share  = require("./lib/share");
 const { makePlaysLog } = require("./lib/plays");
 const makeLivePlaylists = require("./lib/liveplaylists");
 const makeHomePicks = require("./lib/homepicks");
-const { makeSmartPicks } = require("./lib/smartpicks");
+const { makeSmartPicks, pickSource } = require("./lib/smartpicks");
 const { makeSmartCache } = require("./lib/smartcache");
 const smartAlgo = require("./lib/smartpickalgo");
 const discovery = require("./lib/discovery");
@@ -165,18 +165,17 @@ let labelFolderDepth = Number(_persistedSettings.labelFolderDepth) || 0;
 
 // Wall display (/display): off by default. When off the page fetches nothing
 // and the content endpoint refuses, so flipping the toggle brings a mounted
-// wall tablet to life without a reload. `youtubeKey` (optional) enables the
-// muted video-clip slides; without it, video is simply omitted.
+// wall tablet to life without a reload.
 let displayEnabled = _persistedSettings.displayEnabled === true;
 let displaySeconds = (() => {
   const s = parseInt(_persistedSettings.displaySeconds, 10);
   return Number.isFinite(s) && s >= 5 && s <= 60 ? s : 10;
 })();
-let youtubeKey = _persistedSettings.youtubeKey || "";
+if (_persistedSettings.youtubeKey !== undefined) saveSettings({ youtubeKey: undefined });   // no YouTube any more (item 51): its key forgotten
 
 // ---------------------------------------------------------------------------
 // Shared HTTP JSON helper (global fetch), deadlined. Used by the wall-display
-// YouTube lookup. A non-2xx throws with the status in the message.
+// video lookups. A non-2xx throws with the status in the message.
 // ---------------------------------------------------------------------------
 async function httpJson(url, headers, timeoutMs = 8000) {
   const ctl = new AbortController();
@@ -327,56 +326,9 @@ function matchLibraryAlbum(album, artist) {
 }
 
 // ---------------------------------------------------------------------------
-// Wall-display muted video clip via the YouTube Data API — only when the user
-// supplied a key in Settings. PRECISION-FIRST: show the artist's official music
-// video or an official live performance, or NOTHING — never chat-show clips,
-// fan uploads, or " - Topic" auto-uploads (static art with audio: worthless on
-// a muted screen). Candidates are scored on channel ownership + title keywords,
-// must clear a threshold, then verified via videos.list (embeddable, public,
-// not age-restricted). Cached per artist+track incl. negatives (search costs
-// 100 quota units of the 10k/day default).
+// Wall-display muted video clip, keyless sources only (owner, bug-list item 51: no YouTube, no API key):
+// Dailymotion, then iTunes previews. Cached per artist+track incl. negatives.
 const displayVideoCache = new Map();
-// Channels that host real live performances/sessions — acceptable sources for
-// a "live version" even though the channel name isn't the artist's.
-const LIVE_SESSION_CHANNELS = /\b(kexp|npr music|tiny desk|colors|a colors show|bbc|later with jools|glastonbury|austin city limits|acl|mtv|abbey road|vevo|triple j|like a version|radio 1|cardinal sessions|la blogotheque|paste (magazine|studio)|jimmy (kimmel|fallon)|the tonight show|saturday night live|snl|jools holland)\b/i;
-function scoreDisplayVideo(item, artistN, artistK, trackTokens) {
-  const title    = (item.snippet && item.snippet.title        || "");
-  const channel  = (item.snippet && item.snippet.channelTitle || "");
-  const titleN   = search.normalize(title);
-  const channelN = search.normalize(channel);
-  const channelK = search.artistKey(channel);   // stylization-folded ("PinkVEVO" → "pinkvevo")
-  if (/ - topic$/i.test(channel)) return -1;    // auto-generated static album-art uploads
-  if (/\b(audio|lyric|lyrics|visuali[sz]er|cover art|art track|reaction|remix|sped|slowed|8d|karaoke|instrumental|full album|full ep|teaser|trailer|interview|behind the scenes|epk|shorts?)\b/i.test(title)) return -1;
-  if (/\bcover\b/i.test(title) && !/\bcover(ed)? by\b/i.test(channel)) {
-    // "cover" in a title is a fan cover unless the ARTIST is covering someone.
-    if (channelK.indexOf(artistK) === -1) return -1;
-  }
-  for (const t of trackTokens) if (titleN.indexOf(t) === -1) return -1;
-  let score = 0;
-  // Channel identity via the stylization-folded key, so "P!nk"/"PinkVEVO"/
-  // "P!NK Official" all count as the artist's own channel.
-  const channelIsArtist = !!artistK && (
-    channelK === artistK || channelK === artistK + "vevo" ||
-    channelK === artistK + "music" || channelK === artistK + "official" ||
-    channelK === artistK + "tv");
-  const isLive = /\b(live|session|acoustic|unplugged|performance)\b/i.test(title);
-  if (channelIsArtist) score += 70;
-  else if (artistK && channelK.indexOf(artistK) !== -1) score += 40;
-  else if (isLive && LIVE_SESSION_CHANNELS.test(channel) && artistK && titleN.replace(/[^a-z0-9]+/g, "").indexOf(artistK) !== -1) {
-    score += 70;   // known performance channel + artist named in the title
-  }
-  else return -1;
-  if (/\bofficial (music )?video\b/i.test(title)) score += 30;
-  else if (/\(official\b/i.test(title)) score += 20;
-  if (isLive) { if (score >= 70) score += 20; else return -1; }
-  return score;
-}
-// ISO-8601 YouTube duration ("PT3M52S") → seconds, null when unparsable.
-function ytDurationSecs(iso) {
-  const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(String(iso || ""));
-  if (!m) return null;
-  return (Number(m[1]) || 0) * 3600 + (Number(m[2]) || 0) * 60 + (Number(m[3]) || 0);
-}
 // A music video / live take should be in the same ballpark as the track:
 // full-album statics and hour-long concerts are out, as are sub-45s teasers.
 // Live versions run long, so the ceiling is generous.
@@ -386,47 +338,8 @@ function videoDurationOk(videoSecs, trackSecs) {
   if (!trackSecs) return videoSecs <= 15 * 60;      // no track length: cap at 15 min
   return videoSecs <= Math.max(trackSecs * 2.5, trackSecs + 8 * 60);
 }
-async function fetchYouTubeVideo(artistName, trackName, trackSecs) {
-  if (!youtubeKey) return null;
-  let video = null;
-  // "official video OR live" nudges relevance toward real videos; category 10
-  // (Music) drops reactions/vlogs before scoring even sees them.
-  const q = `${artistName} ${trackName}`;
-  const searchUrl = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video" +
-    "&videoEmbeddable=true&videoSyndicated=true&videoCategoryId=10&maxResults=15" +
-    "&q=" + encodeURIComponent(q) + "&key=" + encodeURIComponent(youtubeKey);
-  const json = await httpJson(searchUrl);
-  const artistN = search.normalize(artistName);
-  const artistK = search.artistKey(artistName);
-  const trackTokens = search.normalize(trackName).split(" ").filter(t => t.length > 2);
-  const scored = ((json && json.items) || [])
-    .filter(it => it && it.id && it.id.videoId && it.snippet)
-    .map(it => ({ id: it.id.videoId, score: scoreDisplayVideo(it, artistN, artistK, trackTokens) }))
-    .filter(c => c.score >= 70)
-    .sort((a, b) => b.score - a.score);
-  if (scored.length) {
-    const statusUrl = "https://www.googleapis.com/youtube/v3/videos?part=status,contentDetails,statistics" +
-      "&id=" + encodeURIComponent(scored.map(c => c.id).join(",")) + "&key=" + encodeURIComponent(youtubeKey);
-    const st = await httpJson(statusUrl);
-    const playable = new Map(((st && st.items) || [])
-      .filter(v => v && v.status && v.status.embeddable && v.status.privacyStatus === "public" &&
-                   !(v.contentDetails && v.contentDetails.contentRating && v.contentDetails.contentRating.ytRating === "ytAgeRestricted") &&
-                   // Duration sanity: kills full-album statics and teasers that
-                   // sneak past the title filters.
-                   videoDurationOk(ytDurationSecs(v.contentDetails && v.contentDetails.duration), trackSecs))
-      .map(v => [v.id, parseInt((v.statistics && v.statistics.viewCount) || "0", 10)]));
-    const best = scored.filter(c => playable.has(c.id))
-      .sort((a, b) => (b.score - a.score) || (playable.get(b.id) - playable.get(a.id)))[0];
-    if (best) {
-      video = { provider: "youtube", videoId: best.id,
-        embedUrl: "https://www.youtube-nocookie.com/embed/" + best.id +
-        "?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0&loop=1&playlist=" + best.id + "&enablejsapi=1" };
-    }
-  }
-  return video;
-}
-// Dailymotion fallback — its data API is public (NO key needed). Same
-// hygiene as the YouTube scorer: track tokens must appear in the title, art/
+// Dailymotion — its data API is public (NO key needed). The same
+// hygiene as the old YouTube scorer had: track tokens must appear in the title, art/
 // audio/reaction junk is rejected, the artist must be named in the title or
 // own the channel, embedding must be allowed, and the duration must be
 // plausible for the track.
@@ -476,9 +389,8 @@ async function fetchITunesPreview(artistName, trackName) {
   return null;
 }
 
-// Source order: YouTube (needs the user's Data API key; full videos, best
-// coverage) → Dailymotion (no key; full videos, thinner catalog) → iTunes
-// previews (no key; ~30s clips). Each step is best-effort.
+// Source order: Dailymotion (no key; full videos) → iTunes previews (no key;
+// ~30s clips). Each step is best-effort. (YouTube is gone: owner, item 51.)
 async function fetchDisplayVideo(artistName, trackName, trackSecs) {
   if (!artistName || !trackName) return null;
   const key = search.normalize(artistName) + "||" + search.normalize(trackName);
@@ -490,13 +402,8 @@ async function fetchDisplayVideo(artistName, trackName, trackSecs) {
     displayVideoCache.delete(key);
   }
   let video = null;
-  try {
-    video = await fetchYouTubeVideo(artistName, trackName, trackSecs);
-  } catch (e) { if (DEBUG) console.error("[display:youtube]", e.message); }
-  if (!video) {
-    try { video = await fetchDailymotionVideo(artistName, trackName, trackSecs); }
-    catch (e) { if (DEBUG) console.error("[display:dailymotion]", e.message); }
-  }
+  try { video = await fetchDailymotionVideo(artistName, trackName, trackSecs); }
+  catch (e) { if (DEBUG) console.error("[display:dailymotion]", e.message); }
   if (!video) {
     try { video = await fetchITunesPreview(artistName, trackName); }
     catch (e) { if (DEBUG) console.error("[display:itunes]", e.message); }
@@ -563,12 +470,10 @@ async function refreshConnectionInner() {
     state.connected = true;
     state.lastError = null;
     state.server = ss;
-    state.players = ss.players;
-    // Refresh per-player status (cheap for a handful of players).
-    // Poll every player at once rather than one after another: this tick runs
-    // every 2.5s forever, and serialising it made the whole tick as slow as the
-    // SUM of its players. One unreachable player still must not fail the rest.
-    await Promise.all(ss.players.map(async (p) => {
+    state.players = ss.players; serviceStore.kick(); lmsPush.players(ss.players.map((p) => p.id));   // probed as soon as a player is there (item 57); their statuses pushed (item 59)
+    // Every player at once (serialised, the tick was as slow as the SUM of its players; one unreachable must not fail the
+    // rest) — but not one whose status Lyrion is pushing now (lib/lmspush.js): the poll takes it back when the pushes stop.
+    await Promise.all(ss.players.filter((p) => !lmsPush.fresh(p.id)).map(async (p) => {
       try {
         const st = await state.lms.playerStatus(p.id);
         state.statuses.set(p.id, st);
@@ -588,7 +493,7 @@ async function refreshConnectionInner() {
     if (!wasConnected) {
       if (DEBUG) console.log("[lms] connected to", state.lms.cfg.host + ":" + state.lms.cfg.port);
       ensureIndex();   // build the search index on (re)connect
-      invalidateServices();
+      lmsChanged();   // its plugins asked again at once (item 57)
     } else if (ss.scanning) {
       // LMS is scanning: its library isn't read until lastScan moves at the end (one rebuild then). Rebuilding on each count change mid-import re-read every track every 5 min (owner: stutter).
     } else if (scanChangedSinceIndex() && !indexBuilding) {
@@ -1028,65 +933,8 @@ function albumOut(rec) {
   return o;
 }
 
-app.get("/api/random-albums", async (req, res) => {
-  if (!state.connected) return notConnected(res);
-  const count = Math.max(1, Math.min(96, parseInt(req.query.count || "24", 10)));
-  try {
-    // Genre isn't a tag in the in-memory search index (ALBUM_TAGS carries no
-    // genre field), so a genre-filtered wall is served with a fresh, filtered
-    // LMS query instead — simpler than adding a new tag and re-indexing the
-    // whole library just for this one filter.
-    if (req.query.filter_type === "genre" && req.query.filter_value) {
-      const wanted = String(req.query.filter_value);
-      const list = await getGenres();
-      const match = list.find(g => g.title === wanted) ||
-        list.find(g => g.title.toLowerCase() === wanted.toLowerCase());
-      if (!match) return res.json({ albums: [], total: 0, filtered: true });
-      const total = await state.lms.countAlbums({ genreId: match.id });
-      if (!total) return res.json({ albums: [], total: 0, filtered: true });
-      const want = Math.min(count, total);
-      // No offset-based random access in one LMS call, so pull a page big
-      // enough to cover the request and sample from it.
-      const { albums } = await state.lms.listAlbums({ start: 0, count: Math.min(total, 500), genreId: match.id });
-      const pool = albums;
-      const picked = new Set();
-      while (picked.size < Math.min(want, pool.length)) picked.add(Math.floor(Math.random() * pool.length));
-      // listAlbums()'s `offset` is this filtered page's local position
-      // (start + i), NOT the album's position in the full library — but
-      // /api/album?offset=N looks up index.byOffset, the GLOBAL index. Map
-      // each filtered album back to its real indexed record by LMS id so
-      // tapping a genre tile opens the correct album.
-      await ensureIndex();
-      const out = [...picked]
-        .map(i => index.byId.get(pool[i].id))
-        .filter(Boolean)
-        .map(albumOut);
-      return res.json({ albums: out, total, filtered: true });
-    }
-
-    // Decade wall — straight off the in-memory index (records carry the LMS
-    // year and their GLOBAL offsets, so play/queue work unchanged).
-    if (req.query.filter_type === "decade" && req.query.filter_value) {
-      await ensureIndex();
-      const start = parseInt(String(req.query.filter_value), 10);   // "1990s" → 1990
-      if (!Number.isFinite(start)) return res.json({ albums: [], total: 0, filtered: true });
-      const pool = index.records.filter(r => r.year != null && r.year >= start && r.year <= start + 9);
-      if (!pool.length) return res.json({ albums: [], total: 0, filtered: true });
-      const want = Math.min(count, pool.length);
-      const picked = new Set();
-      while (picked.size < want) picked.add(Math.floor(Math.random() * pool.length));
-      return res.json({ albums: [...picked].map(i => albumOut(pool[i])), total: pool.length, filtered: true });
-    }
-
-    await ensureIndex();
-    const pool = index.records;
-    if (!pool.length) return res.json({ albums: [], total: 0, filtered: false });
-    const want = Math.min(count, pool.length);
-    const picked = new Set();
-    while (picked.size < want) picked.add(Math.floor(Math.random() * pool.length));
-    res.json({ albums: [...picked].map(i => albumOut(pool[i])), total: pool.length, filtered: false });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+// The random albums, one set a day for the carousel and the wall alike (lib/randomalbums.js)
+require("./lib/randomalbums").mountRandomAlbums(app, { connected: () => state.connected, notConnected, ensureIndex, index: () => index, albumOut, getGenres, lms: () => state.lms, picks: homePicks });
 
 app.get("/api/search", (req, res) => {
   const q = (req.query.q || "").trim();
@@ -1253,7 +1101,7 @@ app.get("/api/album", async (req, res) => {
     res.json({
       album:  { offset: rec.offset, title: rec.title, subtitle: rec.subtitle, image_key: rec.image_key, year: rec.year,
                 merge_id: rec.mergeId || null, part_count: rec.partCount || null,
-                quality: rec.quality || null, hires: !!rec.hires, edited: !!rec.edited },
+                quality: rec.quality || null, hires: !!rec.hires, edited: !!rec.edited, source: rec.source || null },   // source: qobuz/tidal, its service's ⊕ (lib/streaminglib.js)
       // track_id is the track's PLACE in this list (identity is offset + place;
       // no LMS id ever leaves the server). length/tracknum/disc are for the
       // native app (Mallard) and are omitted when LMS doesn't know them.
@@ -2496,7 +2344,7 @@ app.get("/api/album/now-playing", async (req, res) => {
     const st = await state.lms.playerStatus(zoneId);
     const t = st.track;
     if (!t) return res.json({ album: { title: "", subtitle: "", image_key: null }, tracks: [] });
-    const fallback = { album: { title: t.album || "", subtitle: t.artist || "", image_key: t.coverId || null }, tracks: [] };
+    const fallback = { album: { title: t.album || "", subtitle: t.artist || "", image_key: t.coverId || null, service: /^qobuz:/i.test(t.url || "") ? "qobuz" : null }, tracks: [] };   // service: Now playing opens its catalogue page
     // Try to resolve the full album (by matching the index) for the track list.
     // Require a non-empty artist match — otherwise normalize("") makes the
     // artist test vacuously true and any same-titled album (e.g. "Greatest
@@ -2965,7 +2813,7 @@ app.get("/api/artist-info", async (req, res) => {
 });
 
 // LMS's own settings: the page the apps frame, and its plugins (lib/lms-settings-routes.js).
-require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins") });
+require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins"), changed: () => lmsChanged(), port: PORT }); const listenLaterPlugin = require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName, albumOut, apps: () => (state.connected ? apps() : null) }); require("./lib/lbforyou").mountLbForYou(app, { apps: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("lbforyou") }); require("./lib/streaminglib").mountStreamingLib(app, { tidal: { favourites: (pid) => require("./lib/lmshelper").shared().favourites("tidal", pid), forget: () => require("./lib/lmshelper").shared().forget("tidal") }, lms: () => (state.connected ? state.lms : null), player: () => (state.players[0] && state.players[0].id) || null, record: (o) => index && index.byOffset.get(o), notConnected, log: log.child("streaminglib"), qobuz: { favourites: qobuzFavorites, key: qobuzFavKey, byToken: (t) => { const e = qobuzActionStore.get(t); return e && Date.now() - e.at < QOBUZ_ACTION_TTL ? e : null; }, resolve: (pid, a, t) => smartSources.find(pid, a, t, "qobuz").then((h) => h && h.row), forget: () => { qobuzFavs.forget(); } } }); const appSearch = require("./lib/search-routes").mountAppSearch(app, { engine: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("search"), skip: require("./lib/apps").REVIEW_TEXT_TAGS }); require("./lib/smartpickalbum").mountSmartPickAlbum(app, { ready: (res) => smartReady(res), player: () => (state.players[0] && state.players[0].id) || null, find: (pid, a, t, s) => smartSources.find(pid, a, t, s), put: qobuzActionPut, imageKey: qobuzImageKey, inLibrary: (t, a) => require("./lib/qobuzlibrary").inLibrary(t, a, findRecordByName) }); { const D = require("./lib/discography"); D.mountDiscography(app, D.makeDiscography({ engine: () => (state.connected ? apps() : null), appSearch: () => appSearch, services: (pid) => smartSources.services(pid), artistKey: search.artistKey, normalize: search.normalize, bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: log.child("discography") }), { connected: (res) => (state.connected ? true : (notConnected(res), false)), player: appsPlayer, records: () => index.records, record: (o) => index && index.byOffset.get(o), albumOut, artistKey: search.artistKey, log: log.child("discography") }); } { const B = require("./lib/backup"); B.mountBackups(app, B.makeBackups({ dataDir: DATA_DIR, version: require("./package.json").version, log: log.child("backup") }), { load: loadSettings, save: saveSettings, raw: express.raw({ type: () => true, limit: "500mb" }), restart: () => process.exit(75), log: log.child("backup") }); }   // + Listen Later (its plugin), Home's ListenBrainz For You, a streaming album in its service's library, a Smart Pick's album page, an artist's albums on the services and an album's versions (lib/discography.js); backup and restore, kept in data/backups, by hand or on a schedule (lib/backup.js, item 41)
 
 // ---------------------------------------------------------------------------
 // Album metadata extras: release year + record label + Pitchfork score/
@@ -2985,14 +2833,14 @@ require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.c
 //   review body is never emitted — only the score, the Best New Music flag,
 //   and a LINK to read the review on pitchfork.com (description stays null).
 // ---------------------------------------------------------------------------
+const shareCardPrefs = require("./lib/sharecardprefs").mountShareCardPrefs(app, { load: loadSettings, save: saveSettings });   // the card's review on or off
 app.get("/api/album/extras", async (req, res) => {
   const title  = String(req.query.title  || "");
   const artist = String(req.query.artist || "");
   if (!title) return res.status(400).json({ error: "title query parameter required" });
   try {
-    // LMS year: match the index like /api/album/now-playing — normalized
-    // title equality, plus (when an artist is given) a normalized subtitle
-    // that contains the artist. No artist → match on title alone.
+    // LMS year: match the index like /api/album/now-playing — normalized title equality, plus (when an
+    // artist is given) a normalized subtitle that contains the artist. No artist → match on title alone.
     const nt = search.normalize(title);
     const na = search.normalize(artist);
     const rec = index.records.find(r =>
@@ -3039,7 +2887,7 @@ app.get("/api/album/extras", async (req, res) => {
         isBestNewMusic: pitchfork ? pitchfork.isBestNewMusic : false
       };
     }
-    res.json({ year, album, artist: null });
+    res.json({ year, album, artist: null, card: shareCardPrefs.card() });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
@@ -3758,16 +3606,6 @@ app.post("/api/settings/display", (req, res) => {
   const next = saveSettings({ displayEnabled, displaySeconds });
   res.json({ ok: next.displayEnabled === displayEnabled, enabled: displayEnabled, seconds: displaySeconds });
 });
-// Optional YouTube Data API key (masked on read, like the fanart key).
-app.get("/api/settings/youtube-key", (req, res) => {
-  res.json({ set: !!youtubeKey, masked: youtubeKey ? youtubeKey.slice(0, 4) + "…" : "" });
-});
-app.post("/api/settings/youtube-key", (req, res) => {
-  youtubeKey = String((req.body && req.body.key) || "").trim();
-  displayVideoCache.clear(); // a new key may find videos the old one couldn't
-  const next = saveSettings({ youtubeKey });
-  res.json({ ok: next.youtubeKey === youtubeKey, set: !!youtubeKey });
-});
 // The wall page itself. Served regardless of the toggle — the page shows a
 // "turned off" note (and fetches nothing) when disabled, so flipping the
 // Settings toggle brings a mounted wall tablet to life without a reload.
@@ -3782,7 +3620,7 @@ require("./lib/shelf-routes").mountShelf(app, { publicDir: path.join(__dirname, 
 // recommendations (other albums by the artist + label-mates, both from the
 // in-memory indexes — instant, no keys), the album review + credited-artist
 // bios (LMS Music & Artist Information plugin → Qobuz fallback, see
-// lib/albuminfo.js), plus a best-effort YouTube video clip when a key is set.
+// lib/albuminfo.js), plus a best-effort video clip (Dailymotion, iTunes).
 // Artist photos come from the same module (MAI plugin -> Qobuz). Every part
 // is best-effort - the page rotates whatever arrived. Cached 6h per album.
 const displayContentCache = new Map();
@@ -3929,23 +3767,15 @@ function qobuzActionPut(play, add, favItemId) {
 // The user's Qobuz favourite album ids, cached briefly (used to fill hearts on
 // library + search tiles). Also keeps each favourite's descend action so a
 // library album can be UN-favourited by id without re-walking the whole menu.
-let qobuzFavCache = { at: 0, keys: new Set(), byKey: new Map() };
-const QOBUZ_FAV_TTL = 60 * 1000;
+// The favourites, kept a minute (lib/qobuzfavcache.js: a failed read never makes them none, item 58).
+const qobuzFavs = require("./lib/qobuzfavcache").makeQobuzFavs({ key: (t, a) => qobuzFavKey(t, a), log, helper: () => require("./lib/lmshelper").shared(),   // the helper plugin's, when LMS has it (item 59)
+  source: () => { const p = state.players[0] && state.players[0].id; return state.connected && p && state.lms.qobuzFavoriteAlbums ? { lms: state.lms, player: p } : null; } });
 // Favourite album rows have no id, so match library albums by title+artist.
 function qobuzFavKey(title, artist) {
   const norm = (s) => String(s || "").toLowerCase().replace(/\s*\(\d{4}\)\s*$/, "").replace(/[^a-z0-9]+/g, " ").trim();
-  return norm(title) + "|" + norm(artist);
+  return norm(require("./lib/qobuzlibrary").bareTitle(title)) + "|" + norm(artist);   // the plugin's " (Hi-Res)" etc. aside (item 54)
 }
-async function qobuzFavorites(force) {
-  const player = state.players[0] && state.players[0].id;
-  if (!state.connected || !player || !state.lms.qobuzFavoriteAlbums) return qobuzFavCache;
-  if (!force && (Date.now() - qobuzFavCache.at) < QOBUZ_FAV_TTL) return qobuzFavCache;
-  const list = await state.lms.qobuzFavoriteAlbums(player).catch((e) => { log.debug("qobuz favourites failed:", e.message); return null; });
-  if (list) qobuzFavCache = { at: Date.now(),
-    keys: new Set(list.map(a => qobuzFavKey(a.title, a.artist))),
-    byKey: new Map(list.map(a => [qobuzFavKey(a.title, a.artist), a])) };
-  return qobuzFavCache;
-}
+async function qobuzFavorites(force) { return qobuzFavs.get(force); }
 // Absolute remote cover → the existing "url-…" image_key form so /api/image
 // serves it through LMS's imageproxy (same as online-library album art).
 function qobuzImageKey(img) {
@@ -3973,72 +3803,14 @@ async function searchQobuz(q, playerId, limit) {
   }));
 }
 
-// ---- streaming-service availability ---------------------------------------
-// The owner can log out of Qobuz and remove the plugin from LMS; nothing about
-// the app should still offer it. Probed lazily and cached, because it needs two
-// round trips per service and the answer only changes when the owner changes a
-// server setting. `refresh=1` forces a re-probe (the Settings screen and the
-// side menu both offer it).
-const SERVICE_TAGS = ["qobuz", "tidal", "deezer", "spotty"];
-const SERVICE_LABEL = { qobuz: "Qobuz", tidal: "TIDAL", deezer: "Deezer", spotty: "Spotify" };
-const SERVICE_TTL = 5 * 60 * 1000;
-let serviceCache = { at: 0, list: null, inflight: null };
-
-async function probeServices() {
-  const player = state.players[0] && state.players[0].id;
-  // With no player we cannot run the second step at all (every `<tag> items`
-  // dispatch is needs-client=1). Reporting "unusable" then would hide a
-  // perfectly good Qobuz whenever the server has no players connected, so
-  // treat it as UNKNOWN and leave the UI as it was.
-  if (!player) return null;
-  // `apps` names every ENABLED app plugin, so a service the owner installed
-  // that we don't know about still gets a label; it can't see login state, so
-  // serviceStatus still decides usability.
-  const apps = await state.lms.listApps().catch(() => []);
-  const byTag = new Map(apps.map(a => [a.tag, a.name]));
-  const tags = [...new Set([...SERVICE_TAGS, ...apps.map(a => a.tag)])];
-  // In parallel: each tag costs two round trips, and a server with a dozen app
-  // plugins made this a ~25-RPC serial walk in front of a user action.
-  const results = await Promise.all(tags.map(tag =>
-    state.lms.serviceStatus(tag, player).catch(() => null)));
-  const out = [];
-  results.forEach((st, i) => {
-    if (!st || !st.installed) return;
-    const tag = tags[i];
-    out.push({ tag, name: SERVICE_LABEL[tag] || byTag.get(tag) || tag,
-               installed: true, usable: !!st.usable, notice: st.notice || null });
-  });
-  return out;
-}
-
-async function services(force) {
-  if (!state.connected || !state.lms) return serviceCache.list || [];
-  if (force && serviceCache.inflight) await serviceCache.inflight.catch(() => {});
-  if (!force && serviceCache.list && (Date.now() - serviceCache.at) < SERVICE_TTL) return serviceCache.list;
-  // Coalesce concurrent probes — the side menu and a search can ask at once.
-  if (!force && serviceCache.inflight) return serviceCache.inflight;
-  serviceCache.inflight = probeServices()
-    .then((list) => {
-      // A null probe means "couldn't tell" (no player). Keep whatever we knew
-      // and do NOT stamp the cache, or one blip hides every service for the
-      // whole TTL — the failure mode is silent and looks like a bug in the app.
-      if (list === null) { serviceCache.inflight = null; return serviceCache.list || []; }
-      serviceCache = { at: Date.now(), list, inflight: null };
-      return list;
-    })
-    .catch((e) => { serviceCache.inflight = null; log.debug("service probe failed:", e.message); return serviceCache.list || []; });
-  return serviceCache.inflight;
-}
-
-// Invalidate on reconnect: a server that just came back may have had plugins
-// added, removed or signed in while we were away.
-function invalidateServices() { serviceCache = { at: 0, list: serviceCache.list, inflight: null }; }
-
-async function serviceUsable(tag) {
-  const list = await services(false);
-  const s = list.find(x => x.tag === tag);
-  return !!(s && s.usable);
-}
+// ---- streaming-service availability (lib/services.js: probed, kept, and a failed probe is not an answer) ----
+const { SERVICE_LABEL, makeServices } = require("./lib/services");
+const serviceStore = makeServices({ connected: () => state.connected, lms: () => state.lms, player: () => state.players[0] && state.players[0].id, log });
+const services = serviceStore.services, serviceUsable = serviceStore.usable;
+const lmsPush = require("./lib/lmspush").makeLmsPush({ target: () => (state.lms ? state.lms.cfg : null), log: log.child("push"), onChange: () => { refreshConnection().catch(() => {}); }, onPlugins: () => lmsChanged(),   // Lyrion's pushes (lib/lmspush.js, item 59): a status as the poll applies it; the poll's check now on a scan, library change or player come or gone; a plugin's state → its services
+  onPlayer: (id, st) => { state.statuses.set(id, st); scrobbleUpdate(id, st); if (radio.isOn(id)) runRadioFor(id, false).catch(() => {}); } }); lmsPush.start();
+/** Lyrion came back or its plugins changed: which services and apps it has, asked again now (item 57). */
+function lmsChanged() { serviceStore.invalidate(); if (appsEngine) appsEngine.reset(); require("./lib/lmshelper").shared().reset(); }   // + whether LMS has the helper plugin (item 59)
 
 // Every /api/qobuz/* route goes through this, so an absent or logged-out plugin
 // answers "unavailable" instead of a raw socket-error 500 the UI can't read.
@@ -4067,7 +3839,7 @@ let appsEngine = null, appsFor = null;
 function apps() {
   if (!state.lms) return null;
   if (appsFor !== state.lms) {
-    appsEngine = makeApps({ request: (pid, words) => state.lms.request(pid, words), log: log.child("apps") });
+    appsEngine = makeApps({ request: (pid, words) => state.lms.request(pid, words), log: log.child("apps"), ...require("./lib/mpphooks").mppHooks({ records: () => index.records, findRecordByName }) });   // the MPP's per-plugin hooks
     appsFor = state.lms;
   }
   return appsEngine;
@@ -4111,12 +3883,7 @@ app.post("/api/apps/search", async (req, res) => {
   catch (e) { appsError(res, e); }
 });
 
-app.get("/api/services", async (req, res) => {
-  try {
-    const list = await services(req.query.refresh === "1");
-    res.json({ services: list, connected: !!state.connected });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+require("./lib/services").mountServices(app, serviceStore, () => !!state.connected);
 
 // ---------------------------------------------------------------------------
 // Smart Picks — six albums a day by artists NOT in the library.
@@ -4157,18 +3924,11 @@ const smartDayKey = (d) => {
          "-" + String(t.getDate()).padStart(2, "0");
 };
 
-// The library, as {canon → {canon, name, albums, plays}}. Deliberately NOT
-// cached on index.builtAt: play counts move without the index being rebuilt,
-// and a profile frozen to the index would stop reflecting listening.
-function smartLibraryProfile() {
-  const stats = playsLog.getPlayStats();
-  return smartAlgo.libraryArtistProfile(
-    index.records, search.splitArtistNames,
-    (title) => {
-      const row = stats.get(String(title || "").toLowerCase().trim());
-      return row ? row.count : 0;
-    });
-}
+// What the seeds read (lib/smartlisten.js, Rouen's seeds): the library and the play log, read afresh at every build —
+// plays move without the index being rebuilt. The Tune is the owner's (lib/smarttune.js), kept in the settings.
+const seedInput = require("./lib/smartlisten").createSeedInput({ records: () => index.records, rows: () => playsLog._load(),
+  split: search.splitArtistNames, canon: search.artistKey });
+const smartTune = () => require("./lib/smarttune").loadTune(loadSettings().smartPicksTune, search.artistKey);
 
 // Everything the owner ALREADY HAS, as artist keys. Not just the LMS index:
 // "already owned" has to mean the whole collection, or a Smart Pick can offer
@@ -4264,33 +4024,47 @@ async function smartSimilarRows(seedMbids) {
 // ever matches and every build silently resolves nothing.
 const qobuzRowArtist = (s) => String(s || "").replace(/\s*\(\d{4}\)\s*$/, "").trim();
 
+// Where a pick is heard, kept and saved: Qobuz first, then TIDAL and any other service, each through its own search
+// (lib/smartsources.js, bug-list items 31 and 34).
+const smartSources = require("./lib/smartsources").makeSmartSources({ artistKey: search.artistKey, normalize: search.normalize,
+  bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: spLog, lms: () => state.lms, engine: () => (state.connected ? apps() : null),
+  appSearch: () => appSearch, player: appsPlayer, record: (album, artist) => smartLibraryRecord(album, artist),
+  later: { installed: () => listenLaterPlugin.installed(), serviceWords: require("./lib/listenlater").serviceWords, libraryWords: require("./lib/listenlater").addWords },
+  qobuz: { usable: () => serviceUsable("qobuz"), search: (pid, t, n) => state.lms.qobuzSearchAlbums(pid, t, n), rowArtist: qobuzRowArtist,
+    favourite: async (pid, node) => { await state.lms.qobuzAlbumFavoriteToggle(pid, node, true); qobuzFavs.forget(); },
+    run: (z, a) => state.lms.qobuzRunAction(z, a), keys: async () => { const f = await qobuzFavorites(false); return f.read ? f.keys : null; }, key: qobuzFavKey } });
+const smartReady = (res) => (state.connected ? true : (notConnected(res), false));
+
+// The build's find, cached per artist (misses too); an ERROR is not a miss and isn't kept. The favItemId (Qobuz's menu
+// node) expires with the session, so it is stripped before caching: usable only on the call that produced it.
 async function smartResolveAlbum(name, playerId) {
-  const canon = search.artistKey(name);
-  const key = "alb:" + canon;
+  const key = "alb:" + search.artistKey(name);
   const hit = smartCache.get(key);
   if (hit !== undefined) return hit;
-  let found = null;
-  try {
-    const rows = await state.lms.qobuzSearchAlbums(playerId, name, 20);
-    // The plugin's search is loose — require the ROW's artist to be the artist
-    // we asked for, or a pick ends up credited to whoever happened to rank
-    // first for the name.
-    const row = (rows || []).find(r => r && r.title && search.artistKey(qobuzRowArtist(r.artist)) === canon);
-    if (row) found = { album: row.title, artist: qobuzRowArtist(row.artist) || name, image: row.image || null,
-                       favItemId: row.favItemId != null ? row.favItemId : null };
-  } catch (e) {
-    spLog.debug("resolve failed for " + name + ":", e.message);
-    return undefined;    // an ERROR is not a miss — don't cache it
-  }
-  // The favItemId is a MENU NODE and expires with the session, so it is
-  // stripped before caching — a stale one would silently favourite nothing, or
-  // worse, something else. It is only usable on the call that produced it.
-  smartCache.set(key, found ? { album: found.album, artist: found.artist, image: found.image } : null);
+  const found = await smartSources.resolve(name, playerId);
+  if (found === undefined) return undefined;
+  smartCache.set(key, found ? { ...found, favItemId: null } : null);
   return found;
 }
 
 let smartBuilding = false;
 let smartPicksTimer = null;
+// A rebuild asked for while a build runs ("tuned" when a Tune change asked), and whether this build is one a Tune
+// change asked for (it favourites nothing).
+let smartAgain = false;
+let smartTunedBuild = false;
+
+/** Today's set discarded and built again; while a build runs, once it ends (never dropped, as it was). */
+function smartRebuild(tuned) {
+  if (!features.enabled("smartPicks")) return { ok: true, building: false };
+  if (smartBuilding) { smartAgain = tuned || smartAgain === "tuned" ? "tuned" : "again"; return { ok: true, building: true }; }
+  const day = smartDayKey();
+  smartPicks.deleteDay(day);
+  smartTunedBuild = !!tuned;
+  const building = kickSmartPicks(day, true);
+  if (!building) smartTunedBuild = false;
+  return { ok: true, building };
+}
 
 // Build (or rebuild) one day's picks. Never throws — a failure marks the day
 // attempted so the next request doesn't start it all over again.
@@ -4305,9 +4079,9 @@ async function buildSmartPicks(day) {
     // off the day (see the header note).
     if (!playerId) { spLog.debug("no connected player — deferring"); return null; }
     if (!index.records.length) { spLog.debug("no library index yet — deferring"); return null; }
-    if (!(await serviceUsable("qobuz"))) {
+    if (!(await smartSources.services(playerId)).length) {
       smartPicks.markAttempt(day, { picks: 0, reason: "no service" });
-      spLog.info("no usable Qobuz plugin — nothing to resolve against");
+      spLog.info("no usable streaming service (Qobuz, TIDAL…) — nothing to resolve against");
       return [];
     }
 
@@ -4318,7 +4092,7 @@ async function buildSmartPicks(day) {
       return null;
     }
 
-    const profile = smartLibraryProfile();
+    const tune = smartTune();
     const sets = {
       library: await smartLibraryArtists(),
       hubs,
@@ -4326,13 +4100,12 @@ async function buildSmartPicks(day) {
       seen:    smartPicks.seenSet(),
     };
 
-    const autoAdd = smartPicksAutoAdd();
-    const seeds = smartAlgo.smartPickSeeds(profile, hubs, smartAlgo.SEED_COUNT);
-    const seedNameByMbid = new Map();
-    const seedMbids = [];
+    const addTo = smartTunedBuild ? "off" : smartPicksAddTo();   // a rebuild a Tune change asked for adds nothing (Rouen's "Show, don't add")
+    const chosen = seedInput.seeds(hubs, tune, smartAlgo.SEED_COUNT), seeds = chosen.seeds, noMbid = [];
+    const seedNameByMbid = new Map(), seedMbids = [];
     for (const s of seeds) {
       const mbid = await albumInfo.artistMbid(s.name);
-      if (!mbid) continue;
+      if (!mbid) { noMbid.push(s.name); continue; }
       seedMbids.push(mbid);
       seedNameByMbid.set(mbid, s.name);
     }
@@ -4345,7 +4118,7 @@ async function buildSmartPicks(day) {
     const rows = await smartSimilarRows(seedMbids);
     const cands = smartAlgo.collectSmartCandidates(rows, seedNameByMbid, search.artistKey);
     const pool = smartAlgo.diversifySmartCandidates(
-      smartAlgo.rankSmartCandidates(cands.filter(c => !smartAlgo.smartPickExcluded(c.canon, sets))))
+      smartAlgo.rankSmartCandidates(cands.filter(c => !smartAlgo.smartPickExcluded(c.canon, sets)), tune.adventure))
       .slice(0, smartAlgo.POOL_COUNT);
 
     const picks = [];
@@ -4357,21 +4130,14 @@ async function buildSmartPicks(day) {
       const alb = await smartResolveAlbum(c.name, playerId);
       if (!alb) continue;
       const rec = { kind: "adjacent", mbid: c.mbid, artist: c.name, canon: c.canon,
-                    album: alb.album, image: alb.image, genre: "",
-                    seedNames: c.seedNames };
+                    album: alb.album, image: alb.image, genre: "", service: alb.service, url: alb.url, image_key: alb.image_key,
+                    seedNames: c.seedNames, seeds: c.seedNames };
       rec.reason = smartAlgo.smartPickReason(rec);
       delete rec.seedNames;
-      // Auto-add, when the owner has asked for it. Only possible on the call
-      // that resolved the album — a cache hit has no live favItemId, and that
-      // is the right outcome: a cache hit means we resolved it recently, so it
-      // was already offered (and added) then. The STRETCH pick is never
-      // auto-added; that one is always the owner's to accept or reject.
-      if (autoAdd && alb.favItemId != null) {
-        try {
-          await state.lms.qobuzAlbumFavoriteToggle(playerId, alb.favItemId, true);
-          qobuzFavCache.at = 0;
-        } catch (e) { spLog.debug("auto-add failed for " + c.name + ":", e.message); }
-      }
+      // Auto-add, when the owner has asked for it: into its service's library, or onto Listen Later. Qobuz's needs the
+      // call that found it (a cache hit has no live node, and was offered then). The STRETCH pick is never auto-added:
+      // that one is always the owner's to accept or reject.
+      if (addTo !== "off") await smartSources.autoAdd(addTo, playerId, alb);
       picks.push(rec);
     }
 
@@ -4413,7 +4179,7 @@ async function buildSmartPicks(day) {
         smartAlgo.collectStretchCandidates(hop2Rows, viaNameByMbid, nearCanons, search.artistKey)
           .filter(c => !smartAlgo.smartPickExcluded(c.canon, sets)));
       hop2Field = field.length;
-      stretchWhy = field.length ? "no artist resolved to a Qobuz album"
+      stretchWhy = field.length ? "no artist's album found on a streaming service"
                                 : "nothing two steps out that isn't already known";
       for (const c of field.slice(0, smartAlgo.MAX_STRETCH_ROSTER)) {
         if (tries >= stretchBudget) { stretchWhy = "resolve budget spent on the adjacent picks"; break; }
@@ -4423,7 +4189,7 @@ async function buildSmartPicks(day) {
         // No `genre`: that field is what tells smartPickReason a pick predates
         // the graph rule, and these must read as the two-step picks they are.
         const rec = { kind: "stretch", mbid: c.mbid, artist: c.name, canon: c.canon,
-                      album: alb.album, image: alb.image, genre: "",
+                      album: alb.album, image: alb.image, genre: "", service: alb.service, url: alb.url, image_key: alb.image_key,
                       viaNames: c.viaNames };
         rec.reason = smartAlgo.smartPickReason(rec);
         delete rec.viaNames;
@@ -4434,6 +4200,7 @@ async function buildSmartPicks(day) {
     const gotStretch = picks.some(p => p.kind === "stretch");
 
     const written = smartPicks.writeDay(day, picks);
+    smartCache.set("why", require("./lib/smartlisten").whyOfBuild(day, chosen, noMbid, tune, written));   // Why these picks (lib/smartpicks-routes.js)
     smartPicks.markAttempt(day, gotStretch ? { picks: written.length }
                                            : { picks: written.length, stretch: stretchWhy });
     spLog.info("built " + written.length + " picks for " + day +
@@ -4448,6 +4215,10 @@ async function buildSmartPicks(day) {
     return [];
   } finally {
     smartBuilding = false;
+    smartTunedBuild = false;
+    // A rebuild asked for while this one ran (a Tune change, Rebuild) was not dropped: today's set is made again now,
+    // from the Tune as it is now, once however many came meanwhile (Mandarin's smartAgain, Rouen's §5).
+    if (smartAgain) { const t = smartAgain === "tuned"; smartAgain = false; smartPicks.deleteDay(day); smartTunedBuild = t; kickSmartPicks(day, true); }
   }
 }
 
@@ -4474,15 +4245,15 @@ function kickSmartPicks(day, force) {
 // stored — the Roon build learned that the hard way: latching "Added" into the
 // stored row meant it didn't survive a reload, and a stored offset goes stale
 // on the next rescan.
-function smartPickJson(p, favKeys) {
+function smartPickJson(p, added) {
   const out = {
     kind: p.kind, artist: p.artist, mbid: p.mbid,
-    album: p.album, image: p.image, reason: p.reason, genre: p.genre,
-    service: "qobuz",
-    added: null, offset: null, id: null,
-    library_title: null, library_subtitle: null, image_key: null,
+    album: p.album, image: p.image || (p.image_key ? "/api/image/" + encodeURIComponent(p.image_key) + "?size=400" : null), reason: p.reason, genre: p.genre,
+    seeds: p.seeds || [],   // the artists it came from, for its Tune (lib/smartpicks-routes.js)
+    service: p.service || "qobuz", source: pickSource(p, null),   // source: where it is from (its badge, bug-list item 28)
+    url: p.url || null, added: added === undefined ? null : added, offset: null, id: null,
+    library_title: null, library_subtitle: null, image_key: p.image_key || null,
   };
-  if (favKeys) out.added = favKeys.has(qobuzFavKey(p.album || "", p.artist || ""));
   const rec = smartLibraryRecord(p.album, p.artist);
   if (rec) {
     // The LIBRARY's own strings travel with the offset: the play routes check
@@ -4492,7 +4263,7 @@ function smartPickJson(p, favKeys) {
     out.id = rec.id;
     out.library_title = rec.title;
     out.library_subtitle = rec.subtitle;
-    out.image_key = rec.image_key || null;
+    out.image_key = rec.image_key || null; out.source = pickSource(p, rec);
   }
   return out;
 }
@@ -4526,13 +4297,11 @@ app.get("/api/smart-picks", async (req, res) => {
     let rows = smartPicks.readDay(day);
     let building = false;
     if (!rows.length) building = kickSmartPicks(day, false);
-    const usable = await serviceUsable("qobuz");
-    // Favourite state is best-effort: an unreachable Qobuz leaves `added` null,
-    // which the client reads as "couldn't ask" rather than "not added".
-    let favKeys = null;
-    if (usable && rows.length) {
-      try { favKeys = (await qobuzFavorites(false)).keys; } catch (e) { spLog.debug("fav state:", e.message); }
-    }
+    const pid = state.players[0] && state.players[0].id;
+    const usable = !!pid && (await smartSources.services(pid)).length > 0;
+    // "In its library" is best-effort: a service that can't be asked leaves `added` null, which the client reads as
+    // "couldn't ask" rather than "not added".
+    const added = usable && rows.length ? await smartSources.added(rows, pid).catch(() => []) : [];
     // Why the sixth card isn't there. A day that produced only the five
     // adjacent picks looks broken from the screen, and it usually isn't — the
     // stretch reaches outside the library and can legitimately find nothing.
@@ -4542,9 +4311,9 @@ app.get("/api/smart-picks", async (req, res) => {
     const stretchNote = (rows.length && att && att.stretch) ? String(att.stretch) : null;
     res.json({
       day, building,
-      service_ready: usable,
+      service_ready: usable, later: await listenLaterPlugin.installed(),   // Listen Later on the cards (its plugin)
       stretch_note: stretchNote,
-      picks: rows.map(p => smartPickJson(p, favKeys)),
+      picks: rows.map((p, i) => smartPickJson(p, added[i])),
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -4561,89 +4330,9 @@ app.post("/api/smart-picks/block", (req, res) => {
   res.json({ ok: true, artist, removed });
 });
 
-// Favourite a pick's album in the owner's Qobuz account.
-//
-// The album is RE-RESOLVED here rather than addressed by a stored id: the LMS
-// Qobuz plugin exposes no album ids, only menu nodes that expire with the
-// session, so nothing addable can survive in a JSON file overnight. One search
-// per tap is the price of that, and it is paid at the moment the owner asks
-// for it rather than six times per page view.
-// Find a pick's album in the Qobuz catalogue again, RIGHT NOW.
-//
-// A pick stores artist + album title and nothing else, because the plugin's
-// menu nodes expire with the session — so both Play and Add re-search at the
-// moment they are tapped. One resolver for both, or the two buttons on a card
-// could end up meaning different albums.
-async function smartResolveRow(playerId, artist, album) {
-  const rows = await state.lms.qobuzSearchAlbums(playerId, artist, 20);
-  const wantArtist = search.artistKey(artist);
-  const wantAlbum = search.normalize(album);
-  return (rows || []).find(r => r && search.artistKey(qobuzRowArtist(r.artist)) === wantArtist &&
-                                search.normalize(r.title) === wantAlbum) || null;
-}
-
-// Play (or queue) a pick STRAIGHT FROM THE CATALOGUE — no favourite first.
-//
-// This is a substantive difference from the Roon build, not a shortcut. Roon's
-// API can only play what is already in the library, so the Roon extension must
-// add an album before it can be heard. LMS has no such rule: `qobuz playlist
-// play item_id:…` resolves the album id to `qobuz://…` track URLs and hands
-// them straight to the player (QobuzPlugin.pm QobuzGetTracks → XMLBrowser's
-// playlist branch → `playlist loadtracks`). Verified against the plugin
-// source: nothing on that path consults the user's favourites, and nothing
-// writes to the library — a remote track is an in-memory
-// Slim::Schema::RemoteTrack, not a database row. Play is a pure read, and safe
-// to offer on an album the owner does not own.
-app.post("/api/smart-picks/play", async (req, res) => {
-  if (!await requireService("qobuz", res)) return;
-  const body = req.body || {};
-  // Resolved with ANY player (the menu walk is server-global), but played on
-  // the zone the owner is actually pointed at.
-  const player = state.players[0] && state.players[0].id;
-  const zone = String(body.zone_or_output_id || "").trim() || player;
-  if (!player) return res.status(503).json({ error: "No player available" });
-  const artist = String(body.artist || "").trim();
-  const album  = String(body.album || "").trim();
-  const kind   = body.kind === "queue" ? "queue" : "play_now";
-  if (!artist || !album) return res.status(400).json({ error: "artist and album required" });
-  try {
-    const row = await smartResolveRow(player, artist, album);
-    const action = row && (kind === "queue" ? (row.add || row.play) : row.play);
-    if (!action) return res.status(404).json({ error: "Couldn\u2019t find that album on Qobuz any more" });
-    await state.lms.qobuzRunAction(zone, action);
-    res.json({ ok: true, artist, album, kind });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
-// Favourite a pick's album in the owner's Qobuz account.
-//
-// A KEEP action now, not a prerequisite for listening (see Play above). It
-// still earns its place: a favourite survives, and the next library scan brings
-// the album in properly.
-app.post("/api/smart-picks/add", async (req, res) => {
-  if (!await requireService("qobuz", res)) return;
-  const player = state.players[0] && state.players[0].id;
-  if (!player) return res.status(503).json({ error: "No player available" });
-  const artist = String((req.body && req.body.artist) || "").trim();
-  const album  = String((req.body && req.body.album) || "").trim();
-  if (!artist || !album) return res.status(400).json({ error: "artist and album required" });
-  try {
-    const row = await smartResolveRow(player, artist, album);
-    if (!row || row.favItemId == null) {
-      // The catalogue moved, or the plugin no longer offers a favourite action
-      // for it. Say so — silently reporting success would leave a card claiming
-      // to be added that never appears.
-      return res.status(404).json({ error: "Couldn’t find that album on Qobuz any more" });
-    }
-    await state.lms.qobuzAlbumFavoriteToggle(player, row.favItemId, true);
-    qobuzFavCache.at = 0;                       // the heart state just changed
-    res.json({ ok: true, artist, album });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
+// Play, Queue, Add (to its service's library) and Listen Later: lib/smartsources.js.
+require("./lib/smartsources").mountSmartSources(app, smartSources, { ready: smartReady, player: appsPlayer, engine: () => apps(),
+  qobuzRun: (z, a) => state.lms.qobuzRunAction(z, a), log: spLog });
 
 // ---- Smart Picks: schedule + settings --------------------------------------
 // Defaults chosen for an overnight build: it does 24 MusicBrainz lookups at
@@ -4660,7 +4349,8 @@ const smartPicksHour = () => {
 // listening and would write five albums a day into the owner's Qobuz account
 // unasked. Off is the honest default; the toggle is there for anyone who wants
 // the albums kept.
-const smartPicksAutoAdd = () => loadSettings().smartPicksAutoAdd === true;
+// Off / Add to library / Add to Listen Later (bug-list item 34; an older yes reads as library).
+const smartPicksAddTo = () => require("./lib/smartsources").addToOf(loadSettings());
 
 // Ticks every 10 minutes and fires once the hour has been REACHED, not once it
 // EQUALS — a server switched off at 04:00 still gets its picks when it comes
@@ -4685,8 +4375,9 @@ app.get("/api/settings/smart-picks", async (req, res) => {
   res.json({
     enabled: features.enabled("smartPicks"),
     hour: smartPicksHour(),
-    auto_add: smartPicksAutoAdd(),
-    service_ready: state.connected ? await serviceUsable("qobuz").catch(() => false) : false,
+    add_to: smartPicksAddTo(), auto_add: smartPicksAddTo() === "library",
+    later_installed: state.connected ? await listenLaterPlugin.installed() : false,
+    service_ready: state.connected && state.players[0] ? (await smartSources.services(state.players[0].id).catch(() => [])).length > 0 : false,
   });
 });
 
@@ -4698,7 +4389,8 @@ app.post("/api/settings/smart-picks", (req, res) => {
     if (!Number.isFinite(h) || h < 0 || h > 23) return res.status(400).json({ error: "hour must be 0-23" });
     patch.smartPicksHour = h;
   }
-  if (body.auto_add !== undefined) patch.smartPicksAutoAdd = !!body.auto_add;
+  if (require("./lib/smartsources").ADD_TO.includes(body.add_to)) patch.smartPicksAddTo = body.add_to;
+  else if (body.auto_add !== undefined) patch.smartPicksAddTo = body.auto_add ? "library" : "off";
   if (Object.keys(patch).length) saveSettings(patch);
   if (body.enabled !== undefined) {
     features.setEnabled("smartPicks", !!body.enabled);
@@ -4713,7 +4405,7 @@ app.post("/api/settings/smart-picks", (req, res) => {
     }
   }
   res.json({ ok: true, enabled: features.enabled("smartPicks"),
-             hour: smartPicksHour(), auto_add: smartPicksAutoAdd() });
+             hour: smartPicksHour(), add_to: smartPicksAddTo(), auto_add: smartPicksAddTo() === "library" });
 });
 
 // ---- Labels on/off -------------------------------------------------------
@@ -4758,126 +4450,18 @@ app.post("/api/settings/home-rows", (req, res) => {
 // server or a transient failure on one endpoint cannot decide another
 // entry's visibility.
 app.get("/api/settings/features", (req, res) => {
-  res.json({ features: features.all() });
+  res.json({ features: features.all(), merged: albumMerges.list().length > 0 });   // merged: the side menu's Merged albums, once one is (item 39)
 });
 
-// Throw today's set away and choose again. The build is kicked, not awaited —
-// it takes a minute or two and the request must not hold a connection open
-// for it.
-app.post("/api/smart-picks/rebuild", (req, res) => {
-  if (!state.connected) return notConnected(res);
-  const day = smartDayKey();
-  smartPicks.deleteDay(day);
-  const building = kickSmartPicks(day, true);
-  res.json({ ok: true, building });
+// Rebuild and Tune: lib/smartpicks-routes.js.
+require("./lib/smartpicks-routes").mountSmartPicksRoutes(app, {
+  connected: () => state.connected, notConnected, rebuild: smartRebuild, tune: smartTune,
+  saveTune: (t) => saveSettings({ smartPicksTune: t }), canon: search.artistKey,
+  listened: async () => seedInput.listened((await smartHubSet().catch(() => null)) || new Set()), why: () => smartCache.get("why") || null,
 });
 
-/* Diagnostic: why the STRETCH pick did or did not happen.
- *
- * It can come up empty at four stages and the difference decides the fix —
- * "no near neighbours to step beyond" and "no artist resolved to a Qobuz
- * album" ask for opposite things. The build log names the stage, but reading
- * it means finding a log file; this walks the SAME pipeline and hands back
- * every decision as JSON.
- *
- * It WRITES NOTHING: no pick is stored, no artist is marked seen, no favourite
- * is touched, and the day's attempt record is left alone. Safe to open at any
- * time. Deliberately NOT gated on debug logging, unlike /api/qobuz/debug —
- * that one echoes raw plugin payloads and player ids, this one reports artist
- * names off the owner's own library.
- *
- *   GET /api/smart-picks/debug            the graph half (seeds, hop 1, hop 2)
- *   GET /api/smart-picks/debug?resolve=1  also try the Qobuz lookups, which
- *                                         are a menu walk per artist
- */
-app.get("/api/smart-picks/debug", async (req, res) => {
-  if (!state.connected) return notConnected(res);
-  try {
-    const day = smartDayKey();
-    const playerId = state.players[0] && state.players[0].id;
-    const hubs = (await smartHubSet()) || new Set();
-    // TODAY'S OWN PICKS ARE HELD OUT OF `seen`. Marking a pick shown is the
-    // last thing a build does, so running this straight afterwards — which is
-    // exactly when anyone runs it — would find every candidate "shown
-    // recently" and report an empty graph, answering a question nobody asked.
-    // Held out, this reports what TODAY'S BUILD saw, which is the question.
-    const seen = smartPicks.seenSet();
-    for (const p of smartPicks.readDay(day)) if (p.canon) seen.delete(p.canon);
-    const sets = { library: await smartLibraryArtists(), hubs,
-                   blocked: smartPicks.blockedSet(), seen };
-    // The same four tests smartPickExcluded applies, but NAMED — a bare
-    // "excluded" doesn't say whether to widen the graph or the exclusions.
-    const why = (canon) =>
-      !canon                    ? "unnamed" :
-      sets.library.has(canon)   ? "already owned" :
-      sets.hubs.has(canon)      ? "world-famous" :
-      sets.blocked.has(canon)   ? "blocked" :
-      sets.seen.has(canon)      ? "shown recently" : null;
-
-    const profile = smartLibraryProfile();
-    const seeds = smartAlgo.smartPickSeeds(profile, hubs, smartAlgo.SEED_COUNT);
-    const seedNameByMbid = new Map();
-    const seedMbids = [];
-    for (const s of seeds) {
-      const mbid = await albumInfo.artistMbid(s.name);
-      if (!mbid) continue;
-      seedMbids.push(mbid);
-      seedNameByMbid.set(mbid, s.name);
-    }
-    const rows = seedMbids.length ? await smartSimilarRows(seedMbids) : [];
-    const cands = smartAlgo.collectSmartCandidates(rows, seedNameByMbid, search.artistKey);
-    const pool = smartAlgo.diversifySmartCandidates(
-      smartAlgo.rankSmartCandidates(cands.filter(c => !smartAlgo.smartPickExcluded(c.canon, sets))))
-      .slice(0, smartAlgo.POOL_COUNT);
-
-    const nearCanons = new Set(sets.library);
-    for (const s of seeds) if (s.canon) nearCanons.add(s.canon);
-    for (const c of cands) if (c.canon) nearCanons.add(c.canon);
-    const hop1 = pool.filter(c => c.mbid).slice(0, smartAlgo.STRETCH_HOP1);
-
-    let field = [];
-    if (hop1.length) {
-      const viaNameByMbid = new Map(hop1.map(c => [c.mbid, c.name]));
-      const hop2Rows = await smartSimilarRows(hop1.map(c => c.mbid));
-      field = smartAlgo.rankStretchCandidates(
-        smartAlgo.collectStretchCandidates(hop2Rows, viaNameByMbid, nearCanons, search.artistKey));
-    }
-
-    const probeQobuz = String(req.query.resolve || "") === "1" && !!playerId;
-    let probes = 0;
-    const stretch = [];
-    for (const c of field.slice(0, smartAlgo.MAX_STRETCH_ROSTER)) {
-      const excluded = why(c.canon);
-      const row = { name: c.name, referrers: c.vias.length, via: c.viaNames.slice(0, 3), excluded };
-      // Bounded: each probe is a full menu walk against the owner's server.
-      // NOTE this shares smartResolveAlbum's cache, misses included — which is
-      // the point, since a miss here is a miss the build would have had.
-      if (!excluded && probeQobuz && probes < 5) {
-        probes++;
-        const alb = await smartResolveAlbum(c.name, playerId).catch(() => null);
-        row.qobuz_album = alb ? alb.album : null;
-      }
-      stretch.push(row);
-    }
-
-    res.json({
-      day,
-      last_attempt: smartPicks.attempted(day),
-      library_artists: sets.library.size,
-      seeds: seeds.slice(0, smartAlgo.SEED_COUNT).map(s => s.name),
-      seeds_with_an_mbid: seedMbids.length,
-      hop1_total: cands.length,
-      hop1_after_exclusions: pool.length,
-      hop1_expanded: hop1.map(c => c.name),
-      hop2_field: field.length,
-      hop2_usable: field.filter(c => !why(c.canon)).length,
-      exclusion_set_sizes: { library: sets.library.size, hubs: sets.hubs.size,
-                             blocked: sets.blocked.size, seen: sets.seen.size },
-      qobuz_probed: probeQobuz,
-      stretch_candidates: stretch,
-    });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+require("./lib/smartpicks-debug").mountSmartPicksDebug(app, { state, notConnected, smartDayKey, smartHubSet, smartPicks, smartLibraryArtists,
+  smartTune, seedInput, smartAlgo, albumInfo, smartSimilarRows, search, smartResolveAlbum });   // GET /api/smart-picks/debug
 
 // Diagnostic: dump the RAW Qobuz-plugin menu responses so the exact live
 // menu shapes can be inspected (the parsers were built without a live server).
@@ -4951,7 +4535,7 @@ app.get("/api/search/external", async (req, res) => {
   // Resolved BEFORE the array is built: an `await` inside it would let the
   // Pitchfork deadline start ticking while the service probe ran, so a cold
   // probe could eat the whole 10s budget and drop the Pitchfork results.
-  const qobuzOk = !!(state.connected && player) && await serviceUsable("qobuz");
+  const qobuzOk = req.query.qobuz !== "0" && !!(state.connected && player) && await serviceUsable("qobuz");   // qobuz=0: the apps' own searches have it (lib/appsearch.js)
   const [pf, qb] = await Promise.all([
     withDeadline(searchPitchforkReviews(q, LIM), DEADLINE_MS).catch(() => []),
     // Skip the round trip entirely when Qobuz isn't usable — the "Available on
@@ -5009,7 +4593,7 @@ app.post("/api/qobuz/favorite", async (req, res) => {
   if (entry.favItemId == null) return res.status(400).json({ error: "favourite unavailable for this result" });
   try {
     const nowFav = await state.lms.qobuzAlbumFavoriteToggle(player, entry.favItemId, !!favorite);
-    qobuzFavCache.at = 0;                        // invalidate the cached set
+    qobuzFavs.forget();                        // invalidate the cached set
     res.json({ ok: true, favorite: nowFav });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -5031,7 +4615,7 @@ app.post("/api/qobuz/favorite-id", async (req, res) => {
   }
   try {
     const nowFav = await state.lms.qobuzAlbumFavoriteToggle(player, entry.itemId, !!favorite);
-    qobuzFavCache.at = 0;
+    qobuzFavs.forget();
     res.json({ ok: true, favorite: nowFav });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -5050,8 +4634,8 @@ app.get("/api/qobuz/browse", async (req, res) => {
     const items = r.items.map(it => it.kind === "album"
       ? { kind: "album", token: qobuzActionPut(it.play, it.add, it.favItemId), title: it.title,
           subtitle: it.artist, source: "qobuz", image_key: qobuzImageKey(it.image),
-          can_queue: !!it.add, can_favorite: it.favItemId != null, fav_key: it.favItemId || null }
-      : { kind: "node", item_id: it.item_id, title: it.title });
+          can_queue: !!it.add, can_favorite: it.favItemId != null, fav_key: it.favItemId || null, ...require("./lib/qobuzlibrary").inLibrary(it.title, it.artist, findRecordByName) }
+      : { kind: "node", item_id: it.item_id, title: it.title });   // inLibrary: its year, and the library's album when it has it (the album page's own)
     res.json({ title: r.title, total: r.total, start, items, notice: r.notice || null });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });

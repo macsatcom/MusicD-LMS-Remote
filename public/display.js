@@ -337,59 +337,14 @@
         wrap.appendChild(frame);
         return { node: wrap, full: false };
       }
-      // YouTube: the IFrame Player API (not a bare iframe) so embed failures
-      // are DETECTED: the server verifies status.embeddable, but region
-      // blocks and takedowns still slip through and would sit on screen as a
-      // "Video unavailable" card. onError drops the video from rotation.
-      const holder = document.createElement("div");
-      wrap.appendChild(holder);
-      ensureYT().then((YT) => {
-        if (!wrap.isConnected) return;   // slide already rotated away
-        // Start the clip at the track's live position so video and music line
-        // up (best-effort — video edits rarely match track length exactly).
-        const trackPos = Math.max(0, Math.round(
-          seekBase + (playing ? (Date.now() - seekBaseAt) / 1000 : 0)));
-        const player = new YT.Player(holder, {
-          videoId: s.videoId,
-          host: "https://www.youtube-nocookie.com",
-          playerVars: { autoplay: 1, mute: 1, controls: 0, modestbranding: 1,
-                        playsinline: 1, rel: 0, loop: 1, playlist: s.videoId,
-                        start: trackPos },
-          events: {
-            onReady: (e) => { try { e.target.mute(); e.target.playVideo(); } catch (_) {} },
-            onError: () => dropVideo(s.videoId)
-          }
-        });
-        wrap._ytPlayer = player;
-      }).catch(() => dropVideo(s.videoId));
+      dropVideo(s.videoId);   // a provider this page no longer plays (YouTube, item 51)
       return { node: wrap, full: false };
     }
     return { node: el, full: false };
   }
 
-  // Load the YouTube IFrame API once, on first use.
-  let ytPromise = null;
-  function ensureYT() {
-    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
-    if (ytPromise) return ytPromise;
-    ytPromise = new Promise((resolve, reject) => {
-      const prev = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => {
-        if (typeof prev === "function") { try { prev(); } catch (_) {} }
-        resolve(window.YT);
-      };
-      const tag = document.createElement("script");
-      tag.src = "https://www.youtube.com/iframe_api";
-      tag.onerror = () => reject(new Error("YT API load failed"));
-      document.head.appendChild(tag);
-      setTimeout(() => reject(new Error("YT API timeout")), 10000);
-    });
-    return ytPromise;
-  }
-
   // Dailymotion embeds report failures via postMessage (api=postMessage on
-  // the embed URL). An error event drops that video from rotation, same as
-  // the YouTube onError path.
+  // the embed URL). An error event drops that video from rotation.
   window.addEventListener("message", (ev) => {
     if (!/(^|\.)dailymotion\.com$/.test((() => { try { return new URL(ev.origin).hostname; } catch (e) { return ""; } })())) return;
     const data = typeof ev.data === "string" ? ev.data : "";

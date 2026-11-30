@@ -59,3 +59,308 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     its repositories offer, and installs, updates, removes, switches on/off and restarts LMS — through LMS's own
     plugin page (it has no command for this), so LMS checks every download itself; Mallard has the same Plugins
     pane (Settings → LMS server → Plugins): *on dev (testing)*. Widens item 11.
+20. **Heard before it shows** (owner report, 29 Nov, Mallard log at 18:16): an album started from Random Album played
+    about 5 s before the player showed it. The screen's poll had just heard "stopped" and waited its 6 s; only three of
+    Mallard's buttons asked again after a tap, and none of the web app's did. Now every play, skip or queue change asks
+    again at once, in both apps (one list of those requests: `public/play-watch.js`, core `PlaybackChange.kt`): *on
+    dev (testing).*
+21. **Plugin settings pages, one at a time** (owner request, 29 Nov). LMS's settings pages through the server's proxy
+    (Mallard's plugin Settings, the web app's Server settings frame) with Material as the server's skin. TIDAL: its
+    dropdowns were grey bars (Material swaps every select for custom-select's widget, whose dark fix is in a stylesheet
+    the proxy doesn't pass) and Save Settings landed on the settings (LMS sizes the settings box once, at load): now
+    Mallard's fields, Save pinned to the foot, the accounts table inside the screen (`public/lms-embed.css`,
+    `lib/lmsembed.test.js`): *on dev (testing).* Then SimonArnold002's five plugins' pages (ListenBrainz Fresh
+    Releases, Listen Later, Pitchfork Reviews, Listening History, Album Booklet): Save at the foot on a short page too:
+    *on dev (testing).* Qobuz next, another day.
+22. **SimonArnold002's plugins, natively** (owner request, 29 Nov: Pitchfork Reviews, ListenBrainz Fresh Releases,
+    Listening History, Listen Later, Album Booklet; Album Booklet dropped, owner 30 Nov). First, a compliance hole the research found: with Pitchfork
+    Reviews installed, the generic Apps engine passed its review blurbs (each row's second line, the detail page's text)
+    to both apps. Withheld now for that plugin (`REVIEW_TEXT_TAGS`, `lib/apps.js`): *on dev (testing).* The native
+    screens follow, one plugin at a time. Listen Later first: Add to Listen Later / Wish List on every album page, both apps
+    (`lib/listenlater.js`, `public/listen-later.js`, core `ListenLater.kt`), and a plugin's Settings row in Mallard's Apps
+    opening in the app: *on dev (testing).* Then (owner, testing it): a saved album opens Mallard's own album page,
+    and ⋯ More gives the plugin's Move / Remove (any plugin's context menu works now); Mallard's Random
+    Album card has Add to Listen Later; the web Shelf's album page has Listen Later and Wish List: *on dev (testing).* Its lists are folders
+    in Apps (owner: "Listen Later (2) should be a folder with the albums within it"): *on dev (testing).* Home has
+    Listen Later and Wish List rows, both apps, in Settings → Home Screen: *on dev (testing).* Its folders are album grids of
+    the Library's tiles, and its icons Mallard's, in brass (owner, with screenshots): *on dev (testing).* Listening History next (owner's choice, 30 Nov): albums played open the album page, its lists newest first, By release
+    the album grid, its sort row working (`lib/listeninghistory.js`, `lib/mpphooks.js`, `lib/apps.js` RUN_THEN): *on dev (testing).*
+    It shows in Mallard's Apps and works (owner, 30 Nov; missing on first look, most likely the app list kept from
+    before the install). #211's "it files itself under Radio" was wrong (OPMLBased puts every is_app in the apps
+    menu) and is taken out. Pitchfork Reviews next:
+    its lists the album grid, each review its album, artist and score, never its text; a reviewed album the library has
+    opens the album page; its controls lines above the grid (`lib/pitchforkreviews.js`, `lib/appalbums.js` markLines):
+    *on dev (testing).* ListenBrainz Fresh Releases next (owner, 30 Nov): its release lists the album grid, a
+    release the library has (by its MusicBrainz release id, else its names) opens the album page, its top tiles named
+    (`lib/listenbrainzfresh.js`): *on dev (testing).* Its Material home shelf ("For You", `LBFForYou`) could feed a
+    Home row (owner, 30 Nov: wanted; item 27). Its top
+    page is its headings as folders, the plugin's logo on each (owner, 30 Nov: "it'll tidy the page up"): *on dev
+    (testing).* The side menu's Pitchfork opens the Pitchfork Reviews plugin
+    while Lyrion has it, else the app's own screen (owner, 30 Nov; web `apps-browser.js`, Mallard `MenuStandIns`):
+    *on dev (testing).*
+23. **Tablets and the album page as Mallard's** (owner, 29 Nov: "tablet webpages and android tablet app … exactly as
+    the phone Mallard app"; "the Shelf's three column view … for all tablet album views"; "fold phones … once opened
+    they should have the 3 column view"; and the phone web page "exactly as the Mallard android app in every way,
+    including no landscape view"). First, the album page: the web's is Mallard's on a phone and an upright tablet, and
+    every tablet held sideways or fold opened shows the Shelf's three columns, both apps, by one rule
+    (`public/album-page.css|js`, core `AlbumWords.wide`, `lib/albumpage.test.js`): *on dev (testing).* Then Now playing's
+    cover Mallard's framed square on every screen (no two columns sideways), Home's rows one row, the Shelf's album view
+    one column on a phone and an upright tablet, and the Shelf asking a sideways phone to turn back
+    (`lib/tablet.test.js`): *on dev (testing).* Still to match on a phone: the mini player (Mallard's full-width bar).
+24. **Plugins as the app's own screens** (owner, with screenshots of Qobuz, TIDAL, ListenBrainz and Pitchfork in Apps,
+    29 Nov: "follow the same grid layout per screen size", "make the albums open to the Mallard album view", "use Mallard
+    colour themes for the icons", "same for these icons"): album menus are the Library's grid, albums and playlists open
+    as the album page, plugin icons in brass, both apps (`lib/appalbums.js`, `public/glyph.js`, `public/app-album.js`,
+    core `Glyph.kt`, `AppAlbumPage.kt`): *on dev (testing).*
+
+25. **Smart Picks** (owner, 30 Nov: "They are being formed and no carousel appears … Also implement the weighting
+    Tune options"). First, Home's row: a day's first Home visit starts its build and was answered "building" with no
+    picks; the web page then counted the day as loaded and never asked again until the next day. Now it asks again
+    every 30 s while a build runs, and Mallard's Home the same (`public/home-picks.js`, `HomeRows.kt`,
+    `lib/smartpickshome.test.js`): *on dev (testing).* Then Rouen's Tune (Listening window, Adventure, Genres, Decades,
+    More from / Never start from), both apps, on Rouen's seeds (`lib/smartseeds.js`, `smarttune.js`, `smartlisten.js`,
+    `public/smart-picks-tune.js`, `SmartTuneSheet.kt`); a Rebuild asked mid-build no longer lost (Mandarin has no Tune;
+    Rouen's is the one meant): *on dev (testing).* Then Rouen's Why these picks, both apps (`public/smart-picks-why.js`,
+    core `SmartWhy.kt`, `WhySheet`).
+26. **Later** (owner, 29 Nov; "do all 3", 30 Nov): a plugin album's page has no review or About section, because the plugin gives none:
+    it now has Tracks | About, the review looked up by title and artist through `/api/album/extras` (web `app-album.js`
+    aboutArtist + app.js's `app-album` class, Mallard `AppAlbumPage` + core `AppRow.aboutArtist`): *on dev (testing).*
+    Mallard's own Qobuz screen (side menu → Qobuz) still opens its older album page, to be made the album page: it is
+    the album page now (AppAlbumPage fed from /api/qobuz/album, core `QobuzItem.asAlbumRow`/`QobuzTokens`), and an album
+    the library has opens the library's own (`lib/qobuzlibrary.js`: `/api/qobuz/browse` rows carry `album_offset`; the
+    web's Qobuz browser follows it too): *on dev (testing).*
+27. **ListenBrainz "For You" on Home** (owner, 30 Nov: "Add the ListenBrainz For You row to Home"): a Home row of
+    the plugin's own For You releases (its Material home shelf, `LBFForYou`), in both apps' Settings → Home Screen,
+    shown only while Lyrion has the plugin. Not from `LBFForYou` (Material's, so only where Material is): the plugin's own
+    For You list, walked through the MPP's engine (`lib/lbforyou.js`, web `home-lbforyou.js`, Mallard `LbForYou.kt`), so a
+    release the library lacks opens the plugin's page for it: *on dev (testing).*
+28. **Smart Picks: where each album is from** (owner, 30 Nov, list item 1): every pick shows its source — the service's
+    logo (Qobuz, TIDAL…) or the library's book — at the tile's top right as the Library grid's tiles do, on the Home
+    carousel, the grid and the Smart Picks screen; the screen (smaller art) also says "from Qobuz" / "from your library".
+    Done (web `source-badge.js`, Mallard `TileSource` + core `Sources`; the server's `pickSource`): *on dev (testing).*
+29. **Add a streaming album to its service's library from Mallard** (list item 2): a pick played rather than added, and
+    then opened, has no way to add it; adding any streaming album goes to that service through Lyrion. The adding is
+    item 30's. A pick not in the library now opens its own album page (Home's tile, the Smart Picks card's cover and
+    words): found again in Qobuz (`/api/smart-picks/album`, lib/smartpickalbum.js) and shown as the Qobuz album page,
+    with ⊕ "Add to Qobuz library": *on dev (testing).* Now playing's album, streamed from Qobuz and not in the
+    library, opens its catalogue page the same way (the status carries the track's url, tag u): *on dev (testing).*
+30. **The album page's streaming library controls** (list item 3): for any streaming album, ⋯ has "Add to X library" /
+    "Remove from X library"; not in the service's library, a ⊕ in a circle where the heart is (the same as Add); added,
+    the hollow heart, Remove staying in ⋯. Done (`lib/streaminglib.js`, GET/POST /api/streaming/library: TIDAL through
+    its tidal_info/tidal_action by id, Qobuz through its favourites and the album menu's own Add/Remove row; web
+    `streaming-lib.js`, Mallard core `ServiceLibrary` + AlbumHeartButton's ⊕): *on dev (testing).* A Qobuz album from
+    Apps (no durable url) and other services get no control yet.
+31. **Smart Picks from every source** (list item 4): confirm it isn't Qobuz alone — every streaming plugin LMS has, and
+    local albums. Confirmed: Qobuz alone today. Owner, 30 Nov: picks stay DISCOVERY (artists not owned) — "from your
+    library" only once a pick has been added; resolved on Qobuz first, then TIDAL (and any other service). Done: a pick is
+    found on Qobuz first, then on TIDAL, Deezer or Spotify through each app's own search (`lib/smartsources.js`, the one
+    search's engine); its service and album url are kept with it, and Play, Queue, Add (into that service's library) and
+    its album page go back to it: *on dev (testing).* The library exclusion still reads Qobuz's favourites only.
+32. **The artist page lists every album by the artist** (list item 5): not only the streaming favourites — as Mandarin
+    and Rouen; those not in a service's library marked by its logo, with item 30's Add. Done, both apps: after the
+    library's, "More on Qobuz and TIDAL" — each service's albums of theirs the library hasn't, one edition each (the plain
+    one), newest first, an album two services have under the first; found through each app's own search, its artist row
+    and the artist's page (`lib/discography.js`, `/api/artist-discography`); each tile wears its service's mark and a ＋
+    into that service's library; a tap opens its album page: *on dev (testing).*
+33. **Versions** (list item 6): one album's versions grouped by artist and title, whatever the edition words
+    (remastered, deluxe, special edition…) and the year; each shows its source; not in the library a ＋, added a −
+    (Mandarin's). The owner may refine the matching later. Done, both apps: the album page's Versions tab (under More in
+    three columns): the library's albums by the same artist with the same title once the edition words (lib/album-version.js),
+    a bracketed year and the service's marks are off, then each service's editions the library hasn't
+    (`/api/album/versions`); each row its edition (or "1998 release") and source ("Your files", "Qobuz"…), ＋ for a
+    service's, − for one added from a service, nothing for your own files: *on dev (testing).*
+34. **Smart Picks' adding** (list item 7): the auto-add switch becomes Off / Add to library / Add to Listen Later (Listen
+    Later only while its plugin is installed); a pick already in the library still offers Listen Later; with Add to
+    library set, a pick still offers Listen Later. Listen Later and Wish List show only where the plugin is installed.
+    Done: Settings → Smart Picks → Add the genre picks: Off / Add to library / Add to Listen Later (the last only while the
+    plugin is in LMS; an older yes reads as library), and every card has ＋ Listen Later while the plugin is there, an
+    owned pick too (`/api/smart-picks/later`; a streaming pick by its service and id, `listenlater add source:<service>`):
+    *on dev (testing).*
+35. **Share card: the review on or off** (list item 8): a switch for the Music & Artist Information review on the card
+    (its reviews are sometimes wrong); the source to be worked on later. Settings → Artwork & metadata → Review on the
+    share card, on by default: one switch on the server (lib/sharecardprefs.js), carried on /api/album/extras as `card`,
+    which both apps' cards obey: *on dev (testing).*
+36. **Android Auto** (list item 9): as Mandarin's and Rouen's; minimal for safety — Smart Picks, Random albums and
+    Downloads. Done (Mallard): the car lists Random albums (the server's set of the day) and Smart
+    Picks; a tap makes This phone the room (at home; away it already is) and the server plays the album there, so it
+    sounds in the car from the phone, its controls Mallard's media session (`CarService`, core `CarShelf`). Mallard keeps
+    no downloads: the third list comes with Music on Device (item 47): *on dev (testing).*
+37. **The Shelf in the bottom bar** (list item 10): when on, it doesn't always appear in the bottom bar beside Library;
+    find why; always there when on, and out of the side menu. Why: Mallard's bottom bar started from a kept setting
+    nothing ever filled (SettingsKept is never attached), so it showed the Shelf only once the side menu or Settings
+    had asked; the web's started hidden on every page load until the server answered. Both keep the last answer now
+    (Mallard Store.navShelf, web localStorage) and ask again on coming back on screen: *on dev (testing).*
+38. **Away from home: streaming albums cached ahead?** (list item 11): two stutters on streamed albums; confirm whether the
+    server pulls the whole album while it starts playing — confirm only, for now.
+    Confirmed (30 Nov): it doesn't. Only the library's own files are fetched ahead (by their LMS id); a streamed track
+    plays from the bytes LMS streams to the phone's player, and LMS hands a player one track ahead at most. LMS has no
+    command that gives out a service track's address, so nothing can fetch further ahead without side effects. Offered:
+    keep the current and next streamed track whole in Mallard's cache (awaiting the owner). Owner, 30 Nov: yes, one
+    whole track, playback still starting near instantly; no hidden player. Done: Mallard's player now holds up to 30
+    minutes (still at most 48 MB) ahead instead of 5, so the playing track is fetched whole as fast as the network
+    allows, a streamed one too, then the next one LMS hands over; it starts playing at 1.5 s held, as before:
+    *on dev (testing).*
+39. **Home carousels and the side menu** (list item 12): Home rows (in Settings → Home Screen) for Listen Later, Wish List
+    (their folders) and New Releases (which changes each Friday by the plugin's settings — confirm what it does through
+    the MPP). Listening History on the side menu too. The side menu in this order: Local Music, Qobuz, TIDAL, Smart Picks,
+    Listening History, Pitchfork, Playlists, Dynamic Playlists; then Rescan library (Lyrion's rescan, then Mallard's) and
+    Settings. Import a playlist moves to the Playlists screen's top right; Random albums, Home and Favourites leave it.
+    Owner, 30 Nov: Local Music is ON HOLD (local music is still to be added to Lyrion). Labels and Merged albums stay,
+    each shown only when needed: Labels while the feature is on, Merged albums only once an album has been merged.
+    Done, both apps: the menu in that order (Apps kept after them, as it is the only way to the other plugins), Listening
+    History its plugin's page while LMS has it, Merged albums only once one is (`/api/settings/features` `merged`),
+    Import a playlist at the Playlists screen's top right; Home, Random albums and Favourites out (Home's rows reach
+    them). New Releases is a Home row: the ListenBrainz Fresh Releases plugin's All Releases for THIS WEEK (Monday to
+    Sunday, the whole current week shown so Friday's releases stay all weekend; how many weeks is the plugin's own
+    "Weeks to show" setting), found by its This Week picture (`lib/lbforyou.js`, `/api/home/lbnew`). Rescan library was
+    already Lyrion's scan, then Mallard's index (the server rebuilds when LMS's last scan moves). Listen Later and Wish
+    List rows were already there (item 43): *on dev (testing).*
+40. **Random albums stay put** (list item 13): the carousel and its wall show the same albums, the same on every return,
+    new only on a refresh or at midnight. Done: the server keeps one set a day (`lib/randomalbums.js`, through
+    lib/homepicks.js), `refresh=1` from the wall's Refresh only: *on dev (testing).*
+41. **Backup and restore** (list item 14): everything Mallard keeps (settings, its database) backed up by hand or on a
+    schedule (time and weekday), ten kept (the oldest dropped), in the data folder outside the container; restore from any
+    of them; no passphrase; a backup to the phone too. Done: Settings → System → Backup in both apps (`lib/backup.js`):
+    one file of the server's own state (its settings with the Lyrion connection and keys, favourites, album edits and
+    merges, Dynamic Playlists, label choices, radio rooms, play history, Smart Picks, rescued covers — never caches, logs
+    or the Tailscale identity) in data/backups; by hand or on a schedule (on, hour, weekdays); ten kept, the oldest
+    dropped (three "before a restore" apart); each saved to the phone or brought back from a file; restore keeps a
+    before-restore copy, then the server restarts: *on dev (testing).*
+42. **Away from home: earbuds out** (list item 15): *removed (owner, 30 Nov: "it seems to be ok now").*
+43. **Listen Later and Wish List carousels open their grids** (list item 16): as from Apps. Each row's title opens its
+    list's folder as Apps shows it, the album grid (`/api/listenlater/albums` answers its `page`, lib/listenlater.js
+    folderPage): *on dev (testing).*
+44. **A Favourites carousel** (list item 17): opens to an album grid. A Favourites row on Home in both apps (Settings →
+    Home Screen; the server's rows had left it out, so Mallard's never showed), its title opening Favourites, an album
+    grid: *on dev (testing).*
+45. **Playback to the phone, reviewed** (list item 18): look for quirks against Mandarin's and Rouen's away-from-home
+    playback; the owner pulls logs when this comes up.
+46. **The side menu is read once** (list item 19): it re-reads its rows each time it opens; cache them. Why: Mallard
+    built the menu afresh on each opening and asked four things in turn (the server's name, its switches, the services,
+    the apps), rows popping in as each answered. Now `MenuKept` (MenuDrawer.kt) keeps them for the app's life, read in the
+    background on coming on screen, after a setting is saved, or when five minutes old; the web's Pitchfork lookup is kept
+    per room (`apps-browser.js`): *on dev (testing).*
+47. **Music on Device** (owner, 30 Nov, list item 20): local playback of the music stored on the phone — a "Music on
+    Device" Home carousel opening its own album grid screen — exactly as Mandarin does it (Mallard; the web page cannot
+    reach a phone's own storage). Done (Mallard), as Mandarin's: Settings → Audio Devices → Music on device chooses a folder with Android's own
+    picker (no permission asked; `LocalMusic`, Mandarin's engine: tags and covers read, kept, the folder watched); Home's
+    "Music on device" row and its wall (Focus and Sort); its album page (`PhoneAlbumScreen`: Play Now, Shuffle, Queue,
+    a track from itself); played on the phone's own player (PhoneStreamService's local mode, through the USB DAC too),
+    the mini player and the lock screen's controls on it (`LocalNow`), Lyrion's relay and its player for this phone
+    standing aside until Lyrion plays to the phone again; and Android Auto's third list, On this phone: *on dev
+    (testing).*
+48. **TIDAL albums in Apps refused** (found 30 Nov, mapping item 30): TIDAL's album rows play through its own
+    `tidal_browse` and open ⋯ through `tidal_info`, and the Apps engine let through only an app's own tag (`tidal`), so
+    every Play, Queue and ⋯ on a TIDAL album answered "That action isn't available" (403). An advertised app's own
+    `<tag>_…` commands are allowed now (`lib/apps.js` allowedCommand): *on dev (testing).*
+49. **Qobuz and TIDAL in the side menu, and their blank icons** (owner, 30 Nov, with screenshots): TIDAL wasn't in the
+    side menu; the side menu's Qobuz ("Browse Qobuz") was plain text rows, unlike Apps → Qobuz / TIDAL; and several
+    rows' icons were solid brass squares (Qobuz Search, My Playlists, Qobuz Playlists; TIDAL Featured, Playlists). Why
+    the squares: LMS's own menu tiles sit 8px inside a clear margin, so the brass painter (glyph.js / Glyph.kt), looking
+    for a tile only on the picture's outer edge, took a light tile with a thin mark for "a light shape on nothing" and
+    painted it all. It looks a few pixels in now (a near-whole ring only, so round icons stay as they were). The side
+    menu's Qobuz and TIDAL open their plugins' pages, as Apps does (Pitchfork's way); a Qobuz album there gets the ⊕ /
+    "Add to Qobuz library" by its names (`lib/appalbums.js` withService), which Apps' Qobuz albums lacked: *on dev
+    (testing).*
+50. **Smaller genre boxes** (owner, 30 Nov, screenshot of Home's Browse by genre): the boxes are too big. Two to a
+    row still, 56 tall (was 88) with the name at 15 (was 18) and a smaller disc, in Mallard and the web app's Mallard
+    look: *on dev (testing).*
+51. **No YouTube on the wall display** (owner, 30 Nov): remove the YouTube API key (Settings → Wall display on the web,
+    Artwork & metadata in Mallard) and the wall display's YouTube video slides. Done: the key's rows are gone from both apps, its
+    routes and the stored key from the server, and the display plays no YouTube; its keyless video clips (Dailymotion,
+    iTunes previews) stay: *on dev (testing).*
+52. **Qobuz and TIDAL vanished from the side menu after a Lyrion restart** (owner, 30 Nov: "Now they show — huge
+    delay"): a service probe made while Lyrion restarted, or while its Qobuz menu was timing out, read as "not
+    installed" and was kept five minutes (and the apps kept it longer). `lib/services.js` (moved out of index.js) keeps
+    what was last known of a service whose probe FAILED and tries again within a minute; a definite answer (no plugin,
+    signed out) still changes it at once: *on dev (testing).*
+53. **This phone: when Lyrion sends no audio** (owner, 30 Nov, after a silent afternoon: "do the self-recovery for away
+    playback"): after two quick server restarts Lyrion took the relay's stream connections and sent nothing, track after
+    track, until it was restarted; the phone sat buffering and the server's Now playing said bit-perfect. From LMS's
+    source: its stream answer always starts with headers, so silence means it hasn't read the request (busy, or out of
+    file descriptors) and asking again can't help while that lasts. The relay now calls a stream that brings nothing in
+    6 s stalled, lets it go without telling LMS (STMn would skip, STMd would say delivered — it used to send STMd for an
+    empty stream), and `lib/relayrecover.js` checks LMS on a NEW connection: answering, the track is asked for afresh
+    (`playlist index N`, twice at most); not, the phone is told "Lyrion isn't accepting connections — restart Lyrion".
+    Now playing says Opus from the moment the phone asks for it: *on dev (testing).*
+54. **A Qobuz album in the library reads as not in Qobuz** (owner, 30 Nov, TOOL – 10,000 Days): it is in the Qobuz
+    favourites and in the library, yet its page shows ⊕ "Add to Qobuz library", adding fails ("Qobuz didn't find that
+    album"), and from Search it showed added, then not. Why: the plugin marks titles " (Hi-Res)" (its labelHiResAlbums),
+    " [E]", " [AI]", "* ", and the library knows the album without them, so the favourites key and the search behind
+    Add never matched; and only the first 500 favourite albums were read. Both now: the plugin's marks set aside
+    (`lib/qobuzlibrary.js` bareTitle), every page of favourites read (to 5,000): *on dev (testing).*
+55. **One search for everything** (owner, 30 Nov): the bottom bar's Search searches the library and every app (Qobuz,
+    TIDAL, …); a plugin's own search (Qobuz's, TIDAL's) uses that search, or exactly its look — not a bare dialog. Found
+    on the way: Mallard's search never showed Qobuz or TIDAL at all (it asked three times and kept Pitchfork's part only).
+    Now the server finds and runs each app's OWN search (`lib/appsearch.js`, `lib/search-routes.js`: its search row on
+    its top page, or one level down under Search; the albums of its answer's album folder peeked), each a section of
+    the search drawn with the Apps screen's rows and tiles (web `app-search.js`, Mallard core `AppSearch.kt`), and a
+    plugin's Search row opens this search with its app first: *on dev (testing).*
+56. **Screens refresh when nothing changed** (owner, 30 Nov, after all other work): lots of the UI reloads and redraws on
+    returning to a screen that doesn't need it; look at the apps' caching (web and Mallard).
+    Done for the screens that showed it most. A screen coming back is drawn at once from what it last showed and read
+    again quietly behind, drawn again only when what it shows changed (`public/screen-keep.js`; Mallard `AlbumKept`,
+    core `AppMenuKeep`). Web: Home's Listen Later, Wish List, Favourites and ListenBrainz rows (the plugin's lists
+    read once in ten minutes); Home's Library row read again only when the Library's sort moved (a look at the Library
+    always made it stale); Apps & radio's Back (no more "Reading…", and its place kept); Playlists, Dynamic Playlists
+    and Favourites (no more "Loading…" on each open, the list's place kept). Mallard: the album page (no "Loading…" on
+    returning; its About read once in ten minutes); a plugin's pages (Back no longer re-reads and loses its place);
+    Home's rows left as they are when the answer is the same; Smart Picks and Playlists drawn at once: *on dev
+    (testing).*
+57. **Qobuz, TIDAL and the other plugins in the side menu within seconds of an update** (owner, 30 Nov, after all other
+    work): after an update they take too long to show.
+    Found: the web page asked which services Lyrion has ONCE per page load, and an answer made while the server or
+    Lyrion was still starting ("none": no player yet, a plugin not answering) hid the rows until a reload; the server
+    probed only when a client asked, kept a list of NO apps for five minutes, never dropped its apps list when Lyrion
+    came back or a plugin was installed, and made the menu wait on every plugin's probe; Mallard showed nothing after a
+    start until the answer came and kept a failed answer for five minutes. Now the server probes a reconnected Lyrion
+    itself, at once and every 10 s while its plugins settle (an empty menu then isn't "signed out"), answers from what
+    it keeps without waiting, says `known: false` before it knows, and forgets its apps after a reconnect, a plugin
+    change or a restart; both apps keep the rows last known (drawn at once), ask again as the menu opens, and leave
+    the rows alone (asking every 3 s) while the server doesn't know: *on dev (testing).*
+58. **A streaming album in its service's library sometimes reads as not in it** (owner, 30 Nov, with screenshots and a
+    log, after all other work): an album in the Qobuz favourites (Yard Act – You're Gonna Need A Little Music) shows its
+    heart, then at times ⊕ (not in the library), so it is added again; across the board, not only albums favourited in
+    Mallard. Lead: a /api/streaming/library check that took 15 s (the favourites walk through Lyrion) answered "not in"
+    instead of "don't know"; a slow, failed or partial read must never flip the state.
+    Found: the favourites walk answered `[]` ("none") when it failed or stopped part-way, and that empty list REPLACED
+    the minute's cache, so every album in the account read as ⊕ until the next good read. Now `qobuzFavoriteAlbums`
+    answers null when it couldn't read them all, the cache (`lib/qobuzfavcache.js`) keeps what it last knew, answers
+    at once from it while one walk refreshes it, and until a first whole read says "don't know" (the heart is left as
+    it is): *on dev (testing).*
+59. **A Mallard helper plugin for Lyrion** (owner, 30 Nov, after all other work, "although it may mean doing things
+    twice"): a small Perl LMS plugin of our own beside the server, giving what Lyrion's JSON-RPC can't — a streaming
+    track's real address and album ids (cache ahead for Qobuz and TIDAL, item 38), the true favourites state from the
+    Qobuz and TIDAL plugins' own code (item 58), and instant events for track changes, scans and plugins (item 57, less
+    polling). The heavy work stays in the server; other plugins are called, never changed.
+    First part done: `lms-plugin/MallardHelper` (Perl; `mallard version`, `mallard favorites service:qobuz|tidal`, the
+    plugins' own favourite albums WITH their ids, read-only, an error and never "none" when a service can't say). The
+    server is its repository (`lib/lmshelper.js`: the zip packed from the folder, the same bytes every time for LMS's
+    sha1 check, and repo.xml at the address the app reached the server at); both apps' Plugins → Repositories add it in
+    one tap, then it installs from Available as any plugin. With it in LMS, the Qobuz favourites and a TIDAL album's
+    library state come from it (a library album matched by its extid's id), the menu walks the fallback: *on dev
+    (testing).*
+    Second part, CACHE AHEAD for Qobuz and TIDAL (owner's choice "Phone caches them": kept on the phone as the library's
+    files are, the stream itself at home, its Opus away): helper 1.1.0's `<player> mallard stream url:…` answers a
+    track's stream as its own plugin would play it on that player; the server (`lib/phonestreams.js`) names each
+    `qobuz-<n>`/`tidal-<n>` in the phone's queue ahead and as it starts, fetches it (the address kept 5 min, asked again
+    once when refused) and makes its Opus as a file's; only a track seen in a phone's queue is ever fetched, and the
+    service's address never leaves the server. Mallard takes those ids as it takes a file's.
+    Third part, EVENTS (no plugin needed): the server keeps a session on Lyrion's own push channel, Cometd
+    (`lib/lmscometd.js`, `lib/lmspush.js`, checked against Slim/Web/Cometd.pm). A player's status is pushed when it
+    changes and every 30 s, applied as the poll applies it (random album radio tops up at once), and the 2.5 s poll
+    leaves that player alone while its pushes come; a finished scan, a library change or a player come or gone runs the
+    poll's check at once; a plugin installed or switched (`prefset plugin.state`) asks its services and apps again at
+    once. The poll stays the authority (connected or not) and takes a player back the moment its pushes stop.
+    A FIXED PUBLIC ADDRESS (owner): https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml — the project's
+    website (docs/helper, `npm run helper:pack`; a test fails when the plugin changes and it isn't re-packed). Live once
+    dev is merged to main.
+60. **The phone starts playing by itself when the network changes** (owner, 30 Nov: "when it drops to mobile data … the
+    app starts playback … and it's not connected to Bluetooth. Playback shouldn't happen when moving from WiFi to mobile
+    data onto VPN or back onto WiFi"). Found: when the phone's way to the server changes, its player in Lyrion says
+    goodbye and hello again. A goodbye while Lyrion thought it was playing made Lyrion remember "it was playing", and the
+    next hello resumed it (its power-on resume). Now the server pauses the phone's player in Lyrion before letting it go
+    (waiting at most 2 s), sets it never to resume on its own (`powerOnResume PauseOff-NoneOn`), and the no-audio
+    recovery starts nothing for a player no longer playing. On the phone: a pause it makes itself (headphones out,
+    another app's sound) is told to Lyrion, Stop pauses Lyrion's player too, and only a fresh play from Lyrion starts
+    sound (a track that fails, or one added to a stopped player, no longer does): *on dev (testing).*

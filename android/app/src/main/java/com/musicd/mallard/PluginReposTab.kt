@@ -41,10 +41,20 @@ import com.musicd.mallard.client.PluginRepos
  */
 
 @Composable
-internal fun ReposTab(repos: List<String>, busy: Boolean, onAdd: (String) -> Unit, onRemove: (String) -> Unit) {
+internal fun ReposTab(repos: List<String>, busy: Boolean, onAdd: (String) -> Unit, onRemove: (String) -> Unit, helper: com.musicd.mallard.client.LmsHelper? = null) {
     var url by remember { mutableStateOf("") }
     val add = { if (!busy && url.isNotBlank()) { onAdd(url); url = "" } }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Mallard's own helper plugin (item 59): this server is its repository, added with one tap; installed under Available
+        val h = helper
+        if (h != null && (h.repo != null || h.installed)) {
+            Text(PluginRepos.HELPER, color = paletteColor(Palette.TEXT), fontSize = 15.sp, fontWeight = FontWeight.W600)
+            Text(PluginRepos.HELPER_NOTE, color = paletteColor(Palette.TEXT_DIM), fontSize = 14.sp, lineHeight = 20.sp)
+            val said = PluginRepos.helperSaid(h, repos)
+            if (said != null) Text(said, color = paletteColor(Palette.ACCENT), fontSize = 14.sp)
+            else h.repo?.let { r -> PluginPill(PluginRepos.HELPER_ADD, true, if (busy) Modifier else Modifier.clickable { onAdd(r) }) }
+            Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(min = 1.dp, max = 1.dp).background(paletteColor(Palette.BORDER)))
+        }
         Text(PluginRepos.NOTE, color = paletteColor(Palette.TEXT_DIM), fontSize = 14.sp, lineHeight = 20.sp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val shape = RoundedCornerShape(999.dp)

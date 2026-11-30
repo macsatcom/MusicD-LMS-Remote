@@ -41,9 +41,7 @@ import java.util.concurrent.Executors
 class NowPlayingService : Service() {
 
     companion object {
-        private const val TAG = "NowPlaying"
-        private const val CHANNEL = "now_playing"
-        private const val NOTIFICATION_ID = 1
+        private const val TAG = "NowPlaying"; private const val CHANNEL = "now_playing"; private const val NOTIFICATION_ID = 1
 
         const val ACTION_PREVIOUS = "com.musicd.mallard.PREVIOUS"
         const val ACTION_PLAY_PAUSE = "com.musicd.mallard.PLAY_PAUSE"
@@ -58,6 +56,7 @@ class NowPlayingService : Service() {
 
         @Volatile var latest: Zone? = null
             private set
+        @Volatile var token: MediaSession.Token? = null   // the media session's, for Android Auto's browser (CarService)
         @Volatile var latestArt: Bitmap? = null
             private set
         @Volatile var reachable: Boolean = true
@@ -120,7 +119,7 @@ class NowPlayingService : Service() {
                 setCallback(Callbacks(), main)
                 setPlaybackState(state(null))
                 isActive = true
-            }
+            }.also { token = it.sessionToken }
         } catch (e: Exception) {
             Log.w(TAG, "no media session on this device", e)
             null
@@ -152,7 +151,7 @@ class NowPlayingService : Service() {
         commands.shutdownNow()
         uiHandler.removeCallbacksAndMessages(null)
         ui.quitSafely()
-        runCatching { session?.isActive = false; session?.release() }
+        token = null; runCatching { session?.isActive = false; session?.release() }
         session = null
         latest = null
         NowPlayingWidget.render(this, null, null, reachable)
@@ -180,7 +179,7 @@ class NowPlayingService : Service() {
             if (!Net.hasNetwork(this)) {
                 if (reachable) { reachable = false; showSoon(latest) }
                 sleep(5_000)
-                if (SystemClock.elapsedRealtime() - idleSince > IDLE_STOP_MS) { main.post { stopSelf() }; return }
+                if (!CarPlay.held && SystemClock.elapsedRealtime() - idleSince > IDLE_STOP_MS) { main.post { stopSelf() }; return }
                 continue
             }
             try {
@@ -203,7 +202,7 @@ class NowPlayingService : Service() {
                 reachable = true
                 publish(client, st.zone)
                 if (st.zone?.isPlaying == true) idleSince = SystemClock.elapsedRealtime()
-                if (SystemClock.elapsedRealtime() - idleSince > IDLE_STOP_MS) {
+                if (!CarPlay.held && SystemClock.elapsedRealtime() - idleSince > IDLE_STOP_MS) {
                     main.post { stopSelf() }
                     return
                 }
@@ -218,7 +217,7 @@ class NowPlayingService : Service() {
                 if (failures == 1) Log.i(TAG, "server unreachable: ${e.message}")
                 showSoon(latest)
                 wake = false; sleep(minOf(30_000L, 2_000L * failures))   // the wake this try answered spent, or the pause ends at once (item 400)
-                if (SystemClock.elapsedRealtime() - idleSince > IDLE_STOP_MS) { main.post { stopSelf() }; return }
+                if (!CarPlay.held && SystemClock.elapsedRealtime() - idleSince > IDLE_STOP_MS) { main.post { stopSelf() }; return }
             }
         }
     }
@@ -284,7 +283,7 @@ class NowPlayingService : Service() {
 
     private fun state(zone: Zone?): PlaybackState {
         var actions = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
-            PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP
+            PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or PlaybackState.ACTION_PLAY_FROM_MEDIA_ID
         if (zone == null || zone.nextAllowed) actions = actions or PlaybackState.ACTION_SKIP_TO_NEXT
         if (zone == null || zone.previousAllowed) actions = actions or PlaybackState.ACTION_SKIP_TO_PREVIOUS
         val s = when (zone?.state) {
@@ -355,6 +354,7 @@ class NowPlayingService : Service() {
         override fun onStop() = command("pause")
         override fun onSkipToNext() = command("next")
         override fun onSkipToPrevious() = command("previous")
+        override fun onPlayFromMediaId(mediaId: String?, extras: android.os.Bundle?) { if (mediaId != null) CarPlay.play(this@NowPlayingService, mediaId) }   // Android Auto's tap (CarService)
     }
 
     private fun send(body: (ServerClient) -> Unit) {
@@ -367,7 +367,7 @@ class NowPlayingService : Service() {
         }
     }
 
-    private fun command(cmd: String) {
+    private fun command(cmd: String) { if (LocalNow.on) { main.post { LocalNow.command(cmd) }; return }   // Music on device plays here (item 47)
         send { client ->
             val zone = zoneId ?: client.zones().lastZone ?: return@send
             client.control(zone, cmd)

@@ -16,12 +16,31 @@ data class Service(val tag: String, val name: String, val usable: Boolean, val n
 
 /** One row of a Qobuz menu: a [node] to open further (by [itemId]), or an album (by [token]). */
 data class QobuzItem(val node: Boolean, val itemId: String, val token: String, val title: String, val subtitle: String, val imageKey: String?,
-                     val canQueue: Boolean, val canFavorite: Boolean) {
+                     val canQueue: Boolean, val canFavorite: Boolean, val albumOffset: Long? = null, val year: Int? = null) {
+    /** The artist alone: the plugin's second line ends in "(Year)". */
+    val artist: String get() = subtitle.replace(YEAR_AT_END, "").trim()
+
+    /**
+     * The album as the album page's row (AppAlbumPage, as a plugin's album; bug-list item 26): its title, artist, year and
+     * cover, Play Now and Queue as this album's token with the kind to send ([QobuzTokens]).
+     */
+    fun asAlbumRow() = AppRow("playable", title, artist.ifEmpty { null }, imageKey, null, go = token, play = QobuzTokens.of("play_now", token),
+        add = if (canQueue) QobuzTokens.of("queue", token) else null, albumPage = true, year = year ?: YEAR_AT_END.find(subtitle)?.groupValues?.get(1)?.toIntOrNull())
+
     companion object {
+        private val YEAR_AT_END = Regex("""\s*\((\d{4})\)\s*$""")
         private fun JSONObject.text(k: String): String? = if (!has(k) || isNull(k)) null else optString(k).ifEmpty { null }
         fun parse(j: JSONObject) = QobuzItem(j.optString("kind") == "node", j.optString("item_id"), j.optString("token"), j.optString("title"),
-            j.optString("subtitle"), j.text("image_key"), j.optBoolean("can_queue", true), j.optBoolean("can_favorite", false))
+            j.optString("subtitle"), j.text("image_key"), j.optBoolean("can_queue", true), j.optBoolean("can_favorite", false),
+            if (j.has("album_offset") && !j.isNull("album_offset")) j.optLong("album_offset") else null, if (j.has("year") && !j.isNull("year")) j.optInt("year") else null)
     }
+}
+
+/** A Qobuz token with the kind /api/qobuz/play is to be sent ("play_now" or "queue"): one album token serves both, so the album page's rows carry the kind. */
+object QobuzTokens {
+    fun of(kind: String, token: String) = "$kind:$token"
+    /** (kind, token); a token with no kind plays now. */
+    fun split(s: String): Pair<String, String> = s.indexOf(':').let { i -> if (i > 0 && s.substring(0, i) in setOf("play_now", "queue")) s.substring(0, i) to s.substring(i + 1) else "play_now" to s }
 }
 
 /** A level of the menus: its [title], [items] from [start] of [total], and the plugin's own words when it has nothing. */
@@ -39,6 +58,11 @@ data class QobuzTrack(val title: String, val artist: String, val duration: Doubl
 
 /** An album's page: its tracks, whether it is in the account's favourites, the plugin's words instead of tracks. */
 data class QobuzAlbum(val favorite: Boolean, val canFavorite: Boolean, val tracks: List<QobuzTrack>, val notice: String?) {
+    /** The tracks as the album page's rows: a tap plays one, ⋯ queues it. */
+    fun asMenu(title: String) = AppMenu(title, tracks.size, 0, "list", notice, tracks.map { t ->
+        AppRow("playable", t.title, t.artist.ifEmpty { null }, null, null, play = QobuzTokens.of("play_now", t.token), add = if (t.canQueue) QobuzTokens.of("queue", t.token) else null)
+    })
+
     companion object {
         fun parse(j: JSONObject): QobuzAlbum {
             val a = j.optJSONArray("tracks") ?: JSONArray()
@@ -57,8 +81,13 @@ object QobuzWords {
     const val EXPIRED = "That's from a while ago — open it again"
 }
 
-fun ServerClient.services(): List<Service> {
-    val a = getJson("/api/services", 30_000).optJSONArray("services") ?: JSONArray()
+/** The server's streaming services, or null while it doesn't know yet (it or Lyrion just started: bug-list item 57). */
+fun ServerClient.services(): List<Service>? = servicesOf(getJson("/api/services", 30_000))
+
+/** /api/services' answer: null when it says it knows nothing yet (`known: false`, or Lyrion not connected) — not "none". */
+fun servicesOf(j: JSONObject): List<Service>? {
+    if (j.optBoolean("known", true).not() || j.optBoolean("connected", true).not()) return null
+    val a = j.optJSONArray("services") ?: JSONArray()
     return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { Service(it.optString("tag"), it.optString("name"), it.optBoolean("usable"), it.optString("notice").ifEmpty { null }) }
 }
 
