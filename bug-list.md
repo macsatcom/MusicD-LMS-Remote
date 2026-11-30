@@ -218,3 +218,8 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     look: *on dev (testing).*
 51. **No YouTube on the wall display** (owner, 30 Nov): remove the YouTube API key (Settings → Wall display on the web,
     Artwork & metadata in Mallard) and the wall display's YouTube video slides.
+52. **Qobuz and TIDAL vanished from the side menu after a Lyrion restart** (owner, 30 Nov: "Now they show — huge
+    delay"): a service probe made while Lyrion restarted, or while its Qobuz menu was timing out, read as "not
+    installed" and was kept five minutes (and the apps kept it longer). `lib/services.js` (moved out of index.js) keeps
+    what was last known of a service whose probe FAILED and tries again within a minute; a definite answer (no plugin,
+    signed out) still changes it at once: *on dev (testing).*

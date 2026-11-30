@@ -3916,72 +3916,10 @@ async function searchQobuz(q, playerId, limit) {
   }));
 }
 
-// ---- streaming-service availability ---------------------------------------
-// The owner can log out of Qobuz and remove the plugin from LMS; nothing about
-// the app should still offer it. Probed lazily and cached, because it needs two
-// round trips per service and the answer only changes when the owner changes a
-// server setting. `refresh=1` forces a re-probe (the Settings screen and the
-// side menu both offer it).
-const SERVICE_TAGS = ["qobuz", "tidal", "deezer", "spotty"];
-const SERVICE_LABEL = { qobuz: "Qobuz", tidal: "TIDAL", deezer: "Deezer", spotty: "Spotify" };
-const SERVICE_TTL = 5 * 60 * 1000;
-let serviceCache = { at: 0, list: null, inflight: null };
-
-async function probeServices() {
-  const player = state.players[0] && state.players[0].id;
-  // With no player we cannot run the second step at all (every `<tag> items`
-  // dispatch is needs-client=1). Reporting "unusable" then would hide a
-  // perfectly good Qobuz whenever the server has no players connected, so
-  // treat it as UNKNOWN and leave the UI as it was.
-  if (!player) return null;
-  // `apps` names every ENABLED app plugin, so a service the owner installed
-  // that we don't know about still gets a label; it can't see login state, so
-  // serviceStatus still decides usability.
-  const apps = await state.lms.listApps().catch(() => []);
-  const byTag = new Map(apps.map(a => [a.tag, a.name]));
-  const tags = [...new Set([...SERVICE_TAGS, ...apps.map(a => a.tag)])];
-  // In parallel: each tag costs two round trips, and a server with a dozen app
-  // plugins made this a ~25-RPC serial walk in front of a user action.
-  const results = await Promise.all(tags.map(tag =>
-    state.lms.serviceStatus(tag, player).catch(() => null)));
-  const out = [];
-  results.forEach((st, i) => {
-    if (!st || !st.installed) return;
-    const tag = tags[i];
-    out.push({ tag, name: SERVICE_LABEL[tag] || byTag.get(tag) || tag,
-               installed: true, usable: !!st.usable, notice: st.notice || null });
-  });
-  return out;
-}
-
-async function services(force) {
-  if (!state.connected || !state.lms) return serviceCache.list || [];
-  if (force && serviceCache.inflight) await serviceCache.inflight.catch(() => {});
-  if (!force && serviceCache.list && (Date.now() - serviceCache.at) < SERVICE_TTL) return serviceCache.list;
-  // Coalesce concurrent probes — the side menu and a search can ask at once.
-  if (!force && serviceCache.inflight) return serviceCache.inflight;
-  serviceCache.inflight = probeServices()
-    .then((list) => {
-      // A null probe means "couldn't tell" (no player). Keep whatever we knew
-      // and do NOT stamp the cache, or one blip hides every service for the
-      // whole TTL — the failure mode is silent and looks like a bug in the app.
-      if (list === null) { serviceCache.inflight = null; return serviceCache.list || []; }
-      serviceCache = { at: Date.now(), list, inflight: null };
-      return list;
-    })
-    .catch((e) => { serviceCache.inflight = null; log.debug("service probe failed:", e.message); return serviceCache.list || []; });
-  return serviceCache.inflight;
-}
-
-// Invalidate on reconnect: a server that just came back may have had plugins
-// added, removed or signed in while we were away.
-function invalidateServices() { serviceCache = { at: 0, list: serviceCache.list, inflight: null }; }
-
-async function serviceUsable(tag) {
-  const list = await services(false);
-  const s = list.find(x => x.tag === tag);
-  return !!(s && s.usable);
-}
+// ---- streaming-service availability (lib/services.js: probed, kept, and a failed probe is not an answer) ----
+const { SERVICE_LABEL, makeServices } = require("./lib/services");
+const serviceStore = makeServices({ connected: () => state.connected, lms: () => state.lms, player: () => state.players[0] && state.players[0].id, log });
+const services = serviceStore.services, invalidateServices = serviceStore.invalidate, serviceUsable = serviceStore.usable;
 
 // Every /api/qobuz/* route goes through this, so an absent or logged-out plugin
 // answers "unavailable" instead of a raw socket-error 500 the UI can't read.

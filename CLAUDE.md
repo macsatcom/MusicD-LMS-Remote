@@ -640,8 +640,9 @@ tags, no automatic releases, no cluttered history.
   not have its plugins declared missing, so null falls through to the root
   probe, which is authoritative. `apps 0 999` enumerates enabled app plugins
   but CANNOT see login state (neither the Qobuz nor Tidal plugin declares a
-  `condition()`). `/api/services` caches for 5 min and coalesces concurrent
-  probes; `requireService()` fronts every `/api/qobuz/*` route so an unusable
+  `condition()`). `/api/services` (`lib/services.js`) caches for 5 min and coalesces concurrent
+  probes; a probe that FAILED (no answer: Lyrion restarting or slow) is not an answer — the service keeps what was last
+  known of it and is probed again within a minute; `requireService()` fronts every `/api/qobuz/*` route so an unusable
   service answers 503 `{unavailable:true}` instead of a raw socket-error 500.
   The client hides the side-menu entry and the tile heart, and skips the
   external Qobuz search entirely. The Qobuz SOURCE BADGE stays — the album
