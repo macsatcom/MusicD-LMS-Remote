@@ -181,7 +181,10 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     share card, on by default: one switch on the server (lib/sharecardprefs.js), carried on /api/album/extras as `card`,
     which both apps' cards obey: *on dev (testing).*
 36. **Android Auto** (list item 9): as Mandarin's and Rouen's; minimal for safety — Smart Picks, Random albums and
-    Downloads.
+    Downloads. Done (Mallard): the car lists Random albums (the server's set of the day) and Smart
+    Picks; a tap makes This phone the room (at home; away it already is) and the server plays the album there, so it
+    sounds in the car from the phone, its controls Mallard's media session (`CarService`, core `CarShelf`). Mallard keeps
+    no downloads: the third list comes with Music on Device (item 47): *on dev (testing).*
 37. **The Shelf in the bottom bar** (list item 10): when on, it doesn't always appear in the bottom bar beside Library;
     find why; always there when on, and out of the side menu. Why: Mallard's bottom bar started from a kept setting
     nothing ever filled (SettingsKept is never attached), so it showed the Shelf only once the side menu or Settings
