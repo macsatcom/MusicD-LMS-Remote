@@ -23,8 +23,14 @@
     if (r.go && w.__openAppPage) w.__openAppPage(r.title, r.go);
   }
 
+  /** When each row was last read, and its rows. The plugin's list is walked through Lyrion, so a visit within ten
+   *  minutes (well inside its tokens' thirty) keeps what is shown without asking (item 56). @type {Record<string, number>} */
+  const at = {};
+  /** @type {Record<string, any[]>} */ const now = {};
   /** @param {string} id */
   async function load(id) {
+    const shownEl = document.getElementById("home-" + id);
+    if (at[id] && Date.now() - at[id] < 10 * 60 * 1000 && shownEl && shownEl.childElementCount) return;
     const el = document.getElementById("home-" + id);
     const sec = el && el.closest(".home-section");
     if (!el || !sec) return;
@@ -34,10 +40,13 @@
       const j = await res.json();
       const rows = (j && j.rows) || [];
       page[id] = (j && j.page) || null;
-      if (!rows.length) { sec.classList.add("hidden"); el.innerHTML = ""; return; }
-      el.innerHTML = "";
-      for (const r of rows) el.appendChild(w.__buildAlbumTile({ title: r.title, subtitle: r.subtitle || "", image_key: r.image_key || null }, () => open(r)));
+      at[id] = Date.now();
+      now[id] = rows;   // the tiles open today's rows: their tokens are this answer's
+      if (!rows.length) { sec.classList.add("hidden"); el.innerHTML = ""; if (w.__forgetShown) w.__forgetShown(el); return; }
       sec.classList.remove("hidden");
+      if (w.__showsAlready && w.__showsAlready(el, rows.map((r) => [r.title, r.subtitle, r.image_key, r.album && r.album.offset]))) return;   // the same releases: kept (item 56)
+      el.innerHTML = "";
+      rows.forEach((r, i) => el.appendChild(w.__buildAlbumTile({ title: r.title, subtitle: r.subtitle || "", image_key: r.image_key || null }, () => open(now[id][i] || r))));
     } catch (e) { /* the server away: what's painted stays */ }
   }
 

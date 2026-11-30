@@ -1141,7 +1141,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // only, not the Focus facets: the row is labelled "Library" and links to the
   // whole library, so silently hiding most of it behind an active filter would
   // be a surprise. Set from the Library wall via applyLibView().
-  let homeLibraryStale = false;
+  let homeLibraryStale = false, homeLibraryFor = "";   // the sort Home's Library row was drawn for (item 56)
   function homeLibrarySortQuery() {
     const p = new URLSearchParams();
     p.set("sort", libView.sort);
@@ -1151,9 +1151,9 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   }
   async function loadHomeLibrary() {
     if (!homeLibrary) return;
-    homeLibraryStale = false;
+    homeLibraryStale = false; homeLibraryFor = homeLibrarySortQuery();
     try {
-      const r = await fetch("/api/library/albums?offset=0&count=30&" + homeLibrarySortQuery(), { cache: "no-store" });
+      const r = await fetch("/api/library/albums?offset=0&count=30&" + homeLibraryFor, { cache: "no-store" });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
       const albums = (j && j.albums) || [];
@@ -1215,7 +1215,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
   async function applyLibView() {
     saveLibView();
-    homeLibraryStale = true;   // Home's Library row follows this sort
+    if (homeLibrarySortQuery() !== homeLibraryFor) homeLibraryStale = true;   // Home's Library row follows this sort: drawn again only when it moved (item 56)
     renderLibraryControls();
     libWall.seq++;
     const mySeq = libWall.seq;
@@ -8135,7 +8135,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   if (importBtn) importBtn.addEventListener("click", () => { if (window.__openImportSheet) window.__openImportSheet(); });
 
   let stack = [];     // [{kind:"list"} | {kind:"playlist", id, title}]
-  let seq = 0;
+  let seq = 0; const kept = window.__listKeeper ? window.__listKeeper() : null;   // the list as last drawn, put back at once (item 56)
 
   const msg = (cls, text) => {
     body.innerHTML = "";
@@ -8159,13 +8159,13 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const f = stack[stack.length - 1] || { kind: "list", title: "Playlists" };
     titleEl.textContent = f.title || "Playlists";
     backBtn.hidden = stack.length <= 1; if (importBtn) importBtn.hidden = f.kind !== "list";
-    body.scrollTop = 0;
     if (f.kind === "playlist") loadPlaylist(f);
     else loadList();
+    body.scrollTop = f.scroll || 0;   // Back to the list: where it was
   }
 
   async function loadList() {
-    msg("qb-loading", "Loading…");
+    if (!(kept && kept.show(body))) msg("qb-loading", "Loading…");
     const mine = ++seq;
     let j;
     try {
@@ -8173,8 +8173,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       j = await r.json();
       if (mine !== seq) return;
       if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
-    } catch (e) { if (mine === seq) msg("qb-empty", "Couldn’t load: " + e.message); return; }
-    const list = (j && j.playlists) || [];
+    } catch (e) { if (mine === seq && !(kept && kept.showing(body))) msg("qb-empty", "Couldn’t load: " + e.message); return; }
+    const list = (j && j.playlists) || []; if (kept && kept.same(body, list)) return;   // what it shows already
     body.innerHTML = "";
     if (!list.length) {
       msg("qb-empty", "No playlists yet. Select some albums or tracks and use “Add to playlist”.");
@@ -8189,12 +8189,12 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         title: pl.title || "Untitled",
         subtitle: n == null ? "" : n + (n === 1 ? " track" : " tracks"),
         art: pl.art || [],
-      }, () => { stack.push({ kind: "playlist", id: pl.id, title: pl.title,
+      }, () => { stack[stack.length - 1].scroll = body.scrollTop; stack.push({ kind: "playlist", id: pl.id, title: pl.title,
                             url: pl.url, extid: pl.extid, remote: pl.remote }); render(); });
       tile.classList.add("is-playlist");
       grid.appendChild(tile);
     }
-    body.appendChild(grid);
+    body.appendChild(grid); if (kept) kept.keep(body, list);
   }
 
   // An affirmative "this is a local playlist we own" — never merely "not known
@@ -8499,7 +8499,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   if (!openBtn || !overlay || !body) return;
 
   let stack = [];      // [{kind:"list"} | {kind:"detail", id, name}]
-  let seq = 0;
+  let seq = 0; const kept = window.__listKeeper ? window.__listKeeper() : null;   // the wall as last drawn, put back at once (item 56)
   const PAGE = 60;
 
   const msg = (cls, text) => {
@@ -8530,14 +8530,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const f = stack[stack.length - 1] || { kind: "list" };
     backBtn.hidden = stack.length <= 1;
     titleEl.textContent = f.kind === "detail" ? (f.name || "Dynamic Playlist") : "Dynamic Playlists";
-    body.scrollTop = 0;
     if (f.kind === "detail") loadDetail(f);
     else loadList();
+    body.scrollTop = f.scroll || 0;   // Back to the wall: where it was
   }
 
   // ---- The wall of playlists ----
   async function loadList() {
-    msg("qb-loading", "Loading…");
+    if (!(kept && kept.show(body))) msg("qb-loading", "Loading…");
     const mine = ++seq;
     let j;
     try {
@@ -8545,9 +8545,9 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       j = await r.json();
       if (mine !== seq) return;
       if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
-    } catch (e) { if (mine === seq) msg("qb-empty", "Couldn’t load: " + e.message); return; }
+    } catch (e) { if (mine === seq && !(kept && kept.showing(body))) msg("qb-empty", "Couldn’t load: " + e.message); return; }
 
-    const list = (j && j.playlists) || [];
+    const list = (j && j.playlists) || []; if (kept && kept.same(body, list)) return;   // what it shows already
     body.innerHTML = "";
     const intro = document.createElement("div");
     intro.className = "lp-intro";
@@ -8566,7 +8566,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const grid = document.createElement("div");
     grid.className = "album-grid";
     for (const pl of list) grid.appendChild(tile(pl));
-    body.appendChild(grid);
+    body.appendChild(grid); if (kept) kept.keep(body, list);
   }
 
   // A 2x2 mosaic of the first four covers — a Live Playlist has no artwork of
@@ -8585,7 +8585,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
                 + (pl.order === "random" ? " · random" : "")
                 + " · " + ruleSummary(pl.view),
       art: pl.art || [],
-    }, () => { stack.push({ kind: "detail", id: pl.id, name: pl.name }); render(); });
+    }, () => { stack[stack.length - 1].scroll = body.scrollTop; stack.push({ kind: "detail", id: pl.id, name: pl.name }); render(); });
     btn.classList.add("is-playlist");
     return btn;
   }
@@ -8867,22 +8867,22 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   window.__openAlbumSheet = openAlbumSheet;
 
   // ---- the Favourites screen --------------------------------------------
-  const close = () => { overlay.classList.add("hidden"); document.body.style.overflow = ""; };
+  const favKept = window.__listKeeper ? window.__listKeeper() : null; const close = () => { overlay.classList.add("hidden"); document.body.style.overflow = ""; };
   overlay.querySelectorAll("[data-fav-close]").forEach(el => el.addEventListener("click", close));
   const msg = (cls, text) => { body.innerHTML = ""; const d = document.createElement("div"); d.className = cls; d.textContent = text; body.appendChild(d); };
 
   async function open() {
     overlay.classList.remove("hidden");
     document.body.style.overflow = "hidden";
-    msg("qb-loading", "Loading\u2026");
+    if (!(favKept && favKept.show(body))) msg("qb-loading", "Loading\u2026");   // the grid as last drawn, put back at once (item 56)
     await refreshKeys();
     let j;
     try {
       const r = await fetch("/api/favourites", { cache: "no-store" });
       j = await r.json();
       if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
-    } catch (e) { msg("qb-empty", "Couldn\u2019t load: " + e.message); return; }
-    const albums = (j && j.albums) || [];
+    } catch (e) { if (!(favKept && favKept.showing(body))) msg("qb-empty", "Couldn\u2019t load: " + e.message); return; }
+    const albums = (j && j.albums) || []; if (favKept && favKept.same(body, albums)) return;   // what it shows already
     if (!albums.length) {
       msg("qb-empty", "No favourites yet. Long-press any album and choose \u201cAdd to Favourites\u201d.");
       return;
@@ -8899,7 +8899,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       });
       grid.appendChild(tile);
     }
-    body.appendChild(grid);
+    body.appendChild(grid); if (favKept) favKept.keep(body, albums);
   }
   openBtn.addEventListener("click", open);
   window.__openFavourites = open;

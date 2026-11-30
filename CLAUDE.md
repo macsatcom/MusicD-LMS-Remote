@@ -496,6 +496,12 @@ tags, no automatic releases, no cluttered history.
   Don't reintroduce fixed fast polls.
   A request that changes what plays asks again AT ONCE: `public/play-watch.js` (wraps fetch) and Mallard's core
   `PlaybackChange.kt` (in `ServerClient.post`) hold ONE list of those paths — keep the two in step. Never a per-button poke.
+- A SCREEN COMING BACK IS DRAWN AS IT WAS (owner, bug-list item 56): from what it last showed, at once, and read again
+  quietly, redrawn only when what it SHOWS changed — compared by what is seen (names, covers, places), never by the
+  engine's tokens, which are new in every answer (keep the newest tokens: they live 30 minutes). Web `screen-keep.js`
+  (`__showsAlready`, `__listKeeper`), apps-browser.js's Back; Mallard `AlbumKept` (cleared when the albums move: an
+  offset names another album after a rescan), core `AppMenuKeep`, HomeKept's `same()`. Don't bring back a "Loading…"
+  over a screen that has something to show.
 - STORED playlists (`playlists …` CLI) are a different namespace from the live
   player queue (`playlist …` / `playlistcontrol`). Every `playlists` command is
   server-global — pass `""` as the player id, NOT a real one. In

@@ -64,7 +64,7 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
     val scope = rememberCoroutineScope()
     var zone by remember { mutableStateOf(zoneId) }
     val room = followRoom(zone, client)
-    var picks by remember { mutableStateOf<List<Pick>>(emptyList()) }
+    var picks by remember { mutableStateOf<List<Pick>>(HomeKept.picks.toList()) }   // today's, as Home holds them: no blank first frame (item 56)
     var banner by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var later by remember { mutableStateOf(false) }   // Listen Later's plugin is in LMS: every card offers it (item 34)
@@ -86,7 +86,7 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
         val r = withContext(Dispatchers.IO) { runCatching { LibraryClient { c.getJson(it) }.smartPicks() } }
         failed = r.exceptionOrNull()?.let { com.musicd.mallard.client.Failure.worthAgain(it) } == true
         r.onSuccess { sp ->
-            picks = sp.picks; later = sp.later
+            if (sp.picks != picks) picks = sp.picks; later = sp.later
             // The page's words: the server's own reason when it has one, else that it didn't answer; building, or none yet.
             banner = when {
                 sp.error != null -> "Couldn't load Smart Picks — " + sp.error to true

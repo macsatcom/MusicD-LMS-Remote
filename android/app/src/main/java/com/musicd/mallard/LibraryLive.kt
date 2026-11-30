@@ -28,6 +28,7 @@ internal object LibraryLive {
     fun moved() {
         LibraryWall.fallBehind()
         ArtistPages.kept.stale()
+        AlbumKept.kept.clear()   // an offset may name another album now (item 56)
         moves++
     }
 

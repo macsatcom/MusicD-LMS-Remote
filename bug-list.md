@@ -298,6 +298,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     plugin's Search row opens this search with its app first: *on dev (testing).*
 56. **Screens refresh when nothing changed** (owner, 30 Nov, after all other work): lots of the UI reloads and redraws on
     returning to a screen that doesn't need it; look at the apps' caching (web and Mallard).
+    Done for the screens that showed it most. A screen coming back is drawn at once from what it last showed and read
+    again quietly behind, drawn again only when what it shows changed (`public/screen-keep.js`; Mallard `AlbumKept`,
+    core `AppMenuKeep`). Web: Home's Listen Later, Wish List, Favourites and ListenBrainz rows (the plugin's lists
+    read once in ten minutes); Home's Library row read again only when the Library's sort moved (a look at the Library
+    always made it stale); Apps & radio's Back (no more "Reading…", and its place kept); Playlists, Dynamic Playlists
+    and Favourites (no more "Loading…" on each open, the list's place kept). Mallard: the album page (no "Loading…" on
+    returning; its About read once in ten minutes); a plugin's pages (Back no longer re-reads and loses its place);
+    Home's rows left as they are when the answer is the same; Smart Picks and Playlists drawn at once: *on dev
+    (testing).*
 57. **Qobuz, TIDAL and the other plugins in the side menu within seconds of an update** (owner, 30 Nov, after all other
     work): after an update they take too long to show.
     Found: the web page asked which services Lyrion has ONCE per page load, and an answer made while the server or
