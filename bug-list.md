@@ -395,3 +395,7 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     copy (lossless, rate, depth), then your own files, the newest. Tiles say "3 versions"; the album page's Versions lists
     the copies with Main; ⋯ on another copy says Make this the main version (kept in data/album-versions.json across
     rescans, and in backups). Every copy still opens and plays: *on dev (testing).*
+66. **The Shelf's Favourites shows none in Mallard** (owner, 30 Nov, two screenshots: Favourites has a screenful, the
+    Shelf's Favourites tab "No favourites yet"). The server marks a favourite `fv: 1` (lib/shelf.js); Mallard read it
+    with `optBoolean`, which reads a NUMBER as false, so no album was ever a favourite there (the web page reads it as a
+    truthy number and was right). Now Mallard reads 1 as a favourite (`ShelfLibrary`, ShelfTest): *on dev (testing).*

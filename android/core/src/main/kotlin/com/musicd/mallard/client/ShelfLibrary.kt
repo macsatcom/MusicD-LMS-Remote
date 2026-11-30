@@ -73,7 +73,7 @@ data class ShelfLibrary(
             kinds = o.optJSONArray("ty")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotEmpty() } }.orEmpty(),
             format = o.str("fm"),
             version = o.optJSONArray("v")?.takeIf { it.length() == 2 }?.let { it.optString(0) to it.optString(1) },
-            tile = o.str("q"), favourite = o.optBoolean("fv", false), label = o.int("l")
+            tile = o.str("q"), favourite = o.optInt("fv", 0) == 1 || o.optBoolean("fv", false), label = o.int("l")   // the server sends 1 (lib/shelf.js); optBoolean reads a number as false (item 66)
         )
 
         private fun names(a: JSONArray?) = objects(a).map { ShelfName(it.optString("name"), it.optInt("count")) }

@@ -315,4 +315,9 @@ class ShelfTest {
         assertEquals(ShelfZone("z2", "Study", "playing"), ShelfZone.pick(listOf(ShelfZone("z1", "Kitchen", "stopped"), ShelfZone("z2", "Study", "playing")), "gone"))
         assertEquals("z1", ShelfZone.pick(listOf(ShelfZone("z1", "Kitchen", "stopped")), "kitchen")?.id)
     }
+
+    @Test fun `a favourite is the server's fv 1, as lib-shelf sends it (item 66, Favourites showed none)`() {
+        val l = ShelfLibrary.parse(JSONObject("""{"genres":[],"labels":[],"albums":[{"o":1,"t":"Futha","a":"Heilung","g":[],"b":"H","fv":1},{"o":2,"t":"X","a":"Y","g":[],"b":"Y","fv":0}]}"""))!!
+        assertEquals(listOf(true, false), l.albums.map { it.favourite })
+    }
 }
