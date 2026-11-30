@@ -223,3 +223,17 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     installed" and was kept five minutes (and the apps kept it longer). `lib/services.js` (moved out of index.js) keeps
     what was last known of a service whose probe FAILED and tries again within a minute; a definite answer (no plugin,
     signed out) still changes it at once: *on dev (testing).*
+53. **This phone: when Lyrion sends no audio** (owner, 30 Nov, after a silent afternoon: "do the self-recovery for away
+    playback"): after two quick server restarts Lyrion took the relay's stream connections and sent nothing, track after
+    track, until it was restarted; the phone sat buffering and the server's Now playing said bit-perfect. From LMS's
+    source: its stream answer always starts with headers, so silence means it hasn't read the request (busy, or out of
+    file descriptors) and asking again can't help while that lasts. The relay now calls a stream that brings nothing in
+    6 s stalled, lets it go without telling LMS (STMn would skip, STMd would say delivered — it used to send STMd for an
+    empty stream), and `lib/relayrecover.js` checks LMS on a NEW connection: answering, the track is asked for afresh
+    (`playlist index N`, twice at most); not, the phone is told "Lyrion isn't accepting connections — restart Lyrion".
+    Now playing says Opus from the moment the phone asks for it: *on dev (testing).*
+54. **A Qobuz album in the library reads as not in Qobuz** (owner, 30 Nov, TOOL – 10,000 Days): it is in the Qobuz
+    favourites and in the library, yet its page shows ⊕ "Add to Qobuz library", adding fails ("Qobuz didn't find that
+    album"), and from Search it showed added, then not.
+55. **One search for everything** (owner, 30 Nov): the bottom bar's Search searches the library and every app (Qobuz,
+    TIDAL, …); a plugin's own search (Qobuz's, TIDAL's) uses that search, or exactly its look — not a bare dialog.

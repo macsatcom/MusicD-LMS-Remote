@@ -32,7 +32,9 @@ import java.util.concurrent.Executors
 internal class PhoneRelay(
     private val player: ExoPlayer, private val client: () -> ServerClient?, private val playerId: String, private val opus: () -> Boolean,
     private val files: MediaSource.Factory, private val bytes: MediaSource.Factory, private val ahead: PhoneAhead,
-    private val kept: (String) -> Boolean
+    private val kept: (String) -> Boolean,
+    /** The server's words for the person (`say`: Lyrion sent no audio, and why), shown by the service. */
+    private val onSay: (String) -> Unit = {}
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val reports = Executors.newSingleThreadExecutor()
@@ -197,6 +199,7 @@ internal class PhoneRelay(
             "stop" -> { player.stop(); player.clearMediaItems(); started.clear(); base.clear(); gainDb.clear(); fallback.clear(); forms.clear(); TrackGain.reset() }
             "pause" -> player.pause()
             "resume" -> player.play()
+            "say" -> { note("the server says: ${c.text}", anomaly = true); onSay(c.text) }
         }
     }
 

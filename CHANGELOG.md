@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - This phone, away from home: when Lyrion sends no audio for a track, the server no longer leaves the phone buffering silently. It checks whether Lyrion still answers; if it does, it asks for the track again (twice at most), and if not, the phone says "Lyrion isn't accepting connections — restart Lyrion". It never skips through the queue. Now playing says Opus from the moment the phone asks for it, rather than the file's format until it starts.
 - Fixed - Qobuz and TIDAL no longer disappear from the side menu for minutes after Lyrion restarts or is slow to answer: a check that gets no answer keeps what was known and is tried again within a minute; only a definite answer (signed out, plugin removed) hides them.
 - Added - A Smart Pick that isn't in your library opens its own album page, in the web app and Mallard: tap its tile on Home, or its cover or name on the Smart Picks screen. The page has its tracks, About, and ⊕ to add it to your Qobuz library. A pick you own opens your library's page as before.
 - Changed - Home's Browse by genre boxes are smaller (two to a row still), in Mallard and the web app.

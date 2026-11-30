@@ -43,6 +43,8 @@ class PhonePlayerTest {
         assertFalse(RelayCommand.parse("""{"cmd":"add","seq":4,"fresh":false}""")!!.fresh)
         assertEquals("drop", RelayCommand.parse("""{"cmd":"drop","seq":2}""")!!.cmd)
         for (c in listOf("stop", "pause", "resume")) assertEquals(c, RelayCommand.parse("""{"cmd":"$c"}""")!!.cmd)
+        assertEquals("Lyrion sent no audio", RelayCommand.parse("""{"cmd":"say","text":"Lyrion sent no audio"}""")!!.text)   // the recovery's words
+        assertNull(RelayCommand.parse("""{"cmd":"say","text":" "}"""))   // nothing to say
         assertNull(RelayCommand.parse("""{"cmd":"add"}"""))          // a track needs its number
         assertNull(RelayCommand.parse("""{"cmd":"format"}"""))       // not a command the phone knows
         assertNull(RelayCommand.parse("not json"))

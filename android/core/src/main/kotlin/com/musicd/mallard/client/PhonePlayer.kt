@@ -49,17 +49,19 @@ object PhoneStream {
  *           phone plays it by id, from its cache when it has it (PhoneStream.filePath)
  *   drop    the queued track [seq] let go (the playlist changed)
  *   stop / pause / resume
+ *   say     words for the phone to show ([text]): the server's recovery when Lyrion sends no audio (lib/relayrecover.js)
  * (No volume: LMS has this player fixed at 100%, and its volume is the phone's own — ThisPhone.)
  */
 data class RelayCommand(val cmd: String, val seq: Int = 0, val mime: String = "", val fresh: Boolean = false, val play: Boolean = false,
-                        val gainDb: Double? = null, val trackId: String? = null) {
+                        val gainDb: Double? = null, val trackId: String? = null, val text: String = "") {
     companion object {
         /** A `data:` line's JSON, or null for anything that isn't a command the phone knows. */
         fun parse(json: String): RelayCommand? {
             val j = runCatching { JSONObject(json) }.getOrNull() ?: return null
             val cmd = j.optString("cmd")
-            if (cmd !in setOf("add", "drop", "stop", "pause", "resume")) return null
+            if (cmd !in setOf("add", "drop", "stop", "pause", "resume", "say")) return null
             if ((cmd == "add" || cmd == "drop") && j.optInt("seq", 0) <= 0) return null
+            if (cmd == "say") return j.optString("text").trim().takeIf { it.isNotEmpty() }?.let { RelayCommand("say", text = it) }
             return RelayCommand(cmd, j.optInt("seq", 0), j.optString("mime"), j.optBoolean("fresh"), j.optBoolean("play"),
                 if (!j.has("gain_db") || j.isNull("gain_db")) null else j.optDouble("gain_db"),
                 j.optString("track_id").takeIf { !j.isNull("track_id") && it.matches(Regex("\\d+")) })

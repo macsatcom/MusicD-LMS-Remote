@@ -368,6 +368,11 @@ tags, no automatic releases, no cluttered history.
   STMs,DSCO,STMd. The caps' FORMAT ORDER (`wav,alc,ogg,ops,flc,…`) is what makes each a passthrough; `flc` first
   re-encodes WAV/ALAC. Player prefs `digitalVolumeControl 0`, level 100, `mp3StreamingMethod 1`; audg is ignored.
   Away, over the tailnet, `/api/zones` is that phone's player alone ("This phone").
+  NO AUDIO FROM LMS (`lib/relayrecover.js`): LMS's stream answer always starts with headers, so a stream that connects
+  and brings NOTHING in 6 s (`STALL_MS`) means LMS hasn't read it (busy, or out of file descriptors). The relay lets it
+  go WITHOUT telling LMS — STMn or a failing DSCO make it SKIP, STMd says delivered — and the recovery probes LMS on a
+  NEW connection (never the pooled one): answering → `playlist index N` (twice at most in two minutes); not → the phone
+  is told (`say`). It never runs through the queue.
   CACHE AHEAD, AS MANDARIN'S (`lib/phonefiles.js`, Mallard `StreamCache`/`PhoneAhead`/`CachePlan`): LMS hands a player
   ONE track ahead, so the phone asks `/api/phone/ahead` (LMS's own play order) and fetches each track by its LMS id from
   `/api/phone/file?id=[&q=opus]` (the file via LMS's `/music/<id>/download`, Range passed through; or Opus made once and
