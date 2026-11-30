@@ -3,7 +3,7 @@
 	<id>179bf59f-c25e-4753-a100-b02006e1cdb1</id>
 	<name>MallardHelper</name>
 	<module>Plugins::MallardHelper::Plugin</module>
-	<version>1.0.0</version>
+	<version>1.1.0</version>
 	<description>PLUGIN_MALLARDHELPER_DESC</description>
 	<creator>MusicD LMS Remote</creator>
 	<homepageURL>https://github.com/meltface-80/MusicD-LMS-Remote</homepageURL>

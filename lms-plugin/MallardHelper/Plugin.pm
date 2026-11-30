@@ -8,18 +8,27 @@ package Plugins::MallardHelper::Plugin;
 #   mallard version                      -> version
 #   mallard favorites service:qobuz|tidal -> count, albums_loop [{ id, title, version, artist }]
 #                                           or error (no count) when the service could not say: never "none"
+#   <player> mallard stream url:<qobuz://…|tidal://…>
+#                                        -> service, track_id, stream_url, mime, samplerate, samplesize, or error:
+#                                           the track's stream as the plugin itself would play it on that player (its
+#                                           account, its quality, its sample-rate limit), for the Mallard SERVER to
+#                                           fetch ahead and hand to the phone (owner, item 59). Never the phone's.
 #
 # The server served this plugin itself (lib/lmshelper.js) and reads it where LMS has it (`can mallard favorites ?`).
 
 use strict;
 use base qw(Slim::Plugin::Base);
 
+use JSON::XS::VersionOneAndTwo;
+use MIME::Base64 qw(decode_base64);
+
 use Slim::Control::Request;
 use Slim::Utils::Log;
 use Slim::Utils::PluginManager;
+use Slim::Utils::Prefs;
 use Slim::Utils::Timers;
 
-use constant VERSION => '1.0.0';
+use constant VERSION => '1.1.0';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -34,6 +43,7 @@ sub initPlugin {
 	#                                                            needsClient isQuery hasTags function
 	Slim::Control::Request::addDispatch(['mallard', 'version'],   [0, 1, 0, \&_version]);
 	Slim::Control::Request::addDispatch(['mallard', 'favorites'], [0, 1, 1, \&_favorites]);
+	Slim::Control::Request::addDispatch(['mallard', 'stream'],    [1, 1, 1, \&_stream]);
 }
 
 sub _version {
@@ -135,6 +145,92 @@ sub _tidal {
 		$log->warn("TIDAL favourites: $@");
 		$done->(undef, 'TIDAL failed');
 	}
+}
+
+# A streaming track's stream, answered once: [done] takes ({ stream_url, … }) or (undef, why).
+sub _stream {
+	my $request = shift;
+	my $url     = $request->getParam('url') || '';
+	my $client  = $request->client;
+	my $answered = 0;
+
+	my $done = sub {
+		my ($info, $why) = @_;
+		return if $answered++;
+		if (ref $info eq 'HASH' && $info->{stream_url}) {
+			for my $k (qw(service track_id stream_url mime samplerate samplesize)) {
+				$request->addResult($k, "$info->{$k}") if defined $info->{$k};
+			}
+		}
+		else {
+			$request->addResult('error', $why || 'no answer');
+		}
+		$request->setStatusDone();
+	};
+
+	$request->setStatusProcessing();
+	Slim::Utils::Timers::setTimer(undef, time() + WAIT, sub { $done->(undef, 'the service did not answer in time') });
+
+	if    ($url =~ m{^qobuz://})              { _qobuzStream($client, $url, $done) }
+	elsif ($url =~ m{^(?:tidal|wimp)://(\d+)}) { _tidalStream($client, $1, $done) }
+	else                                      { $done->(undef, 'not a Qobuz or TIDAL track') }
+}
+
+# Qobuz: as its ProtocolHandler's getNextTrack — crackUrl, getFileInfo (what the stream is), getFileUrl (where).
+sub _qobuzStream {
+	my ($client, $url, $done) = @_;
+	return $done->(undef, 'Qobuz is not enabled') unless _enabled('Plugins::Qobuz::Plugin', 'getAPIHandler')
+		&& Plugins::Qobuz::ProtocolHandler->can('crackUrl');
+	my ($id, $format) = eval { Plugins::Qobuz::ProtocolHandler->crackUrl($url) };
+	return $done->(undef, 'not a Qobuz track') unless $id;
+	my $api = eval { Plugins::Qobuz::Plugin::getAPIHandler($client) };
+	return $done->(undef, 'no Qobuz account') unless $api && $api->can('getFileInfo') && $api->can('getFileUrl');
+	my $ok = eval {
+		$api->getFileInfo(sub {
+			my $info = shift;
+			return $done->(undef, 'Qobuz did not answer') unless ref $info eq 'HASH';
+			$api->getFileUrl(sub {
+				my $stream = shift;
+				return $done->(undef, 'Qobuz gave no stream') unless $stream && !ref $stream;
+				$done->({ service => 'qobuz', track_id => $id, stream_url => $stream, mime => $info->{mime_type},
+					samplerate => $info->{sampling_rate}, samplesize => $info->{bit_depth} });
+			}, $id, $format, $client);
+		}, $id, $format);
+		1;
+	};
+	unless ($ok) {
+		$log->warn("Qobuz stream: $@");
+		$done->(undef, 'Qobuz failed');
+	}
+}
+
+# TIDAL: as its ProtocolHandler's getNextTrack — getTrackUrl at the plugin's own quality (HI_RES that isn't a plain
+# stream asked again as LOSSLESS), its manifest's first url. Only plain streams, as the plugin plays.
+sub _tidalStream {
+	my ($client, $id, $done) = @_;
+	return $done->(undef, 'TIDAL is not enabled') unless _enabled('Plugins::TIDAL::Plugin', 'getAPIHandler');
+	my $api = eval { Plugins::TIDAL::Plugin::getAPIHandler($client) };
+	return $done->(undef, 'no TIDAL account') unless $api && $api->can('getTrackUrl');
+	my $quality = eval { preferences('plugin.tidal')->get('quality') } || 'LOSSLESS';
+	my $ok = eval { _tidalAsk($api, $id, $quality, $quality eq 'HI_RES', $done); 1 };
+	unless ($ok) {
+		$log->warn("TIDAL stream: $@");
+		$done->(undef, 'TIDAL failed');
+	}
+}
+
+sub _tidalAsk {
+	my ($api, $id, $quality, $fallback, $done) = @_;
+	$api->getTrackUrl(sub {
+		my $r = shift;
+		my $plain = ref $r eq 'HASH' && ($r->{manifestMimeType} || '') =~ m{application/vnd\.tidal\.bt};
+		return _tidalAsk($api, $id, 'LOSSLESS', 0, $done) if ref $r eq 'HASH' && !$plain && $fallback;
+		return $done->(undef, 'TIDAL did not answer') unless $plain;
+		my $m = eval { decode_json(decode_base64($r->{manifest})) };
+		return $done->(undef, 'TIDAL gave no stream') unless ref $m eq 'HASH' && ref $m->{urls} eq 'ARRAY' && $m->{urls}->[0];
+		$done->({ service => 'tidal', track_id => $id, stream_url => $m->{urls}->[0], mime => $m->{mimeType},
+			samplerate => $r->{sampleRate}, samplesize => $r->{bitDepth} });
+	}, $id, { audioquality => $quality, playbackmode => 'STREAM', assetpresentation => 'FULL' });
 }
 
 1;

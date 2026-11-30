@@ -338,8 +338,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     server is its repository (`lib/lmshelper.js`: the zip packed from the folder, the same bytes every time for LMS's
     sha1 check, and repo.xml at the address the app reached the server at); both apps' Plugins → Repositories add it in
     one tap, then it installs from Available as any plugin. With it in LMS, the Qobuz favourites and a TIDAL album's
-    library state come from it (a library album matched by its extid's id), the menu walks the fallback. Still to do:
-    a streaming track's address for cache-ahead (the owner to decide: handing a service's signed stream address to the
-    phone for a lasting cache goes beyond what Lyrion itself does), and events — which need no plugin: Lyrion's own
-    Cometd (`/cometd`) pushes player status, scans and plugin changes to a client that isn't a browser: *on dev
+    library state come from it (a library album matched by its extid's id), the menu walks the fallback: *on dev
     (testing).*
+    Second part, CACHE AHEAD for Qobuz and TIDAL (owner's choice "Phone caches them": kept on the phone as the library's
+    files are, the stream itself at home, its Opus away): helper 1.1.0's `<player> mallard stream url:…` answers a
+    track's stream as its own plugin would play it on that player; the server (`lib/phonestreams.js`) names each
+    `qobuz-<n>`/`tidal-<n>` in the phone's queue ahead and as it starts, fetches it (the address kept 5 min, asked again
+    once when refused) and makes its Opus as a file's; only a track seen in a phone's queue is ever fetched, and the
+    service's address never leaves the server. Mallard takes those ids as it takes a file's. Still to do: events — they
+    need no plugin: Lyrion's own Cometd (`/cometd`) pushes player status, scans and plugin changes.

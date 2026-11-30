@@ -370,7 +370,8 @@ tags, no automatic releases, no cluttered history.
   THIS SERVER IS ITS REPOSITORY — no release: `/lms-helper/repo.xml` + `MallardHelper.zip`, packed deterministically
   (fixed dates) so the sha1 holds; the address is the Host the app used, else (loopback/tailnet) the server's own on its
   way to LMS. Bump `install.xml`'s version AND Plugin.pm's VERSION together (the test checks) or LMS won't update it.
-  Both apps' Plugins → Repositories add it in one tap; the install is LMS's own, from Available.
+  Both apps' Plugins → Repositories add it in one tap; the install is LMS's own, from Available. 1.1.0 added
+  `<player> mallard stream url:` (needsClient: the stream as that player would get it), for the phone's cache ahead.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
@@ -414,7 +415,10 @@ tags, no automatic releases, no cluttered history.
   CACHE AHEAD, AS MANDARIN'S (`lib/phonefiles.js`, Mallard `StreamCache`/`PhoneAhead`/`CachePlan`): LMS hands a player
   ONE track ahead, so the phone asks `/api/phone/ahead` (LMS's own play order) and fetches each track by its LMS id from
   `/api/phone/file?id=[&q=opus]` (the file via LMS's `/music/<id>/download`, Range passed through; or Opus made once and
-  kept in data/cache/phone-opus, LRU 2 GB) into its own LRU cache keyed `t<id>:orig|opus`. `identify` tells the phone
+  kept in data/cache/phone-opus, LRU 2 GB) into its own LRU cache keyed `t<id>:orig|opus`. QOBUZ'S AND TIDAL'S TOO with
+  Mallard helper in LMS (`lib/phonestreams.js`, item 59, owner's choice): ids `qobuz-<n>`/`tidal-<n>` from the queue
+  row's address, their stream from `<player> mallard stream`, fetched HERE (the signed address never leaves the server)
+  and ONLY for a track seen in a phone's queue; core `PhoneStream.TRACK_ID` takes them. `identify` tells the phone
   which track each `strm s` is (`track_id`), so it plays it from its cache WHEN IT HOLDS IT WHOLE (else the player's bytes); a streaming service's track or a
   part-way start (a seek) has none and plays as the player's bytes. Relative addresses, resolved at open: a track
   cached at home plays away.

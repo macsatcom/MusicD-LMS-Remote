@@ -143,8 +143,8 @@ class PhoneStreamService : Service() {
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
         // Mandarin's: the playing track fetched whole as fast as the network allows, so leaving the house is heard from
         // what's on the phone. Up to 30 minutes or 48 MB ahead (owner, bug-list item 38: was 5 minutes): a whole track,
-        // a streamed one too — LMS gives a streaming service's track to no one but its player, so it can't be fetched
-        // ahead by id as the library's are — and then the next one LMS hands over. Playing still starts at 1.5 s held.
+        // a streamed one too (one the server can't fetch ahead by id: with Mallard helper in Lyrion, Qobuz's and TIDAL's
+        // can, item 59) — and then the next one LMS hands over. Playing still starts at 1.5 s held.
         val load = DefaultLoadControl.Builder().setBufferDurationsMs(AHEAD_MS, AHEAD_MS, 1_500, 3_000)
             .setTargetBufferBytes(AHEAD_BYTES).setPrioritizeTimeOverSizeThresholds(false).build()
         return ExoPlayer.Builder(this, renderers).setLoadControl(load)

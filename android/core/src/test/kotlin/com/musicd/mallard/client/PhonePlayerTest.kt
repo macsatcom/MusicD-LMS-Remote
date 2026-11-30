@@ -27,6 +27,14 @@ class PhonePlayerTest {
         assertNull(RelayCommand.parse("""{"cmd":"add","seq":1,"track_id":null}""")!!.trackId)
     }
 
+    @Test fun `a Qobuz or TIDAL track kept ahead as a file's is (item 59), nothing else`() {
+        assertEquals("tqobuz-123456:orig", PhoneStream.cacheKey(PhoneStream.filePath("qobuz-123456", opus = false)))
+        assertEquals("ttidal-77:opus", PhoneStream.cacheKey(PhoneStream.filePath("tidal-77", opus = true)))
+        assertEquals("qobuz-123456", RelayCommand.parse("""{"cmd":"add","seq":1,"track_id":"qobuz-123456"}""")!!.trackId)
+        assertNull(RelayCommand.parse("""{"cmd":"add","seq":1,"track_id":"spotify-1"}""")!!.trackId)
+        assertNull(PhoneStream.cacheKey("/api/phone/file?id=qobuz-x"))
+    }
+
     @Test fun `two choices, and Opus only away (at home always the file)`() {
         assertEquals(listOf("opus", "exact"), PhoneStream.QUALITIES.map { it.first })
         assertEquals("opus", PhoneStream.quality(null)); assertEquals("opus", PhoneStream.quality("flac")); assertEquals("exact", PhoneStream.quality("exact"))
