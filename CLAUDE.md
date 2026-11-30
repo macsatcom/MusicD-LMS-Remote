@@ -303,6 +303,13 @@ tags, no automatic releases, no cluttered history.
   mode, `album.app`; Mallard `AppAlbumPage.kt`). A row whose picture is a plugin's own file (`glyphPath`: not
   `/music/…`, not an image proxy) is `glyph`: both apps turn it into a mask and paint it brass (web `glyph.js`, core
   `Glyph.kt`, one rule and one test table). `dressRows` never reads a REVIEW_TEXT_TAGS plugin's second line.
+- **Listening History** (`lib/listeninghistory.js`; the per-plugin hooks are gathered in `lib/mpphooks.js`): an album
+  row (`playlist`) or a release (`link`, "Album\nArtist" — XMLBrowser sends line1+"\n"+line2) finds the library album by
+  `extid` (TIDAL's `tidal:` AND `wimp:`), else its names; entry lists stay LISTS (albums and tracks mix), releases are
+  the album grid; its plugin icon is never a cover. A row whose `go` says nextWindow refresh/parent RUNS and redraws
+  (`RUN_THEN` in lib/apps.js — its sort row, Pitchfork Reviews' year sort), never opens an empty page. Its item ids are
+  PLACES and shift with every new play: the apps re-read lists on each visit. Its Home shelf (`LHHome`) is Material's.
+  It files itself under LMS's RADIO menu (`menu => 'radios'`), so the engine moves it to the apps (`appFromRadio`).
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
