@@ -376,3 +376,13 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     ahead) read as current. Now the server asks the helper itself (`mallard version`, a minute at a time) and both apps
     say "Mallard helper 1.1.0 is installed and working.", or "Lyrion has Mallard helper 1.0.0; 1.1.0 is available —
     update it under Installed, then restart Lyrion.": *on dev (testing).*
+63. **Versions shows none; it should list Qobuz's and TIDAL's editions too** (owner, 30 Nov: "It shows versions on album
+    pages but shows none available. This should show albums from Qobuz or Tidal not in the library as well for
+    remasters, special editions etc. Look at Mandarin for what versions does"). Found: the services' editions came only
+    from walking the artist's page on each service (its first four folders, judged as album lists), which on real Qobuz
+    and TIDAL pages found nothing, with no fallback. Now each service is searched for "artist title" (its own search, all
+    services at once, 15 s each, kept 15 minutes), its albums folder read to 100, and an edition kept when its title is
+    the same record (edition words off) and the artist is credited (one of "A & B" is enough). MANDARIN'S RULES: the same
+    title from another year with NO edition words is another record (Peter Gabriel's four), not a version; Mandarin's
+    rows say where each is from, its year and its quality ("Your files · 1998 · 24/96"). Mandarin itself lists only
+    copies in the library; the services' editions you don't have are this item's addition, with ＋: *on dev (testing).*

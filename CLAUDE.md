@@ -360,6 +360,8 @@ tags, no automatic releases, no cluttered history.
   plain one; an album two services have, under the first). Versions group by `baseOf()`: lib/album-version.js's edition
   words, a bracketed year and bareTitle's marks off — "Live"/"Remix" stay another record. ＋/− go through item 30's
   `/api/streaming/library`.
+  VERSIONS SEARCH "artist title" on each service (item 63: the artist-page walk found none on real pages), all at
+  once, 15 s each; MANDARIN'S RULE: the same title, another year, no edition words is ANOTHER record (Peter Gabriel's).
 - **Backup and restore** (`lib/backup.js`; owner, item 41): ONE JSON file per backup in data/backups (the volume), the
   server's own STATE files and artwork/ — never caches, logs, or `tailscale/` (the node's identity). Ten of manual,
   scheduled and uploaded together, three "before" apart. A restore writes a "before" backup first, then the files, then

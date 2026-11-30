@@ -62,7 +62,7 @@
       if (key) { const img = document.createElement("img"); img.loading = "lazy"; img.alt = ""; img.src = "/api/image/" + encodeURIComponent(key) + "?size=120"; art.appendChild(img); }
       const words = document.createElement("div"); words.className = "album-version-words";
       const t = document.createElement("div"); t.className = "album-version-title"; t.textContent = v.label;
-      const s = document.createElement("div"); s.className = "album-version-sub"; s.textContent = [FROM[v.source] || v.source, a.year].filter(Boolean).join(" · ") + (v.current ? " · Viewing" : "");
+      const s = document.createElement("div"); s.className = "album-version-sub"; s.textContent = [FROM[v.source] || v.source, a.year, a.quality].filter(Boolean).join(" · ") + (v.current ? " · Viewing" : "");
       words.append(t, s); row.append(art, words);
       const c = control(v); if (c) row.appendChild(c);
       const open = () => { if (v.current) return; if (v.kind === "service") { if (w.__openAppAlbum) w.__openAppAlbum(v.row); } else w.__openAlbum(v.album, { filter: null }); };
