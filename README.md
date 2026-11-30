@@ -73,7 +73,8 @@ Then open `http://<this machine>:3390`, or install [Mallard for Android](https:/
   and the volume levelling applied when it is on.
 - **Audio Devices** — every Lyrion player, its power, random album radio, name and Lyrion's settings for it.
 - **Plugins** *(beta, still being worked on)* — every Lyrion plugin's menus in the app (Apps & radio), and installing,
-  updating and removing plugins.
+  updating and removing plugins. **Mallard helper**, Mallard's own small Lyrion plugin, added in one tap (Plugins →
+  Repositories), reads your Qobuz and TIDAL favourites straight from their plugins.
 - **Your Qobuz and TIDAL albums** beside your own files, through Lyrion's Online Music Library.
 - **Playlists, favourites, share cards**, and four more themes.
 - **A diagnostic log**, off unless you switch it on: the server's, the Android app's and Lyrion's own logs in one file, without
@@ -118,6 +119,7 @@ lib/*.test.js       the tests (npm test)
 public/             the web app and the wall display — no build step
 android/            Mallard for Android: :core (pure Kotlin, tested on the JVM) and :app (Compose)
 musicdnet/          the built-in Tailscale engine (Go, tsnet)
+lms-plugin/         Mallard helper, Mallard's own small Lyrion plugin (Perl), served by the server as its repository
 docs/               the website (GitHub Pages)
 ```
 

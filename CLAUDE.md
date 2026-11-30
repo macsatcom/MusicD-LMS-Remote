@@ -363,6 +363,14 @@ tags, no automatic releases, no cluttered history.
   scheduled and uploaded together, three "before" apart. A restore writes a "before" backup first, then the files, then
   exits 75 (the updater's restart: Docker's restart policy brings it back). Uploads are raw bytes (`express.raw`, sent
   as application/octet-stream: the global JSON parser's limit would refuse a big one). A new state file goes in STATE.
+- **Mallard helper** (`lms-plugin/MallardHelper`, Perl; `lib/lmshelper.js`; owner, item 59): Mallard's OWN Lyrion plugin,
+  for what JSON-RPC can't give. It registers only `mallard …` commands and only CALLS the Qobuz/TIDAL plugins' own
+  functions, read-only, each guarded (enabled, `->can`, `eval`, a 20 s time-out, answered ONCE); a service that can't
+  say is an `error` with no `count`, never "none" (`lms-plugin/test/helper.t` runs it on stand-ins, in `npm test`).
+  THIS SERVER IS ITS REPOSITORY — no release: `/lms-helper/repo.xml` + `MallardHelper.zip`, packed deterministically
+  (fixed dates) so the sha1 holds; the address is the Host the app used, else (loopback/tailnet) the server's own on its
+  way to LMS. Bump `install.xml`'s version AND Plugin.pm's VERSION together (the test checks) or LMS won't update it.
+  Both apps' Plugins → Repositories add it in one tap; the install is LMS's own, from Available.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

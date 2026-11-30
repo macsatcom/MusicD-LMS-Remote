@@ -4552,6 +4552,10 @@ body.show-quality .album-quality.hidden { display: none; }
 .plugin-repo { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .plugin-repo-url { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 500; }
 .plugin-repo .action-btn { flex: 0 0 auto; padding: 6px 14px; font-size: 13px; }
+/* Mallard's own helper plugin, at the head of Repositories (lms-plugins.js, item 59) */
+.plugin-helper { padding: 0 0 14px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.plugin-helper h4 { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--text); }
+.plugin-helper-said { margin: 8px 0 0; font-size: 14px; color: var(--accent-text); }
 
 /* Random Album's disc (Mallard's RandomAlbumTile): an outline drawing at about half the sleeve. */
 .unheard-glyph svg { display: block; width: 3.2rem; height: 3.2rem; }

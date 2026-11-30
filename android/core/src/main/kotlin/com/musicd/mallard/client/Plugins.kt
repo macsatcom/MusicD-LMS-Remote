@@ -92,7 +92,27 @@ object PluginRepos {
     const val BAD = "A repository is the address of its .xml file (http:// or https://, ending .xml)"
     const val ADDED = "Repository added — its plugins show under Available once LMS has read it"
     const val REMOVE = "Remove this repository? Plugins installed from it stay installed."
+    // Mallard's own helper plugin (bug-list item 59; the server is its repository): the web page's words too (lms-plugins.js)
+    const val HELPER = "Mallard helper"
+    const val HELPER_NOTE = "Mallard's own small plugin for LMS: it reads your Qobuz and TIDAL favourites straight from their plugins, so an album's ♥ is always right. Add Mallard's repository, then install Mallard helper under Available."
+    const val HELPER_ADD = "Add Mallard's repository"
+    /** What the Repositories tab says of the helper: installed, its repository added (install it), or neither (null: the Add button). */
+    fun helperSaid(h: LmsHelper, repos: List<String>): String? = when {
+        h.installed -> "Mallard helper ${h.version} is installed."
+        h.repo != null && h.repo in repos -> "Mallard's repository is added — install Mallard helper under Available."
+        else -> null
+    }
 }
+
+/** Mallard's helper plugin as the server says (/api/lms/helper): its repository's address as LMS can reach it, whether LMS has it. */
+data class LmsHelper(val repo: String?, val installed: Boolean, val version: String) {
+    companion object {
+        fun parse(j: JSONObject) = LmsHelper(if (j.isNull("repo")) null else j.optString("repo").ifEmpty { null }, j.optBoolean("installed"), j.optString("version"))
+    }
+}
+
+/** Mallard's helper plugin, as the server says. */
+fun ServerClient.lmsHelper(): LmsHelper = LmsHelper.parse(getJson("/api/lms/helper", 15_000))
 
 /** LMS's plugin page, read. */
 fun ServerClient.plugins(): PluginList = PluginList.parse(getJson("/api/lms/plugins", 30_000))

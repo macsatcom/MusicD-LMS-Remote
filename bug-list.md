@@ -333,3 +333,13 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     track's real address and album ids (cache ahead for Qobuz and TIDAL, item 38), the true favourites state from the
     Qobuz and TIDAL plugins' own code (item 58), and instant events for track changes, scans and plugins (item 57, less
     polling). The heavy work stays in the server; other plugins are called, never changed.
+    First part done: `lms-plugin/MallardHelper` (Perl; `mallard version`, `mallard favorites service:qobuz|tidal`, the
+    plugins' own favourite albums WITH their ids, read-only, an error and never "none" when a service can't say). The
+    server is its repository (`lib/lmshelper.js`: the zip packed from the folder, the same bytes every time for LMS's
+    sha1 check, and repo.xml at the address the app reached the server at); both apps' Plugins → Repositories add it in
+    one tap, then it installs from Available as any plugin. With it in LMS, the Qobuz favourites and a TIDAL album's
+    library state come from it (a library album matched by its extid's id), the menu walks the fallback. Still to do:
+    a streaming track's address for cache-ahead (the owner to decide: handing a service's signed stream address to the
+    phone for a lasting cache goes beyond what Lyrion itself does), and events — which need no plugin: Lyrion's own
+    Cometd (`/cometd`) pushes player status, scans and plugin changes to a client that isn't a browser: *on dev
+    (testing).*
