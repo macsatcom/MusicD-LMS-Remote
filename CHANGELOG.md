@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - A track played on the phone could stop part-way with "corrupted stream": the server could skip a stretch of a track it was still receiving or encoding.
+- Fixed - Android Auto's lists no longer come up empty on a busy mobile connection: they wait longer and keep what was shown last.
 - Fixed - Updating a Lyrion plugin from Mallard or the web page: Mallard helper's row offers Update only when Lyrion has one (or adds this server's repository when Lyrion's is behind), an update waits visibly for the restart instead of vanishing, and Restart waits for downloads to finish.
 - Fixed - On an iPad, the Shelf's zone selector and volume open over the album view (they opened underneath it, the button only turning brass).
 - Fixed - An album's Versions lists the same album on Qobuz and TIDAL as well as its other editions, in the web app and Mallard: a service's copy was hidden whenever your library had that album from anywhere, so Versions showed none.

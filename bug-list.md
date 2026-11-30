@@ -234,7 +234,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Home Screen; the server's rows had left it out, so Mallard's never showed), its title opening Favourites, an album
     grid: *on dev (testing).*
 45. **Playback to the phone, reviewed** (list item 18): look for quirks against Mandarin's and Rouen's away-from-home
-    playback; the owner pulls logs when this comes up.
+    playback; the owner pulls logs when this comes up. The owner's log (30 Nov, 36 hours away and at home) showed:
+    (a) twice a track stopped part-way with "corrupted stream" (once after a 10 s stall at 6 s) though the phone had it
+    whole — the relay counted LMS's bytes, and the Opus's, as they ARRIVED, not as they reached the disk, so a reader
+    following the spool found the disk behind, came up short, and skipped the rest of that stretch: a hole in the stream.
+    Now counted once on disk (as lib/phonefiles.js already did); `lib/relayplayer.test.js` lags the disk and reads along.
+    (b) Android Auto's lists came empty while the phone, away, was fetching the next track (the server answered in 3 ms;
+    the phone gave up at 8 s): car lists now wait 20 s and, failing, show what the car last had. Checked and as they
+    should be: the queue ahead held no files (Qobuz library albums) and cached by id once Mallard helper was in Lyrion;
+    LMS dropped the phone player's connection three times and it was back in 3 s: *on dev (testing).*
 46. **The side menu is read once** (list item 19): it re-reads its rows each time it opens; cache them. Why: Mallard
     built the menu afresh on each opening and asked four things in turn (the server's name, its switches, the services,
     the apps), rows popping in as each answered. Now `MenuKept` (MenuDrawer.kt) keeps them for the app's life, read in the
