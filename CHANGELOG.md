@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - A Qobuz album in your Qobuz library no longer flips to ⊕ (not in the library) now and then: a slow or failed read of the Qobuz favourites through Lyrion used to count as "none"; now the last good read is kept, answered at once while a fresh one is read, and the heart is left alone until the first one.
 - Added - Music on device in Mallard, as Mandarin has it: choose a folder of music on the phone (Settings → Audio Devices → Music on device) and its albums show on Home and in their own wall, open to their page, and play on the phone itself (through a USB DAC too), with the mini player and the lock screen's controls; Android Auto lists them as On this phone.
 - Removed - YouTube from the wall display, in the web app and Mallard: no YouTube API key in Settings (a saved one is forgotten) and no YouTube video slides; the display's keyless video clips (Dailymotion, iTunes previews) stay.
 - Added - Mallard in Android Auto: Random albums and Smart Picks to choose from in the car; a tap plays the album on the phone (This phone), which sounds through the car, with the car's own play, pause and skip.

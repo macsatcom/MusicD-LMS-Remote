@@ -305,6 +305,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     heart, then at times ⊕ (not in the library), so it is added again; across the board, not only albums favourited in
     Mallard. Lead: a /api/streaming/library check that took 15 s (the favourites walk through Lyrion) answered "not in"
     instead of "don't know"; a slow, failed or partial read must never flip the state.
+    Found: the favourites walk answered `[]` ("none") when it failed or stopped part-way, and that empty list REPLACED
+    the minute's cache, so every album in the account read as ⊕ until the next good read. Now `qobuzFavoriteAlbums`
+    answers null when it couldn't read them all, the cache (`lib/qobuzfavcache.js`) keeps what it last knew, answers
+    at once from it while one walk refreshes it, and until a first whole read says "don't know" (the heart is left as
+    it is): *on dev (testing).*
 59. **A Mallard helper plugin for Lyrion** (owner, 30 Nov, after all other work, "although it may mean doing things
     twice"): a small Perl LMS plugin of our own beside the server, giving what Lyrion's JSON-RPC can't — a streaming
     track's real address and album ids (cache ahead for Qobuz and TIDAL, item 38), the true favourites state from the

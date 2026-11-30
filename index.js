@@ -2815,7 +2815,7 @@ app.get("/api/artist-info", async (req, res) => {
 });
 
 // LMS's own settings: the page the apps frame, and its plugins (lib/lms-settings-routes.js).
-require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins") }); const listenLaterPlugin = require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName, albumOut, apps: () => (state.connected ? apps() : null) }); require("./lib/lbforyou").mountLbForYou(app, { apps: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("lbforyou") }); require("./lib/streaminglib").mountStreamingLib(app, { lms: () => (state.connected ? state.lms : null), player: () => (state.players[0] && state.players[0].id) || null, record: (o) => index && index.byOffset.get(o), notConnected, log: log.child("streaminglib"), qobuz: { favourites: qobuzFavorites, key: qobuzFavKey, byToken: (t) => { const e = qobuzActionStore.get(t); return e && Date.now() - e.at < QOBUZ_ACTION_TTL ? e : null; }, resolve: (pid, a, t) => smartSources.find(pid, a, t, "qobuz").then((h) => h && h.row), forget: () => { qobuzFavCache.at = 0; } } }); const appSearch = require("./lib/search-routes").mountAppSearch(app, { engine: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("search"), skip: require("./lib/apps").REVIEW_TEXT_TAGS }); require("./lib/smartpickalbum").mountSmartPickAlbum(app, { ready: (res) => smartReady(res), player: () => (state.players[0] && state.players[0].id) || null, find: (pid, a, t, s) => smartSources.find(pid, a, t, s), put: qobuzActionPut, imageKey: qobuzImageKey, inLibrary: (t, a) => require("./lib/qobuzlibrary").inLibrary(t, a, findRecordByName) }); { const D = require("./lib/discography"); D.mountDiscography(app, D.makeDiscography({ engine: () => (state.connected ? apps() : null), appSearch: () => appSearch, services: (pid) => smartSources.services(pid), artistKey: search.artistKey, normalize: search.normalize, bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: log.child("discography") }), { connected: (res) => (state.connected ? true : (notConnected(res), false)), player: appsPlayer, records: () => index.records, record: (o) => index && index.byOffset.get(o), albumOut, artistKey: search.artistKey, log: log.child("discography") }); } { const B = require("./lib/backup"); B.mountBackups(app, B.makeBackups({ dataDir: DATA_DIR, version: require("./package.json").version, log: log.child("backup") }), { load: loadSettings, save: saveSettings, raw: express.raw({ type: () => true, limit: "500mb" }), restart: () => process.exit(75), log: log.child("backup") }); }   // + Listen Later (its plugin), Home's ListenBrainz For You, a streaming album in its service's library, a Smart Pick's album page, an artist's albums on the services and an album's versions (lib/discography.js); backup and restore, kept in data/backups, by hand or on a schedule (lib/backup.js, item 41)
+require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins") }); const listenLaterPlugin = require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName, albumOut, apps: () => (state.connected ? apps() : null) }); require("./lib/lbforyou").mountLbForYou(app, { apps: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("lbforyou") }); require("./lib/streaminglib").mountStreamingLib(app, { lms: () => (state.connected ? state.lms : null), player: () => (state.players[0] && state.players[0].id) || null, record: (o) => index && index.byOffset.get(o), notConnected, log: log.child("streaminglib"), qobuz: { favourites: qobuzFavorites, key: qobuzFavKey, byToken: (t) => { const e = qobuzActionStore.get(t); return e && Date.now() - e.at < QOBUZ_ACTION_TTL ? e : null; }, resolve: (pid, a, t) => smartSources.find(pid, a, t, "qobuz").then((h) => h && h.row), forget: () => { qobuzFavs.forget(); } } }); const appSearch = require("./lib/search-routes").mountAppSearch(app, { engine: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("search"), skip: require("./lib/apps").REVIEW_TEXT_TAGS }); require("./lib/smartpickalbum").mountSmartPickAlbum(app, { ready: (res) => smartReady(res), player: () => (state.players[0] && state.players[0].id) || null, find: (pid, a, t, s) => smartSources.find(pid, a, t, s), put: qobuzActionPut, imageKey: qobuzImageKey, inLibrary: (t, a) => require("./lib/qobuzlibrary").inLibrary(t, a, findRecordByName) }); { const D = require("./lib/discography"); D.mountDiscography(app, D.makeDiscography({ engine: () => (state.connected ? apps() : null), appSearch: () => appSearch, services: (pid) => smartSources.services(pid), artistKey: search.artistKey, normalize: search.normalize, bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: log.child("discography") }), { connected: (res) => (state.connected ? true : (notConnected(res), false)), player: appsPlayer, records: () => index.records, record: (o) => index && index.byOffset.get(o), albumOut, artistKey: search.artistKey, log: log.child("discography") }); } { const B = require("./lib/backup"); B.mountBackups(app, B.makeBackups({ dataDir: DATA_DIR, version: require("./package.json").version, log: log.child("backup") }), { load: loadSettings, save: saveSettings, raw: express.raw({ type: () => true, limit: "500mb" }), restart: () => process.exit(75), log: log.child("backup") }); }   // + Listen Later (its plugin), Home's ListenBrainz For You, a streaming album in its service's library, a Smart Pick's album page, an artist's albums on the services and an album's versions (lib/discography.js); backup and restore, kept in data/backups, by hand or on a schedule (lib/backup.js, item 41)
 
 // ---------------------------------------------------------------------------
 // Album metadata extras: release year + record label + Pitchfork score/
@@ -3769,23 +3769,15 @@ function qobuzActionPut(play, add, favItemId) {
 // The user's Qobuz favourite album ids, cached briefly (used to fill hearts on
 // library + search tiles). Also keeps each favourite's descend action so a
 // library album can be UN-favourited by id without re-walking the whole menu.
-let qobuzFavCache = { at: 0, keys: new Set(), byKey: new Map() };
-const QOBUZ_FAV_TTL = 60 * 1000;
+// The favourites, kept a minute (lib/qobuzfavcache.js: a failed read never makes them none, item 58).
+const qobuzFavs = require("./lib/qobuzfavcache").makeQobuzFavs({ key: (t, a) => qobuzFavKey(t, a), log,
+  source: () => { const p = state.players[0] && state.players[0].id; return state.connected && p && state.lms.qobuzFavoriteAlbums ? { lms: state.lms, player: p } : null; } });
 // Favourite album rows have no id, so match library albums by title+artist.
 function qobuzFavKey(title, artist) {
   const norm = (s) => String(s || "").toLowerCase().replace(/\s*\(\d{4}\)\s*$/, "").replace(/[^a-z0-9]+/g, " ").trim();
   return norm(require("./lib/qobuzlibrary").bareTitle(title)) + "|" + norm(artist);   // the plugin's " (Hi-Res)" etc. aside (item 54)
 }
-async function qobuzFavorites(force) {
-  const player = state.players[0] && state.players[0].id;
-  if (!state.connected || !player || !state.lms.qobuzFavoriteAlbums) return qobuzFavCache;
-  if (!force && (Date.now() - qobuzFavCache.at) < QOBUZ_FAV_TTL) return qobuzFavCache;
-  const list = await state.lms.qobuzFavoriteAlbums(player).catch((e) => { log.debug("qobuz favourites failed:", e.message); return null; });
-  if (list) qobuzFavCache = { at: Date.now(),
-    keys: new Set(list.map(a => qobuzFavKey(a.title, a.artist))),
-    byKey: new Map(list.map(a => [qobuzFavKey(a.title, a.artist), a])) };
-  return qobuzFavCache;
-}
+async function qobuzFavorites(force) { return qobuzFavs.get(force); }
 // Absolute remote cover → the existing "url-…" image_key form so /api/image
 // serves it through LMS's imageproxy (same as online-library album art).
 function qobuzImageKey(img) {
@@ -4042,8 +4034,8 @@ const smartSources = require("./lib/smartsources").makeSmartSources({ artistKey:
   appSearch: () => appSearch, player: appsPlayer, record: (album, artist) => smartLibraryRecord(album, artist),
   later: { installed: () => listenLaterPlugin.installed(), serviceWords: require("./lib/listenlater").serviceWords, libraryWords: require("./lib/listenlater").addWords },
   qobuz: { usable: () => serviceUsable("qobuz"), search: (pid, t, n) => state.lms.qobuzSearchAlbums(pid, t, n), rowArtist: qobuzRowArtist,
-    favourite: async (pid, node) => { await state.lms.qobuzAlbumFavoriteToggle(pid, node, true); qobuzFavCache.at = 0; },
-    run: (z, a) => state.lms.qobuzRunAction(z, a), keys: async () => (await qobuzFavorites(false)).keys, key: qobuzFavKey } });
+    favourite: async (pid, node) => { await state.lms.qobuzAlbumFavoriteToggle(pid, node, true); qobuzFavs.forget(); },
+    run: (z, a) => state.lms.qobuzRunAction(z, a), keys: async () => { const f = await qobuzFavorites(false); return f.read ? f.keys : null; }, key: qobuzFavKey } });
 const smartReady = (res) => (state.connected ? true : (notConnected(res), false));
 
 // The build's find, cached per artist (misses too); an ERROR is not a miss and isn't kept. The favItemId (Qobuz's menu
@@ -4604,7 +4596,7 @@ app.post("/api/qobuz/favorite", async (req, res) => {
   if (entry.favItemId == null) return res.status(400).json({ error: "favourite unavailable for this result" });
   try {
     const nowFav = await state.lms.qobuzAlbumFavoriteToggle(player, entry.favItemId, !!favorite);
-    qobuzFavCache.at = 0;                        // invalidate the cached set
+    qobuzFavs.forget();                        // invalidate the cached set
     res.json({ ok: true, favorite: nowFav });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -4626,7 +4618,7 @@ app.post("/api/qobuz/favorite-id", async (req, res) => {
   }
   try {
     const nowFav = await state.lms.qobuzAlbumFavoriteToggle(player, entry.itemId, !!favorite);
-    qobuzFavCache.at = 0;
+    qobuzFavs.forget();
     res.json({ ok: true, favorite: nowFav });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
