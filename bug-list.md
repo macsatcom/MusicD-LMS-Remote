@@ -73,7 +73,7 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Releases, Listen Later, Pitchfork Reviews, Listening History, Album Booklet): Save at the foot on a short page too:
     *on dev (testing).* Qobuz next, another day.
 22. **SimonArnold002's plugins, natively** (owner request, 29 Nov: Pitchfork Reviews, ListenBrainz Fresh Releases,
-    Listening History, Listen Later, Album Booklet). First, a compliance hole the research found: with Pitchfork
+    Listening History, Listen Later, Album Booklet; Album Booklet dropped, owner 30 Nov). First, a compliance hole the research found: with Pitchfork
     Reviews installed, the generic Apps engine passed its review blurbs (each row's second line, the detail page's text)
     to both apps. Withheld now for that plugin (`REVIEW_TEXT_TAGS`, `lib/apps.js`): *on dev (testing).* The native
     screens follow, one plugin at a time. Listen Later first: Add to Listen Later / Wish List on every album page, both apps
@@ -90,7 +90,10 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     menu) and is taken out. Pitchfork Reviews next:
     its lists the album grid, each review its album, artist and score, never its text; a reviewed album the library has
     opens the album page; its controls lines above the grid (`lib/pitchforkreviews.js`, `lib/appalbums.js` markLines):
-    *on dev (testing).*
+    *on dev (testing).* ListenBrainz Fresh Releases next (owner, 30 Nov): its release lists the album grid, a
+    release the library has (by its MusicBrainz release id, else its names) opens the album page, its top tiles named
+    (`lib/listenbrainzfresh.js`): *on dev (testing).* Its Material home shelf ("For You", `LBFForYou`) could feed a
+    Home row: not yet, it needs the engine's allowlist to take that tag.
 23. **Tablets and the album page as Mallard's** (owner, 29 Nov: "tablet webpages and android tablet app … exactly as
     the phone Mallard app"; "the Shelf's three column view … for all tablet album views"; "fold phones … once opened
     they should have the 3 column view"; and the phone web page "exactly as the Mallard android app in every way,
