@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Mallard's test builds are 0.5.0-tN (versionCode 5000+N), above the v0.4.0 release (4999).
+
 ## v1.0.89
 
 ### What's new
