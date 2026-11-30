@@ -165,18 +165,17 @@ let labelFolderDepth = Number(_persistedSettings.labelFolderDepth) || 0;
 
 // Wall display (/display): off by default. When off the page fetches nothing
 // and the content endpoint refuses, so flipping the toggle brings a mounted
-// wall tablet to life without a reload. `youtubeKey` (optional) enables the
-// muted video-clip slides; without it, video is simply omitted.
+// wall tablet to life without a reload.
 let displayEnabled = _persistedSettings.displayEnabled === true;
 let displaySeconds = (() => {
   const s = parseInt(_persistedSettings.displaySeconds, 10);
   return Number.isFinite(s) && s >= 5 && s <= 60 ? s : 10;
 })();
-let youtubeKey = _persistedSettings.youtubeKey || "";
+if (_persistedSettings.youtubeKey !== undefined) saveSettings({ youtubeKey: undefined });   // no YouTube any more (item 51): its key forgotten
 
 // ---------------------------------------------------------------------------
 // Shared HTTP JSON helper (global fetch), deadlined. Used by the wall-display
-// YouTube lookup. A non-2xx throws with the status in the message.
+// video lookups. A non-2xx throws with the status in the message.
 // ---------------------------------------------------------------------------
 async function httpJson(url, headers, timeoutMs = 8000) {
   const ctl = new AbortController();
@@ -327,56 +326,9 @@ function matchLibraryAlbum(album, artist) {
 }
 
 // ---------------------------------------------------------------------------
-// Wall-display muted video clip via the YouTube Data API — only when the user
-// supplied a key in Settings. PRECISION-FIRST: show the artist's official music
-// video or an official live performance, or NOTHING — never chat-show clips,
-// fan uploads, or " - Topic" auto-uploads (static art with audio: worthless on
-// a muted screen). Candidates are scored on channel ownership + title keywords,
-// must clear a threshold, then verified via videos.list (embeddable, public,
-// not age-restricted). Cached per artist+track incl. negatives (search costs
-// 100 quota units of the 10k/day default).
+// Wall-display muted video clip, keyless sources only (owner, bug-list item 51: no YouTube, no API key):
+// Dailymotion, then iTunes previews. Cached per artist+track incl. negatives.
 const displayVideoCache = new Map();
-// Channels that host real live performances/sessions — acceptable sources for
-// a "live version" even though the channel name isn't the artist's.
-const LIVE_SESSION_CHANNELS = /\b(kexp|npr music|tiny desk|colors|a colors show|bbc|later with jools|glastonbury|austin city limits|acl|mtv|abbey road|vevo|triple j|like a version|radio 1|cardinal sessions|la blogotheque|paste (magazine|studio)|jimmy (kimmel|fallon)|the tonight show|saturday night live|snl|jools holland)\b/i;
-function scoreDisplayVideo(item, artistN, artistK, trackTokens) {
-  const title    = (item.snippet && item.snippet.title        || "");
-  const channel  = (item.snippet && item.snippet.channelTitle || "");
-  const titleN   = search.normalize(title);
-  const channelN = search.normalize(channel);
-  const channelK = search.artistKey(channel);   // stylization-folded ("PinkVEVO" → "pinkvevo")
-  if (/ - topic$/i.test(channel)) return -1;    // auto-generated static album-art uploads
-  if (/\b(audio|lyric|lyrics|visuali[sz]er|cover art|art track|reaction|remix|sped|slowed|8d|karaoke|instrumental|full album|full ep|teaser|trailer|interview|behind the scenes|epk|shorts?)\b/i.test(title)) return -1;
-  if (/\bcover\b/i.test(title) && !/\bcover(ed)? by\b/i.test(channel)) {
-    // "cover" in a title is a fan cover unless the ARTIST is covering someone.
-    if (channelK.indexOf(artistK) === -1) return -1;
-  }
-  for (const t of trackTokens) if (titleN.indexOf(t) === -1) return -1;
-  let score = 0;
-  // Channel identity via the stylization-folded key, so "P!nk"/"PinkVEVO"/
-  // "P!NK Official" all count as the artist's own channel.
-  const channelIsArtist = !!artistK && (
-    channelK === artistK || channelK === artistK + "vevo" ||
-    channelK === artistK + "music" || channelK === artistK + "official" ||
-    channelK === artistK + "tv");
-  const isLive = /\b(live|session|acoustic|unplugged|performance)\b/i.test(title);
-  if (channelIsArtist) score += 70;
-  else if (artistK && channelK.indexOf(artistK) !== -1) score += 40;
-  else if (isLive && LIVE_SESSION_CHANNELS.test(channel) && artistK && titleN.replace(/[^a-z0-9]+/g, "").indexOf(artistK) !== -1) {
-    score += 70;   // known performance channel + artist named in the title
-  }
-  else return -1;
-  if (/\bofficial (music )?video\b/i.test(title)) score += 30;
-  else if (/\(official\b/i.test(title)) score += 20;
-  if (isLive) { if (score >= 70) score += 20; else return -1; }
-  return score;
-}
-// ISO-8601 YouTube duration ("PT3M52S") → seconds, null when unparsable.
-function ytDurationSecs(iso) {
-  const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(String(iso || ""));
-  if (!m) return null;
-  return (Number(m[1]) || 0) * 3600 + (Number(m[2]) || 0) * 60 + (Number(m[3]) || 0);
-}
 // A music video / live take should be in the same ballpark as the track:
 // full-album statics and hour-long concerts are out, as are sub-45s teasers.
 // Live versions run long, so the ceiling is generous.
@@ -386,47 +338,8 @@ function videoDurationOk(videoSecs, trackSecs) {
   if (!trackSecs) return videoSecs <= 15 * 60;      // no track length: cap at 15 min
   return videoSecs <= Math.max(trackSecs * 2.5, trackSecs + 8 * 60);
 }
-async function fetchYouTubeVideo(artistName, trackName, trackSecs) {
-  if (!youtubeKey) return null;
-  let video = null;
-  // "official video OR live" nudges relevance toward real videos; category 10
-  // (Music) drops reactions/vlogs before scoring even sees them.
-  const q = `${artistName} ${trackName}`;
-  const searchUrl = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video" +
-    "&videoEmbeddable=true&videoSyndicated=true&videoCategoryId=10&maxResults=15" +
-    "&q=" + encodeURIComponent(q) + "&key=" + encodeURIComponent(youtubeKey);
-  const json = await httpJson(searchUrl);
-  const artistN = search.normalize(artistName);
-  const artistK = search.artistKey(artistName);
-  const trackTokens = search.normalize(trackName).split(" ").filter(t => t.length > 2);
-  const scored = ((json && json.items) || [])
-    .filter(it => it && it.id && it.id.videoId && it.snippet)
-    .map(it => ({ id: it.id.videoId, score: scoreDisplayVideo(it, artistN, artistK, trackTokens) }))
-    .filter(c => c.score >= 70)
-    .sort((a, b) => b.score - a.score);
-  if (scored.length) {
-    const statusUrl = "https://www.googleapis.com/youtube/v3/videos?part=status,contentDetails,statistics" +
-      "&id=" + encodeURIComponent(scored.map(c => c.id).join(",")) + "&key=" + encodeURIComponent(youtubeKey);
-    const st = await httpJson(statusUrl);
-    const playable = new Map(((st && st.items) || [])
-      .filter(v => v && v.status && v.status.embeddable && v.status.privacyStatus === "public" &&
-                   !(v.contentDetails && v.contentDetails.contentRating && v.contentDetails.contentRating.ytRating === "ytAgeRestricted") &&
-                   // Duration sanity: kills full-album statics and teasers that
-                   // sneak past the title filters.
-                   videoDurationOk(ytDurationSecs(v.contentDetails && v.contentDetails.duration), trackSecs))
-      .map(v => [v.id, parseInt((v.statistics && v.statistics.viewCount) || "0", 10)]));
-    const best = scored.filter(c => playable.has(c.id))
-      .sort((a, b) => (b.score - a.score) || (playable.get(b.id) - playable.get(a.id)))[0];
-    if (best) {
-      video = { provider: "youtube", videoId: best.id,
-        embedUrl: "https://www.youtube-nocookie.com/embed/" + best.id +
-        "?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0&loop=1&playlist=" + best.id + "&enablejsapi=1" };
-    }
-  }
-  return video;
-}
-// Dailymotion fallback — its data API is public (NO key needed). Same
-// hygiene as the YouTube scorer: track tokens must appear in the title, art/
+// Dailymotion — its data API is public (NO key needed). The same
+// hygiene as the old YouTube scorer had: track tokens must appear in the title, art/
 // audio/reaction junk is rejected, the artist must be named in the title or
 // own the channel, embedding must be allowed, and the duration must be
 // plausible for the track.
@@ -476,9 +389,8 @@ async function fetchITunesPreview(artistName, trackName) {
   return null;
 }
 
-// Source order: YouTube (needs the user's Data API key; full videos, best
-// coverage) → Dailymotion (no key; full videos, thinner catalog) → iTunes
-// previews (no key; ~30s clips). Each step is best-effort.
+// Source order: Dailymotion (no key; full videos) → iTunes previews (no key;
+// ~30s clips). Each step is best-effort. (YouTube is gone: owner, item 51.)
 async function fetchDisplayVideo(artistName, trackName, trackSecs) {
   if (!artistName || !trackName) return null;
   const key = search.normalize(artistName) + "||" + search.normalize(trackName);
@@ -490,13 +402,8 @@ async function fetchDisplayVideo(artistName, trackName, trackSecs) {
     displayVideoCache.delete(key);
   }
   let video = null;
-  try {
-    video = await fetchYouTubeVideo(artistName, trackName, trackSecs);
-  } catch (e) { if (DEBUG) console.error("[display:youtube]", e.message); }
-  if (!video) {
-    try { video = await fetchDailymotionVideo(artistName, trackName, trackSecs); }
-    catch (e) { if (DEBUG) console.error("[display:dailymotion]", e.message); }
-  }
+  try { video = await fetchDailymotionVideo(artistName, trackName, trackSecs); }
+  catch (e) { if (DEBUG) console.error("[display:dailymotion]", e.message); }
   if (!video) {
     try { video = await fetchITunesPreview(artistName, trackName); }
     catch (e) { if (DEBUG) console.error("[display:itunes]", e.message); }
@@ -3701,16 +3608,6 @@ app.post("/api/settings/display", (req, res) => {
   const next = saveSettings({ displayEnabled, displaySeconds });
   res.json({ ok: next.displayEnabled === displayEnabled, enabled: displayEnabled, seconds: displaySeconds });
 });
-// Optional YouTube Data API key (masked on read, like the fanart key).
-app.get("/api/settings/youtube-key", (req, res) => {
-  res.json({ set: !!youtubeKey, masked: youtubeKey ? youtubeKey.slice(0, 4) + "…" : "" });
-});
-app.post("/api/settings/youtube-key", (req, res) => {
-  youtubeKey = String((req.body && req.body.key) || "").trim();
-  displayVideoCache.clear(); // a new key may find videos the old one couldn't
-  const next = saveSettings({ youtubeKey });
-  res.json({ ok: next.youtubeKey === youtubeKey, set: !!youtubeKey });
-});
 // The wall page itself. Served regardless of the toggle — the page shows a
 // "turned off" note (and fetches nothing) when disabled, so flipping the
 // Settings toggle brings a mounted wall tablet to life without a reload.
@@ -3725,7 +3622,7 @@ require("./lib/shelf-routes").mountShelf(app, { publicDir: path.join(__dirname, 
 // recommendations (other albums by the artist + label-mates, both from the
 // in-memory indexes — instant, no keys), the album review + credited-artist
 // bios (LMS Music & Artist Information plugin → Qobuz fallback, see
-// lib/albuminfo.js), plus a best-effort YouTube video clip when a key is set.
+// lib/albuminfo.js), plus a best-effort video clip (Dailymotion, iTunes).
 // Artist photos come from the same module (MAI plugin -> Qobuz). Every part
 // is best-effort - the page rotates whatever arrived. Cached 6h per album.
 const displayContentCache = new Map();

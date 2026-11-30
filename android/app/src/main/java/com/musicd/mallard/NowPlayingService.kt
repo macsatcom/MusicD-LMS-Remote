@@ -367,7 +367,7 @@ class NowPlayingService : Service() {
         }
     }
 
-    private fun command(cmd: String) {
+    private fun command(cmd: String) { if (LocalNow.on) { main.post { LocalNow.command(cmd) }; return }   // Music on device plays here (item 47)
         send { client ->
             val zone = zoneId ?: client.zones().lastZone ?: return@send
             client.control(zone, cmd)

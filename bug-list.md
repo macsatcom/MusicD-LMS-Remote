@@ -242,7 +242,13 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     per room (`apps-browser.js`): *on dev (testing).*
 47. **Music on Device** (owner, 30 Nov, list item 20): local playback of the music stored on the phone — a "Music on
     Device" Home carousel opening its own album grid screen — exactly as Mandarin does it (Mallard; the web page cannot
-    reach a phone's own storage).
+    reach a phone's own storage). Done (Mallard), as Mandarin's: Settings → Audio Devices → Music on device chooses a folder with Android's own
+    picker (no permission asked; `LocalMusic`, Mandarin's engine: tags and covers read, kept, the folder watched); Home's
+    "Music on device" row and its wall (Focus and Sort); its album page (`PhoneAlbumScreen`: Play Now, Shuffle, Queue,
+    a track from itself); played on the phone's own player (PhoneStreamService's local mode, through the USB DAC too),
+    the mini player and the lock screen's controls on it (`LocalNow`), Lyrion's relay and its player for this phone
+    standing aside until Lyrion plays to the phone again; and Android Auto's third list, On this phone: *on dev
+    (testing).*
 48. **TIDAL albums in Apps refused** (found 30 Nov, mapping item 30): TIDAL's album rows play through its own
     `tidal_browse` and open ⋯ through `tidal_info`, and the Apps engine let through only an app's own tag (`tidal`), so
     every Play, Queue and ⋯ on a TIDAL album answered "That action isn't available" (403). An advertised app's own
@@ -260,7 +266,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     row still, 56 tall (was 88) with the name at 15 (was 18) and a smaller disc, in Mallard and the web app's Mallard
     look: *on dev (testing).*
 51. **No YouTube on the wall display** (owner, 30 Nov): remove the YouTube API key (Settings → Wall display on the web,
-    Artwork & metadata in Mallard) and the wall display's YouTube video slides.
+    Artwork & metadata in Mallard) and the wall display's YouTube video slides. Done: the key's rows are gone from both apps, its
+    routes and the stored key from the server, and the display plays no YouTube; its keyless video clips (Dailymotion,
+    iTunes previews) stay: *on dev (testing).*
 52. **Qobuz and TIDAL vanished from the side menu after a Lyrion restart** (owner, 30 Nov: "Now they show — huge
     delay"): a service probe made while Lyrion restarted, or while its Qobuz menu was timing out, read as "not
     installed" and was kept five minutes (and the apps kept it longer). `lib/services.js` (moved out of index.js) keeps
@@ -297,3 +305,8 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     heart, then at times ⊕ (not in the library), so it is added again; across the board, not only albums favourited in
     Mallard. Lead: a /api/streaming/library check that took 15 s (the favourites walk through Lyrion) answered "not in"
     instead of "don't know"; a slow, failed or partial read must never flip the state.
+59. **A Mallard helper plugin for Lyrion** (owner, 30 Nov, after all other work, "although it may mean doing things
+    twice"): a small Perl LMS plugin of our own beside the server, giving what Lyrion's JSON-RPC can't — a streaming
+    track's real address and album ids (cache ahead for Qobuz and TIDAL, item 38), the true favourites state from the
+    Qobuz and TIDAL plugins' own code (item 58), and instant events for track changes, scans and plugins (item 57, less
+    polling). The heavy work stays in the server; other plugins are called, never changed.

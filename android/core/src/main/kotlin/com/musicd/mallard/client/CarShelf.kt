@@ -11,8 +11,9 @@ object CarShelf {
     const val ROOT = "root"
     const val RANDOM = "random"
     const val PICKS = "picks"
-    /** The car's top: its two lists, in this order. */
-    val TOP = listOf(RANDOM to "Random albums", PICKS to "Smart Picks")
+    const val PHONE = "phone"
+    /** The car's top: its lists, in this order — Music on device's (item 47) the owner's "Downloads", played with no server. */
+    val TOP = listOf(RANDOM to "Random albums", PICKS to "Smart Picks", PHONE to "On this phone")
     /** How many random albums the car lists. */
     const val COUNT = 20
 
@@ -27,6 +28,12 @@ object CarShelf {
         }
         return items to streamed
     }
+
+    /** The phone's own albums ("ph:<key>"), their covers "phone-<key>". */
+    fun phone(albums: List<PhoneAlbum>): List<CarItem> = albums.map { CarItem("ph:${it.key}", it.title, it.artist, if (it.hasArt) "phone-${it.key}" else null, null) }
+
+    /** The phone album an id names, or null. */
+    fun phoneKeyOf(id: String): String? = if (id.startsWith("ph:")) id.removePrefix("ph:").ifEmpty { null } else null
 
     /** The library album an id names, or null. */
     fun offsetOf(id: String): Long? = if (id.startsWith("al:")) id.removePrefix("al:").toLongOrNull() else null

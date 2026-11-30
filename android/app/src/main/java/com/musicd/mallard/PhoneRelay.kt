@@ -53,19 +53,23 @@ internal class PhoneRelay(
 
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (LocalNow.on) return   // Music on device has the player (LocalNow): nothing of Lyrion's to report
             note("now on #${seq()} (${mediaItem?.localConfiguration?.uri})"); gains(); ahead.soon(); if (player.isPlaying) startedNow()
         }
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (LocalNow.on) return
             note((if (isPlaying) "playing" else "not playing") + " #${seq()} at ${player.currentPosition} ms" +
                 (if (isPlaying) ", ${player.audioFormat?.let { "${it.sampleMimeType} ${it.sampleRate} Hz ${it.channelCount} ch" } ?: "no format"}, gain ${"%.2f".format(TrackGain.gain)}, volume ${player.volume}, phone volume ${ThisPhone.volume?.level()}" else "") +
                 (if (!isPlaying && player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) ", suppressed (${player.playbackSuppressionReason})" else ""))
             if (isPlaying) startedNow(); pos()
         }
         override fun onPlaybackStateChanged(state: Int) {
+            if (LocalNow.on) return
             note("#${seq()}: " + when (state) { Player.STATE_BUFFERING -> "buffering"; Player.STATE_READY -> "ready"; Player.STATE_ENDED -> "ended"; else -> "idle" } + " at ${player.currentPosition} ms")
             if (state == Player.STATE_ENDED) { val s = seq(); report("drained", s, 0, false) }
         }
         override fun onPlayerError(error: PlaybackException) {
+            if (LocalNow.on) return
             val s = seq()
             val i = player.currentMediaItemIndex
             val fb = fallback.remove(s)
@@ -83,7 +87,7 @@ internal class PhoneRelay(
     }
     private val ticker = object : Runnable {
         override fun run() {
-            if (player.isPlaying) pos()
+            if (player.isPlaying && !LocalNow.on) pos()
             main.postDelayed(this, 1000)
         }
     }
@@ -166,6 +170,9 @@ internal class PhoneRelay(
     /** One command, on the main thread. */
     private fun act(c: RelayCommand) {
         if (!running) return
+        // Music on device has the player (LocalNow): Lyrion's pause, resume and stop aren't for it; a fresh track from Lyrion
+        // (asked to play to this phone again) takes the player back, as Mandarin's server load does.
+        if (LocalNow.on) { if (c.cmd == "add" && c.fresh) LocalNow.end() else return }
         when (c.cmd) {
             "add" -> {
                 val asOpus = opus()

@@ -58,7 +58,7 @@ internal object HomeKept {
 
     /** The rows in the owner's order, each on or off (/api/settings/home-rows), the app's own at the top where the server doesn't know them. */
     val layout = mutableStateListOf<HomeRow>()
-    val rows: Map<String, RowKept> = listOf("unplayed", "favourites", "history", "random", "library", "lotw", "later", "wishlist").associateWith { RowKept() }
+    val rows: Map<String, RowKept> = listOf("unplayed", "favourites", "phone", "history", "random", "library", "lotw", "later", "wishlist").associateWith { RowKept() }
     /** Label of the week's label, for its row's title. */
     var lotwLabel by mutableStateOf<String?>(null)
     val picks = mutableStateListOf<Pick>()
@@ -93,13 +93,24 @@ internal object HomeKept {
     }
 
     /** Whether a row hides itself when it has nothing to show (the page's rowHidesWhenEmpty). */
-    fun hidesWhenEmpty(id: String) = id in setOf("unplayed", "history", "picks", "favourites", "lotw", "later", "wishlist")
+    fun hidesWhenEmpty(id: String) = id in setOf("unplayed", "history", "picks", "favourites", "phone", "lotw", "later", "wishlist")
+
+    /** Music on device's row (item 47): the phone's own albums (LocalMusic), read from the phone, no server asked. */
+    fun loadPhone() {
+        val row = rows["phone"]!!
+        val got = LocalMusic.albums.mapIndexed { i, a -> com.musicd.mallard.client.PhoneMusic.summary(LocalMusic.phone(a), i) }
+        row.albums.clear(); row.albums.addAll(got); row.at = System.currentTimeMillis()
+    }
+
+    /** The phone album a tile's offset stands for (its place among LocalMusic's), or null for the server's. */
+    fun phoneKey(offset: Long): String? = if (offset >= 0) null else LocalMusic.albums.getOrNull((-1L - offset).toInt())?.key
 
     /** Whether [row] is on. */
     fun on(row: HomeRow): Boolean = row.unavailable == null && row.on
 
     /** Every row loaded as the page loads it on a visit: at once from what is kept, the rest behind. */
     fun refresh(scope: CoroutineScope, context: Context, client: ServerClient?, libraryView: String) {
+        loadPhone()
         if (client == null) return
         failed = false
         val lib = LibraryClient { client.getJson(it) }

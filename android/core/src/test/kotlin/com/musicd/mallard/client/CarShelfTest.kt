@@ -8,7 +8,14 @@ import org.junit.Test
 /** Android Auto's lists (bug-list item 36): Random albums and Smart Picks, each album an id the car hands back. */
 class CarShelfTest {
     @Test fun theTopIsRandomAlbumsThenSmartPicks() {
-        assertEquals(listOf("random", "picks"), CarShelf.TOP.map { it.first })
+        assertEquals(listOf("random", "picks", "phone"), CarShelf.TOP.map { it.first })
+    }
+
+    @Test fun aPhoneAlbumIsItsKeyAndItsCoverThePhones() {
+        val items = CarShelf.phone(listOf(PhoneAlbum("ab12", "Home Tapes", "Me", 2020, true, emptyList()), PhoneAlbum("cd34", "Demos", "Me", null, false, emptyList())))
+        assertEquals(listOf(CarItem("ph:ab12", "Home Tapes", "Me", "phone-ab12", null), CarItem("ph:cd34", "Demos", "Me", null, null)), items)
+        assertEquals("ab12", CarShelf.phoneKeyOf("ph:ab12"))
+        assertNull(CarShelf.phoneKeyOf("al:3"))
     }
 
     @Test fun aRandomAlbumIsItsLibraryOffset() {

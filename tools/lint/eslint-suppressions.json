@@ -1,7 +1,7 @@
 {
   "index.js": {
     "no-unused-vars": {
-      "count": 4
+      "count": 3
     },
     "no-useless-assignment": {
       "count": 2
@@ -157,7 +157,7 @@
       "count": 19
     },
     "no-undef": {
-      "count": 14
+      "count": 11
     },
     "no-unused-vars": {
       "count": 4
@@ -168,7 +168,7 @@
   },
   "public/display.js": {
     "no-empty": {
-      "count": 3
+      "count": 1
     }
   },
   "public/sharecard.js": {

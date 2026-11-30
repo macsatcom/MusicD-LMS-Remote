@@ -57,6 +57,7 @@ import com.musicd.mallard.client.ServerClient
  */
 @Composable
 internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerClient?, onOpen: () -> Unit, onRoom: (String) -> Unit, onPage: (String, String?) -> Unit, modifier: Modifier = Modifier) {
+    if (LocalNow.active.value) { LocalMini(client, onPage, modifier); return }   // Music on device plays here (item 47)
     val v = room.view
     val scope = rememberCoroutineScope()
     var volumeOpen by remember { mutableStateOf(false) }
@@ -121,7 +122,7 @@ private fun RoomMeter(room: RoomState, lit: Color, modifier: Modifier) = Meter(r
 
 /** The track's progress as the page's level meter: brass segments over faint ones, [fraction] of the way lit. */
 @Composable
-private fun Meter(fraction: Float, lit: Color, modifier: Modifier) {
+internal fun Meter(fraction: Float, lit: Color, modifier: Modifier) {
     val unlit = paletteColor(Palette.METER_OFF)
     Canvas(modifier) {
         val on = 7.dp.toPx(); val pitch = 10.dp.toPx()

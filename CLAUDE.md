@@ -213,6 +213,13 @@ tags, no automatic releases, no cluttered history.
   `mallard.yml`) because Android's decoder gives 16-bit; the renderers prefer
   extensions. Keep the proguard keeps (`SimpleDecoderOutputBuffer` is called
   back by name from native code). The server encodes from `-sample_fmt flt`.
+- **Music on device** (owner, item 47; Mandarin's): `LocalMusic` reads ONE folder chosen with the document picker (its
+  persisted read grant; no storage permission), keeps local-music.json + local-art/, keys albums with core
+  `PhoneAlbumKeys`; core `PhoneMusic` makes its tiles (offsets -1, -2… — `HomeKept.phoneKey` turns a tile back into its
+  key) and its page. It PLAYS on PhoneStreamService's one player in LOCAL MODE (`ACTION_PLAY_PHONE`, `LocalNow`): the
+  relay (PhoneRelay) ignores the player and Lyrion's pause/resume/stop while local, and a FRESH add from Lyrion (asked
+  to play to this phone again) ends local mode — Mandarin's rule. Lyrion's player for this phone is paused first.
+  Lyrion is never told of these tracks: the mini player (`LocalMini`) and the lock screen's buttons follow LocalNow.
 - **Android Auto** (owner, item 36): `CarService`, a FRAMEWORK MediaBrowserService (no media3-session), its lists core
   `CarShelf` (Random albums, Smart Picks; ids "al:<offset>" / "pk:<n>"), covers sent as bitmaps (the car can't reach the
   server). Its session is NowPlayingService's (`token`), which follows this phone's player while it runs and is held up

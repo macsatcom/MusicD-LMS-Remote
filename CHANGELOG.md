@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Music on device in Mallard, as Mandarin has it: choose a folder of music on the phone (Settings → Audio Devices → Music on device) and its albums show on Home and in their own wall, open to their page, and play on the phone itself (through a USB DAC too), with the mini player and the lock screen's controls; Android Auto lists them as On this phone.
+- Removed - YouTube from the wall display, in the web app and Mallard: no YouTube API key in Settings (a saved one is forgotten) and no YouTube video slides; the display's keyless video clips (Dailymotion, iTunes previews) stay.
 - Added - Mallard in Android Auto: Random albums and Smart Picks to choose from in the car; a tap plays the album on the phone (This phone), which sounds through the car, with the car's own play, pause and skip.
 - Added - Backup and restore, in Settings → System in the web app and Mallard: everything the server keeps of its own (settings, favourites, album edits and merges, Dynamic Playlists, play history, Smart Picks, rescued covers) in one file in its data folder, by hand or on a schedule (a time and the weekdays), ten kept; each can be saved on your phone or computer and brought back, and restoring one keeps a copy of how things were first.
 - Added - An artist's page lists every album of theirs, in the web app and Mallard: after your library's, "More on Qobuz and TIDAL" shows the albums you don't have, one edition each, newest first, each with its service's mark and a ＋ that adds it to that service's library.

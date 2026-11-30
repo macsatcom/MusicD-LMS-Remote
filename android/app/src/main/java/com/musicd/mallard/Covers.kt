@@ -45,8 +45,25 @@ internal object Covers {
     /** Android asking for memory back ([level], onTrimMemory's): half let go, or all once the app is in the background. */
     fun trim(level: Int) { if (level >= 40) cache.evictAll() else if (level >= 15) cache.trimToSize(cache.maxSize() / 2) }
 
-    /** The server's cover [key] at [size]: kept in memory, kept on disk, or fetched (and kept both ways). */
+    /** A cover of Music on device's ("phone-<key>", LocalMusic's local-art file) at about [size], read and kept in memory. */
+    suspend fun phone(context: Context, key: String, size: Int): ImageBitmap? {
+        val id = "$key@$size"
+        get(id)?.let { return it }
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val f = LocalMusic.art(context, key.removePrefix("phone-")) ?: return@runCatching null
+                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(f.path, o)
+                var sample = 1
+                while (o.outWidth / (sample * 2) >= size && o.outHeight / (sample * 2) >= size) sample *= 2
+                BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()?.also { put(id, it) }
+            }.getOrNull()
+        }
+    }
+
+    /** The server's cover [key] at [size]: kept in memory, kept on disk, or fetched (and kept both ways); a phone's own, read from the phone. */
     suspend fun server(context: Context, c: ServerClient, key: String, size: Int): ImageBitmap? {
+        if (key.startsWith("phone-")) return phone(context, key, size)
         val id = "$key@$size"
         get(id)?.let { return it }
         withContext(Dispatchers.IO) { runCatching { disk(context, key, size)?.let { decode(it) }?.also { put(id, it) } }.getOrNull() }?.let { return it }
@@ -88,7 +105,7 @@ internal fun rememberTileCover(key: String?, size: Int, client: () -> ServerClie
     var image by remember(key, size) { mutableStateOf(key?.let { Covers.get("$it@$size") }) }
     LaunchedEffect(key, size) {
         if (key == null || image != null) return@LaunchedEffect
-        image = Covers.server(context, client() ?: return@LaunchedEffect, key, size)
+        image = if (key.startsWith("phone-")) Covers.phone(context, key, size) else Covers.server(context, client() ?: return@LaunchedEffect, key, size)
     }
     return image
 }

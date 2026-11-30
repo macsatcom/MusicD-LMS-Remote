@@ -22,7 +22,7 @@ import java.util.concurrent.Executors
  * Picks — and a tap plays the album ON THIS PHONE, as Mandarin's car does: This phone becomes the room (PhoneZone.here
  * at home; away it already is), then the server plays it there, and the phone's own player sounds in the car. The
  * controls are NowPlayingService's media session (it follows this phone's player while it runs), held while the car is
- * connected ([CarPlay.held]). Mallard keeps no downloads; the third list comes with Music on Device (item 47).
+ * connected ([CarPlay.held]). The third list, On this phone, is Music on device's (item 47), played on the phone itself.
  * Covers go to the car as pictures, not addresses: the car can't reach the server.
  */
 class CarService : MediaBrowserService() {
@@ -60,6 +60,13 @@ class CarService : MediaBrowserService() {
         }
         result.detach()
         val app = applicationContext
+        if (parentId == CarShelf.PHONE) {   // Music on device's (item 47): from the phone, no server needed
+            work.execute {
+                LocalMusic.load(app)
+                result.sendResult(CarShelf.phone(LocalMusic.albums.map(LocalMusic::phone)).map { localAlbum(it) }.toMutableList())
+            }
+            return
+        }
         work.execute {
             val c = Store.client(app)
             val items = if (c == null) emptyList() else runCatching { list(c, parentId) }.getOrElse { AppLog.line("CAR", "the list didn't come: ${it.message}", anomaly = true); emptyList() }
@@ -85,6 +92,13 @@ class CarService : MediaBrowserService() {
         return MediaBrowser.MediaItem(d.build(), MediaBrowser.MediaItem.FLAG_PLAYABLE)
     }
 
+    /** One of the phone's albums: its cover read from the phone. */
+    private fun localAlbum(a: CarItem): MediaBrowser.MediaItem {
+        val d = MediaDescription.Builder().setMediaId(a.id).setTitle(a.title).setSubtitle(a.subtitle)
+        a.imageKey?.let { k -> LocalMusic.art(applicationContext, k.removePrefix("phone-"))?.let { f -> runCatching { BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = 2 }) }.getOrNull()?.let { d.setIconBitmap(it) } } }
+        return MediaBrowser.MediaItem(d.build(), MediaBrowser.MediaItem.FLAG_PLAYABLE)
+    }
+
     /** A cover as a picture, 300 square, kept for the car's next look. */
     private fun cover(c: ServerClient, key: String?, image: String?): Bitmap? {
         val url = key?.let { c.imageUrl(it, 300) } ?: image?.let { c.absoluteUrl(it) } ?: return null
@@ -106,6 +120,7 @@ internal object CarPlay {
     fun play(context: android.content.Context, mediaId: String) {
         val app = context.applicationContext
         work.execute {
+            CarShelf.phoneKeyOf(mediaId)?.let { key -> PhoneStreamService.playPhone(app, key, -1, "play_now"); return@execute }   // on the phone itself
             val c = Store.client(app) ?: return@execute
             if (PhoneZone.id == null) PhoneZone.here(app)
             var waited = 0

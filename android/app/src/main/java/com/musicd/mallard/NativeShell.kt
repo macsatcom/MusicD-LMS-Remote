@@ -268,6 +268,12 @@ private fun Shell(client: () -> ServerClient?) {
                 onAlbum = { id, zone -> nav.navigate(ShellRoute.album(id, zone, lit)) }
             )
         }
+        // One of the phone's own albums (Music on device, item 47): its page, played on this phone.
+        composable(ShellRoute.PHONE_ALBUM, arguments = listOf(navArgument(ShellRoute.KEY) { type = NavType.StringType }, navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
+            PhoneAlbumScreen(entry.arguments?.getString(ShellRoute.KEY).orEmpty(), entry.arguments?.getString(ShellRoute.ZONE).orEmpty(), client, onBack = { nav.popBackStack() },
+                onPage = { what, arg -> handOver(nav, what, arg) }, onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
+                onRoom = NativeShell::roomChosen, onNav = { what -> navTap(nav, what) })
+        }
     }
     MenuOver(nav, client)   // the side menu over whichever screen is on (item 67)
     // Out of reach: said over every screen, with Try again and Change server.

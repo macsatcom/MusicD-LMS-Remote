@@ -113,6 +113,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
     // A tile tapped: the album's page over Home with its row as the list.
     fun open(albums: List<AlbumSummary>, i: Int) {
         val a = albums[i]
+        HomeKept.phoneKey(a.offset)?.let { onPage("phone-album", it); return }   // Music on device's (item 47)
         val items = albums.filter { it.offset >= 0 }
         onAlbum(a.offset, zone, NavList(items.map { NavItem(it.offset, it.title) }, items.indexOfFirst { it.offset == a.offset }))
     }
@@ -182,6 +183,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                                 when (row.id) {
                                     "unplayed" -> SectionTitle(Modifier.parity("home.unplayed-title", Contract.label("home.unplayed-title")).clickable { onWall("unplayed", "") }, "Not played in 6 months", true)
                                     "lotw" -> SectionTitle(Modifier.clickable { onWall("lotw", "") }, "Label of the week" + (HomeKept.lotwLabel?.let { ": $it" } ?: ""), true)
+                                    "phone" -> SectionTitle(Modifier.clickable { onWall("phone", "") }, "Music on device", true)
                                     "favourites" -> SectionTitle(Modifier.parity("home.favourites-title", Contract.label("home.favourites-title")).clickable { onWall("favourites", "") }, "Favourites", true)
                                     "history" -> SectionTitle(Modifier.parity("home.history-title", Contract.label("home.history-title")).clickable { onWall("history", "") }, "Recently played", true)
                                     "random" -> SectionTitle(Modifier.parity("home.random-title", Contract.label("home.random-title")).clickable { onWall("random", "") }, "Random albums", true)

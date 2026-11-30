@@ -60,6 +60,10 @@ class MainActivity : androidx.activity.ComponentActivity() {
         reach.start()
         Away.changed = { reach.lookNow() }   // home or away through the phone's Tailscale (Away.kt): the server looked at again
         Away.watch(this)
+        // Music on device (item 47): its index read, its folder watched, Home's row redrawn when it changes
+        if (!phoneRowListened) { phoneRowListened = true; LocalMusic.listen { android.os.Handler(android.os.Looper.getMainLooper()).post { HomeKept.loadPhone() } } }
+        Thread { LocalMusic.load(applicationContext); runOnUiThread { HomeKept.loadPhone() } }.start()
+        LocalMusic.watch(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -75,13 +79,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
         AppLog.line("APP", "on screen")
         reach.resumed()
         Away.resumed()
+        LocalMusic.foreground(this, true)
         NowPlayingService.start(this)
     }
 
     override fun onPause() {
         NativeShell.onScreen.value = false
         AppLog.line("APP", "off screen")
-        if (::reach.isInitialized) { reach.paused(); Away.paused() }
+        if (::reach.isInitialized) { reach.paused(); Away.paused(); LocalMusic.foreground(this, false) }
         super.onPause()
     }
 
@@ -150,6 +155,10 @@ class MainActivity : androidx.activity.ComponentActivity() {
     override fun onDestroy() {
         AppLog.line("APP", "the app's screen gone" + if (isChangingConfigurations) " (made again: the phone turned, or its settings changed)" else "")
         if (::reach.isInitialized) reach.stop()
+        LocalMusic.unwatch(this)
         super.onDestroy()
     }
 }
+
+/** Music on device's change listener set once for the app's life, not once per activity (item 47). */
+private var phoneRowListened = false

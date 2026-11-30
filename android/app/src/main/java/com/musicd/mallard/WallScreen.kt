@@ -88,6 +88,7 @@ internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zon
     fun open(i: Int) {
         if (selecting) { pick(i); return }
         val a = shown[i]
+        HomeKept.phoneKey(a.offset)?.let { onPage("phone-album", it); return }   // Music on device's (item 47)
         val items = shown.filter { it.offset >= 0 }
         onAlbum(a.offset, zone, NavList(items.map { NavItem(it.offset, it.title) }, items.indexOfFirst { it.offset == a.offset }))
     }
@@ -109,7 +110,7 @@ internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zon
         else -> Walls.title(kind)
     }
     val banner = if (kind == "phone" && wall.loaded) when {
-        wall.albums.isEmpty() -> "Nothing on this phone yet — choose a folder in Settings → Music Folders." to false
+        wall.albums.isEmpty() -> "Nothing on this phone yet — choose a folder in Settings → Audio Devices → Music on device." to false
         shown.isEmpty() -> "Nothing matches this focus — try clearing a filter." to false
         else -> null
     } else wall.banner
@@ -148,6 +149,9 @@ internal class WallKept(val kind: String, val offline: Boolean = false) {
 
     /** The wall's albums: the phone's own from the phone, the rest from [client] ([randomCount] of them for the random wall, narrowed by [filter] for a genre's), and the banner as the page says it. */
     suspend fun load(context: Context, client: ServerClient?, randomCount: Int, filter: WallFilter?, refresh: Boolean = false) {
+        if (kind == "phone") {   // Music on device (item 47): the phone's own, read from the phone
+            HomeKept.loadPhone(); albums.clear(); albums.addAll(HomeKept.rows["phone"]!!.albums); banner = null; failed = false; loaded = true; return
+        }
         val c = client ?: return
         val lib = LibraryClient { c.getJson(it) }
         val r = withContext(Dispatchers.IO) { runCatching {
@@ -194,7 +198,7 @@ internal object Walls {
 
     /** The wall's heading, as the page's. */
     fun title(kind: String): String = when (kind) {
-        "favourites" -> "Favourites"; "history" -> "Recently played"; "unplayed" -> "Not played in 6 months"
+        "phone" -> "Music on device"; "favourites" -> "Favourites"; "history" -> "Recently played"; "unplayed" -> "Not played in 6 months"
         "lotw" -> "Label of the week" + (HomeKept.lotwLabel?.let { ": $it" } ?: ""); else -> "Random albums"
     }
 }

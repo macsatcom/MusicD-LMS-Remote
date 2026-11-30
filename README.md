@@ -98,7 +98,7 @@ The [features page](https://meltface-80.github.io/MusicD-LMS-Remote/features.htm
 | `LOG_LEVEL` | `info` | `error`, `warn`, `info`, `debug` or `trace` (`DEBUG=1` is `debug`) |
 | `LOG_FILE` | `data/logs/musicd.log` | The rotating log file kept beside `docker logs`; `off` to switch it off |
 
-Free API keys for label logos (FanArt.tv, Discogs) and music videos on the wall display (YouTube) go in Settings:
+Free API keys for label logos (FanArt.tv, Discogs) go in Settings:
 [how to get them](https://meltface-80.github.io/MusicD-LMS-Remote/configuration.html#keys).
 
 ## Test builds
