@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - ListenBrainz Fresh Releases' top page is its four headings as folders, each wearing the plugin's logo (Created for You, All Releases, People You Follow, Settings), with their rows inside, in the web app and Mallard.
 - Changed - With the Pitchfork Reviews plugin installed on Lyrion, the side menu's Pitchfork opens the plugin (it is still in Apps too); without it, the app's own Pitchfork screen opens as before. In the web app and Mallard.
 - Added - ListenBrainz Fresh Releases (its LMS plugin) as the app's own screens, in the web app and Mallard: For You and each week of releases are the album grid, each release its album over its artist (and "EP", "Live" or the like); a release your library has opens the app's album page; the top tiles carry their names over their dates.
 - Added - Pitchfork Reviews (its LMS plugin) as the app's own screens, in the web app and Mallard: each list (Best New Music, High Scoring Albums, Latest Reviews, a year's best) is the album grid, each review its album over its artist and score; a reviewed album your library has opens the app's album page. No review text is ever shown — the score and the link to the review only.

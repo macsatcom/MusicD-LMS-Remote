@@ -323,7 +323,7 @@ tags, no automatic releases, no cluttered history.
   "Type · Family (subs)  ★★★", a `link` to the plugin's own page (its streaming matches); a list of them is read WHOLE,
   its week dividers and "Options" header dropped (the count is what is shown), the tile "album / artist · kind". The
   library album is found by the MusicBrainz RELEASE id in its cover url (`/release/<mbid>/`, against records' `mbid`,
-  LMS tag M) before the names. Its top tiles are named by DATE SPAN (the picture carries the title): named here by
+  LMS tag M) before the names. Its top menu's headers (text rows wearing its logo) become FOLDERS, as Listen Later's (`mpp_section`). Its top tiles are named by DATE SPAN (the picture carries the title): named here by
   picture. Its own diagnostics (`lbf diag|cachestats|…`) and Material shelves (`LBFForYou`…) are not used.
 - **In an album grid, a row that isn't an album is a LINE above it** (`markLines`, both apps: an action, or a folder
   wearing the plugin's icon); an album with no cover at all stays a blank tile.
