@@ -368,7 +368,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
    */
   const HOME_ROW_TITLES = {
     unplayed: "Not played in 6 months",
-    history:  "Recently played",
+    history:  "Recently played", favourites: "Favourites",   // favourites: home-later.js
     picks:    "Smart Picks",
     random:   "Random albums",
     library:  "Library",

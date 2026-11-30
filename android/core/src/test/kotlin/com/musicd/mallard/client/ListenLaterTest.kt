@@ -20,6 +20,14 @@ class ListenLaterTest {
         override fun bytes(path: String, timeout: Int) = ByteArray(0)
     })
 
+    @Test fun `a Home row's list carries its page in Apps, for the title (item 43)`() {
+        val j = JSONObject("""{"albums":[{"offset":5,"title":"Both Sides of the Sky","subtitle":"Jimi Hendrix"}],"page":{"title":"Wish List","go":"fw"}}""")
+        val row = ListenLaterRow.parse(j)
+        assertEquals(1, row.albums.size)
+        assertEquals("Wish List\nfw", row.page)
+        assertEquals(null, ListenLaterRow.parse(JSONObject("""{"albums":[],"page":null}""")).page)
+    }
+
     @Test fun `the album page asks whether LMS has the plugin and remembers it`() {
         ListenLater.installed = false
         assertTrue(c.listenLaterInstalled())
