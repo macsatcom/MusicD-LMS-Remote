@@ -211,6 +211,17 @@ class ServerClient(
 
     fun rebuildPicks(): JSONObject = post("/api/smart-picks/rebuild", JSONObject())
 
+    /** Tune (SmartTune.kt): the sheet's view; with [names] (a pick's starting artists) each one's More / Never. */
+    fun smartTune(names: List<String>? = null): TuneView =
+        TuneView.parse(getJson("/api/smart-picks/tune" + (names?.let { "?names=" + enc(JSONArray(it).toString()) } ?: "")))
+
+    /** The whole Tune saved; today's picks are rebuilt. */
+    fun saveSmartTune(tune: Tune): TuneView = TuneView.parse(post("/api/smart-picks/tune", JSONObject().put("tune", tune.json())))
+
+    /** One of a pick's artists set to More from or Never start from ([as] more, never or none); today's picks are rebuilt. */
+    fun smartTuneArtist(name: String, `as`: String, names: List<String>): TuneView =
+        TuneView.parse(post("/api/smart-picks/tune/artist", JSONObject().put("name", name).put("as", `as`).put("names", JSONArray(names))))
+
     // ---- plugins (LMS apps) ----------------------------------------------------------------------------------
 
     /** The plugins LMS offers [zoneId] (each plugin's own condition applied): apps and radio, each with its root token. */

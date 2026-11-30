@@ -1,0 +1,16 @@
+/* Smart Picks' Tune sheet (smart-picks-tune.js): the Library sheet's look (lib-sheet, lib-chip), and Mallard's
+   SmartTune.kt draws the same. */
+.tune-sheet .tune-intro { margin-top: 6px; }
+.tune-sheet .tune-label { margin: 18px 0 8px; }
+.tune-slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.tune-slider-head .tune-label { flex: 1 1 auto; }
+.tune-slider-value { font-size: 13px; font-weight: 700; color: var(--accent-text); }
+.tune-range { width: 100%; margin: 2px 0 0; accent-color: var(--accent); }
+.tune-ends { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-faint); }
+.tune-level { padding: 6px 0 0; }
+.tune-level-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; overflow-wrap: anywhere; }
+.tune-share { font-weight: 500; color: var(--text-faint); }
+.tune-chips { padding-bottom: 6px; }
+.tune-person { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.tune-person-name { flex: 1 1 auto; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.pick-tune-all { display: block; margin: 0 0 12px; }

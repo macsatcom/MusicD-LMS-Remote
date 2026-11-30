@@ -49,6 +49,7 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/hifi.css">
   <link rel="stylesheet" href="/album-page.css">
+  <link rel="stylesheet" href="/smart-picks-tune.css">
 </head>
 <body>
   <!-- Phone landscape blocker: hidden on portrait / tablet / desktop via CSS -->
@@ -1625,6 +1626,14 @@
 
         <div class="settings-block">
           <div class="settings-row">
+            <span class="settings-label">Tune <button class="settings-info-btn" data-info="Where Smart Picks starts from, and how far it goes: how far back your listening counts (Listening window), how far from it the picks stray (Adventure), the genres and decades it starts from, and artists to start from more or never. Saving rebuilds today's picks. Left as it is, Smart Picks works as it always has." aria-label="Info">ⓘ</button></span>
+            <button id="picks-tune" class="action-btn" type="button">Tune</button>
+          </div>
+          <div class="settings-note">Your listening window, how adventurous the picks are, and the genres, decades and artists they start from.</div>
+        </div>
+
+        <div class="settings-block">
+          <div class="settings-row">
             <span class="settings-label">Rebuild today&rsquo;s picks now</span>
             <button id="picks-rebuild" class="action-btn" type="button">Rebuild</button>
           </div>
@@ -1781,5 +1790,6 @@
   <script src="/glyph.js"></script>
   <script src="/home-later.js"></script>
   <script src="/home-picks.js"></script>
+  <script src="/smart-picks-tune.js"></script>
 </body>
 </html>

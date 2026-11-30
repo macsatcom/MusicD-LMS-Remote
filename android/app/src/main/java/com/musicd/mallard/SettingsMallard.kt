@@ -127,6 +127,8 @@ private fun PicksPane(client: () -> ServerClient?, onBack: () -> Unit, info: (St
     var ready by remember { mutableStateOf(kept?.optBoolean("service_ready") ?: true) }
     var known by remember { mutableStateOf(kept != null) }
     var rebuilding by remember { mutableStateOf(false) }
+    var tuning by remember { mutableStateOf(false) }
+    if (tuning) TuneSheet(client) { tuning = false }
     LaunchedEffect(Unit) { readSetting(client, "smart-picks")?.let { on = it.optBoolean("enabled"); hour = it.optInt("hour", hour); auto = it.optBoolean("auto_add"); ready = it.optBoolean("service_ready", true); known = true } }
     fun save(patch: JSONObject, said: String, undo: () -> Unit) = saveSetting(scope, context, client, "smart-picks", patch, said, undo)
     SettingsFrame {
@@ -149,6 +151,12 @@ private fun PicksPane(client: () -> ServerClient?, onBack: () -> Unit, info: (St
                 Toggle(auto, Modifier.clickable { val was = auto; auto = !auto; save(JSONObject().put("auto_add", auto), if (auto) "Picks will be added to Qobuz" else "Picks won't be added") { auto = was } }, known)
             }
             if (!ready) SetupNote("Qobuz isn't usable on your server right now, so picks can't be found or played.", Modifier)
+        }
+        Block {
+            SetupRow("Tune", Modifier, Modifier.clickable { info("Where Smart Picks starts from, and how far it goes: how far back your listening counts (Listening window), how far from it the picks stray (Adventure), the genres and decades it starts from, and artists to start from more or never. Saving rebuilds today's picks. Left as it is, Smart Picks works as it always has.") }) {
+                SetupButton("Tune", false, Modifier.clickable { tuning = true })
+            }
+            SetupNote("Your listening window, how adventurous the picks are, and the genres, decades and artists they start from.", Modifier)
         }
         Block {
             SetupRow("Rebuild today's picks now", Modifier, null) {

@@ -104,6 +104,8 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     picks; the web page then counted the day as loaded and never asked again until the next day. Now it asks again
     every 30 s while a build runs, and Mallard's Home the same (`public/home-picks.js`, `HomeRows.kt`,
     `lib/smartpickshome.test.js`): *on dev (testing).* Then Rouen's Tune (Listening window, Adventure, Genres, Decades,
-    Artists), both apps (Mandarin has none; Rouen's is the one meant).
+    More from / Never start from), both apps, on Rouen's seeds (`lib/smartseeds.js`, `smarttune.js`, `smartlisten.js`,
+    `public/smart-picks-tune.js`, `SmartTuneSheet.kt`); a Rebuild asked mid-build no longer lost (Mandarin has no Tune;
+    Rouen's is the one meant). Rouen's "Why these picks" is not ported yet.
 26. **Later** (owner, 29 Nov): a plugin album's page has no review or About section, because the plugin gives none;
     Mallard's own Qobuz screen (side menu → Qobuz) still opens its older album page, to be made the album page.

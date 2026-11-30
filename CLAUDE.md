@@ -1495,9 +1495,19 @@ tags, no automatic releases, no cluttered history.
   cache; index.js is the I/O around them. THE IDEA THAT MAKES IT WORK:
   similarity quality INVERTS with seed popularity — seed from the library's
   biggest names and you get Nirvana/Coldplay, seed from its obscure end and you
-  get real finds. So seeds are the library's least famous WELL-PLAYED artists,
-  "famous" is decided by the world listen chart, and if that chart can't be
-  fetched THE WHOLE BUILD ABORTS rather than inverting.
+  get real finds. "Famous" is decided by the world listen chart, and if that
+  chart can't be fetched THE WHOLE BUILD ABORTS rather than inverting.
+  SEEDS AND TUNE ARE ROUEN'S (owner, 2026-11-30): `lib/smartseeds.js` (scoring:
+  albums sat through, recent ones up to twice; a famous artist at a QUARTER, no
+  longer never; slots shared by genre and dealt across decades), `lib/smarttune.js`
+  (Listening window, Adventure, Genres/Decades Never-Less-As-More, More from /
+  Never start from), `lib/smartlisten.js` (our per-track log → album plays: 4+
+  different tracks of one library album, each within an hour; a title two
+  albums share goes to the one crediting the row's artist, else to neither).
+  Rouen's own tests run on the port (`smartseeds/smarttune.test.js`) — keep them.
+  A rebuild asked for mid-build is DONE when it ends, never dropped (`smartAgain`),
+  and a rebuild a Tune change asks for favourites nothing. Both apps draw Tune
+  (web `smart-picks-tune.js`, Mallard `SmartTuneSheet.kt` + core `SmartTune.kt`).
 - "Already owned" means the WHOLE collection, not `index.records` (v1.0.66,
   owner decision). `smartLibraryArtists()` folds in the streaming service's own
   favourites and this app's favourites, because an album favourited in Qobuz

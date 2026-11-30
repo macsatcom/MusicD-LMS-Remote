@@ -4157,18 +4157,11 @@ const smartDayKey = (d) => {
          "-" + String(t.getDate()).padStart(2, "0");
 };
 
-// The library, as {canon → {canon, name, albums, plays}}. Deliberately NOT
-// cached on index.builtAt: play counts move without the index being rebuilt,
-// and a profile frozen to the index would stop reflecting listening.
-function smartLibraryProfile() {
-  const stats = playsLog.getPlayStats();
-  return smartAlgo.libraryArtistProfile(
-    index.records, search.splitArtistNames,
-    (title) => {
-      const row = stats.get(String(title || "").toLowerCase().trim());
-      return row ? row.count : 0;
-    });
-}
+// What the seeds read (lib/smartlisten.js, Rouen's seeds): the library and the play log, read afresh at every build —
+// plays move without the index being rebuilt. The Tune is the owner's (lib/smarttune.js), kept in the settings.
+const seedInput = require("./lib/smartlisten").createSeedInput({ records: () => index.records, rows: () => playsLog._load(),
+  split: search.splitArtistNames, canon: search.artistKey });
+const smartTune = () => require("./lib/smarttune").loadTune(loadSettings().smartPicksTune, search.artistKey);
 
 // Everything the owner ALREADY HAS, as artist keys. Not just the LMS index:
 // "already owned" has to mean the whole collection, or a Smart Pick can offer
@@ -4291,6 +4284,22 @@ async function smartResolveAlbum(name, playerId) {
 
 let smartBuilding = false;
 let smartPicksTimer = null;
+// A rebuild asked for while a build runs ("tuned" when a Tune change asked), and whether this build is one a Tune
+// change asked for (it favourites nothing).
+let smartAgain = false;
+let smartTunedBuild = false;
+
+/** Today's set discarded and built again; while a build runs, once it ends (never dropped, as it was). */
+function smartRebuild(tuned) {
+  if (!features.enabled("smartPicks")) return { ok: true, building: false };
+  if (smartBuilding) { smartAgain = tuned || smartAgain === "tuned" ? "tuned" : "again"; return { ok: true, building: true }; }
+  const day = smartDayKey();
+  smartPicks.deleteDay(day);
+  smartTunedBuild = !!tuned;
+  const building = kickSmartPicks(day, true);
+  if (!building) smartTunedBuild = false;
+  return { ok: true, building };
+}
 
 // Build (or rebuild) one day's picks. Never throws — a failure marks the day
 // attempted so the next request doesn't start it all over again.
@@ -4318,7 +4327,7 @@ async function buildSmartPicks(day) {
       return null;
     }
 
-    const profile = smartLibraryProfile();
+    const tune = smartTune();
     const sets = {
       library: await smartLibraryArtists(),
       hubs,
@@ -4326,8 +4335,8 @@ async function buildSmartPicks(day) {
       seen:    smartPicks.seenSet(),
     };
 
-    const autoAdd = smartPicksAutoAdd();
-    const seeds = smartAlgo.smartPickSeeds(profile, hubs, smartAlgo.SEED_COUNT);
+    const autoAdd = smartPicksAutoAdd() && !smartTunedBuild;   // a rebuild a Tune change asked for adds nothing (Rouen's "Show, don't add")
+    const seeds = seedInput.seeds(hubs, tune, smartAlgo.SEED_COUNT).seeds;
     const seedNameByMbid = new Map();
     const seedMbids = [];
     for (const s of seeds) {
@@ -4345,7 +4354,7 @@ async function buildSmartPicks(day) {
     const rows = await smartSimilarRows(seedMbids);
     const cands = smartAlgo.collectSmartCandidates(rows, seedNameByMbid, search.artistKey);
     const pool = smartAlgo.diversifySmartCandidates(
-      smartAlgo.rankSmartCandidates(cands.filter(c => !smartAlgo.smartPickExcluded(c.canon, sets))))
+      smartAlgo.rankSmartCandidates(cands.filter(c => !smartAlgo.smartPickExcluded(c.canon, sets)), tune.adventure))
       .slice(0, smartAlgo.POOL_COUNT);
 
     const picks = [];
@@ -4358,7 +4367,7 @@ async function buildSmartPicks(day) {
       if (!alb) continue;
       const rec = { kind: "adjacent", mbid: c.mbid, artist: c.name, canon: c.canon,
                     album: alb.album, image: alb.image, genre: "",
-                    seedNames: c.seedNames };
+                    seedNames: c.seedNames, seeds: c.seedNames };
       rec.reason = smartAlgo.smartPickReason(rec);
       delete rec.seedNames;
       // Auto-add, when the owner has asked for it. Only possible on the call
@@ -4448,6 +4457,10 @@ async function buildSmartPicks(day) {
     return [];
   } finally {
     smartBuilding = false;
+    smartTunedBuild = false;
+    // A rebuild asked for while this one ran (a Tune change, Rebuild) was not dropped: today's set is made again now,
+    // from the Tune as it is now, once however many came meanwhile (Mandarin's smartAgain, Rouen's §5).
+    if (smartAgain) { const t = smartAgain === "tuned"; smartAgain = false; smartPicks.deleteDay(day); smartTunedBuild = t; kickSmartPicks(day, true); }
   }
 }
 
@@ -4478,6 +4491,7 @@ function smartPickJson(p, favKeys) {
   const out = {
     kind: p.kind, artist: p.artist, mbid: p.mbid,
     album: p.album, image: p.image, reason: p.reason, genre: p.genre,
+    seeds: p.seeds || [],   // the artists it came from, for its Tune (lib/smartpicks-routes.js)
     service: "qobuz",
     added: null, offset: null, id: null,
     library_title: null, library_subtitle: null, image_key: null,
@@ -4761,123 +4775,15 @@ app.get("/api/settings/features", (req, res) => {
   res.json({ features: features.all() });
 });
 
-// Throw today's set away and choose again. The build is kicked, not awaited —
-// it takes a minute or two and the request must not hold a connection open
-// for it.
-app.post("/api/smart-picks/rebuild", (req, res) => {
-  if (!state.connected) return notConnected(res);
-  const day = smartDayKey();
-  smartPicks.deleteDay(day);
-  const building = kickSmartPicks(day, true);
-  res.json({ ok: true, building });
+// Rebuild and Tune: lib/smartpicks-routes.js.
+require("./lib/smartpicks-routes").mountSmartPicksRoutes(app, {
+  connected: () => state.connected, notConnected, rebuild: smartRebuild, tune: smartTune,
+  saveTune: (t) => saveSettings({ smartPicksTune: t }), canon: search.artistKey,
+  listened: async () => seedInput.listened((await smartHubSet().catch(() => null)) || new Set()),
 });
 
-/* Diagnostic: why the STRETCH pick did or did not happen.
- *
- * It can come up empty at four stages and the difference decides the fix —
- * "no near neighbours to step beyond" and "no artist resolved to a Qobuz
- * album" ask for opposite things. The build log names the stage, but reading
- * it means finding a log file; this walks the SAME pipeline and hands back
- * every decision as JSON.
- *
- * It WRITES NOTHING: no pick is stored, no artist is marked seen, no favourite
- * is touched, and the day's attempt record is left alone. Safe to open at any
- * time. Deliberately NOT gated on debug logging, unlike /api/qobuz/debug —
- * that one echoes raw plugin payloads and player ids, this one reports artist
- * names off the owner's own library.
- *
- *   GET /api/smart-picks/debug            the graph half (seeds, hop 1, hop 2)
- *   GET /api/smart-picks/debug?resolve=1  also try the Qobuz lookups, which
- *                                         are a menu walk per artist
- */
-app.get("/api/smart-picks/debug", async (req, res) => {
-  if (!state.connected) return notConnected(res);
-  try {
-    const day = smartDayKey();
-    const playerId = state.players[0] && state.players[0].id;
-    const hubs = (await smartHubSet()) || new Set();
-    // TODAY'S OWN PICKS ARE HELD OUT OF `seen`. Marking a pick shown is the
-    // last thing a build does, so running this straight afterwards — which is
-    // exactly when anyone runs it — would find every candidate "shown
-    // recently" and report an empty graph, answering a question nobody asked.
-    // Held out, this reports what TODAY'S BUILD saw, which is the question.
-    const seen = smartPicks.seenSet();
-    for (const p of smartPicks.readDay(day)) if (p.canon) seen.delete(p.canon);
-    const sets = { library: await smartLibraryArtists(), hubs,
-                   blocked: smartPicks.blockedSet(), seen };
-    // The same four tests smartPickExcluded applies, but NAMED — a bare
-    // "excluded" doesn't say whether to widen the graph or the exclusions.
-    const why = (canon) =>
-      !canon                    ? "unnamed" :
-      sets.library.has(canon)   ? "already owned" :
-      sets.hubs.has(canon)      ? "world-famous" :
-      sets.blocked.has(canon)   ? "blocked" :
-      sets.seen.has(canon)      ? "shown recently" : null;
-
-    const profile = smartLibraryProfile();
-    const seeds = smartAlgo.smartPickSeeds(profile, hubs, smartAlgo.SEED_COUNT);
-    const seedNameByMbid = new Map();
-    const seedMbids = [];
-    for (const s of seeds) {
-      const mbid = await albumInfo.artistMbid(s.name);
-      if (!mbid) continue;
-      seedMbids.push(mbid);
-      seedNameByMbid.set(mbid, s.name);
-    }
-    const rows = seedMbids.length ? await smartSimilarRows(seedMbids) : [];
-    const cands = smartAlgo.collectSmartCandidates(rows, seedNameByMbid, search.artistKey);
-    const pool = smartAlgo.diversifySmartCandidates(
-      smartAlgo.rankSmartCandidates(cands.filter(c => !smartAlgo.smartPickExcluded(c.canon, sets))))
-      .slice(0, smartAlgo.POOL_COUNT);
-
-    const nearCanons = new Set(sets.library);
-    for (const s of seeds) if (s.canon) nearCanons.add(s.canon);
-    for (const c of cands) if (c.canon) nearCanons.add(c.canon);
-    const hop1 = pool.filter(c => c.mbid).slice(0, smartAlgo.STRETCH_HOP1);
-
-    let field = [];
-    if (hop1.length) {
-      const viaNameByMbid = new Map(hop1.map(c => [c.mbid, c.name]));
-      const hop2Rows = await smartSimilarRows(hop1.map(c => c.mbid));
-      field = smartAlgo.rankStretchCandidates(
-        smartAlgo.collectStretchCandidates(hop2Rows, viaNameByMbid, nearCanons, search.artistKey));
-    }
-
-    const probeQobuz = String(req.query.resolve || "") === "1" && !!playerId;
-    let probes = 0;
-    const stretch = [];
-    for (const c of field.slice(0, smartAlgo.MAX_STRETCH_ROSTER)) {
-      const excluded = why(c.canon);
-      const row = { name: c.name, referrers: c.vias.length, via: c.viaNames.slice(0, 3), excluded };
-      // Bounded: each probe is a full menu walk against the owner's server.
-      // NOTE this shares smartResolveAlbum's cache, misses included — which is
-      // the point, since a miss here is a miss the build would have had.
-      if (!excluded && probeQobuz && probes < 5) {
-        probes++;
-        const alb = await smartResolveAlbum(c.name, playerId).catch(() => null);
-        row.qobuz_album = alb ? alb.album : null;
-      }
-      stretch.push(row);
-    }
-
-    res.json({
-      day,
-      last_attempt: smartPicks.attempted(day),
-      library_artists: sets.library.size,
-      seeds: seeds.slice(0, smartAlgo.SEED_COUNT).map(s => s.name),
-      seeds_with_an_mbid: seedMbids.length,
-      hop1_total: cands.length,
-      hop1_after_exclusions: pool.length,
-      hop1_expanded: hop1.map(c => c.name),
-      hop2_field: field.length,
-      hop2_usable: field.filter(c => !why(c.canon)).length,
-      exclusion_set_sizes: { library: sets.library.size, hubs: sets.hubs.size,
-                             blocked: sets.blocked.size, seen: sets.seen.size },
-      qobuz_probed: probeQobuz,
-      stretch_candidates: stretch,
-    });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+require("./lib/smartpicks-debug").mountSmartPicksDebug(app, { state, notConnected, smartDayKey, smartHubSet, smartPicks, smartLibraryArtists,
+  smartTune, seedInput, smartAlgo, albumInfo, smartSimilarRows, search, smartResolveAlbum });   // GET /api/smart-picks/debug
 
 // Diagnostic: dump the RAW Qobuz-plugin menu responses so the exact live
 // menu shapes can be inspected (the parsers were built without a live server).

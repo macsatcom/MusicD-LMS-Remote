@@ -68,6 +68,11 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
     var banner by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var loaded by remember { mutableStateOf(false) }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    // Tune (SmartTuneSheet.kt): the whole of it from the head, a pick's own from its card (the page's smart-picks-tune.js).
+    var tuneAll by remember { mutableStateOf(false) }
+    var tunePick by remember { mutableStateOf<Pick?>(null) }
+    if (tuneAll) TuneSheet(client) { tuneAll = false }
+    tunePick?.let { p -> PickTuneSheet(p, client, onClose = { tunePick = null }, onAll = { tunePick = null; tuneAll = true }) }
     BackHandler(onBack = onBack)
     // Failed, asked again when the server answers again or in a while (item 157).
     var asks by remember { mutableStateOf(0) }
@@ -100,8 +105,15 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
         LazyColumn(Modifier.fillMaxSize(), contentPadding = WALL_PADDING) {
             // The heading, with the page's 14 under it (its list's), then the cards 14 apart.
             item { WallHead("Smart Picks", prefs.copy(layout = "list"), if (loaded) banner else null) }
+            if (picks.isNotEmpty()) item {
+                val pill = RoundedCornerShape(999.dp)
+                Box(Modifier.padding(bottom = 12.dp).height(36.dp).clip(pill).background(MaterialTheme.colorScheme.background)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, pill).clickable { tuneAll = true }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                    Text("Tune Smart Picks", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
+                }
+            }
             items(picks.size, key = { picks[it].artist + "|" + picks[it].album }) { i ->
-                PickCardFull(picks[i], zone, client, onOpen = { offset -> onAlbum(offset, zone) }, onBlock = { block(picks[i]) }, onSaid = ::toast)
+                PickCardFull(picks[i], zone, client, onOpen = { offset -> onAlbum(offset, zone) }, onBlock = { block(picks[i]) }, onTune = { tunePick = picks[i] }, onSaid = ::toast)
             }
         }
         WallBack(onBack)
@@ -114,7 +126,7 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
 
 /** One pick as a card (style.css .pick-card-full): the cover 96 beside the words, the two buttons under them. */
 @Composable
-private fun PickCardFull(p: Pick, zone: String, client: () -> ServerClient?, onOpen: (Long) -> Unit, onBlock: () -> Unit, onSaid: (String) -> Unit) {
+private fun PickCardFull(p: Pick, zone: String, client: () -> ServerClient?, onOpen: (Long) -> Unit, onBlock: () -> Unit, onTune: () -> Unit, onSaid: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     // The pick's cover: the library's own where it has it, else the service's picture.
     val cover = if (p.imageKey != null) rememberTileCover(p.imageKey, 400, client) else rememberImage(p.image, client)
@@ -178,10 +190,17 @@ private fun PickCardFull(p: Pick, zone: String, client: () -> ServerClient?, onO
                 }
             }
             }
-            Box(Modifier.parity("picks.block", Contract.label("picks.block")).weight(1f).height(36.dp).clip(pill).background(MaterialTheme.colorScheme.background)
-                .border(1.dp, MaterialTheme.colorScheme.outline, pill).clickable(onClick = onBlock), contentAlignment = Alignment.Center) {
-                Text(Contract.label("picks.block"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
+            // Tune: where this pick came from (the page's .pick-tune).
+            Box(Modifier.weight(1f).height(36.dp).clip(pill).background(MaterialTheme.colorScheme.background)
+                .border(1.dp, MaterialTheme.colorScheme.outline, pill).clickable(onClick = onTune), contentAlignment = Alignment.Center) {
+                Text("Tune", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
             }
+        }
+        // Not for me, the width of the card under the rest (as the page's, which wraps it to a line of its own).
+        val pill = RoundedCornerShape(999.dp)
+        Box(Modifier.parity("picks.block", Contract.label("picks.block")).padding(top = 8.dp).fillMaxWidth().height(36.dp).clip(pill).background(MaterialTheme.colorScheme.background)
+            .border(1.dp, MaterialTheme.colorScheme.outline, pill).clickable(onClick = onBlock), contentAlignment = Alignment.Center) {
+            Text(Contract.label("picks.block"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
         }
     }
 }

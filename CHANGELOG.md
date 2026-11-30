@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Tune for Smart Picks, as Rouen's, in the web app and Mallard (Settings → Smart Picks → Tune, the Smart Picks screen's Tune, and Tune on each pick): how far back your listening counts (Listening window), how far the picks stray (Adventure), each genre and decade of your listening Never / Less / As I listen / More, and artists to start from More or Never. Saving rebuilds today's picks.
+- Changed - Smart Picks starts from your listening as Rouen's does: albums played through count, recent ones up to twice as much; the starting artists are shared out across the genres and decades you play, so one style can no longer take them all; a widely famous artist you play counts at a quarter instead of never.
+- Fixed - Rebuild (or a Tune change) asked while Smart Picks was being built is done once that build ends; it used to throw today's picks away and build nothing.
 - Fixed - Smart Picks shows on Home as soon as the day's picks are made, in the web app and Mallard: the first visit of a day starts the build, and the row then stayed away until the next day.
 - Changed - Mallard's test builds are 0.4.0-tN (versionCode 4000+N), above the v0.3.0 release (3999).
 - Changed - Releases and the server image are titled Mallard (the GitHub release read "MusicD LMS Remote v1.0.88").

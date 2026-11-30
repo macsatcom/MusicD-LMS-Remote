@@ -23,7 +23,9 @@ private fun <T> JSONArray?.each(parse: (JSONObject) -> T): List<T> =
  */
 data class Pick(
     val artist: String, val album: String, val image: String?, val reason: String?, val offset: Long?,
-    val libraryTitle: String?, val librarySubtitle: String?, val imageKey: String?, val added: Boolean, val albumId: String?, val service: String?
+    val libraryTitle: String?, val librarySubtitle: String?, val imageKey: String?, val added: Boolean, val albumId: String?, val service: String?,
+    /** The library artists it came from ("Because you play …"), for its Tune; none for a stretch pick. */
+    val seeds: List<String> = emptyList()
 ) {
     /** The pick as the library's album, where the library has it: the words the page opens it with. */
     val inLibrary: AlbumSummary? get() = offset?.let { AlbumSummary(it, libraryTitle ?: album, librarySubtitle ?: artist, imageKey, null, null, null, null) }
@@ -33,7 +35,8 @@ data class Pick(
             artist = j.optString("artist", ""), album = j.optString("album", ""), image = j.text("image"), reason = j.text("reason"),
             offset = if (!j.has("offset") || j.isNull("offset")) null else j.optLong("offset"),
             libraryTitle = j.text("library_title"), librarySubtitle = j.text("library_subtitle"), imageKey = j.text("image_key"),
-            added = j.optBoolean("added", false), albumId = j.text("album_id"), service = j.text("service")
+            added = j.optBoolean("added", false), albumId = j.text("album_id"), service = j.text("service"),
+            seeds = j.optJSONArray("seeds")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).ifEmpty { null } } } ?: emptyList()
         )
     }
 }
