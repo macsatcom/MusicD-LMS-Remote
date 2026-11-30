@@ -218,6 +218,9 @@ class ServerClient(
     /** The whole Tune saved; today's picks are rebuilt. */
     fun saveSmartTune(tune: Tune): TuneView = TuneView.parse(post("/api/smart-picks/tune", JSONObject().put("tune", tune.json())))
 
+    /** Why these picks (SmartWhy.kt): the last build's starting artists; null before the first build that keeps one. */
+    fun smartWhy(): SmartWhy? = SmartWhy.parse(getJson("/api/smart-picks/why"))
+
     /** One of a pick's artists set to More from or Never start from ([as] more, never or none); today's picks are rebuilt. */
     fun smartTuneArtist(name: String, `as`: String, names: List<String>): TuneView =
         TuneView.parse(post("/api/smart-picks/tune/artist", JSONObject().put("name", name).put("as", `as`).put("names", JSONArray(names))))

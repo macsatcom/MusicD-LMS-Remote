@@ -106,6 +106,7 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     `lib/smartpickshome.test.js`): *on dev (testing).* Then Rouen's Tune (Listening window, Adventure, Genres, Decades,
     More from / Never start from), both apps, on Rouen's seeds (`lib/smartseeds.js`, `smarttune.js`, `smartlisten.js`,
     `public/smart-picks-tune.js`, `SmartTuneSheet.kt`); a Rebuild asked mid-build no longer lost (Mandarin has no Tune;
-    Rouen's is the one meant). Rouen's "Why these picks" is not ported yet.
+    Rouen's is the one meant): *on dev (testing).* Then Rouen's Why these picks, both apps (`public/smart-picks-why.js`,
+    core `SmartWhy.kt`, `WhySheet`).
 26. **Later** (owner, 29 Nov): a plugin album's page has no review or About section, because the plugin gives none;
     Mallard's own Qobuz screen (side menu → Qobuz) still opens its older album page, to be made the album page.

@@ -1507,7 +1507,9 @@ tags, no automatic releases, no cluttered history.
   Rouen's own tests run on the port (`smartseeds/smarttune.test.js`) — keep them.
   A rebuild asked for mid-build is DONE when it ends, never dropped (`smartAgain`),
   and a rebuild a Tune change asks for favourites nothing. Both apps draw Tune
-  (web `smart-picks-tune.js`, Mallard `SmartTuneSheet.kt` + core `SmartTune.kt`).
+  (web `smart-picks-tune.js`, Mallard `SmartTuneSheet.kt` + core `SmartTune.kt`), and Why these picks: the
+  build keeps `whyOf` in smartCache (`why`, a month) for GET /api/smart-picks/why; web `smart-picks-why.js`,
+  Mallard `WhySheet` + core `SmartWhy.kt` make the SAME words (SmartWhyTest holds them).
 - "Already owned" means the WHOLE collection, not `index.records` (v1.0.66,
   owner decision). `smartLibraryArtists()` folds in the streaming service's own
   favourites and this app's favourites, because an album favourited in Qobuz

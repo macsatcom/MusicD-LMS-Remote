@@ -5,7 +5,7 @@
  * each), the genres and decades of your listening (each Never / Less / As I listen / More), and the artists set to More
  * from or Never start from; Reset puts the sheet back to "As I listen", and Save keeps it and rebuilds today's picks.
  * Opened from Settings → Smart Picks → Tune (#picks-tune) and from the Tune button at the head of the Smart Picks
- * screen; each pick's own Tune button gives the artists it came from, each with More from and Never start from.
+ * screen (beside Why these picks, smart-picks-why.js); each pick's own Tune button gives the artists it came from, each with More from and Never start from.
  * Read and written through /api/smart-picks/tune (lib/smartpicks-routes.js). The sheet is the Library's (app.js
  * openLibSheet); Mallard's SmartTune.kt draws the same one in its SheetPanel.
  *
@@ -207,11 +207,17 @@
     const grid = document.getElementById("album-grid");
     if (!grid) return;
     const list = grid.querySelector(".pick-list");
-    if (list && !grid.querySelector(".pick-tune-all")) {
-      const b = el("button", "pick-secondary pick-tune-all", "Tune Smart Picks");
-      /** @type {HTMLButtonElement} */ (b).type = "button";
-      b.addEventListener("click", () => open());
-      list.parentNode && list.parentNode.insertBefore(b, list);
+    if (list && !grid.querySelector(".pick-tools")) {
+      // Why these picks (smart-picks-why.js) and Tune, side by side at the head of the list.
+      const row = el("div", "pick-tools");
+      const why = /** @type {HTMLButtonElement} */ (el("button", "pick-secondary pick-why", "Why these picks"));
+      why.type = "button";
+      why.addEventListener("click", () => { if (w.__smartWhy) w.__smartWhy.open(); });
+      const all = /** @type {HTMLButtonElement} */ (el("button", "pick-secondary pick-tune-all", "Tune"));
+      all.type = "button";
+      all.addEventListener("click", () => open());
+      row.append(why, all);
+      list.parentNode && list.parentNode.insertBefore(row, list);
     }
     for (const acts of Array.from(grid.querySelectorAll(".pick-list .pick-card-full .pick-actions"))) {
       if (acts.querySelector(".pick-tune")) continue;

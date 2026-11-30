@@ -71,7 +71,9 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
     // Tune (SmartTuneSheet.kt): the whole of it from the head, a pick's own from its card (the page's smart-picks-tune.js).
     var tuneAll by remember { mutableStateOf(false) }
     var tunePick by remember { mutableStateOf<Pick?>(null) }
+    var whyOpen by remember { mutableStateOf(false) }
     if (tuneAll) TuneSheet(client) { tuneAll = false }
+    if (whyOpen) WhySheet(client) { whyOpen = false }
     tunePick?.let { p -> PickTuneSheet(p, client, onClose = { tunePick = null }, onAll = { tunePick = null; tuneAll = true }) }
     BackHandler(onBack = onBack)
     // Failed, asked again when the server answers again or in a while (item 157).
@@ -105,11 +107,16 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
         LazyColumn(Modifier.fillMaxSize(), contentPadding = WALL_PADDING) {
             // The heading, with the page's 14 under it (its list's), then the cards 14 apart.
             item { WallHead("Smart Picks", prefs.copy(layout = "list"), if (loaded) banner else null) }
+            // Why these picks and Tune, side by side at the head of the list (the page's .pick-tools).
             if (picks.isNotEmpty()) item {
                 val pill = RoundedCornerShape(999.dp)
-                Box(Modifier.padding(bottom = 12.dp).height(36.dp).clip(pill).background(MaterialTheme.colorScheme.background)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, pill).clickable { tuneAll = true }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                    Text("Tune Smart Picks", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
+                Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((words, tap) in listOf<Pair<String, () -> Unit>>("Why these picks" to { whyOpen = true }, "Tune" to { tuneAll = true })) {
+                        Box(Modifier.height(36.dp).clip(pill).background(MaterialTheme.colorScheme.background)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, pill).clickable(onClick = tap).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                            Text(words, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
+                        }
+                    }
                 }
             }
             items(picks.size, key = { picks[it].artist + "|" + picks[it].album }) { i ->

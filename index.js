@@ -4336,12 +4336,11 @@ async function buildSmartPicks(day) {
     };
 
     const autoAdd = smartPicksAutoAdd() && !smartTunedBuild;   // a rebuild a Tune change asked for adds nothing (Rouen's "Show, don't add")
-    const seeds = seedInput.seeds(hubs, tune, smartAlgo.SEED_COUNT).seeds;
-    const seedNameByMbid = new Map();
-    const seedMbids = [];
+    const chosen = seedInput.seeds(hubs, tune, smartAlgo.SEED_COUNT), seeds = chosen.seeds, noMbid = [];
+    const seedNameByMbid = new Map(), seedMbids = [];
     for (const s of seeds) {
       const mbid = await albumInfo.artistMbid(s.name);
-      if (!mbid) continue;
+      if (!mbid) { noMbid.push(s.name); continue; }
       seedMbids.push(mbid);
       seedNameByMbid.set(mbid, s.name);
     }
@@ -4443,6 +4442,7 @@ async function buildSmartPicks(day) {
     const gotStretch = picks.some(p => p.kind === "stretch");
 
     const written = smartPicks.writeDay(day, picks);
+    smartCache.set("why", require("./lib/smartlisten").whyOfBuild(day, chosen, noMbid, tune, written));   // Why these picks (lib/smartpicks-routes.js)
     smartPicks.markAttempt(day, gotStretch ? { picks: written.length }
                                            : { picks: written.length, stretch: stretchWhy });
     spLog.info("built " + written.length + " picks for " + day +
@@ -4779,7 +4779,7 @@ app.get("/api/settings/features", (req, res) => {
 require("./lib/smartpicks-routes").mountSmartPicksRoutes(app, {
   connected: () => state.connected, notConnected, rebuild: smartRebuild, tune: smartTune,
   saveTune: (t) => saveSettings({ smartPicksTune: t }), canon: search.artistKey,
-  listened: async () => seedInput.listened((await smartHubSet().catch(() => null)) || new Set()),
+  listened: async () => seedInput.listened((await smartHubSet().catch(() => null)) || new Set()), why: () => smartCache.get("why") || null,
 });
 
 require("./lib/smartpicks-debug").mountSmartPicksDebug(app, { state, notConnected, smartDayKey, smartHubSet, smartPicks, smartLibraryArtists,

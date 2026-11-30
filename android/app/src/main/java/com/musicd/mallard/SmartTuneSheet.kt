@@ -40,12 +40,15 @@ import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.Pick
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.SmartWhy
 import com.musicd.mallard.client.Tune
 import com.musicd.mallard.client.TuneView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import java.text.DateFormat
+import java.util.Date
 
 /*
  * Smart Picks' Tune (owner, 2026-11-30: "implement the weighting Tune options", Rouen's): the web's
@@ -167,6 +170,52 @@ internal fun PickTuneSheet(pick: Pick, client: () -> ServerClient?, onClose: () 
             }
         }
     }
+}
+
+/**
+ * Why these picks (Rouen's; the web's smart-picks-why.js): the last build's starting artists by genre, each with its
+ * facts and what it came from, then the next in line and the numbers; the Tune it was built with at the top. Opened
+ * beside Tune at the head of the Smart Picks screen.
+ */
+@Composable
+internal fun WhySheet(client: () -> ServerClient?, onClose: () -> Unit) {
+    val context = LocalContext.current
+    var why by remember { mutableStateOf<SmartWhy?>(null) }
+    var read by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val c = client() ?: return@LaunchedEffect
+        withContext(Dispatchers.IO) { runCatching { c.smartWhy() } }
+            .onSuccess { why = it; read = true }.onFailure { Toast.makeText(context, "Couldn't read why these picks: " + Failure.said(it, "no answer"), Toast.LENGTH_SHORT).show(); onClose() }
+    }
+    SheetPanel(onClose, head = {
+        SheetTitle("Why these picks", Modifier)
+        SheetClose(Modifier.clip(CircleShape).clickable(onClick = onClose))
+    }, foot = null) {
+        if (!read) { TuneNote("Reading…"); return@SheetPanel }
+        val w = why
+        if (w == null) { TuneNote("Why these picks appears after the next build. Rebuild today's picks to see it now."); return@SheetPanel }
+        TuneNote("Built " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(w.at)) +
+            ". Smart Picks starts from these artists of yours, shared out by genre as you listen, and looks for artists near them.")
+        if (w.tuned.isNotEmpty()) Text("Tuned: " + w.tuned.joinToString("; ") + ".", Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
+        for ((group, list) in w.groups()) {
+            TuneLabel(group + " · " + list.size + (if (list.size == 1) " seed" else " seeds"))
+            for (seed in list) Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(seed.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.W600)
+                    seed.facts().takeIf { it.isNotEmpty() }?.let { Text("  $it", color = paletteColor(Palette.TEXT_FAINT), fontSize = 14.sp) }
+                }
+                seed.words().takeIf { it.isNotEmpty() }?.let { WhyLine(it) }
+                if (seed.albums.isNotEmpty()) WhyLine(seed.albums.joinToString(", "))
+            }
+        }
+        if (w.left.isNotEmpty()) { TuneLabel("Next in line, not chosen today"); WhyLine(w.nextInLine()) }
+        Text(w.numbersNote(), Modifier.padding(top = 16.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 11.5.sp, lineHeight = 17.sp)
+    }
+}
+
+@Composable
+private fun WhyLine(text: String) {
+    Text(text, Modifier.padding(top = 2.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp)
 }
 
 /** A section's heading, as the Focus sheet's (10.5, capitals, spaced). */
