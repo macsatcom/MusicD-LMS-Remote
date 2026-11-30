@@ -50,6 +50,7 @@
     if (f) f.focus();
   };
   const closeSearch = () => { root.classList.remove("tn-search"); const f = field(); if (f) f.blur(); };
+  window.__openSearch = openSearch;   // a plugin's own Search row opens this one search (apps-browser.js, item 55)
   on("tnav-search", (e) => {
     e.stopPropagation();   // the page closes its search on a tap outside it: this one opens it
     if (root.classList.contains("tn-search")) { const f = field(); if (f) f.focus(); } else openSearch();

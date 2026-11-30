@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - One search for everything, in the web app and Mallard: Search looks in your library and in every app Lyrion has (Qobuz, TIDAL and the rest), each app's own search, as a section each that appears as it answers — its albums as tiles, its other results (artists, tracks, playlists) as rows that open in Apps. A plugin's own Search (Qobuz's, TIDAL's) opens this search, with that app first, instead of a bare text box.
+- Fixed - Mallard's search never showed Qobuz or TIDAL results (it asked the server three times and kept only Pitchfork's).
 - Added - A Favourites row on Home, in the web app and Mallard (Settings → Home Screen); its title opens Favourites as an album grid.
 - Changed - The Listen Later and Wish List rows' titles on Home open that list's album grid, as Apps shows it, in the web app and Mallard.
 - Fixed - A Qobuz album in your library that is also in your Qobuz favourites now shows as in Qobuz, and Add works: Qobuz's "(Hi-Res)" (and "[E]") on titles no longer stops the match, and all your Qobuz favourites are read, not the first 500 only.

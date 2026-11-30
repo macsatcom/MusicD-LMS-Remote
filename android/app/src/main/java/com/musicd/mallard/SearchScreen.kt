@@ -74,9 +74,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.musicd.mallard.client.qobuzFavorite
+import com.musicd.mallard.client.searchApp
+import com.musicd.mallard.client.searchApps
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 
 /** The answers from beyond the library for one query, part by part, as each landed with something (the page's ext-search-wrap). */
 internal class ExtKept(val query: String) { val parts = mutableStateMapOf<String, ExternalSearch>() }
@@ -99,11 +99,17 @@ internal object SearchKept {
     var grid by mutableStateOf(LazyGridState())
     /** The field to take the keyboard: on a search opened afresh, not on coming back to it. */
     var focus = false
+    /** Every app's own search (item 55; core AppSearch): the apps in order, each one's answer as it lands, and the words. */
+    var apps by mutableStateOf<List<com.musicd.mallard.client.SearchableApp>>(emptyList())
+    val appHits = mutableStateMapOf<String, com.musicd.mallard.client.AppSearchHit>()
+    var appsFor = ""
+    /** The app whose own Search row opened the search: its section first. */
+    var first: String? = null
 
-    fun reset(q: String) { typed = q; stop(); grid = LazyGridState(); focus = true }
+    fun reset(q: String) { typed = q; stop(); grid = LazyGridState(); focus = true; first = null }
 
     /** The field emptied (the page's stopSearch): nothing found, nothing said. */
-    fun stop() { lib = null; libFor = ""; status = ""; trouble = null; ext = null; favs.clear() }
+    fun stop() { lib = null; libFor = ""; status = ""; trouble = null; ext = null; favs.clear(); appHits.clear(); appsFor = "" }
 }
 
 /**
@@ -111,8 +117,8 @@ internal object SearchKept {
  * Native Search in UI Settings), drawn as the page's (docs/specs/screens.json, search; style.css's search, the touch
  * layout): the field across the top bar with its ✕ and the count beside it; under Home's greeting, the library's artists
  * and labels as chips and its albums as tiles, each under its small heading, asked 120 ms after the last letter; then
- * Qobuz's and Tidal's artists and albums and Pitchfork's reviews, each part asked on its own 200 ms after it and shown as
- * it lands, the last words' kept dim until the new ones replace them; the banner where nothing matches; the mini player
+ * every app's own search (Qobuz, TIDAL, …; item 55, core AppSearch), a section each as it lands, its albums as the Apps
+ * screen's tiles and its folders as its rows, and Pitchfork's reviews, the last words' kept dim until the new ones replace them; the banner where nothing matches; the mini player
  * and the row along the foot, out of the keyboard's way while the field has it. A tile opens the album's page over it
  * (a service's album made the library's first) and Back comes back to the same results.
  */
@@ -178,28 +184,61 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
         if (added == 0 && SearchKept.ext?.query != q) SearchKept.ext = null
     }
 
-    fun openAlbum(albums: List<com.musicd.mallard.client.AlbumSummary>, i: Int) =
-        onAlbum(albums[i].offset, zone, NavList(albums.map { NavItem(it.offset, it.title) }, i))
-    // A Qobuz album the search found: its page in Mallard's Qobuz browser (QobuzScreen), as the page opens it; its ＋ / ✓
-    // the account's favourite. MusicD LMS searches Qobuz alone.
-    fun openService(a: com.musicd.mallard.client.ServiceAlbum) {
-        if (a.service != "qobuz") return
-        QobuzOpen.album = com.musicd.mallard.client.QobuzItem(false, "", a.id, a.title, a.artist, a.imageKey, true, true)
-        onPage("qobuz", null)
-    }
-    fun toggleFav(a: com.musicd.mallard.client.ServiceAlbum, now: Boolean) {
-        val c = client() ?: return
-        scope.launch {
-            withContext(Dispatchers.IO) { runCatching { c.qobuzFavorite(a.id, !now) } }
-                .fold({ on -> SearchKept.favs[a.id] = on; toast(com.musicd.mallard.client.QobuzWords.favourited(on)) }, { toast(com.musicd.mallard.client.Failure.said(it, com.musicd.mallard.client.QobuzWords.EXPIRED)) })
+    // Every app's own search (item 55; the page's app-search.js): 500 ms after the last letter (each is a plugin's call
+    // through LMS), two apps at a time, each section landing as it answers; this query's replace the last one's.
+    LaunchedEffect(q) {
+        if (q.isEmpty()) return@LaunchedEffect
+        delay(500)
+        val c = client() ?: return@LaunchedEffect
+        val apps = withContext(Dispatchers.IO) { runCatching { c.searchApps(zone) }.getOrNull() } ?: return@LaunchedEffect
+        SearchKept.apps = com.musicd.mallard.client.AppSearchHit.order(apps, SearchKept.first)
+        if (SearchKept.appsFor != q) { SearchKept.appHits.clear(); SearchKept.appsFor = q }
+        val queue = java.util.concurrent.ConcurrentLinkedQueue(SearchKept.apps)
+        coroutineScope {
+            repeat(2) {
+                launch {
+                    while (true) {
+                        val a = queue.poll() ?: break
+                        val hit = withContext(Dispatchers.IO) { runCatching { c.searchApp(a.tag, q, zone) }.getOrNull() }
+                        if (hit != null) SearchKept.appHits[a.tag] = hit else SearchKept.appHits.remove(a.tag)
+                    }
+                }
+            }
         }
     }
+    // A plugin's album found: Mallard's album page over the search (AppAlbumPage, as Apps opens it); Back closes it.
+    var albumRow by remember { mutableStateOf<com.musicd.mallard.client.AppRow?>(null) }
+    BackHandler(enabled = albumRow != null) { albumRow = null }
+    /** A found row's action run in the room's player, as Apps runs it. */
+    fun act(token: String?, said: String?) {
+        val c = client() ?: return
+        if (token == null) return
+        if (zone.isEmpty()) { toast("Pick a player first"); return }
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { c.appAct(token, zone) } }
+                .onSuccess { a -> RoomPoke.poke(); a.message?.let { toast(it) } ?: said?.let { toast(it) }; if (a.nextWindow == "nowPlaying") onNowPlaying(zone) }
+                .onFailure { e -> toast(com.musicd.mallard.client.Failure.said(e, "The plugin didn't answer")) }
+        }
+    }
+    /** A found row tapped: a library album its page, a plugin's album Mallard's album page, a folder in Apps. */
+    fun tapApp(row: com.musicd.mallard.client.AppRow) {
+        when (row.tap) {
+            "album" -> row.albumOffset?.let { onPage("album-over", it.toString()) }
+            "album-page" -> albumRow = row
+            "open" -> row.go?.let { onPage("app-page", row.title + "\n" + it) }
+            "play" -> act(row.play, null)
+            else -> row.go?.let { onPage("app-page", row.title + "\n" + it) }
+        }
+    }
+
+    fun openAlbum(albums: List<com.musicd.mallard.client.AlbumSummary>, i: Int) =
+        onAlbum(albums[i].offset, zone, NavList(albums.map { NavItem(it.offset, it.title) }, i))
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val lib = SearchKept.lib
         val ext = SearchKept.ext
         val stale = ext != null && ext.query != q
-        val noMatch = q.isNotEmpty() && lib != null && SearchKept.libFor == q && lib.empty && ext == null
+        val noMatch = q.isNotEmpty() && lib != null && SearchKept.libFor == q && lib.empty && ext == null && SearchKept.appHits.isEmpty()
         val banner = SearchKept.trouble ?: if (noMatch) "No matches for “$q”." to false else null
         LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize(), state = SearchKept.grid, contentPadding = PaddingValues(start = 14.dp, top = 79.dp, end = 14.dp, bottom = 164.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -224,6 +263,18 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
                     }
                 }
             }
+            // every app's own search (item 55): a section each, its albums as the Apps screen's tiles, its folders as its rows
+            for (a in SearchKept.apps) {
+                val hit = SearchKept.appHits[a.tag] ?: continue
+                section("h-app-${a.tag}", hit.name)
+                items(hit.albums.size, key = { "ap-${a.tag}-$it" }) { i ->
+                    val r = hit.albums[i]
+                    AppAlbumTile(r, prefs, coverPx, client, onTap = { tapApp(r) }, onAct = ::act, onMore = { t -> onPage("app-page", r.title + "\n" + t) })
+                }
+                for ((i, r) in hit.folders.withIndex()) item("af-${a.tag}-$i", span = { GridItemSpan(maxLineSpan) }) {
+                    AppListRow(r, client, onTap = { tapApp(r) }, onAct = ::act, onMore = { t -> onPage("app-page", r.title + "\n" + t) })
+                }
+            }
             if (ext != null) for (part in ExternalSearch.PARTS) {
                 val r = ext.parts[part] ?: continue
                 val dim = Modifier.alpha(if (stale) 0.45f else 1f)
@@ -233,22 +284,11 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
                         val rv = r.pitchfork[i]
                         Box(dim) { ReviewRow(rv) { onPage("review", rv.json()) } }
                     }
-                    continue
-                }
-                val albums = (if (part == "qobuz") r.qobuz else r.tidal) ?: continue
-                val artists = if (part == "qobuz") r.qobuzArtists else r.tidalArtists
-                section("h-$part", if (part == "qobuz") "Qobuz" else "Tidal")
-                if (artists.isNotEmpty()) item("ar-$part", span = { GridItemSpan(maxLineSpan) }) {
-                    Box(dim) { ServiceArtistStrip(artists) { ar -> onPage("service-artist", JSONObject().put("service", part).put("id", ar.id).put("name", ar.name).toString()) } }
-                }
-                items(albums.size, key = { "$part$it-" + albums[it].id }) { i ->
-                    val a = albums[i]
-                    val fav = SearchKept.favs[a.id] ?: a.favourited
-                    Box(dim) { ServiceAlbumTile(a, fav, prefs, onFav = { toggleFav(a, fav) }, onOpen = { openService(a) }, client = client) }
                 }
             }
         }
-        FieldBar(SearchKept.typed, SearchKept.status, onTyped = { SearchKept.typed = it }, onTyping = { typing = it }, onSearch = { keyboard?.hide() },
+        albumRow?.let { open -> AppAlbumPage(open, zone, client, onAct = ::act, onMore = { t -> onPage("app-page", open.title + "\n" + t) }) }
+        if (albumRow == null) FieldBar(SearchKept.typed, SearchKept.status, onTyped = { SearchKept.typed = it }, onTyping = { typing = it }, onSearch = { keyboard?.hide() },
             onClear = { if (SearchKept.typed.isEmpty()) onBack() else SearchKept.typed = "" })
         // Out of the keyboard's way while the field has it, as the page's (android.css, html.is-typing).
         if (!typing) Column(Modifier.align(Alignment.BottomCenter)) {

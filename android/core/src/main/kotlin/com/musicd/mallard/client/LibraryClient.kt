@@ -37,8 +37,8 @@ class LibraryClient(private val get: (String) -> JSONObject) {
 
     /** The search beyond the library: Pitchfork's reviews (the server's Qobuz catalogue search is left to the page). */
     fun searchExternal(query: String, part: String): ExternalSearch {
-        // The server's Qobuz results are replayable menu tokens, not albums with ids: only the reviews are taken.
-        val j = get("/api/search/external?q=" + enc(query))
+        // Only the reviews: the services are each app's own search now (AppSearch.kt, item 55), so the server skips Qobuz.
+        val j = get("/api/search/external?q=" + enc(query) + "&qobuz=0")
         return ExternalSearch.parse(JSONObject().put("query", j.optString("query", query)).put("pitchfork", j.optJSONArray("pitchfork") ?: org.json.JSONArray()))
     }
 

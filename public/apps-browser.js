@@ -179,6 +179,9 @@
     if (r.kind === "node" && r.go) return push(r.title, r.go);
     if (r.kind === "playable") return r.tap_plays || !r.go ? act(r.play || r.add, "Playing") : push(r.title, r.go);
     if (r.kind === "search" && r.search) {
+      // the one search (owner, item 55: a plugin's search "must use the Mallard search"): this app's section first
+      const here = stack[stack.length - 1], tag = here && here.menu && here.menu.tag;
+      if (window.__openSearch) { window.__appSearchFirst = tag || null; close(); window.__openSearch(); return; }
       const term = window.prompt(r.prompt || r.title || "Search");
       if (term && term.trim()) push(`“${term.trim()}”`, r.search, term.trim());
       return;
@@ -189,7 +192,8 @@
     if (r.more) return push(r.title, r.more);
   }
 
-  function line(r) {
+  /** @param {any} r @param {(r: any) => any} [onTap] what a tap does (the search's rows open the sheet) */
+  function line(r, onTap = tap) {
     const b = document.createElement("div"); b.className = "qb-node app-row" + (r.kind === "text" ? " is-text" : "");
     b.setAttribute("role", r.kind === "text" ? "note" : "button");
     if (r.kind !== "text") b.tabIndex = 0;
@@ -205,8 +209,8 @@
     if (r.kind === "playable") b.appendChild(playButtons(r));
     else if (r.kind === "node" || r.kind === "search" || r.kind === "link") { const c = document.createElement("span"); c.className = "qb-chevron"; c.innerHTML = CHEVRON; b.appendChild(c); }
     if (r.kind !== "text") {
-      b.addEventListener("click", (e) => { if (!e.target.closest(".app-btn")) tap(r); });
-      b.addEventListener("keydown", (e) => { if (e.key === "Enter") tap(r); });
+      b.addEventListener("click", (e) => { if (!e.target.closest(".app-btn")) onTap(r); });
+      b.addEventListener("keydown", (e) => { if (e.key === "Enter") onTap(r); });
     }
     return b;
   }
@@ -227,10 +231,10 @@
    * An album of an album grid: the Library's own tile (window.__buildAlbumTile, its cover the library's where the MPP
    * knows the album), a tap opening it as a row's tap does, and ⋯ at its corner with the row's menu (the plugin's Move,
    * Remove). Built without its offset, so a long press doesn't start the Library's choosing under this sheet.
-   * @param {any} r
+   * @param {any} r @param {(r: any) => any} [onTap]
    */
-  function albumTile(r) {
-    const t = window.__buildAlbumTile({ title: r.title, subtitle: r.subtitle || "", image_key: r.image_key || null }, () => tap(r));
+  function albumTile(r, onTap = tap) {
+    const t = window.__buildAlbumTile({ title: r.title, subtitle: r.subtitle || "", image_key: r.image_key || null }, () => onTap(r));
     const items = menuItems(r);
     if (items.length) {
       const m = document.createElement("span"); m.className = "app-tile-more"; m.setAttribute("role", "button"); m.setAttribute("aria-label", "More"); m.innerHTML = MORE;
@@ -296,6 +300,14 @@
   }
 
   window.__openApps = open;
+  // One search for everything (app-search.js, bug-list item 55): an app's results drawn with this sheet's own rows and
+  // tiles; a folder (Qobuz's "Releases", TIDAL's "Albums"…) opens this sheet on it, anything else as a row's tap here.
+  const searchTap = (/** @type {any} */ r) => {
+    if (r.album_page || (r.album && Number.isInteger(r.album.offset)) || !r.go) return tap(r);   // an album: its page; no page: as tap does
+    if (r.kind === "playable" && r.tap_plays) return tap(r);
+    return (r.kind === "node" || r.kind === "playable") ? openApp({ name: r.title, go: r.go }) : tap(r);   // a page: the sheet on it
+  };
+  window.__appRows = { line: (/** @type {any} */ r) => line(r, searchTap), albumTile: (/** @type {any} */ r) => albumTile(r, searchTap), open: (/** @type {string} */ name, /** @type {string} */ go) => openApp({ name, go }) };
   /** One plugin page opened straight (Home's ListenBrainz For You row): Back from it closes. @param {string} name @param {string} go */
   window.__openAppPage = (name, go) => openApp({ name, go });
 

@@ -51,7 +51,7 @@ class SearchTest {
         // Handed to the page's magazine as its own item.
         val back = JSONObject(pf.pitchfork[1].json())
         assertEquals(listOf("https://pitchfork.com/reviews/albums/artist-b-hi-res/", 9.1, true), listOf(back.getString("url"), back.getDouble("score"), back.getBoolean("isBestNewMusic")))
-        assertEquals(listOf("qobuz", "tidal", "pitchfork"), ExternalSearch.PARTS)
+        assertEquals("the services are each app's own search now (AppSearchTest, item 55)", listOf("pitchfork"), ExternalSearch.PARTS)
     }
 
     @Test fun `the search's route, and the client's paths`() {
@@ -59,7 +59,7 @@ class SearchTest {
         assertEquals("search?q={q}&zone={zone}", ShellRoute.SEARCH)
         val asked = ArrayList<String>()
         val c = LibraryClient { asked += it; JSONObject("""{"query":"x","pitchfork":[]}""") }
-        c.searchExternal("a b", "qobuz")
-        assertEquals(listOf("/api/search/external?q=a%20b"), asked)
+        c.searchExternal("a b", "pitchfork")
+        assertEquals("the server's own Qobuz search skipped: each app's own (item 55)", listOf("/api/search/external?q=a%20b&qobuz=0"), asked)
     }
 }

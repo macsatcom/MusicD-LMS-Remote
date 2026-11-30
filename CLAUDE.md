@@ -333,6 +333,13 @@ tags, no automatic releases, no cluttered history.
   picture. Its own diagnostics (`lbf diag|cachestats|…`) and Material shelves (`LBFForYou`…) are not used.
 - **In an album grid, a row that isn't an album is a LINE above it** (`markLines`, both apps: an action, or a folder
   wearing the plugin's icon); an album with no cover at all stays a blank tile.
+- **One search for everything** (`lib/appsearch.js`, `lib/search-routes.js`; owner): the library, then EVERY app's OWN
+  search, found by the server through the engine (a `kind:"search"` row on its top page — TIDAL's —, else one level down
+  under a row named or pictured Search — Qobuz's "New search"), kept 20 min per app and player; each app answered on its
+  own (`/api/search/app`), two at a time, 12 s each, and its answer's album folder peeked by its ROWS (never a translated
+  name: a search's few results never reach the engine's four-row album grid). Both apps draw it with the Apps screen's
+  rows and tiles (web `app-search.js` + `apps-browser.js` `__appRows`, Mallard core `AppSearch.kt`); a plugin's Search row
+  opens it with that app first (`menu.tag`). REVIEW_TEXT_TAGS plugins are never searched.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
