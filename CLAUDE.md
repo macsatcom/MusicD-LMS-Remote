@@ -377,6 +377,8 @@ tags, no automatic releases, no cluttered history.
   (`tools/helper-pack.js`), or lib/lmshelper.test.js fails (a stale zip's sha1 would make Lyrion refuse it).
   Both apps' Plugins → Repositories add it in one tap; the install is LMS's own, from Available. 1.1.0 added
   `<player> mallard stream url:` (needsClient: the stream as that player would get it), for the phone's cache ahead.
+  The apps say the version LYRION RUNS (`mallard version`, item 62; `/api/lms/helper` `running`/`update`), never the
+  server's copy's number.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

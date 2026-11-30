@@ -370,3 +370,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     through. Now `lib/releasenotes.js` makes it plain text — headings without #'s, items as "• ", a wrapped line joined
     back, bold, code and link marks gone — kept whole up to 2000 characters, else whole lines and "…"; Mallard shows up
     to 2000 too: *on dev (testing).*
+62. **Is Mallard helper working? The app should say the version Lyrion really runs** (owner, 30 Nov: "How do I know
+    the helper app works. Is it just a silent plugin"). Plugins → Repositories said "Mallard helper 1.1.0 is installed."
+    with the number of the SERVER'S copy, so an older helper in Lyrion (1.0.0, which can't keep Qobuz or TIDAL tracks
+    ahead) read as current. Now the server asks the helper itself (`mallard version`, a minute at a time) and both apps
+    say "Mallard helper 1.1.0 is installed and working.", or "Lyrion has Mallard helper 1.0.0; 1.1.0 is available —
+    update it under Installed, then restart Lyrion.": *on dev (testing).*
