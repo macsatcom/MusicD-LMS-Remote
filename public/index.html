@@ -412,12 +412,17 @@
           <h2 class="home-section-title">Recently played</h2>
           <div id="home-history" class="home-carousel"></div>
         </div>
+        <!-- Favourites (bug-list item 44): this app's own; the title opens them as an album grid (home-later.js). -->
+        <div class="home-section home-section-favourites hidden" data-row="favourites">
+          <h2 class="home-section-title home-section-link" id="home-favourites-title" role="button" tabindex="0">Favourites</h2>
+          <div id="home-favourites" class="home-carousel"></div>
+        </div>
         <div class="home-section home-section-later hidden" data-row="later">
-          <h2 class="home-section-title">Listen Later</h2>
+          <h2 class="home-section-title home-section-link" id="home-later-title" role="button" tabindex="0">Listen Later</h2>
           <div id="home-later" class="home-carousel"></div>
         </div>
         <div class="home-section home-section-wishlist hidden" data-row="wishlist">
-          <h2 class="home-section-title">Wish List</h2>
+          <h2 class="home-section-title home-section-link" id="home-wishlist-title" role="button" tabindex="0">Wish List</h2>
           <div id="home-wishlist" class="home-carousel"></div>
         </div>
         <div class="home-section home-section-lbforyou hidden" data-row="lbforyou">

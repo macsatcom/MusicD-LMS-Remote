@@ -4,6 +4,8 @@
  * on each of the Listen Later plugin's lists that the library holds, through the MPP's /api/listenlater/albums. Each
  * row hides itself while it has nothing (or LMS has no plugin), as Recently played does; switched off in Settings →
  * Home Screen it isn't asked at all. app.js's showHome calls window.__homeExtras(rowOn) on each visit.
+ * Each title opens its list's own page as Apps shows it, the album grid (bug-list item 43: the answer's `page`). And the
+ * app's own Favourites row (item 44; Mallard's Home has it): its title opens Favourites, an album grid.
  */
 (() => {
   "use strict";
@@ -19,6 +21,7 @@
       if (!r.ok) return;   // a passing failure: what's painted stays
       const j = await r.json();
       const albums = (j && j.albums) || [];
+      pages[list] = (j && j.page) || null;
       if (!albums.length) { sec.classList.add("hidden"); el.innerHTML = ""; return; }
       el.innerHTML = "";
       for (const a of albums) el.appendChild(w.__buildAlbumTile(a, () => w.__openAlbum(a, { source: "home", filter: null })));
@@ -26,6 +29,35 @@
       if (w.__repaintFavMarks) w.__repaintFavMarks();
     } catch (e) { /* the server away: what's painted stays */ }
   }
+  /** Favourites, the app's own (only those the library has: a tile that opens nothing would read as broken). */
+  async function loadFavourites() {
+    const el = document.getElementById("home-favourites");
+    const sec = el && el.closest(".home-section");
+    if (!el || !sec) return;
+    try {
+      const r = await fetch("/api/favourites", { cache: "no-store" });
+      if (!r.ok) return;
+      const albums = (((await r.json()) || {}).albums || []).filter((/** @type {any} */ a) => Number.isInteger(a.offset)).slice(0, 30);
+      if (!albums.length) { sec.classList.add("hidden"); el.innerHTML = ""; return; }
+      el.innerHTML = "";
+      for (const a of albums) el.appendChild(w.__buildAlbumTile(a, () => w.__openAlbum(a, { source: "home", filter: null })));
+      sec.classList.remove("hidden");
+      if (w.__repaintFavMarks) w.__repaintFavMarks();
+    } catch (e) { /* the server away: what's painted stays */ }
+  }
+
+  /** Each list's page in Apps (its title opens it). @type {Record<string, any>} */
+  const pages = {};
+  /** @param {string} id @param {() => void} go */
+  function titleOpens(id, go) {
+    const t = document.getElementById(id);
+    if (!t) return;
+    t.addEventListener("click", go);
+    t.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter") go(); });
+  }
+  for (const [list] of ROWS) titleOpens("home-" + list + "-title", () => { const p = pages[list]; if (p && w.__openAppPage) w.__openAppPage(p.title, p.go); });
+  titleOpens("home-favourites-title", () => { if (w.__openFavourites) w.__openFavourites(); });
+
   /** @param {(id: string) => boolean} rowOn Home's own switch for a row */
-  w.__homeExtras = (rowOn) => { for (const [list, id] of ROWS) if (rowOn(list)) load(list, id); };
+  w.__homeExtras = (rowOn) => { for (const [list, id] of ROWS) if (rowOn(list)) load(list, id); if (rowOn("favourites")) loadFavourites(); };
 })();

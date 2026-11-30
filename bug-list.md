@@ -188,8 +188,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     schedule (time and weekday), ten kept (the oldest dropped), in the data folder outside the container; restore from any
     of them; no passphrase; a backup to the phone too.
 42. **Away from home: earbuds out** (list item 15): *removed (owner, 30 Nov: "it seems to be ok now").*
-43. **Listen Later and Wish List carousels open their grids** (list item 16): as from Apps.
-44. **A Favourites carousel** (list item 17): opens to an album grid.
+43. **Listen Later and Wish List carousels open their grids** (list item 16): as from Apps. Each row's title opens its
+    list's folder as Apps shows it, the album grid (`/api/listenlater/albums` answers its `page`, lib/listenlater.js
+    folderPage): *on dev (testing).*
+44. **A Favourites carousel** (list item 17): opens to an album grid. A Favourites row on Home in both apps (Settings →
+    Home Screen; the server's rows had left it out, so Mallard's never showed), its title opening Favourites, an album
+    grid: *on dev (testing).*
 45. **Playback to the phone, reviewed** (list item 18): look for quirks against Mandarin's and Rouen's away-from-home
     playback; the owner pulls logs when this comes up.
 46. **The side menu is read once** (list item 19): it re-reads its rows each time it opens; cache them. Why: Mallard

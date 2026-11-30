@@ -184,8 +184,10 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                                     "history" -> SectionTitle(Modifier.parity("home.history-title", Contract.label("home.history-title")).clickable { onWall("history", "") }, "Recently played", true)
                                     "random" -> SectionTitle(Modifier.parity("home.random-title", Contract.label("home.random-title")).clickable { onWall("random", "") }, "Random albums", true)
                                     "library" -> SectionTitle(Modifier.parity("home.library-title", Contract.label("home.library-title")).clickable(onClick = onLibrary), "Library", true)
-                                    "later" -> SectionTitle(Modifier.parity("home.later-title"), "Listen Later", false)
-                                    "wishlist" -> SectionTitle(Modifier.parity("home.wishlist-title"), "Wish List", false)
+                                    // its list's page in Apps, the album grid (item 43; the page's home-later.js)
+                                    "later", "wishlist" -> HomeKept.laterPages[row.id].let { page ->
+                                        SectionTitle(Modifier.parity("home.${row.id}-title").clickable(enabled = page != null) { page?.let { onPage("app-page", it) } }, if (row.id == "later") "Listen Later" else "Wish List", page != null)
+                                    }
                                 }
                                 AlbumRowItems(kept, prefs, coverPx, client, badges = false, onOpen = { list, i -> open(list, i) })
                             }

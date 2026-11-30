@@ -28,7 +28,19 @@ fun ServerClient.listenLaterAdd(offset: Long, list: String): String =
  * The albums on Listen Later's [list] ("later" or "wishlist") that the library holds, for Home's rows of the same names
  * (GET /api/listenlater/albums; the web's home-later.js): none while LMS has no plugin.
  */
-fun ServerClient.listenLaterAlbums(list: String): List<AlbumSummary> {
-    val a = getJson("/api/listenlater/albums?list=" + list).optJSONArray("albums") ?: return emptyList()
-    return (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let { o -> runCatching { AlbumSummary.parse(o) }.getOrNull() } }
+fun ServerClient.listenLaterAlbums(list: String): List<AlbumSummary> = listenLaterRow(list).albums
+
+/** A Listen Later list for Home: its albums, and its page in Apps ("title\ntoken", for the row's title; bug-list item 43). */
+data class ListenLaterRow(val albums: List<AlbumSummary>, val page: String?) { companion object }
+
+/** The row for [list], as /api/listenlater/albums answers it. */
+fun ServerClient.listenLaterRow(list: String): ListenLaterRow = ListenLaterRow.parse(getJson("/api/listenlater/albums?list=" + list))
+
+/** [j] as the row: the albums the library holds, and the list's page when the server could name it. */
+fun ListenLaterRow.Companion.parse(j: JSONObject): ListenLaterRow {
+    val a = j.optJSONArray("albums")
+    val albums = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let { o -> runCatching { AlbumSummary.parse(o) }.getOrNull() } }
+    val p = j.optJSONObject("page")
+    val page = p?.optString("go")?.takeIf { it.isNotEmpty() }?.let { (p.optString("title").ifEmpty { "Listen Later" }) + "\n" + it }
+    return ListenLaterRow(albums, page)
 }

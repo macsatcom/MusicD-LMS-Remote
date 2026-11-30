@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - A Favourites row on Home, in the web app and Mallard (Settings → Home Screen); its title opens Favourites as an album grid.
+- Changed - The Listen Later and Wish List rows' titles on Home open that list's album grid, as Apps shows it, in the web app and Mallard.
 - Fixed - A Qobuz album in your library that is also in your Qobuz favourites now shows as in Qobuz, and Add works: Qobuz's "(Hi-Res)" (and "[E]") on titles no longer stops the match, and all your Qobuz favourites are read, not the first 500 only.
 - Added - On Now playing, tapping the album of something streamed from Qobuz that isn't in your library opens its album page (tracks, About, ⊕ to add it), in the web app and Mallard, instead of "Album not yet indexed".
 - Fixed - This phone, away from home: when Lyrion sends no audio for a track, the server no longer leaves the phone buffering silently. It checks whether Lyrion still answers; if it does, it asks for the track again (twice at most), and if not, the phone says "Lyrion isn't accepting connections — restart Lyrion". It never skips through the queue. Now playing says Opus from the moment the phone asks for it, rather than the file's format until it starts.

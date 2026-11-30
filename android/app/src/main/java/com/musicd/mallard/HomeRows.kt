@@ -16,7 +16,7 @@ import com.musicd.mallard.client.HomeRow
 import com.musicd.mallard.client.HomeRowsSettings
 import com.musicd.mallard.client.LibraryClient
 import com.musicd.mallard.client.lbForYou
-import com.musicd.mallard.client.listenLaterAlbums
+import com.musicd.mallard.client.listenLaterRow
 import com.musicd.mallard.client.LibraryView
 import com.musicd.mallard.client.Pick
 import com.musicd.mallard.client.ServerClient
@@ -64,6 +64,8 @@ internal object HomeKept {
     /** ListenBrainz For You's releases (its LMS plugin, through the MPP; the page's home-lbforyou.js), and its whole list's token. */
     val lbForYou = mutableStateListOf<AppRow>()
     var lbForYouPage by mutableStateOf<String?>(null)
+    /** Listen Later's lists' pages in Apps ("title\ntoken"), for their rows' titles (bug-list item 43). */
+    val laterPages = androidx.compose.runtime.mutableStateMapOf<String, String?>()
     val genres = mutableStateListOf<GenreCard>()
     var genresNote by mutableStateOf<String?>(null)
     /** A row of the last visit's failed, worth asking again (item 157: Home asks again — [AskAgain] — rather than keep "Couldn’t load."). */
@@ -117,7 +119,7 @@ internal object HomeKept {
             scope.launch { hidingRow("favourites", lib) { it.favourites(30).albums } }
             scope.launch { hidingRow("history", lib) { it.history(30).albums } }
             // Listen Later's two lists (its LMS plugin, through the MPP): read every visit, so an album just added shows
-            for (list in listOf("later", "wishlist")) scope.launch { hidingRow(list, lib) { client.listenLaterAlbums(list) } }
+            for (list in listOf("later", "wishlist")) scope.launch { hidingRow(list, lib) { client.listenLaterRow(list).also { laterPages[list] = it.page }.albums } }
             // ListenBrainz For You: the plugin's own list for this room's player; kept as it was when the server can't say
             scope.launch {
                 val got = withContext(Dispatchers.IO) { runCatching { client.lbForYou(NativeShell.zone) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null }
