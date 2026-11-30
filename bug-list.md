@@ -157,10 +157,18 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     search's engine); its service and album url are kept with it, and Play, Queue, Add (into that service's library) and
     its album page go back to it: *on dev (testing).* The library exclusion still reads Qobuz's favourites only.
 32. **The artist page lists every album by the artist** (list item 5): not only the streaming favourites — as Mandarin
-    and Rouen; those not in a service's library marked by its logo, with item 30's Add.
+    and Rouen; those not in a service's library marked by its logo, with item 30's Add. Done, both apps: after the
+    library's, "More on Qobuz and TIDAL" — each service's albums of theirs the library hasn't, one edition each (the plain
+    one), newest first, an album two services have under the first; found through each app's own search, its artist row
+    and the artist's page (`lib/discography.js`, `/api/artist-discography`); each tile wears its service's mark and a ＋
+    into that service's library; a tap opens its album page: *on dev (testing).*
 33. **Versions** (list item 6): one album's versions grouped by artist and title, whatever the edition words
     (remastered, deluxe, special edition…) and the year; each shows its source; not in the library a ＋, added a −
-    (Mandarin's). The owner may refine the matching later.
+    (Mandarin's). The owner may refine the matching later. Done, both apps: the album page's Versions tab (under More in
+    three columns): the library's albums by the same artist with the same title once the edition words (lib/album-version.js),
+    a bracketed year and the service's marks are off, then each service's editions the library hasn't
+    (`/api/album/versions`); each row its edition (or "1998 release") and source ("Your files", "Qobuz"…), ＋ for a
+    service's, − for one added from a service, nothing for your own files: *on dev (testing).*
 34. **Smart Picks' adding** (list item 7): the auto-add switch becomes Off / Add to library / Add to Listen Later (Listen
     Later only while its plugin is installed); a pick already in the library still offers Listen Later; with Add to
     library set, a pick still offers Listen Later. Listen Later and Wish List show only where the plugin is installed.

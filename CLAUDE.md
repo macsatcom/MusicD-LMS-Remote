@@ -340,6 +340,13 @@ tags, no automatic releases, no cluttered history.
   name: a search's few results never reach the engine's four-row album grid). Both apps draw it with the Apps screen's
   rows and tiles (web `app-search.js` + `apps-browser.js` `__appRows`, Mallard core `AppSearch.kt`); a plugin's Search row
   opens it with that app first (`menu.tag`). REVIEW_TEXT_TAGS plugins are never searched.
+- **Every album of an artist, and an album's versions** (`lib/discography.js`; owner, items 32/33): each service's
+  albums of an artist found by the engine as the one search finds them (its artist row, by name, on the answer or in a
+  folder; the artist's page; its album folders judged by their ROWS), kept 15 min per artist and player. The artist page
+  adds those the library hasn't (a row the MPP knows as the library's, `album_offset`, is out; one edition each, the
+  plain one; an album two services have, under the first). Versions group by `baseOf()`: lib/album-version.js's edition
+  words, a bracketed year and bareTitle's marks off — "Live"/"Remix" stay another record. ＋/− go through item 30's
+  `/api/streaming/library`.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

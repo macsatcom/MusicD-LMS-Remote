@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - An artist's page lists every album of theirs, in the web app and Mallard: after your library's, "More on Qobuz and TIDAL" shows the albums you don't have, one edition each, newest first, each with its service's mark and a ＋ that adds it to that service's library.
+- Added - Versions on the album page, in the web app and Mallard: the other editions of the album (remastered, deluxe, another year), yours and the streaming services', each saying where it is from, with ＋ to add a service's and − to take one back out.
 - Changed - Away from home, Mallard now holds the whole playing track (up to 30 minutes, at most 48 MB) as soon as the network allows, a Qobuz or TIDAL track too, then the next one; it was 5 minutes. Playback still starts as quickly as before.
 - Changed - The side menu is in a new order, in the web app and Mallard: Qobuz, TIDAL, Smart Picks, Listening History, Pitchfork, Playlists, Dynamic Playlists, then Labels (while on), Merged albums (once an album is merged) and Apps; Rescan library; Settings. Home, Random albums and Favourites left it (Home reaches them), and Import a playlist moved to the Playlists screen's top right.
 - Added - Listening History in the side menu, in the web app and Mallard, while Lyrion has its plugin.

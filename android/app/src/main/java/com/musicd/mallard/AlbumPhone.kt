@@ -189,15 +189,15 @@ internal fun AlbumTabRow(tab: String, versions: Int, scroll: ScrollState, onTab:
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 44.dp).horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally)) {
             ALBUM_TABS.forEachIndexed { i, t ->
-                // MusicD LMS has no credits or versions to list: Tracks and About.
-                if (t == "credits" || t == "versions") return@forEachIndexed
+                // MusicD LMS has no credits to list: Tracks, About and Versions (item 33; its count once known)
+                if (t == "credits") return@forEachIndexed
                 val on = t == tab
                 // As wide as its words, its bar under them as wide (item 355: a bar filling the row took the row, the tabs after it squeezed into a letter a line).
                 Column(Modifier.parity("album.tab", Contract.label("album.tab", i)).width(IntrinsicSize.Max).clickable { onTab(t) }.padding(top = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(Contract.label("album.tab", i).uppercase(), color = if (on) paletteColor(Palette.MODAL_TEXT) else faint, fontSize = 13.sp,
                             fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-                        if (t == "versions") Text("$versions", Modifier.clip(RoundedCornerShape(999.dp)).background(paletteColor(Palette.ACCENT_SOFT)).padding(horizontal = 7.dp, vertical = 1.dp),
+                        if (t == "versions" && versions > 1) Text("$versions", Modifier.clip(RoundedCornerShape(999.dp)).background(paletteColor(Palette.ACCENT_SOFT)).padding(horizontal = 7.dp, vertical = 1.dp),
                             color = brass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Box(Modifier.padding(top = 10.dp).height(2.dp).fillMaxWidth().background(if (on) brass else androidx.compose.ui.graphics.Color.Transparent))

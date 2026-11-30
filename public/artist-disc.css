@@ -1,0 +1,22 @@
+/* artist-disc.js: a service's album on an artist's page wears ＋ (into its library), bottom right of the cover */
+.disc-add { position: absolute; right: 6px; bottom: 6px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; border: 0;
+  display: grid; place-items: center; background: rgba(0, 0, 0, .55); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+.disc-add.is-done { color: var(--accent-text, var(--accent)); }
+/* album-versions.js: the Versions tab on a phone; under More in three columns */
+.album-versions { display: none; }
+.modal.album-tab-versions:not(.np-mode) .album-versions { display: block; }
+.modal.album-tab-versions:not(.np-mode) .track-list-wrap { display: none; }
+.album-versions-head { margin: 14px 0 6px; }
+.album-versions-none { color: var(--text-dim); font-size: 14px; padding: 14px 0; }
+.album-version-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+.album-version-row.is-current { cursor: default; }
+.album-version-art { width: 52px; height: 52px; flex: none; border-radius: 6px; overflow: hidden; background: var(--bg-elev-2); }
+.album-version-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.album-version-words { flex: 1; min-width: 0; }
+.album-version-title { color: var(--text); font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.album-version-sub { color: var(--text-dim); font-size: 13px; }
+.album-version-row.is-current .album-version-sub { color: var(--accent-text, var(--accent)); }
+.version-add { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--text); font-size: 18px; cursor: pointer; }
+@media (min-aspect-ratio: 9/10) and (min-width: 700px) and (min-height: 600px) {
+  .modal:not(.np-mode) .album-versions:not(:empty) { display: block; grid-column: 1; grid-row: 8; }
+}

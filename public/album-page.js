@@ -59,7 +59,8 @@
   const wide = w.matchMedia ? w.matchMedia(WIDE) : null;
 
   function setTab(/** @type {string} */ t) {
-    modal.classList.toggle("album-tab-about", t === "about");
+    modal.classList.toggle("album-tab-about", t === "about"); modal.classList.toggle("album-tab-versions", t === "versions");   // Versions: album-versions.js
+    if (t === "versions" && w.__albumVersionsOpen) w.__albumVersionsOpen();
     document.querySelectorAll("#album-tabs .album-tab").forEach((b) => {
       const on = /** @type {HTMLElement} */ (b).dataset.atab === t;
       b.classList.toggle("is-on", on); b.setAttribute("aria-selected", String(on));
