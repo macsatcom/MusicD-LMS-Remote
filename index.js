@@ -4956,8 +4956,8 @@ app.get("/api/qobuz/browse", async (req, res) => {
     const items = r.items.map(it => it.kind === "album"
       ? { kind: "album", token: qobuzActionPut(it.play, it.add, it.favItemId), title: it.title,
           subtitle: it.artist, source: "qobuz", image_key: qobuzImageKey(it.image),
-          can_queue: !!it.add, can_favorite: it.favItemId != null, fav_key: it.favItemId || null }
-      : { kind: "node", item_id: it.item_id, title: it.title });
+          can_queue: !!it.add, can_favorite: it.favItemId != null, fav_key: it.favItemId || null, ...require("./lib/qobuzlibrary").inLibrary(it.title, it.artist, findRecordByName) }
+      : { kind: "node", item_id: it.item_id, title: it.title });   // inLibrary: its year, and the library's album when it has it (the album page's own)
     res.json({ title: r.title, total: r.total, start, items, notice: r.notice || null });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });

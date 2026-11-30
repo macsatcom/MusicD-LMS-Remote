@@ -70,15 +70,20 @@ import kotlinx.coroutines.withContext
  * (its review by title and artist; the three columns' middle one). The web's app-album.js draws the same page.
  */
 
-/** [row]'s page; [onAct] runs a token (AppMenuScreen's act), [onMore] opens the plugin's own More menu. */
+/**
+ * [row]'s page; [onAct] runs a token (AppMenuScreen's act), [onMore] opens the plugin's own More menu. A page not read
+ * through the Apps engine (the Qobuz screen's album: QobuzScreen) gives its own [load] for the tracks, and [extra]
+ * under the buttons (its ＋ Add to Qobuz).
+ */
 @Composable
-internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
+internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit,
+                          load: (suspend (ServerClient) -> AppMenu)? = null, extra: (@Composable () -> Unit)? = null) {
     var tracks by remember(row.go) { mutableStateOf<AppMenu?>(null) }
     var failed by remember(row.go) { mutableStateOf<String?>(null) }
     LaunchedEffect(row.go, zone) {
         val c = client() ?: return@LaunchedEffect
         val go = row.go ?: return@LaunchedEffect
-        withContext(Dispatchers.IO) { runCatching { c.appMenu(go, zone, 0, 300) } }.fold({ tracks = it }, { failed = Failure.said(it, "The plugin didn't answer") })
+        withContext(Dispatchers.IO) { runCatching { load?.invoke(c) ?: c.appMenu(go, zone, 0, 300) } }.fold({ tracks = it }, { failed = Failure.said(it, "The plugin didn't answer") })
     }
     // About (owner, 2026-11-30), as a library album's: its review looked up by title and artist (/api/album/extras),
     // for an album whose artist is known (AppRow.aboutArtist; a playlist has none, and no tabs)
@@ -104,6 +109,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
                 item { Sleeve(cover, cols.left.dp, 3.dp) }
                 item { Head(row, centred = false) }
                 item { Buttons(row, onAct, onMore) }
+                extra?.let { e -> item { e() } }
             }
             // the middle column, About, as the library's three columns (AlbumWordsColumn); the tracks then at their width
             if (about != null) AlbumWordsColumn(row.title, about, extras?.review, client, ::openUrl, Modifier.weight(1f).fillMaxHeight().padding(top = 64.dp, bottom = 176.dp))
@@ -124,6 +130,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
             item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Sleeve(cover, sleeve, 10.dp) } }
             item { Head(row, centred = true) }
             item { Buttons(row, onAct, onMore) }
+            extra?.let { e -> item { e() } }
             // Tracks | About, held at the top as the page scrolls, as the library album page's (AlbumScreen)
             if (about != null) phoneTabs(tab, 0, tabsScroll) { tab = it }
             if (about != null && tab == "about") aboutLines(extras, told, client, ::openUrl) else trackLines(rows, row, note, onAct, onMore)

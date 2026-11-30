@@ -23,4 +23,26 @@ class QobuzTest {
         assertEquals("✓ In Qobuz", QobuzWords.favourite(true)); assertEquals("＋ Add to Qobuz", QobuzWords.favourite(false))
         assertEquals("Queued → Kitchen", QobuzWords.played("queue", "Kitchen"))
     }
+
+    @Test fun `an album the library has carries its offset, any other opens as the album page`() {
+        val l = QobuzLevel.parse(JSONObject("""{"title":"New releases","total":2,"start":0,"items":[
+            {"kind":"album","token":"t1","title":"Mezzanine","subtitle":"Massive Attack (1998)","image_key":"mz","can_queue":true,"can_favorite":true,"album_offset":4,"year":1998},
+            {"kind":"album","token":"t2","title":"Tungl","subtitle":"Eivør (2026)","image_key":"url-x","can_queue":false,"can_favorite":true}]}"""))
+        assertEquals(4L, l.items[0].albumOffset)
+        assertEquals(null, l.items[1].albumOffset)
+        val r = l.items[1].asAlbumRow()
+        assertEquals("Eivør", r.subtitle); assertEquals(2026, r.year); assertEquals("album-page", r.tap)
+        assertEquals("Eivør", r.aboutArtist)
+        assertEquals("play_now" to "t2", QobuzTokens.split(r.play!!))
+        assertEquals(null, r.add)
+        assertEquals("queue" to "t1", QobuzTokens.split(l.items[0].asAlbumRow().add!!))
+        assertEquals("play_now" to "plain", QobuzTokens.split("plain"))
+    }
+
+    @Test fun `an album's tracks as the album page's rows`() {
+        val m = QobuzAlbum.parse(JSONObject("""{"favorite":false,"tracks":[{"title":"A","artist":"B","duration":1,"token":"x:1","can_queue":true}],"notice":null}""")).asMenu("Tungl")
+        assertEquals(listOf("A"), m.rows.map { it.title })
+        assertEquals("play_now" to "x:1", QobuzTokens.split(m.rows[0].play!!))
+        assertEquals("queue" to "x:1", QobuzTokens.split(m.rows[0].add!!))
+    }
 }

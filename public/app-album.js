@@ -37,6 +37,12 @@
    * @param {any} subtitle @returns {string}
    */
   function aboutArtist(subtitle) { return String(subtitle || "").split(" \u00b7 ")[0].trim(); }
+  /** [album]'s About artist, kept on it (`about_artist`, which app.js's fetchAlbumExtras sends): a Qobuz album's "Artist
+   *  (Year)" without its year, as Mallard's QobuzItem.artist. @param {any} album @returns {string} */
+  w.__aboutArtistOf = (album) => {
+    if (album.about_artist == null) album.about_artist = aboutArtist(String(album.subtitle || "").replace(/\s*\(\d{4}\)\s*$/, ""));
+    return album.about_artist;
+  };
 
   /** The page's buttons and tracks (app.js calls it in place of the Qobuz album's). @param {any} album */
   w.__appAlbumDetail = async (album) => {

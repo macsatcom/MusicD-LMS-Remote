@@ -1696,6 +1696,7 @@ tags, no automatic releases, no cluttered history.
 - The native Qobuz BROWSER (`qobuzBrowse()` → `/api/qobuz/browse`, side-menu
   "Browse Qobuz") walks the same menu tree, classifying rows as navigable NODEs
   (`addAction:"go"`/`type:link`) or playable ALBUMs; the frontend overlay
-  (`initQobuzBrowse`) renders nodes as category rows and albums via the shared
-  `window.__buildQobuzRow` (same Play/Queue/Heart used by search). Replaced the
+  (`initQobuzBrowse`) renders nodes as category rows and albums as tiles that open the shared album page (the
+  library's own when a row carries `album_offset`, `lib/qobuzlibrary.js`; else qobuz-mode with About). Mallard's Qobuz
+  screen opens the same: AppAlbumPage fed from /api/qobuz/album, one token per kind (`QobuzTokens`). Replaced the
   old Material-frame deep-link (Material has no app deep-link param).
