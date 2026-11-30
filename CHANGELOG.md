@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Home's Browse by genre boxes are smaller (two to a row still), in Mallard and the web app.
+- Fixed - Mallard's Settings said the FanArt.tv key adds artist artwork; it fetches record-label logos only, while Labels is on.
 - Added - TIDAL in the side menu, in the web app and Mallard, under Qobuz (while Lyrion's TIDAL plugin is there and signed in). The side menu's Qobuz and TIDAL now open the same pages as Apps → Qobuz / TIDAL, with their icons, search and ⋯; the old plain "Browse Qobuz" list is gone from the menu.
 - Fixed - Plugin menu icons that showed as solid brass squares (Qobuz's Search, My Playlists and Qobuz Playlists; TIDAL's Featured, Playlists and Moods) are drawn as their icons — a magnifier, a playlist, a trophy — in the web app and Mallard.
 - Fixed - A Qobuz album opened from Apps (or the side menu's Qobuz) shows ⊕ / "Add to Qobuz library" like the others; it had no control.

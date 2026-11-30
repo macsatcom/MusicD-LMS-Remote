@@ -211,3 +211,8 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     menu's Qobuz and TIDAL open their plugins' pages, as Apps does (Pitchfork's way); a Qobuz album there gets the ⊕ /
     "Add to Qobuz library" by its names (`lib/appalbums.js` withService), which Apps' Qobuz albums lacked: *on dev
     (testing).*
+50. **Smaller genre boxes** (owner, 30 Nov, screenshot of Home's Browse by genre): the boxes are too big. Two to a
+    row still, 56 tall (was 88) with the name at 15 (was 18) and a smaller disc, in Mallard and the web app's Mallard
+    look: *on dev (testing).*
+51. **No YouTube on the wall display** (owner, 30 Nov): remove the YouTube API key (Settings → Wall display on the web,
+    Artwork & metadata in Mallard) and the wall display's YouTube video slides.

@@ -112,7 +112,7 @@ private fun MetadataPane(client: () -> ServerClient?, onBack: () -> Unit, info: 
         PaneHead("Artwork & metadata", onBack)
         KeyRow(client, "Discogs token", "discogs-token", "token", "A Discogs personal access token improves label logos and label look-ups. Free from discogs.com → Settings → Developers.", info)
         SettingsDivider()
-        KeyRow(client, "FanArt.tv key", "fanart-key", "key", "A FanArt.tv personal API key adds artist and label artwork. Free from fanart.tv.", info)
+        KeyRow(client, "FanArt.tv key", "fanart-key", "key", "A FanArt.tv personal API key fetches record-label logos (used only while Labels is on). Free from fanart.tv.", info)
         SettingsDivider()
         KeyRow(client, "YouTube key", "youtube-key", "key", "A YouTube Data API key lets the wall display show the playing track's video. Free from Google Cloud Console.", info)
         SetupNote("Keys are saved on the server and shown masked.", Modifier.padding(bottom = 12.dp))
