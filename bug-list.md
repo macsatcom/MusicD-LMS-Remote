@@ -399,3 +399,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Shelf's Favourites tab "No favourites yet"). The server marks a favourite `fv: 1` (lib/shelf.js); Mallard read it
     with `optBoolean`, which reads a NUMBER as false, so no album was ever a favourite there (the web page reads it as a
     truthy number and was right). Now Mallard reads 1 as a favourite (`ShelfLibrary`, ShelfTest): *on dev (testing).*
+65. **Helper Step 1: Qobuz and TIDAL by album id** (owner, 30 Nov, from the helper plan): Mallard helper 1.2.0
+    (`lms-plugin/MallardHelper/ById.pm`, read against plugin-Qobuz 3.7 and lms-plugin-tidal 1.10) answers `mallard
+    search|album|library` and `<player> mallard play` with the services' own code by album id — no menus, no expiring
+    tokens, no matching by name. The server asks it first where an album's id is known: a streaming album's library
+    state and ⊕/− (`/api/streaming/library`), and Smart Picks' Play, Queue and Add (found by the service's own search for
+    "artist title"); the menus stay the fallback for an older helper or a service that can't say. A play that can't read
+    the album touches NOTHING in the queue (Lyrion's own `playlist play <album url>` clears it first). Also fixed: with
+    TIDAL's sign-in lost, the favourites read as "none" (its plugin keeps that empty list a month): *on dev (testing).*

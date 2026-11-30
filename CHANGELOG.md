@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - With Mallard helper 1.2.0 in Lyrion (offered under Plugins), whether a Qobuz or TIDAL album is in your library, adding or removing it, and playing, queuing or adding a Smart Pick go by the album's own id through the services' own code: quicker and exact. Without it, as before.
 - Fixed - Mallard's Shelf shows your favourites under Favourites again (it said "No favourites yet" with favourites there).
 - Changed - One tile per album, in the web app and Mallard, as Mandarin: the same album in your files and imported from Qobuz or TIDAL, or in another edition, is one album in the Library and every list, shown by its main version (the best copy, or the one you choose), its tile saying "3 versions". The others are under the album's Versions, and ⋯ on one of them makes it the main version.
 - Fixed - An album's Versions lists Qobuz's and TIDAL's other editions (remasters, deluxe and special editions) as well as the library's, in the web app and Mallard: each service is searched for the artist and the title. As in Mandarin, the same title from another year with no edition words is another album, not a version, and each row says where it is from, its year and its quality.

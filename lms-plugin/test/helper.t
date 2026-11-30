@@ -43,10 +43,28 @@ package MockQobuzAPI;                    sub getUserFavorites { my ($s, $cb) = @
 sub getFileInfo { my ($s, $cb, $id, $fmt) = @_; push @qobuzAsked, "info $id $fmt"; $cb->($qobuzFile) }
 sub getFileUrl  { my ($s, $cb, $id, $fmt, $client) = @_; push @qobuzAsked, "url $id $fmt $client"; $cb->("https://streaming.qobuz.example/$id?sig=x") }
 package Plugins::TIDAL::Plugin;          sub getAPIHandler { bless {}, 'MockTidalAPI' }
-package MockTidalAPI;                    sub getFavorites { my ($s, $cb, $type, $refresh) = @_; push @tidalLater, [$cb, $type, $refresh] }
+$main::tidalToken = 'token';   # the stand-ins' answers live in main ($main::…)
+package MockTidalAPI;                    sub getFavorites { my ($s, $cb, $type, $refresh) = @_; return $cb->($main::tidalFavs) if $main::tidalFavs; push @tidalLater, [$cb, $type, $refresh] }
+sub getToken { my ($s, $cb) = @_; $cb->($main::tidalToken) }
 sub getTrackUrl { my ($s, $cb, $id, $p) = @_; push @tidalAsked, $p->{audioquality}; $cb->($tidalByQuality{$p->{audioquality}}) }
+sub search { my ($s, $cb, $args) = @_; $cb->($main::tidalSearch) }
+sub album { my ($s, $cb, $id) = @_; $cb->($main::tidalAlbum) }
+sub albumTracks { my ($s, $cb, $id) = @_; $cb->($main::tidalTracks) }
+sub updateFavorite { my ($s, $cb, @what) = @_; push @main::tidalUpdates, "@what"; $cb->() }
+package Plugins::TIDAL::API;             sub getImageUrl { my ($c, $a) = @_; $a->{cover} = 'mutated'; "https://resources.tidal.example/$a->{id}.jpg" } sub getFormat { 'flc' }
+package Plugins::Qobuz::API::Common;     sub getUrl { my ($c, $client, $t) = @_; "qobuz://$t->{id}.flac" } sub getImageFromImagesHash { $_[1]->{large} } sub QOBUZ_REFRESH_CACHE { 2 }
+package MockQobuzAPI;
+our ($qSearch, $qAlbum, $qFav, @qAsked);
+sub search { my ($s, $cb, $term, $type, $args) = @_; push @qAsked, "search $term $type $args->{limit} " . ($args->{_dontPreCache} ? 'raw' : 'cached'); $cb->($qSearch) }
+sub getAlbum { my ($s, $cb, $id) = @_; $cb->($qAlbum) }
+sub getUserFavoriteStatus { my ($s, $cb, $a) = @_; push @qAsked, "status $a->{item_id} $a->{_cacheAction}"; $cb->({ status => $qFav }) }
+sub createFavorite { my ($s, $cb, $a) = @_; push @qAsked, "create $a->{album_ids}"; $qFav = 1; $cb->({ status => 'success' }) }
+sub deleteFavorite { my ($s, $cb, $a) = @_; push @qAsked, "delete $a->{album_ids}"; $qFav = 0; $cb->({ status => 'success' }) }
+package Slim::Player::Playlist;          sub count { 4 }
+package MockClient;                      our @executed; sub new { bless {}, shift } sub execute { push @executed, $_[1] }
 
 package main;
+require "$FindBin::Bin/../MallardHelper/ById.pm"; $INC{'Plugins/MallardHelper/ById.pm'} = 1;   # LMS finds it in the plugin's folder
 require "$FindBin::Bin/../MallardHelper/Plugin.pm";
 Plugins::MallardHelper::Plugin->initPlugin;
 
@@ -56,7 +74,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.1.0' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.2.0' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -127,6 +145,73 @@ $r = $stream->(url => 'wimp://77', _client => 'p');
 ok('TIDAL with a manifest it can\'t read: an error, no stream', !$r->{results}{stream_url} && $r->{results}{error} && $r->{done} == 1);
 $r = $stream->(url => 'file:///music/a.flac', _client => 'p');
 ok('a library file: not ours to resolve', $r->{results}{error} eq 'not a Qobuz or TIDAL track');
+
+# ---- by album id (ById.pm, item 65) ------------------------------------------------------------------------------------
+my $ask = sub { my $cmd = shift; my $r = MockRequest->new(@_); $dispatch{"mallard $cmd"}[3]->($r); $r };
+ok('by id: search, album and library for no player; play is a command on a player',
+	$dispatch{'mallard play'}[0] == 1 && $dispatch{'mallard play'}[1] == 0 && $dispatch{'mallard search'}[0] == 0 && $dispatch{'mallard library'}[0] == 0);
+
+$enabled{'Plugins::Qobuz::Plugin'} = 1;
+$MockQobuzAPI::qSearch = { albums => { items => [
+	{ id => 'q1', title => 'Mezzanine', version => 'Deluxe', artist => { name => 'Massive Attack' }, release_date_stream => '2018-04-20', hires_streamable => 1,
+	  maximum_bit_depth => 24, maximum_sampling_rate => 96, image => { large => 'https://qobuz.example/q1.jpg' }, streamable => 1 },
+	{ id => 'q2', title => 'Mezzanine', artist => { name => 'Massive Attack' }, streamable => 0 } ] } };
+$r = $ask->('search', service => 'qobuz', term => 'Massive Attack Mezzanine', count => 20);
+my $a1 = $r->{loops}{albums_loop}[0];
+ok('Qobuz search: its own search, raw (never a cached "none"), each album by id with its url, year, hi-res and cover; not a stream it can\'t play',
+	$r->{results}{count} == 1 && $a1->{id} eq 'q1' && $a1->{url} eq 'qobuz:album:q1' && $a1->{year} eq '2018' && $a1->{hires} == 1 && $a1->{bits} == 24
+	&& $a1->{version} eq 'Deluxe' && $a1->{image} eq 'https://qobuz.example/q1.jpg' && $MockQobuzAPI::qAsked[-1] eq 'search Massive Attack Mezzanine albums 20 raw');
+$MockQobuzAPI::qSearch = undef;
+$r = $ask->('search', service => 'qobuz', term => 'x');
+ok('Qobuz search not answering: an error, no count', $r->{results}{error} && !defined $r->{results}{count} && $r->{done} == 1);
+
+$enabled{'Plugins::TIDAL::Plugin'} = 1;
+my $tidalRaw = { id => 77, title => 'Tungl', artists => [{ name => 'Eivør', type => 'MAIN' }], releaseDate => '2026-03-01', cover => 'abc', mediaMetadata => { tags => ['LOSSLESS', 'HIRES_LOSSLESS'] } };
+$main::tidalSearch = [$tidalRaw];
+$r = $ask->('search', service => 'tidal', term => 'Eivør Tungl');
+ok('TIDAL search: by id, tidal://album:<id>, hi-res from its tags, and its cache\'s album left as it was',
+	$r->{results}{count} == 1 && $r->{loops}{albums_loop}[0]{url} eq 'tidal://album:77' && $r->{loops}{albums_loop}[0]{hires} == 1 && $tidalRaw->{cover} eq 'abc');
+$main::tidalToken = undef;
+$r = $ask->('search', service => 'tidal', term => 'x');
+ok('TIDAL signed out: said so, never an empty answer', $r->{results}{error} =~ /not signed in/ && !defined $r->{results}{count});
+$main::tidalFavs = [];
+$r = $run->(service => 'tidal');
+ok('…and its favourites signed out are an error, not "none" (its plugin would keep the empty list a month)', $r->{results}{error} =~ /not signed in/ && !defined $r->{results}{count});
+$main::tidalToken = 'token'; $main::tidalFavs = undef;
+
+$MockQobuzAPI::qAlbum = { id => 'q1', title => 'Mezzanine (Deluxe)', artist => { name => 'Massive Attack' }, tracks => { items => [
+	{ id => 101, title => 'Angel', duration => 380, track_number => 1, media_number => 1, streamable => 1 },
+	{ id => 102, title => 'Risingson', duration => 298, track_number => 2, media_number => 1, streamable => 0 },
+	{ id => 103, title => 'Teardrop', duration => 330, track_number => 3, media_number => 1 } ] } };
+$r = $ask->('album', service => 'qobuz', id => 'q1');
+ok('an album by id: its playable tracks with the plugin\'s own urls',
+	$r->{results}{count} == 2 && $r->{loops}{tracks_loop}[0]{url} eq 'qobuz://101.flac' && $r->{loops}{tracks_loop}[1]{id} eq '103' && $r->{results}{title} eq 'Mezzanine (Deluxe)');
+$main::tidalAlbum = { id => 77, title => 'Tungl' }; $main::tidalTracks = [];
+$r = $ask->('album', service => 'tidal', id => '77');
+ok('TIDAL\'s album with no tracks is an error (its plugin answers [] for a failure too)', $r->{results}{error} && !defined $r->{results}{count});
+
+$MockQobuzAPI::qFav = 0; @MockQobuzAPI::qAsked = ();
+$r = $ask->('library', service => 'qobuz', id => 'q1', set => 1);
+ok('Qobuz library: read past its cache, added, read again: in, changed, confirmed',
+	$r->{results}{in_library} == 1 && $r->{results}{changed} == 1 && $r->{results}{confirmed} == 1 && "@MockQobuzAPI::qAsked" eq 'status q1 2 create q1 status q1 2');
+$r = $ask->('library', service => 'qobuz', id => 'q1');
+ok('…asked again: in, nothing changed', $r->{results}{in_library} == 1 && $r->{results}{changed} == 0);
+$main::tidalFavs = [{ id => 5 }]; @main::tidalUpdates = ();
+$r = $ask->('library', service => 'tidal', id => '77', set => 1);
+ok('TIDAL library: its own updateFavorite; a read-back that lags says so (confirmed 0) rather than the old state',
+	"@main::tidalUpdates" eq 'add album 77' && $r->{results}{in_library} == 1 && $r->{results}{changed} == 1 && $r->{results}{confirmed} == 0);
+$main::tidalFavs = undef;
+
+my $client = MockClient->new; @MockClient::executed = ();
+$r = $ask->('play', service => 'qobuz', id => 'q1', cmd => 'play', _client => $client);
+my $ex = $MockClient::executed[0];
+ok('play by id: the album\'s tracks loaded on the player as its menus load them',
+	$r->{results}{count} == 2 && $ex && $ex->[0] eq 'playlist' && $ex->[1] eq 'loadtracks' && $ex->[2] eq 'listRef' && "@{ $ex->[3] }" eq 'qobuz://101.flac qobuz://103.flac');
+$r = $ask->('play', service => 'qobuz', id => 'q1', cmd => 'add', _client => $client);
+ok('…queued: added after what is there', $MockClient::executed[1][1] eq 'addtracks' && $r->{results}{index} == 4);
+$MockQobuzAPI::qAlbum = undef; @MockClient::executed = ();
+$r = $ask->('play', service => 'qobuz', id => 'gone', cmd => 'play', _client => $client);
+ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{results}{error} && !@MockClient::executed && $r->{done} == 1);
 
 print "\n$pass/" . ($pass + $fail) . " Mallard helper plugin tests passed.\n";
 exit($fail ? 1 : 0);

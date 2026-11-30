@@ -8,6 +8,7 @@ package Plugins::MallardHelper::Plugin;
 #   mallard version                      -> version
 #   mallard favorites service:qobuz|tidal -> count, albums_loop [{ id, title, version, artist }]
 #                                           or error (no count) when the service could not say: never "none"
+#   mallard search | album | library, <player> mallard play — Qobuz and TIDAL by album id: ById.pm (1.2.0, item 65)
 #   <player> mallard stream url:<qobuz://…|tidal://…>
 #                                        -> service, track_id, stream_url, mime, samplerate, samplesize, or error:
 #                                           the track's stream as the plugin itself would play it on that player (its
@@ -27,8 +28,9 @@ use Slim::Utils::Log;
 use Slim::Utils::PluginManager;
 use Slim::Utils::Prefs;
 use Slim::Utils::Timers;
+use Plugins::MallardHelper::ById;
 
-use constant VERSION => '1.1.0';
+use constant VERSION => '1.2.0';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -44,6 +46,7 @@ sub initPlugin {
 	Slim::Control::Request::addDispatch(['mallard', 'version'],   [0, 1, 0, \&_version]);
 	Slim::Control::Request::addDispatch(['mallard', 'favorites'], [0, 1, 1, \&_favorites]);
 	Slim::Control::Request::addDispatch(['mallard', 'stream'],    [1, 1, 1, \&_stream]);
+	Plugins::MallardHelper::ById::init($log);
 }
 
 sub _version {
@@ -133,12 +136,15 @@ sub _tidal {
 	return $done->(undef, 'TIDAL is not enabled') unless _enabled('Plugins::TIDAL::Plugin', 'getAPIHandler');
 	my $api = eval { Plugins::TIDAL::Plugin::getAPIHandler($client) };
 	return $done->(undef, 'no TIDAL account') unless $api && $api->can('getFavorites');
+	# signed in first: a lost sign-in reads as an empty collection, which its plugin keeps a month — never "none"
 	my $ok = eval {
-		$api->getFavorites(sub {
-			my $items = shift;
-			return $done->(undef, 'TIDAL did not answer') unless ref $items eq 'ARRAY';
-			$done->(_albums($items));
-		}, 'albums', 1);
+		Plugins::MallardHelper::ById::_tidalSignedIn($api, sub {
+			$api->getFavorites(sub {
+				my $items = shift;
+				return $done->(undef, 'TIDAL did not answer') unless ref $items eq 'ARRAY';
+				$done->(_albums($items));
+			}, 'albums', 1);
+		}, $done);
 		1;
 	};
 	unless ($ok) {

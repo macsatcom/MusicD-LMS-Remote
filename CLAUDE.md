@@ -386,6 +386,12 @@ tags, no automatic releases, no cluttered history.
   `<player> mallard stream url:` (needsClient: the stream as that player would get it), for the phone's cache ahead.
   The apps say the version LYRION RUNS (`mallard version`, item 62; `/api/lms/helper` `running`/`update`), never the
   server's copy's number.
+  1.2.0 BY ALBUM ID (`ById.pm`, item 65): `mallard search|album|library`, `<player> mallard play` — the plugins' own API
+  objects (Qobuz `search` with `_dontPreCache`, `getAlbum`, `getUserFavoriteStatus` past its cache, create/deleteFavorite;
+  TIDAL `getToken` FIRST, `search`, `album`+`albumTracks`, `getFavorites`, `updateFavorite`, whose read-back can lag:
+  `confirmed:0`). Play builds the track list itself and touches NOTHING when it can't (core's explode clears the queue
+  first). Server: `lmshelper.shared()` `byId/search/library/play`, null = not here (the menus); used by streaminglib and
+  Smart Picks' play/add.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
