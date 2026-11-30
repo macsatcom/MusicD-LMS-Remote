@@ -364,3 +364,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     recovery starts nothing for a player no longer playing. On the phone: a pause it makes itself (headphones out,
     another app's sound) is told to Lyrion, Stop pauses Lyrion's player too, and only a fresh play from Lyrion starts
     sound (a track that fails, or one added to a stopped player, no longer does): *on dev (testing).*
+61. **The server's update notes show raw** (owner, 30 Nov, a screenshot of Mallard's Settings → System offering
+    v1.0.89): "### What's new", "**" and back-ticks printed as they are, sentences broken where CHANGELOG.md wraps them,
+    and the notes cut mid-word at 600 characters ("**Add or remove*"). The server passed GitHub's release text straight
+    through. Now `lib/releasenotes.js` makes it plain text — headings without #'s, items as "• ", a wrapped line joined
+    back, bold, code and link marks gone — kept whole up to 2000 characters, else whole lines and "…"; Mallard shows up
+    to 2000 too: *on dev (testing).*

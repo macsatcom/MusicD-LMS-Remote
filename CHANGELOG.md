@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - The server's update notes, in the web app and Mallard (Settings → System), read as plain text: no "###", "**" or back-ticks, no sentence broken in the middle, and the whole of a release's notes rather than the first 600 characters cut mid-word.
+- Changed - Mallard's test builds are 0.5.0-tN (versionCode 5000+N), above the v0.4.0 release (4999).
+
 ## v1.0.89
 
 ### What's new
