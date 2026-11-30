@@ -37,5 +37,7 @@ object SetupSettings {
 
     /** What Smart Picks' switch says once saved. */
     fun picksSaid(on: Boolean): String = if (on) "Smart Picks on — the first set builds at the scheduled hour" else "Smart Picks off — nothing runs in the background"
+    /** What the share card's review switch says once saved (the page's share-card-prefs.js says the same). */
+    fun shareReviewSaid(on: Boolean): String = if (on) "The share card carries the review" else "The share card leaves the review out"
     fun hourSaid(hour: Int): String = "Smart Picks will build at " + (if (hour < 10) "0$hour" else "$hour") + ":00"
 }

@@ -98,7 +98,8 @@ internal fun saveSetting(scope: CoroutineScope, context: Context, client: () -> 
     val c = client() ?: return
     scope.launch {
         val r = withContext(Dispatchers.IO) { runCatching { c.saveSetting(name, body).also { if (it.optString("error").isNotEmpty()) throw IllegalStateException(it.optString("error")) } } }
-        r.onSuccess { MenuKept.stale(); said?.let { s -> setupToast(context, s) }; then(it) }   // a switch the menu shows may have moved.onFailure { undo(); setupToast(context, failed + (com.musicd.mallard.client.Failure.said(it, "no answer"))) }
+        // MenuKept.stale(): a switch the side menu shows may have moved
+        r.onSuccess { MenuKept.stale(); said?.let { s -> setupToast(context, s) }; then(it) }.onFailure { undo(); setupToast(context, failed + (com.musicd.mallard.client.Failure.said(it, "no answer"))) }
     }
 }
 

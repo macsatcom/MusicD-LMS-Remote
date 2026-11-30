@@ -103,6 +103,11 @@ private fun KeyRow(client: () -> ServerClient?, name: String, path: String, fiel
 
 @Composable
 private fun MetadataPane(client: () -> ServerClient?, onBack: () -> Unit, info: (String) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var review by remember { mutableStateOf(true) }
+    var known by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { review = it.optBoolean("review", true); known = true } }
     SettingsFrame {
         PaneHead("Artwork & metadata", onBack)
         KeyRow(client, "Discogs token", "discogs-token", "token", "A Discogs personal access token improves label logos and label look-ups. Free from discogs.com → Settings → Developers.", info)
@@ -111,6 +116,13 @@ private fun MetadataPane(client: () -> ServerClient?, onBack: () -> Unit, info: 
         SettingsDivider()
         KeyRow(client, "YouTube key", "youtube-key", "key", "A YouTube Data API key lets the wall display show the playing track's video. Free from Google Cloud Console.", info)
         SetupNote("Keys are saved on the server and shown masked.", Modifier.padding(bottom = 12.dp))
+        SettingsDivider()
+        Block {   // the share card's review on or off (bug-list item 35; the page's share-card-prefs.js)
+            SetupRow("Review on the share card", Modifier, Modifier.clickable { info("The album's review, from the Music & Artist Information plugin, printed on the share card. Its reviews are sometimes for the wrong album: switched off, the card carries the title, artist, release and Pitchfork score only. The album page's About still shows the review.") }) {
+                Toggle(review, Modifier.clickable { val was = review; review = !review; saveSetting(scope, context, client, "share-card", JSONObject().put("review", review), SetupSettings.shareReviewSaid(review)) { review = was } }, known)
+            }
+            SetupNote("On by default. Both apps draw the same card.", Modifier)
+        }
     }
 }
 
