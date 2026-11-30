@@ -35,6 +35,8 @@ internal fun SystemPane(client: () -> ServerClient?, onBack: () -> Unit, info: (
         Block { AppUpdateRow() }
         SettingsDivider()
         Block { DiagnosticsBlock(client, info) }   // the diagnostic log (SettingsDiag.kt)
+        SettingsDivider()
+        Block { BackupBlock(client, info) }   // backup and restore (SettingsBackup.kt, item 41)
     }
 }
 

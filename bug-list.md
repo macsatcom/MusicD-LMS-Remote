@@ -181,7 +181,10 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     share card, on by default: one switch on the server (lib/sharecardprefs.js), carried on /api/album/extras as `card`,
     which both apps' cards obey: *on dev (testing).*
 36. **Android Auto** (list item 9): as Mandarin's and Rouen's; minimal for safety — Smart Picks, Random albums and
-    Downloads.
+    Downloads. Done (Mallard): the car lists Random albums (the server's set of the day) and Smart
+    Picks; a tap makes This phone the room (at home; away it already is) and the server plays the album there, so it
+    sounds in the car from the phone, its controls Mallard's media session (`CarService`, core `CarShelf`). Mallard keeps
+    no downloads: the third list comes with Music on Device (item 47): *on dev (testing).*
 37. **The Shelf in the bottom bar** (list item 10): when on, it doesn't always appear in the bottom bar beside Library;
     find why; always there when on, and out of the side menu. Why: Mallard's bottom bar started from a kept setting
     nothing ever filled (SettingsKept is never attached), so it showed the Shelf only once the side menu or Settings
@@ -217,7 +220,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     lib/homepicks.js), `refresh=1` from the wall's Refresh only: *on dev (testing).*
 41. **Backup and restore** (list item 14): everything Mallard keeps (settings, its database) backed up by hand or on a
     schedule (time and weekday), ten kept (the oldest dropped), in the data folder outside the container; restore from any
-    of them; no passphrase; a backup to the phone too.
+    of them; no passphrase; a backup to the phone too. Done: Settings → System → Backup in both apps (`lib/backup.js`):
+    one file of the server's own state (its settings with the Lyrion connection and keys, favourites, album edits and
+    merges, Dynamic Playlists, label choices, radio rooms, play history, Smart Picks, rescued covers — never caches, logs
+    or the Tailscale identity) in data/backups; by hand or on a schedule (on, hour, weekdays); ten kept, the oldest
+    dropped (three "before a restore" apart); each saved to the phone or brought back from a file; restore keeps a
+    before-restore copy, then the server restarts: *on dev (testing).*
 42. **Away from home: earbuds out** (list item 15): *removed (owner, 30 Nov: "it seems to be ok now").*
 43. **Listen Later and Wish List carousels open their grids** (list item 16): as from Apps. Each row's title opens its
     list's folder as Apps shows it, the album grid (`/api/listenlater/albums` answers its `page`, lib/listenlater.js
@@ -284,3 +292,8 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     returning to a screen that doesn't need it; look at the apps' caching (web and Mallard).
 57. **Qobuz, TIDAL and the other plugins in the side menu within seconds of an update** (owner, 30 Nov, after all other
     work): after an update they take too long to show.
+58. **A streaming album in its service's library sometimes reads as not in it** (owner, 30 Nov, with screenshots and a
+    log, after all other work): an album in the Qobuz favourites (Yard Act – You're Gonna Need A Little Music) shows its
+    heart, then at times ⊕ (not in the library), so it is added again; across the board, not only albums favourited in
+    Mallard. Lead: a /api/streaming/library check that took 15 s (the favourites walk through Lyrion) answered "not in"
+    instead of "don't know"; a slow, failed or partial read must never flip the state.

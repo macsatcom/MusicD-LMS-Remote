@@ -213,6 +213,10 @@ tags, no automatic releases, no cluttered history.
   `mallard.yml`) because Android's decoder gives 16-bit; the renderers prefer
   extensions. Keep the proguard keeps (`SimpleDecoderOutputBuffer` is called
   back by name from native code). The server encodes from `-sample_fmt flt`.
+- **Android Auto** (owner, item 36): `CarService`, a FRAMEWORK MediaBrowserService (no media3-session), its lists core
+  `CarShelf` (Random albums, Smart Picks; ids "al:<offset>" / "pk:<n>"), covers sent as bitmaps (the car can't reach the
+  server). Its session is NowPlayingService's (`token`), which follows this phone's player while it runs and is held up
+  while the car is connected (`CarPlay.held`); a tap (`onPlayFromMediaId`) makes This phone the room, then plays there.
 - **Versioning**: Mallard has its own `versionName`/`versionCode` in
   `android/app/build.gradle.kts`, separate from the server's
   `package.json`. `versionCode` is `mallardBase*1000 + N` for test build N
@@ -347,6 +351,11 @@ tags, no automatic releases, no cluttered history.
   plain one; an album two services have, under the first). Versions group by `baseOf()`: lib/album-version.js's edition
   words, a bracketed year and bareTitle's marks off — "Live"/"Remix" stay another record. ＋/− go through item 30's
   `/api/streaming/library`.
+- **Backup and restore** (`lib/backup.js`; owner, item 41): ONE JSON file per backup in data/backups (the volume), the
+  server's own STATE files and artwork/ — never caches, logs, or `tailscale/` (the node's identity). Ten of manual,
+  scheduled and uploaded together, three "before" apart. A restore writes a "before" backup first, then the files, then
+  exits 75 (the updater's restart: Docker's restart policy brings it back). Uploads are raw bytes (`express.raw`, sent
+  as application/octet-stream: the global JSON parser's limit would refuse a big one). A new state file goes in STATE.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

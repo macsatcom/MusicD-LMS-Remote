@@ -20,3 +20,12 @@
 @media (min-aspect-ratio: 9/10) and (min-width: 700px) and (min-height: 600px) {
   .modal:not(.np-mode) .album-versions:not(:empty) { display: block; grid-column: 1; grid-row: 8; }
 }
+/* settings-backup.js: Settings → System → Backup */
+.backup-days { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 8px; }
+.backup-day { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--text-dim); font-size: 13px; cursor: pointer; }
+.backup-day.is-on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.backup-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.backup-words { flex: 1; min-width: 0; }
+.backup-when { color: var(--text); font-size: 14px; }
+.backup-sub { color: var(--text-dim); font-size: 12px; }
+.backup-del { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--text-dim); cursor: pointer; }

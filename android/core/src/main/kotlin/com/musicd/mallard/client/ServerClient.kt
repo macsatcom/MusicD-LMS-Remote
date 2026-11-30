@@ -307,5 +307,8 @@ class ServerClient(
 
     fun delete(path: String): JSONObject = transport.json("DELETE", path, null, timeoutMs)
 
+    /** [bytes] of [type] posted to [path] given [timeout] ms (a backup file brought back from this phone). */
+    fun upload(path: String, bytes: ByteArray, type: String, timeout: Int): JSONObject = transport.upload(path, bytes, type, timeout)
+
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 }

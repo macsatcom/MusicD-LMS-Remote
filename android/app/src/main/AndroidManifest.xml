@@ -98,6 +98,18 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- Android Auto (bug-list item 36): the car browses Random albums and Smart Picks and plays them on this phone. -->
+        <service
+            android:name=".CarService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <!-- The share card leaves the app as a content:// URI (Copy image). -->
         <provider
             android:name="androidx.core.content.FileProvider"
