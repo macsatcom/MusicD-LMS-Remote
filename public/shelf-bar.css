@@ -124,3 +124,12 @@
 .zones button:hover { background: var(--bg-elev-2); }
 .zones button[aria-checked="true"] { color: var(--accent-hi); }
 .zones button small { color: var(--text-faint); font-weight: 600; }
+/* The zone menu and volume sheet live on the screen (shelf.html, item 69: over the album view on an iPad), so they are
+   placed against the shelf column by the columns' own widths: wide, between the picker and the queue; stacked (the
+   queue a drawer, one column), across the whole screen as before. */
+.zones { right: calc(var(--queue-w, 0px) + max(16px, 1.25rem)); }
+.vol { left: calc(var(--pick-w, 0px) + (100% - var(--pick-w, 0px) - var(--queue-w, 0px)) / 2); }
+@media (max-width: 900px), (max-aspect-ratio: 1/1), (max-height: 520px) {
+  .zones { right: max(16px, 1.25rem); }
+  .vol { left: 50%; }
+}

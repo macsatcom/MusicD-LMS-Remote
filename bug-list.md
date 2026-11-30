@@ -414,3 +414,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     import, Qobuz's behind your files, and a new album with no other edition showed nothing. Now every copy is a
     version except the one the library imported from that very service; a service's copy opens as that service's page.
     `?debug=1` on /api/album/versions says what each service found and why anything was left out: *on dev (testing).*
+68. **A Lyrion plugin can't be updated from Mallard** (owner, 30 Nov; with "a few gaps between Mallard and Lyrion in
+    terms of settings"): being worked on.
+69. **The Shelf's zone selector doesn't open over the album view on an iPad** (owner, 30 Nov: "tap on an album to show
+    the three column view and then tap the zone selector … turns it brass and that's it"). Found: the zone menu and the
+    volume sheet lived inside the shelf column, which is a size container — and Safari makes that a stacking context of
+    its own, so their z-index (25) counted only inside it and the album view (22) covered them. Now both are the
+    screen's, placed against the column as before (shelf.html, shelf-bar.css). Headless Chromium doesn't make the column
+    a stacking context, so the e2e gives it Safari's (`contain: layout`) and sees the old page fail: *on dev (testing).*

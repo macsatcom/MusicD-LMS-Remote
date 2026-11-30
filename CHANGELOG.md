@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - On an iPad, the Shelf's zone selector and volume open over the album view (they opened underneath it, the button only turning brass).
 - Fixed - An album's Versions lists the same album on Qobuz and TIDAL as well as its other editions, in the web app and Mallard: a service's copy was hidden whenever your library had that album from anywhere, so Versions showed none.
 - Changed - With Mallard helper 1.2.0 in Lyrion (offered under Plugins), whether a Qobuz or TIDAL album is in your library, adding or removing it, and playing, queuing or adding a Smart Pick go by the album's own id through the services' own code: quicker and exact. Without it, as before.
 - Fixed - Mallard's Shelf shows your favourites under Favourites again (it said "No favourites yet" with favourites there).
