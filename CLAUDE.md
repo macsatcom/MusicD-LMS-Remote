@@ -362,6 +362,8 @@ tags, no automatic releases, no cluttered history.
   `/api/streaming/library`.
   VERSIONS SEARCH "artist title" on each service (item 63: the artist-page walk found none on real pages), all at
   once, 15 s each; MANDARIN'S RULE: the same title, another year, no edition words is ANOTHER record (Peter Gabriel's).
+  EVERY COPY IS A VERSION (item 67) except the library's own import from that same service — never hide a service's copy
+  because the library has the album from elsewhere, nor because the MPP marked it the library's by name. `?debug=1`.
   ONE TILE PER ALBUM (item 64, `lib/albumversions.js`): the library's copies grouped by Mandarin's rules; `index.shown`
   (the main versions) is what every LIST reads (`index.shown || index.records`), `index.records`/`byId`/`byOffset` keep
   EVERY copy (opening, playing, matching, Smart Picks' owned checks, MPP's album_offset, merges must see them all).

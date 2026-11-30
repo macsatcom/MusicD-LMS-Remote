@@ -407,3 +407,10 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     "artist title"); the menus stay the fallback for an older helper or a service that can't say. A play that can't read
     the album touches NOTHING in the queue (Lyrion's own `playlist play <album url>` clears it first). Also fixed: with
     TIDAL's sign-in lost, the favourites read as "none" (its plugin keeps that empty list a month): *on dev (testing).*
+67. **Versions shows none, ever** (owner, 30 Nov, screenshots of two Qobuz imports — Foo Fighters' Your Favorite Toy,
+    Olivia Rodrigo's 2026 album — "Versions regardless of in my library (streaming services or local) must show"). Found:
+    a service's album was left out whenever the library had a copy with that title and year FROM ANY SOURCE, and
+    whenever the MPP had marked it the library's (it marks by name) — so the album on TIDAL was hidden behind the Qobuz
+    import, Qobuz's behind your files, and a new album with no other edition showed nothing. Now every copy is a
+    version except the one the library imported from that very service; a service's copy opens as that service's page.
+    `?debug=1` on /api/album/versions says what each service found and why anything was left out: *on dev (testing).*
