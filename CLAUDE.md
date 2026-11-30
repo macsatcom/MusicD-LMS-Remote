@@ -33,12 +33,14 @@ tags, no automatic releases, no cluttered history.
   `v*.*.*` tag or Run workflow, refuses a tag that isn't the commit's own
   `package.json` version, and waits for CI to pass on that commit
   (`.github/wait-for-ci.sh`).
-- The release publishes the GitHub release (marked Latest; notes = that
-  version's CHANGELOG.md section) and the Docker image
-  `ghcr.io/meltface-80/musicd-lms-remote:<version>` + `:latest`. The in-app
-  updater reads `releases/latest` FIRST, so a version on `main` without its
-  release is invisible to every install — if the workflow fails, fix it and
-  re-run it.
+- The release publishes the GitHub release (notes = that version's
+  CHANGELOG.md section, headed What's new / What's changed / What's fixed,
+  short) and the Docker image `ghcr.io/meltface-80/musicd-lms-remote:<version>`.
+  LATEST IS THE OWNER'S CALL: Run workflow leaves the release unmarked and
+  `:latest` where it was; the owner marks it (Run workflow again with "latest"
+  ticked does both). The in-app updater reads `releases/latest` FIRST, so a
+  version on `main` is invisible to every install until it is marked — if the
+  workflow fails, fix it and re-run it.
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
   publishes the server image `:dev` + `:<test version>` (`server-dev.yml`;
   `tools/test-version.js` gives e.g. `1.0.87-t3`) and Mallard's

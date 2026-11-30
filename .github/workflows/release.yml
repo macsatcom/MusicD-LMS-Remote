@@ -4,16 +4,25 @@ name: Release
 # "Releases"): a tag v<version> pushed on main's commit, or Run workflow on
 # main. The tag must be the commit's own version (package.json). Nothing is
 # released until CI has passed on the same commit (.github/wait-for-ci.sh).
-#   1. tags the commit v<version> (Run workflow) and publishes a GitHub release
-#      marked Latest, its notes the CHANGELOG.md section for that version;
+#   1. tags the commit v<version> (Run workflow) and publishes a GitHub release,
+#      its notes the CHANGELOG.md section for that version;
 #   2. builds the container image and publishes it to the GitHub Container
-#      Registry as ghcr.io/meltface-80/musicd-lms-remote:<version> + :latest.
-# The in-app updater (lib/updater.js) reads releases/latest FIRST, so every
-# version that reaches an install must come through here.
+#      Registry as ghcr.io/meltface-80/musicd-lms-remote:<version>.
+# LATEST IS THE OWNER'S CALL (owner, v1.0.89): Run workflow publishes the
+# release NOT marked Latest and leaves the image's :latest where it was; run it
+# again with "latest" ticked and it marks the release Latest and moves :latest
+# to it (a pushed tag does both at once, as before). The in-app updater
+# (lib/updater.js) reads releases/latest FIRST, so no install is offered a
+# version until it is marked.
 on:
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
+    inputs:
+      latest:
+        description: "Mark it Latest: installs are offered it and the Docker image's :latest moves to it. Run again ticked to do it later."
+        type: boolean
+        default: false
 
 concurrency:
   group: release
@@ -48,6 +57,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      LATEST: ${{ (github.event_name == 'push' || inputs.latest) && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,7 +71,12 @@ jobs:
           V=$(jq -r .version package.json)
           TAG="v$V"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "Release $TAG already exists — nothing to do."
+            if [ "$LATEST" = true ]; then
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --latest
+              echo "Release $TAG marked Latest."
+            else
+              echo "Release $TAG already exists — nothing to do."
+            fi
             exit 0
           fi
           # Notes: CHANGELOG.md's section for this version, else the body of
@@ -82,7 +98,7 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Mallard $TAG" \
             --notes-file /tmp/notes.md \
-            --latest
+            --latest="$LATEST"
 
   image:
     needs: [test, release]
@@ -90,6 +106,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    env:
+      LATEST: ${{ (github.event_name == 'push' || inputs.latest) && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -116,6 +134,11 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # Already built (an earlier run without "latest"): only :latest moves to it.
+      - name: Move :latest to this version
+        if: steps.have.outputs.exists == 'true' && env.LATEST == 'true'
+        run: docker buildx imagetools create -t "${{ steps.v.outputs.image }}:latest" "${{ steps.v.outputs.image }}:${{ steps.v.outputs.version }}"
+
       - uses: docker/setup-qemu-action@v3
         if: steps.have.outputs.exists == 'false'
 
@@ -134,7 +157,7 @@ jobs:
           push: true
           tags: |
             ${{ steps.v.outputs.image }}:${{ steps.v.outputs.version }}
-            ${{ steps.v.outputs.image }}:latest
+            ${{ env.LATEST == 'true' && format('{0}:latest', steps.v.outputs.image) || '' }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.title=Mallard

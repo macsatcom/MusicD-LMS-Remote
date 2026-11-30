@@ -22,11 +22,13 @@
 <main class="wrap page">
 <h1>How it works</h1>
   <ul class="plain">
-    <li><b>Lyrion Music Server</b> holds your library and your players, scans your music and streams it. Nothing is
-        installed in it: the server talks to it over the network, as Lyrion's own web pages do.</li>
+    <li><b>Lyrion Music Server</b> holds your library and your players, scans your music and streams it. Nothing needs
+        installing in it: the server talks to it over the network, as Lyrion's own web pages do, and hears its changes at
+        once through Lyrion's own push channel. The optional <a href="plugins.html#helper">Mallard helper</a> plugin adds
+        what the network can't give: streaming favourites by id, and Qobuz and TIDAL tracks to keep ahead.</li>
     <li><b>The server</b> (this project, in Docker) reads Lyrion's library once into an index of its own, kept between
         restarts, and adds what Lyrion doesn't keep: play history, favourites, album edits, merges, rescued artwork, label
-        and Smart Picks data — all in its data volume, never in your files or in Lyrion.</li>
+        and Smart Picks data — all in its data volume, never in your files or in Lyrion, and backed up from Settings → System.</li>
     <li><b>The web app, the wall display and the Android app</b> are its screens. They ask the server; the server asks Lyrion. Play,
         queue and the transport go to whichever Lyrion player you choose.</li>
     <li><b>This phone</b>: for each phone the server runs a Lyrion player of its own. Lyrion streams it each track, and the

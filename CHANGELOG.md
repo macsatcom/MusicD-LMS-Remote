@@ -7,87 +7,47 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
-- Fixed - Mallard no longer starts playing on its own when the phone moves between Wi-Fi, mobile data and the VPN: the server pauses the phone's player in Lyrion before it goes and Lyrion never resumes it by itself, a pause the phone makes (headphones out, another app's sound) is told to Lyrion, and only a play you ask for starts sound.
-- Added - Mallard helper has a fixed public address for Lyrion: https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml (Settings → Plugins → Additional repositories), the project's website serving the same plugin as your server does.
-- Changed - The server listens to Lyrion's own push channel: a player's changes, a finished scan, a library change, a player coming or going and a plugin installed or switched reach it at once (random album radio tops up straight away, Qobuz/TIDAL appear as soon as a plugin is added), and it asks Lyrion for each player's status far less often. If the channel drops it carries on polling as before.
-- Added - Qobuz and TIDAL tracks are kept ahead on the phone like your own files (your cache-ahead setting: the next tracks, at full quality at home, as Opus away), so they play on through a dead spot. Needs Mallard helper 1.1.0 in Lyrion (Lyrion offers it as an update under Plugins).
-- Added - Mallard helper, Mallard's own small Lyrion plugin: Settings → LMS server → Plugins → Repositories adds Mallard's repository in one tap, then Mallard helper installs from Available. With it, whether a Qobuz or TIDAL album is in your library comes straight from those plugins, by the album's own id, quickly and without guessing by name. It only reads; it changes nothing in Lyrion or its other plugins.
-- Fixed - Screens no longer reload when you come back to them: in both apps the album page, a plugin's pages (Back keeps your place), Home's rows, Smart Picks and Playlists, and on the web page Apps & radio, Dynamic Playlists and Favourites, are drawn at once as they were and only redrawn when something in them changed.
-- Fixed - Qobuz, TIDAL, Listening History and the other plugins show in the side menu within seconds after the server, Lyrion or a plugin is updated or restarted (it used to take minutes, or a reload of the web page): both apps keep the rows they last knew, the server asks Lyrion again as soon as it is back, and an answer given before anything is known no longer hides them.
-- Fixed - A Qobuz album in your Qobuz library no longer flips to ⊕ (not in the library) now and then: a slow or failed read of the Qobuz favourites through Lyrion used to count as "none"; now the last good read is kept, answered at once while a fresh one is read, and the heart is left alone until the first one.
-- Added - Music on device in Mallard, as Mandarin has it: choose a folder of music on the phone (Settings → Audio Devices → Music on device) and its albums show on Home and in their own wall, open to their page, and play on the phone itself (through a USB DAC too), with the mini player and the lock screen's controls; Android Auto lists them as On this phone.
-- Removed - YouTube from the wall display, in the web app and Mallard: no YouTube API key in Settings (a saved one is forgotten) and no YouTube video slides; the display's keyless video clips (Dailymotion, iTunes previews) stay.
-- Added - Mallard in Android Auto: Random albums and Smart Picks to choose from in the car; a tap plays the album on the phone (This phone), which sounds through the car, with the car's own play, pause and skip.
-- Added - Backup and restore, in Settings → System in the web app and Mallard: everything the server keeps of its own (settings, favourites, album edits and merges, Dynamic Playlists, play history, Smart Picks, rescued covers) in one file in its data folder, by hand or on a schedule (a time and the weekdays), ten kept; each can be saved on your phone or computer and brought back, and restoring one keeps a copy of how things were first.
-- Added - An artist's page lists every album of theirs, in the web app and Mallard: after your library's, "More on Qobuz and TIDAL" shows the albums you don't have, one edition each, newest first, each with its service's mark and a ＋ that adds it to that service's library.
-- Added - Versions on the album page, in the web app and Mallard: the other editions of the album (remastered, deluxe, another year), yours and the streaming services', each saying where it is from, with ＋ to add a service's and − to take one back out.
-- Changed - Away from home, Mallard now holds the whole playing track (up to 30 minutes, at most 48 MB) as soon as the network allows, a Qobuz or TIDAL track too, then the next one; it was 5 minutes. Playback still starts as quickly as before.
-- Changed - The side menu is in a new order, in the web app and Mallard: Qobuz, TIDAL, Smart Picks, Listening History, Pitchfork, Playlists, Dynamic Playlists, then Labels (while on), Merged albums (once an album is merged) and Apps; Rescan library; Settings. Home, Random albums and Favourites left it (Home reaches them), and Import a playlist moved to the Playlists screen's top right.
-- Added - Listening History in the side menu, in the web app and Mallard, while Lyrion has its plugin.
-- Added - A New Releases row on Home, in the web app and Mallard: this week's releases from the ListenBrainz Fresh Releases plugin (Settings → Home Screen).
-- Added - Smart Picks come from TIDAL too, in the web app and Mallard: a pick is looked for on Qobuz first, then on TIDAL (or Deezer, Spotify), and Play, Queue, Add and its album page go to the service it was found on. Smart Picks no longer needs Qobuz: TIDAL alone will do.
-- Changed - Smart Picks' "Add the genre picks automatically" switch is now a choice, in the web app and Mallard: Off, Add to library (each pick's own service's library), or Add to Listen Later (while the Listen Later plugin is installed).
-- Added - Every Smart Picks card has ＋ Listen Later while the Listen Later plugin is installed, a pick in your library too, in the web app and Mallard.
-- Added - One search for everything, in the web app and Mallard: Search looks in your library and in every app Lyrion has (Qobuz, TIDAL and the rest), each app's own search, as a section each that appears as it answers — its albums as tiles, its other results (artists, tracks, playlists) as rows that open in Apps. A plugin's own Search (Qobuz's, TIDAL's) opens this search, with that app first, instead of a bare text box.
-- Fixed - Mallard's search never showed Qobuz or TIDAL results (it asked the server three times and kept only Pitchfork's).
-- Added - A Favourites row on Home, in the web app and Mallard (Settings → Home Screen); its title opens Favourites as an album grid.
-- Changed - The Listen Later and Wish List rows' titles on Home open that list's album grid, as Apps shows it, in the web app and Mallard.
-- Fixed - A Qobuz album in your library that is also in your Qobuz favourites now shows as in Qobuz, and Add works: Qobuz's "(Hi-Res)" (and "[E]") on titles no longer stops the match, and all your Qobuz favourites are read, not the first 500 only.
-- Added - On Now playing, tapping the album of something streamed from Qobuz that isn't in your library opens its album page (tracks, About, ⊕ to add it), in the web app and Mallard, instead of "Album not yet indexed".
-- Fixed - This phone, away from home: when Lyrion sends no audio for a track, the server no longer leaves the phone buffering silently. It checks whether Lyrion still answers; if it does, it asks for the track again (twice at most), and if not, the phone says "Lyrion isn't accepting connections — restart Lyrion". It never skips through the queue. Now playing says Opus from the moment the phone asks for it, rather than the file's format until it starts.
-- Fixed - Qobuz and TIDAL no longer disappear from the side menu for minutes after Lyrion restarts or is slow to answer: a check that gets no answer keeps what was known and is tried again within a minute; only a definite answer (signed out, plugin removed) hides them.
-- Added - A Smart Pick that isn't in your library opens its own album page, in the web app and Mallard: tap its tile on Home, or its cover or name on the Smart Picks screen. The page has its tracks, About, and ⊕ to add it to your Qobuz library. A pick you own opens your library's page as before.
-- Changed - Home's Browse by genre boxes are smaller (two to a row still), in Mallard and the web app.
-- Fixed - Mallard's Settings said the FanArt.tv key adds artist artwork; it fetches record-label logos only, while Labels is on.
-- Added - TIDAL in the side menu, in the web app and Mallard, under Qobuz (while Lyrion's TIDAL plugin is there and signed in). The side menu's Qobuz and TIDAL now open the same pages as Apps → Qobuz / TIDAL, with their icons, search and ⋯; the old plain "Browse Qobuz" list is gone from the menu.
-- Fixed - Plugin menu icons that showed as solid brass squares (Qobuz's Search, My Playlists and Qobuz Playlists; TIDAL's Featured, Playlists and Moods) are drawn as their icons — a magnifier, a playlist, a trophy — in the web app and Mallard.
-- Fixed - A Qobuz album opened from Apps (or the side menu's Qobuz) shows ⊕ / "Add to Qobuz library" like the others; it had no control.
-- Added - Settings → Artwork & metadata → Review on the share card, in the web app and Mallard: switched off, the share card leaves out the Music & Artist Information review (its reviews are sometimes for the wrong album) and carries the title, artist, release and Pitchfork score only. On by default; the album page's About still shows the review. One switch on the server, so both apps draw the same card.
-- Fixed - Mallard: a setting that fails to save goes back to what it was and says why again (since the side-menu change it stayed as tapped, silently).
-- Fixed - The side menu opens at once with its rows as they were, in Mallard and the web app, instead of asking the server four things on every opening and redrawing rows as the answers came: it keeps what it knows and reads it again in the background when the app comes back on screen, after a setting changes, or when five minutes old. The web's Pitchfork row no longer asks the server on every tap.
-- Fixed - With the Shelf on, it is always in the bottom bar beside Library from the moment the app opens, in the web app and Mallard, and it has left the side menu (a computer's browser, which has no bottom bar, keeps the menu row). Mallard's bar waited for the side menu to be opened before it showed the Shelf; both apps now keep the switch's last answer and ask again whenever the app comes back on screen.
-- Fixed - Random albums stay put, in the web app and Mallard: Home's carousel and the random wall show the same albums (the carousel is the wall's head), the same on every return and after a restart, and change only on the wall's Refresh or at midnight. The server drew a new set for every request.
-- Added - A streaming album's page, in the web app and Mallard, says whether it is in its service's own library (Qobuz, TIDAL) and changes that through Lyrion: while it isn't, a ⊕ stands where the heart is and adds it; ⋯ has "Add to Qobuz library" / "Remove from TIDAL library". This covers library albums from a service, Qobuz albums from the Qobuz screen, and TIDAL albums from Apps; the album page's separate "＋ Add to Qobuz" pill is gone.
-- Fixed - A TIDAL album in Apps (and on its album page) plays, queues and opens its ⋯ menu: TIDAL sends those through its own tidal_browse and tidal_info commands, which the server refused as "That action isn't available".
-- Added - Every Smart Pick shows where it is from, in the web app and Mallard: the service's mark (Qobuz, TIDAL) or the library's at the cover's top right, as the Library's tiles do, on Home and the Smart Picks screen, which also says "from Qobuz" / "from TIDAL" / "from your library". The web's Library tiles now wear TIDAL's mark too, as Mallard's do.
-- Changed - A Qobuz album opens as the album page, in Mallard's Qobuz screen as in the web app's: the library's own page when your library has the album, else the album page filled from Qobuz (Play Now, Queue, ＋ Add to Qobuz, its tracks and its About). Mallard's older Qobuz album page is gone.
-- Added - A plugin's album (Qobuz, TIDAL, Listening History, ListenBrainz, Pitchfork Reviews…) now has the album page's Tracks | About tabs, in the web app and Mallard: About shows the album's review from the Music & Artist Information plugin, looked up by its title and artist as a library album's is (in three columns, the middle column with the artist's bio). A playlist, which has no artist, keeps the page as it was.
-- Added - A ListenBrainz For You row on Home, in the web app and Mallard (Settings → Home Screen): the new releases from the ListenBrainz Fresh Releases plugin's For You list. A release in your library opens its album page; any other opens the plugin's page for it; the row's title opens the whole list. It hides itself while Lyrion has no plugin.
-- Changed - ListenBrainz Fresh Releases' top page is its four headings as folders, each wearing the plugin's logo (Created for You, All Releases, People You Follow, Settings), with their rows inside, in the web app and Mallard.
-- Changed - With the Pitchfork Reviews plugin installed on Lyrion, the side menu's Pitchfork opens the plugin (it is still in Apps too); without it, the app's own Pitchfork screen opens as before. In the web app and Mallard.
-- Added - ListenBrainz Fresh Releases (its LMS plugin) as the app's own screens, in the web app and Mallard: For You and each week of releases are the album grid, each release its album over its artist (and "EP", "Live" or the like); a release your library has opens the app's album page; the top tiles carry their names over their dates.
-- Added - Pitchfork Reviews (its LMS plugin) as the app's own screens, in the web app and Mallard: each list (Best New Music, High Scoring Albums, Latest Reviews, a year's best) is the album grid, each review its album over its artist and score; a reviewed album your library has opens the app's album page. No review text is ever shown — the score and the link to the review only.
-- Changed - In a plugin's album grid, its own controls ("View: Genre (tap to change)", Refresh, Settings) are lines above the grid instead of blank album tiles, in the web app and Mallard.
-- Added - Listening History (its LMS plugin) as the app's own screens, in the web app and Mallard.: an album you played that your library has opens the app's album page; what was played is a list, newest first; By release is the album grid; its folders wear brass icons.
-- Fixed - A plugin's "tap to change" row (Listening History's and Pitchfork Reviews' sort) now changes the order and redraws the list, instead of opening an empty page.
-- Added - Why these picks, as Rouen's, in the web app and Mallard (beside Tune at the top of the Smart Picks screen): the day's starting artists by genre, each with its score and what it came from, the artists next in line, the Tune the picks were made with, and how the scores are counted.
-- Added - Tune for Smart Picks, as Rouen's, in the web app and Mallard (Settings → Smart Picks → Tune, the Smart Picks screen's Tune, and Tune on each pick): how far back your listening counts (Listening window), how far the picks stray (Adventure), each genre and decade of your listening Never / Less / As I listen / More, and artists to start from More or Never. Saving rebuilds today's picks.
-- Changed - Smart Picks starts from your listening as Rouen's does: albums played through count, recent ones up to twice as much; the starting artists are shared out across the genres and decades you play, so one style can no longer take them all; a widely famous artist you play counts at a quarter instead of never.
-- Fixed - Rebuild (or a Tune change) asked while Smart Picks was being built is done once that build ends; it used to throw today's picks away and build nothing.
-- Fixed - Smart Picks shows on Home as soon as the day's picks are made, in the web app and Mallard: the first visit of a day starts the build, and the row then stayed away until the next day.
-- Changed - Mallard's test builds are 0.4.0-tN (versionCode 4000+N), above the v0.3.0 release (3999).
-- Changed - Releases and the server image are titled Mallard (the GitHub release read "MusicD LMS Remote v1.0.88").
-- Fixed - An album started from any screen shows in the player at once, not up to 6 seconds after it is heard: the web app and Mallard ask what is playing straight after every play, skip or queue change (only three of Mallard's buttons did; the web's none).
-- Fixed - A plugin's settings page in Mallard (TIDAL's first): its dropdowns are Mallard's dark fields instead of grey bars, Save Settings stays at the foot of the screen instead of landing on the settings, and a table of settings fits the screen.
-- Fixed - Every plugin's settings page keeps Save Settings at the foot of the screen, on a short page as on a long one (ListenBrainz Fresh Releases, Listen Later, Pitchfork Reviews, Listening History, Album Booklet checked).
-- Fixed - With the Pitchfork Reviews plugin installed, its pages in Apps no longer show Pitchfork's review blurbs: albums, covers, play and the link to the review only, as the app's own Pitchfork screen.
-- Added - Listen Later (its LMS plugin): an album page's ⋯ menu offers Add to Listen Later and Add to Wish List, in the web app and Mallard, while LMS has the plugin.
-- Fixed - A plugin's own Settings row in Mallard's Apps (Listen Later's "Plugin Settings") opens its page in the app instead of doing nothing.
-- Added - Listen Later in Apps: a saved album opens the app's own album page, and its ⋯ More offers the plugin's Move to Listen Later / Wish List / Played and Remove.
-- Added - Mallard's Random Album card offers Add to Listen Later under Queue while LMS has the plugin; the card stays open to play it.
-- Added - The web Shelf's album page offers ＋ Listen Later and ＋ Wish List under Play now and Queue while LMS has the plugin (Mallard's Shelf opens its album page, whose ⋯ menu has both).
-- Changed - Listen Later in Apps: Listen Later, Wish List and Played are folders, each holding its albums, rather than one long list under three headings.
-- Added - Home has Listen Later and Wish List rows (in the web app and Mallard, switched and ordered in Settings → Home Screen): the albums on each list that the library holds, hidden while a list is empty or LMS has no plugin.
-- Changed - The web app's album page is Mallard's: the sleeve centred under the date, rate and length; the title and artist; the heart, Play Now, Queue and ⋯ (Play next, Listen Later, Wish List, Add to playlist, Go to the artist); then Tracks and About tabs, held at the top as the page scrolls. About has the label, the score, the review in five lines and the artist's other albums. Each track shows its length. On a tablet held upright too, which showed a 960px card.
-- Changed - On a tablet held sideways or an opened fold phone, every album page is the Shelf's three columns, in the web app and Mallard: the cover, title, facts and the buttons two by two at the left, About this album and the artist in the middle, the tracks at the right, each column scrolling on its own. The Shelf's own album view switches by the same rule, so an opened fold gets it too.
-- Changed - Now playing's cover is Mallard's on every screen: the whole cover, a framed square as big as the room above the controls allows, never cropped to the screen's edges; a tablet held sideways shows the same one column, not the cover beside the controls.
-- Changed - Home's rows are one row on a sideways tablet too, as Mallard's.
-- Changed - The album page's tabs, held at the top, have no background of their own: what scrolls under them is clipped away, as Mallard's and Rouen's; a tab tapped while they are held shows its start, an About with nothing known says so, and each album opens with every column at its top. A sideways iPad keeps Rouen's column widths (only an opened fold's are narrower), and on a desktop the album page's cover is no taller than a third of the screen, as the Shelf's.
-- Changed - Listen Later in Apps: a folder (Listen Later, Wish List, Played) is an album grid of the Library's own tiles, in the web app and Mallard, each album its title over its artist with its cover (an album the plugin has no cover for a blank tile, not the plugin's icon), ⋯ at its corner for Play now and the plugin's Move and Remove; the folders and Plugin Settings wear Mallard's own icons in brass instead of the plugin's black-and-white pictures.
-- Fixed - A ⋯ menu near the foot of the screen (the album page's More on a sideways tablet) opened below the screen; it opens upwards where there's more room above.
-- Changed - Plugins in Apps (Qobuz, TIDAL, any) look like the rest of the app, in the web app and Mallard: a menu of albums is the Library's own grid at its columns for the screen (three on a phone, more on a tablet); an album or playlist opens as the app's album page (the library's own page where the album is in the library, else the same layout filled from the plugin: Play Now, Queue, ⋯ Play next and the plugin's More, its tracks a tap to play); a plugin's own icons, on the Apps list and in its menus, are drawn in brass on the app's tiles; categories and an album's tracks stay lists.
-- Changed - The Shelf's album view is Mallard's one column, its cover centred, on a phone and an upright tablet (an upright tablet had two columns); a phone turned sideways on the Shelf is asked to turn back, as the rest of the web app asks.
-- Fixed - Any plugin's ⋯ More whose menu isn't a plain browse (Listen Later's) opened nothing, and a menu's command rows were dead text: both work now, in the web app and Mallard.
+## v1.0.89
+
+### What's new
+
+- **Mallard helper**, Mallard's own small Lyrion plugin (optional): your Qobuz and TIDAL favourites read straight from
+  their plugins, and their tracks kept ahead on the phone. Add it from Plugins → Repositories in the app, or in Lyrion
+  with `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml`. Lyrion's plugin updater keeps it up to date.
+- **One search for everything**: your library and every app in Lyrion (Qobuz, TIDAL and the rest).
+- **Every album of an artist**, and an album's **other versions**, from your library, Qobuz and TIDAL.
+- **Add or remove** a Qobuz or TIDAL album from that service's library, on its album page.
+- **Plugins as Mallard's own screens**: Listen Later, Listening History, Pitchfork Reviews, ListenBrainz Fresh Releases.
+- **Home rows**: New Releases, ListenBrainz For You, Favourites, Listen Later, Wish List.
+- **Smart Picks**: Tune, Why these picks, and picks found on TIDAL as well as Qobuz.
+- **Backup and restore**, in Settings → System.
+- **Android**: Music on device, and Android Auto.
+
+### What's changed
+
+- The web app's album page is Mallard's; a sideways tablet or an opened fold shows three columns.
+- The side menu has a new order, and its Qobuz and TIDAL open their full pages.
+- Away from home, the phone holds the whole playing track (up to 30 minutes).
+- The server hears Lyrion's changes at once, and asks it far less often.
+- YouTube is gone from the wall display.
+
+### What's fixed
+
+- The phone no longer starts playing by itself when it moves between Wi-Fi, mobile data and the VPN.
+- A Qobuz album in your library no longer flips to "not in your library" now and then.
+- Qobuz and TIDAL come back to the side menu within seconds after a restart or update.
+- Screens no longer reload when you come back to them.
+- What you start shows in the player at once, and Smart Picks show on Home as soon as they are made.
+
+## Mallard v0.4.0
+
+- Added - Music on device: a folder of music on the phone, on Home, played on the phone.
+- Added - Android Auto: Random albums and Smart Picks in the car.
+- Added - One search for everything, an artist's albums on Qobuz and TIDAL, an album's other versions.
+- Added - Add or remove a Qobuz or TIDAL album from its library; backup and restore; Smart Picks Tune and Why.
+- Changed - Away from home, the whole playing track is held, and Qobuz and TIDAL tracks are kept ahead (Mallard helper).
+- Fixed - Playback no longer starts by itself when the network changes.
+- Fixed - Screens no longer reload when you come back; Qobuz and TIDAL return to the side menu within seconds.
 
 ## v1.0.88
 

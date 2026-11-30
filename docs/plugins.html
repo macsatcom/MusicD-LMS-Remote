@@ -27,17 +27,29 @@
      <a href="logs.html">send the log</a>.</div>
   <h2 id="apps">Apps &amp; radio</h2>
   <p>The side menu's <b>Apps &amp; radio</b> browses every Lyrion plugin — Qobuz, TIDAL, Spotty, radio, podcasts, whatever
-     you have — with no special code for any of them: ▶ plays, ⋯ adds Play next and Add to queue. In the Android app they are the
-     Apps and Radio screens.</p>
+     you have — as the app's own screens: a menu of albums is the Library's grid, an album opens as the app's album page,
+     ▶ plays, ⋯ adds Play next and Add to queue. In the Android app they are the Apps and Radio screens. Qobuz, TIDAL,
+     Listening History and Pitchfork Reviews have rows of their own in the side menu while Lyrion has them.</p>
+  <p>Some plugins go further: <b>Listen Later</b> (Listen Later and Wish List on every album's ⋯, and Home rows),
+     <b>Listening History</b>, <b>Pitchfork Reviews</b> (scores and the link only, never the review text) and
+     <b>ListenBrainz Fresh Releases</b> (New Releases and For You on Home) look like the rest of the app.</p>
   <h2 id="install">Installing plugins</h2>
   <p>Settings → LMS server → Plugins lists what is installed and what can be: install, update or remove one, then restart
      Lyrion when asked. Third-party plugins need your agreement once, as in Lyrion's own page. Add a developer's repository
      there too, to try their plugins.</p>
+  <h2 id="helper">Mallard helper</h2>
+  <p>Mallard's own small Lyrion plugin, optional. It reads your Qobuz and TIDAL favourites straight from their plugins, by
+     each album's own id, and gives the server a Qobuz or TIDAL track's stream so the phone can keep it ahead. It only
+     reads: it changes nothing in Lyrion or its other plugins. Add it from Plugins → Repositories in the app (one tap), or
+     in Lyrion's Settings → Plugins → Additional repositories with
+     <code>https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml</code>, then install it from the list. Lyrion's
+     own plugin updater offers each new version.</p>
   <h2 id="streaming">Your Qobuz and TIDAL albums in the Library</h2>
   <p>Albums you favourite in Qobuz or TIDAL appear in the Library beside your own files once Lyrion's <b>Online Music
      Library</b> has imported them, and the app notices Lyrion's imports by itself. Settings → LMS server says how many
-     there are, or exactly why there are none. Search also finds albums you don't own that Qobuz can stream: play them, or
-     <b>+</b> to add them to your Qobuz favourites.</p>
+     there are, or exactly why there are none. Search looks in Qobuz and TIDAL too, an artist's page adds their albums
+     there, and a Qobuz or TIDAL album's page says whether it is in that service's library: <b>⊕</b> adds it, ⋯ removes
+     it.</p>
   <nav class="pager"><a class="back" href="index.html">← Back to contents</a><a class="pill" href="how-it-works.html">Next: How it works →</a></nav>
 </main>
 
