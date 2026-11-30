@@ -5500,8 +5500,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
             window.__openAlbum(match, { source: "search" }); return;
           }
         }
-      } catch (e) {} // sessionStorage/JSON parse error — fall through to "not indexed" toast
-      if (window.__showToast) window.__showToast("Album not yet indexed — try again in a moment");
+      } catch (e) {} // sessionStorage/JSON parse error — fall through to the catalogue's page, else "not indexed"
+      if (window.__nowServiceAlbum && await window.__nowServiceAlbum(currentZone.zone_id, albumTitle, artist)) return; if (window.__showToast) window.__showToast("Album not yet indexed — try again in a moment");
     });
   }
 

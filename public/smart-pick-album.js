@@ -28,6 +28,20 @@
   }
   w.__openSmartPick = openSmartPick;
 
+  /**
+   * Now playing's album tapped when the library hasn't it (app.js): streamed from Qobuz, it opens its catalogue page the
+   * way a pick does (bug-list item 29). True when it did. @param {string} zone @param {string} album @param {string} artist
+   */
+  w.__nowServiceAlbum = async (zone, album, artist) => {
+    try {
+      const r = await fetch("/api/album/now-playing?zone=" + encodeURIComponent(zone || ""), { cache: "no-store" });
+      const j = r.ok ? await r.json() : null;
+      if (!j || !j.album || j.album.service !== "qobuz") return false;
+      await openSmartPick({ artist: j.album.subtitle || artist, album: j.album.title || album });
+      return true;
+    } catch (e) { return false; }
+  };
+
   // The Smart Picks screen's cards: the cover and the words open the album.
   const card = w.__smartPickCard;
   if (card) w.__smartPickCard = (/** @type {any} */ pick, /** @type {boolean} */ full) => {

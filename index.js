@@ -2439,7 +2439,7 @@ app.get("/api/album/now-playing", async (req, res) => {
     const st = await state.lms.playerStatus(zoneId);
     const t = st.track;
     if (!t) return res.json({ album: { title: "", subtitle: "", image_key: null }, tracks: [] });
-    const fallback = { album: { title: t.album || "", subtitle: t.artist || "", image_key: t.coverId || null }, tracks: [] };
+    const fallback = { album: { title: t.album || "", subtitle: t.artist || "", image_key: t.coverId || null, service: /^qobuz:/i.test(t.url || "") ? "qobuz" : null }, tracks: [] };   // service: Now playing opens its catalogue page
     // Try to resolve the full album (by matching the index) for the track list.
     // Require a non-empty artist match — otherwise normalize("") makes the
     // artist test vacuously true and any same-titled album (e.g. "Greatest

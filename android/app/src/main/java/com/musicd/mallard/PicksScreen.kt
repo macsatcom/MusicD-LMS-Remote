@@ -137,10 +137,14 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
  * the catalogue and shown as Mallard's Qobuz album page (QobuzOpen), where ⊕ adds it; one the library has by its names
  * after all opens the library's page ([onOffset]).
  */
-internal fun openPickAlbum(scope: kotlinx.coroutines.CoroutineScope, client: () -> ServerClient?, p: Pick, onOffset: (Long) -> Unit, onPage: (String, String?) -> Unit, onSaid: (String) -> Unit) {
+internal fun openPickAlbum(scope: kotlinx.coroutines.CoroutineScope, client: () -> ServerClient?, p: Pick, onOffset: (Long) -> Unit, onPage: (String, String?) -> Unit, onSaid: (String) -> Unit) =
+    openCatalogueAlbum(scope, client, p.artist, p.album, onOffset, onPage, onSaid)
+
+/** [album] by [artist] found in the Qobuz catalogue and opened as its album page (a pick's; Now playing's streamed album). */
+internal fun openCatalogueAlbum(scope: kotlinx.coroutines.CoroutineScope, client: () -> ServerClient?, artist: String, album: String, onOffset: (Long) -> Unit, onPage: (String, String?) -> Unit, onSaid: (String) -> Unit) {
     val c = client() ?: return
     scope.launch {
-        val r = withContext(Dispatchers.IO) { runCatching { c.smartPickAlbum(p.artist, p.album) } }
+        val r = withContext(Dispatchers.IO) { runCatching { c.smartPickAlbum(artist, album) } }
         r.onSuccess { a -> a.albumOffset?.let(onOffset) ?: run { QobuzOpen.album = a; onPage("qobuz", null) } }
             .onFailure { onSaid(com.musicd.mallard.client.Failure.said(it, "Couldn't open that album")) }
     }
