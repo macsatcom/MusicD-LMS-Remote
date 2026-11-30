@@ -96,18 +96,22 @@ object PluginRepos {
     const val HELPER = "Mallard helper"
     const val HELPER_NOTE = "Mallard's own small plugin for LMS: it reads your Qobuz and TIDAL favourites straight from their plugins, so an album's ♥ is always right. Add Mallard's repository, then install Mallard helper under Available."
     const val HELPER_ADD = "Add Mallard's repository"
-    /** What the Repositories tab says of the helper: installed, its repository added (install it), or neither (null: the Add button). */
+    /** What the Repositories tab says of the helper: the version LYRION runs (item 62), older than offered, its repository added
+     *  (install it), or neither (null: the Add button). */
     fun helperSaid(h: LmsHelper, repos: List<String>): String? = when {
-        h.installed -> "Mallard helper ${h.version} is installed."
+        h.installed && h.update -> "Lyrion has Mallard helper ${h.running}; ${h.version} is available — update it under Installed, then restart Lyrion."
+        h.installed && h.running != null -> "Mallard helper ${h.running} is installed and working."
+        h.installed -> "Mallard helper is installed, but it didn't say its version."
         h.repo != null && h.repo in repos -> "Mallard's repository is added — install Mallard helper under Available."
         else -> null
     }
 }
 
 /** Mallard's helper plugin as the server says (/api/lms/helper): its repository's address as LMS can reach it, whether LMS has it. */
-data class LmsHelper(val repo: String?, val installed: Boolean, val version: String) {
+data class LmsHelper(val repo: String?, val installed: Boolean, val version: String, val running: String? = null, val update: Boolean = false) {
     companion object {
-        fun parse(j: JSONObject) = LmsHelper(if (j.isNull("repo")) null else j.optString("repo").ifEmpty { null }, j.optBoolean("installed"), j.optString("version"))
+        fun parse(j: JSONObject) = LmsHelper(if (j.isNull("repo")) null else j.optString("repo").ifEmpty { null }, j.optBoolean("installed"), j.optString("version"),
+            if (j.isNull("running")) null else j.optString("running").ifEmpty { null }, j.optBoolean("update"))
     }
 }
 

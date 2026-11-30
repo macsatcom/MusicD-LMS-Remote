@@ -34,9 +34,11 @@
     helper: "Mallard helper", helperAdd: "Add Mallard’s repository",
     helperNote: "Mallard’s own small plugin for LMS: it reads your Qobuz and TIDAL favourites straight from their plugins, so an album’s ♥ is always right. Add Mallard’s repository, then install Mallard helper under Available.",
   };
-  /** @type {{ repo: string|null, installed: boolean, version: string }|null} */ let helper = null;
-  /** What the tab says of the helper, or null for its Add button (core PluginRepos.helperSaid). */
-  const helperSaid = (h, repos) => h.installed ? `Mallard helper ${h.version} is installed.` : h.repo && repos.includes(h.repo) ? "Mallard’s repository is added — install Mallard helper under Available." : null;
+  /** @type {{ repo: string|null, installed: boolean, version: string, running?: string|null, update?: boolean }|null} */ let helper = null;
+  /** What the tab says of the helper, or null for its Add button (core PluginRepos.helperSaid): the version LYRION runs (item 62). */
+  const helperSaid = (h, repos) => !h.installed ? (h.repo && repos.includes(h.repo) ? "Mallard’s repository is added — install Mallard helper under Available." : null)
+    : h.update ? `Lyrion has Mallard helper ${h.running}; ${h.version} is available — update it under Installed, then restart Lyrion.`
+    : h.running ? `Mallard helper ${h.running} is installed and working.` : "Mallard helper is installed, but it didn’t say its version.";
   const repoValid = (u) => /^https?:\/\/\S*\.xml/i.test(String(u || "").trim().replace(/\W*$/, ""));
   const DOING = { install: "Installing", update: "Updating", remove: "Removing", enable: "Enabling", disable: "Disabling" };
 
