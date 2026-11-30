@@ -191,8 +191,8 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
     val scope = rememberCoroutineScope()
     var zone by remember { mutableStateOf(zoneId) }
     val room = followRoom(zone, client)
-    val rows = remember(token, term) { mutableStateListOf<AppRow>() }
-    var menu by remember(token, term) { mutableStateOf<AppMenu?>(null) }
+    val rows = remember(token, term) { mutableStateListOf<AppRow>().apply { com.musicd.mallard.client.AppMenuKeep.get(token, term, zoneId)?.let { addAll(it.rows) } } }   // as last drawn (item 56)
+    var menu by remember(token, term) { mutableStateOf<AppMenu?>(com.musicd.mallard.client.AppMenuKeep.get(token, term, zoneId)?.menu) }
     var failed by remember(token, term) { mutableStateOf<String?>(null) }
     var loading by remember(token, term) { mutableStateOf(false) }
     var reload by remember(token, term) { mutableIntStateOf(0) }
@@ -214,7 +214,7 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
         loading = true
         val r = withContext(Dispatchers.IO) { runCatching { if (term.isNotEmpty()) c.appSearch(token, term, zone, start) else c.appMenu(token, zone, start) } }
         loading = false
-        r.onSuccess { m -> if (start == 0) rows.clear(); rows.addAll(m.rows); menu = m; failed = null }
+        r.onSuccess { m -> com.musicd.mallard.client.AppMenuKeep.merge(rows, m.rows, start, m.total); menu = m; failed = null; com.musicd.mallard.client.AppMenuKeep.put(token, term, zone, m, rows) }   // the same rows stay put
         r.onFailure { e ->
             if (e is ServerClient.ServerException && e.expired) { toast("That menu has expired — going back"); onBack(); return }
             failed = Failure.said(e, "The plugin didn't answer")

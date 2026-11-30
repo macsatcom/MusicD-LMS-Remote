@@ -97,13 +97,28 @@
   }
   function say(text) { body.innerHTML = ""; const p = document.createElement("p"); p.className = "qb-notice"; p.textContent = text; body.appendChild(p); }
 
+  // ITEM 56 (owner: "UI is refreshing repeatedly when returning to screens"): Back draws the page it left, at the place it
+  // was scrolled to, at once, and reads it again quietly behind, drawing again only when what it shows changed (a list
+  // whose rows are places, Listening History's, moves with each play). The apps list is drawn from the last answer too.
+  const sheet = overlay.querySelector(".qobuz-sheet");
+  /** @type {{ zone: string, j: any }|null} */ let listKept = null;
+  /** What a menu shows (never its tokens, minted afresh each time). @param {any} m */
+  const sigOf = (m) => JSON.stringify([m.title, m.notice, m.total, (m.rows || []).map((/** @type {any} */ r) => [r.title, r.subtitle, r.image_key, r.kind])]);
+
   /** The plugins LMS offers this player (apps) or its radio. */
   async function showList() {
     stack = [];
     head("Apps & radio");
-    say("Reading your server’s apps…");
+    const z = zone(), kept = listKept && listKept.zone === z ? listKept.j : null;
+    if (kept) drawList(kept); else say("Reading your server’s apps…");
     let j;
-    try { j = await call("/api/apps?zone=" + encodeURIComponent(zone())); } catch (e) { say(e.message || "Couldn’t read the apps"); return; }
+    try { j = await call("/api/apps?zone=" + encodeURIComponent(z)); } catch (e) { if (!kept) say(e.message || "Couldn’t read the apps"); return; }
+    if (stack.length) return;   // a plugin opened meanwhile
+    listKept = { zone: z, j };
+    if (!kept || JSON.stringify(kept) !== JSON.stringify(j)) drawList(j);
+  }
+  /** @param {any} j */
+  function drawList(j) {
     const list = (kind === "radio" ? j.radio : j.apps) || [];
     body.innerHTML = "";
     if (!list.length) { say(kind === "radio" ? "LMS offers no radio here." : "No apps yet — install plugins in Settings → LMS server → Plugins, then come back."); return; }
@@ -125,24 +140,38 @@
 
   /** Open a menu (with a search term, for a search row), one level deeper. */
   async function push(title, token, term) {
-    stack.push({ title, token, term: term || "", start: 0, menu: null });
+    const was = stack[stack.length - 1];
+    if (was && sheet) was.scroll = sheet.scrollTop;
+    stack.push({ title, token, term: term || "", start: 0, menu: null, at: 0 });
     await load(false);
   }
-  async function back() { stack.pop(); if (!stack.length) return direct ? close() : showList(); await load(false); }
-
-  /** The top menu read (again, with [more]: its next page added). */
-  async function load(more) {
+  async function back() {
+    stack.pop();
+    if (!stack.length) return direct ? close() : showList();
     const top = stack[stack.length - 1];
-    head(top.title);
-    if (!more) say("Reading…");
-    const start = more ? top.menu.rows.length : 0;
+    if (!top.menu || Date.now() - top.at > 25 * 60 * 1000) return load(false);   // its tokens live 30 minutes
+    head(top.menu.title || top.title);
+    draw(top);
+    if (sheet) sheet.scrollTop = top.scroll || 0;
+    await load(false, true);
+  }
+
+  /** The top menu read (again, with [more]: its next page added; [quiet]: drawn already, drawn again only if it changed). */
+  async function load(more, quiet) {
+    const top = stack[stack.length - 1];
+    if (!quiet) head(top.title);
+    if (!more && !quiet) say("Reading…");
+    const start = more ? top.menu.rows.length : 0, count = quiet ? Math.max(PAGE, (top.menu.rows || []).length) : PAGE;
     let j;
     try {
-      j = top.term ? await call("/api/apps/search", { token: top.token, term: top.term, zone_or_output_id: zone(), start, count: PAGE })
-        : await call(`/api/apps/browse?token=${encodeURIComponent(top.token)}&zone=${encodeURIComponent(zone())}&start=${start}&count=${PAGE}`);
-    } catch (e) { if (!more) stack.pop(); failed(e); if (!more && stack.length) load(false); else if (!more) showList(); return; }
+      j = top.term ? await call("/api/apps/search", { token: top.token, term: top.term, zone_or_output_id: zone(), start, count })
+        : await call(`/api/apps/browse?token=${encodeURIComponent(top.token)}&zone=${encodeURIComponent(zone())}&start=${start}&count=${count}`);
+    } catch (e) { if (quiet) return; if (!more) stack.pop(); failed(e); if (!more && stack.length) load(false); else if (!more) showList(); return; }
+    if (stack[stack.length - 1] !== top) return;   // gone on meanwhile
     const m = j.menu || j;
-    if (more && top.menu) top.menu.rows = top.menu.rows.concat(m.rows || []); else top.menu = m;
+    top.at = Date.now();
+    if (quiet) { const same = sigOf(m) === sigOf(top.menu); top.menu = m; if (same) return; }   // the same rows: what is shown stays
+    else if (more && top.menu) top.menu.rows = top.menu.rows.concat(m.rows || []); else top.menu = m;
     if (m.title && !more) head(m.title);
     draw(top);
   }

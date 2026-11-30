@@ -99,7 +99,7 @@ internal object HomeKept {
     fun loadPhone() {
         val row = rows["phone"]!!
         val got = LocalMusic.albums.mapIndexed { i, a -> com.musicd.mallard.client.PhoneMusic.summary(LocalMusic.phone(a), i) }
-        row.albums.clear(); row.albums.addAll(got); row.at = System.currentTimeMillis()
+        same(row.albums, got); row.at = System.currentTimeMillis()
     }
 
     /** The phone album a tile's offset stands for (its place among LocalMusic's), or null for the server's. */
@@ -138,11 +138,11 @@ internal object HomeKept {
             // ListenBrainz For You: the plugin's own list for this room's player; kept as it was when the server can't say
             scope.launch {
                 val got = withContext(Dispatchers.IO) { runCatching { client.lbForYou(NativeShell.zone) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null }
-                if (got != null) { lbForYou.clear(); lbForYou.addAll(got.rows); lbForYouPage = got.page }
+                if (got != null) { same(lbForYou, got.rows); lbForYouPage = got.page }
             }
             scope.launch {
                 val got = withContext(Dispatchers.IO) { runCatching { client.lbFeed("lbnew", NativeShell.zone) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null }
-                if (got != null) { lbNew.clear(); lbNew.addAll(got.rows); lbNewPage = got.page }
+                if (got != null) { same(lbNew, got.rows); lbNewPage = got.page }
             }
             // The Library row in the Library's order alone: its Focus and name filter narrow the wall, never the row (the page's libSortKey).
             val order = LibraryView.parse(libraryView).sortQuery()
@@ -153,7 +153,7 @@ internal object HomeKept {
             scope.launch {
                 repeat(PICKS_TRIES) {
                     val got = withContext(Dispatchers.IO) { runCatching { lib.smartPicks() }.getOrNull() } ?: return@launch
-                    if (got.picks.isNotEmpty() || picks.isEmpty()) { picks.clear(); picks.addAll(got.picks) }
+                    if (got.picks.isNotEmpty() || picks.isEmpty()) same(picks, got.picks)
                     if (got.picks.isNotEmpty() || !got.building) return@launch
                     delay(PICKS_AGAIN_MS)
                 }
@@ -167,7 +167,7 @@ internal object HomeKept {
                     lotwLabel = got.optString("label", "").takeIf { it.isNotEmpty() && !got.isNull("label") }
                     val a = got.optJSONArray("albums")
                     val list = if (a == null || lotwLabel == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let { o -> runCatching { AlbumSummary.parse(o) }.getOrNull() } }
-                    rows["lotw"]!!.albums.clear(); rows["lotw"]!!.albums.addAll(list)
+                    same(rows["lotw"]!!.albums, list)
                 }
             }
         }
@@ -219,14 +219,20 @@ internal object HomeKept {
     /** The layout as the server keeps it ([saved]: Settings → Home Screen's answer too), made whole for this phone. */
     fun setLayout(saved: List<HomeRow>) {
         val next = HomeRowsSettings.complete(saved, ROW_IDS)
-        layout.clear(); layout.addAll(next)
+        same(layout, next)
     }
+
+    /**
+     * [list] made [got] only when it differs (owner, bug-list item 56: "UI is refreshing repeatedly when returning"): Home
+     * asks its rows again on each visit, and a row whose answer is what it shows keeps its tiles, pictures and place.
+     */
+    private fun <T> same(list: MutableList<T>, got: List<T>) { if (list.toList() != got) { list.clear(); list.addAll(got) } }
 
     /** A row that hides itself when empty: its tiles, or none; what it had kept when the server can't say. True once answered. */
     private suspend fun hidingRow(id: String, lib: LibraryClient, load: (LibraryClient) -> List<AlbumSummary>): Boolean {
         val row = rows[id]!!
         val got = withContext(Dispatchers.IO) { runCatching { load(lib) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; return false }
-        row.albums.clear(); row.albums.addAll(got); row.at = System.currentTimeMillis()
+        same(row.albums, got); row.at = System.currentTimeMillis()
         return true
     }
 
@@ -236,7 +242,7 @@ internal object HomeKept {
         if (row.albums.isEmpty()) row.note = "Loading…"
         val r = withContext(Dispatchers.IO) { runCatching { load(lib) } }
         r.onSuccess { got ->
-            if (got.isNotEmpty() || row.albums.isEmpty()) { row.albums.clear(); row.albums.addAll(got); row.note = if (got.isEmpty()) "No albums." else null; row.at = System.currentTimeMillis() }
+            if (got.isNotEmpty() || row.albums.isEmpty()) { same(row.albums, got); row.note = if (got.isEmpty()) "No albums." else null; row.at = System.currentTimeMillis() }
         }.onFailure { e ->
             if (row.albums.isEmpty()) row.note = if (e is ServerClient.ServerException && e.status == 503) "Reading your music library…" else "Couldn’t load."
             if (Failure.worthAgain(e)) failed = true
@@ -247,7 +253,7 @@ internal object HomeKept {
         if (genres.isEmpty()) genresNote = "Loading…"
         val r = withContext(Dispatchers.IO) { runCatching { lib.genreCards() } }
         r.onSuccess { cards ->
-            if (cards.isNotEmpty()) { genres.clear(); genres.addAll(cards); genresNote = null; genresLoaded = true }
+            if (cards.isNotEmpty()) { same(genres, cards); genresNote = null; genresLoaded = true }
             else if (genres.isEmpty()) genresNote = "No genres found."
         }.onFailure { e ->
             if (genres.isEmpty()) genresNote = if (e is ServerClient.ServerException && e.status == 503) "Reading your music library…" else "Couldn’t load genres."

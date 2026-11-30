@@ -5,7 +5,8 @@
  * row hides itself while it has nothing (or LMS has no plugin), as Recently played does; switched off in Settings →
  * Home Screen it isn't asked at all. app.js's showHome calls window.__homeExtras(rowOn) on each visit.
  * Each title opens its list's own page as Apps shows it, the album grid (bug-list item 43: the answer's `page`). And the
- * app's own Favourites row (item 44; Mallard's Home has it): its title opens Favourites, an album grid.
+ * app's own Favourites row (item 44; Mallard's Home has it): its title opens Favourites, an album grid. Each is asked again
+ * on each visit but redrawn only when its albums changed (screen-keep.js, item 56).
  */
 (() => {
   "use strict";
@@ -22,12 +23,17 @@
       const j = await r.json();
       const albums = (j && j.albums) || [];
       pages[list] = (j && j.page) || null;
-      if (!albums.length) { sec.classList.add("hidden"); el.innerHTML = ""; return; }
-      el.innerHTML = "";
-      for (const a of albums) el.appendChild(w.__buildAlbumTile(a, () => w.__openAlbum(a, { source: "home", filter: null })));
-      sec.classList.remove("hidden");
-      if (w.__repaintFavMarks) w.__repaintFavMarks();
+      draw(el, sec, albums);
     } catch (e) { /* the server away: what's painted stays */ }
+  }
+  /** A row's albums, drawn only when they differ from what it shows (item 56). @param {HTMLElement} el @param {Element} sec @param {any[]} albums */
+  function draw(el, sec, albums) {
+    if (!albums.length) { sec.classList.add("hidden"); el.innerHTML = ""; if (w.__forgetShown) w.__forgetShown(el); return; }
+    sec.classList.remove("hidden");
+    if (w.__showsAlready && w.__showsAlready(el, albums.map((a) => [a.offset, a.title, a.subtitle, a.image_key]))) return;
+    el.innerHTML = "";
+    for (const a of albums) el.appendChild(w.__buildAlbumTile(a, () => w.__openAlbum(a, { source: "home", filter: null })));
+    if (w.__repaintFavMarks) w.__repaintFavMarks();
   }
   /** Favourites, the app's own (only those the library has: a tile that opens nothing would read as broken). */
   async function loadFavourites() {
@@ -37,12 +43,7 @@
     try {
       const r = await fetch("/api/favourites", { cache: "no-store" });
       if (!r.ok) return;
-      const albums = (((await r.json()) || {}).albums || []).filter((/** @type {any} */ a) => Number.isInteger(a.offset)).slice(0, 30);
-      if (!albums.length) { sec.classList.add("hidden"); el.innerHTML = ""; return; }
-      el.innerHTML = "";
-      for (const a of albums) el.appendChild(w.__buildAlbumTile(a, () => w.__openAlbum(a, { source: "home", filter: null })));
-      sec.classList.remove("hidden");
-      if (w.__repaintFavMarks) w.__repaintFavMarks();
+      draw(el, sec, (((await r.json()) || {}).albums || []).filter((/** @type {any} */ a) => Number.isInteger(a.offset)).slice(0, 30));
     } catch (e) { /* the server away: what's painted stays */ }
   }
 

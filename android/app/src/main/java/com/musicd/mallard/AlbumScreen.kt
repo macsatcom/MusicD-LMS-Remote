@@ -100,13 +100,17 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
         versionsFailed = null
         withContext(Dispatchers.IO) { runCatching { c.albumVersions(offset, zone) } }.fold({ versions = it }, { versionsFailed = Failure.said(it, "the server didn't answer") })
     }
-    var album by remember(offset) { mutableStateOf<Album?>(null) }
-    var extras by remember(offset) { mutableStateOf<AlbumExtras?>(null) }
-    var more by remember(offset) { mutableStateOf<AlbumMore?>(null) }
+    // As it was last drawn, at once (AlbumKept, item 56), and asked again behind
+    val kept = remember(offset) { AlbumKept.kept.get(offset) }
+    var album by remember(offset) { mutableStateOf<Album?>(kept?.album) }
+    var extras by remember(offset) { mutableStateOf<AlbumExtras?>(kept?.extras) }
+    var more by remember(offset) { mutableStateOf<AlbumMore?>(kept?.more) }
     var picks by remember(offset) { mutableStateOf<List<Int>?>(null) }   // selecting tracks: their places, in order of picking
     var failed by remember(offset) { mutableStateOf<String?>(null) }
-    var favourite by remember(offset) { mutableStateOf(false) }
-    var service by remember(offset) { mutableStateOf<com.musicd.mallard.client.ServiceLibrary?>(null) }   // its service's library (bug-list item 30)
+    var favourite by remember(offset) { mutableStateOf(kept?.favourite ?: false) }
+    var service by remember(offset) { mutableStateOf<com.musicd.mallard.client.ServiceLibrary?>(kept?.service) }   // its service's library (bug-list item 30)
+    // What it shows when left (the heart may have changed), kept for the next time, its time as it was
+    androidx.compose.runtime.DisposableEffect(offset) { onDispose { album?.let { a -> AlbumKept.kept.update(offset, AlbumKept.Page(a, favourite, extras, more, service)) { AlbumKept.Page(a, favourite, extras, more, service) } } } }
     var sharing by remember(offset) { mutableStateOf(false) }   // its Share card open
     var editing by remember(offset) { mutableStateOf(false) }   // the editor open (AlbumEditSheet.kt)
     var loads by remember(offset) { mutableIntStateOf(0) }
@@ -121,15 +125,20 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
         val lib = LibraryClient { c.getJson(it) }
         val got = withContext(Dispatchers.IO) { runCatching { lib.album(offset) } }
             .onSuccess { album = it; LibraryWall.coverIs(offset, it.album.imageKey) }
-            .onFailure { failed = if (it is ServerClient.ServerException && it.stale) "That album has moved — the library was rescanned. Go back and open it again."
+            .onFailure { if (it is ServerClient.ServerException && it.stale) { album = null; AlbumKept.kept.clear() }   // what was kept is another album now
+                failed = if (it is ServerClient.ServerException && it.stale) "That album has moved — the library was rescanned. Go back and open it again."
                                   else Failure.said(it, "Couldn't load the album") + if (Failure.worthAgain(it)) ". Trying again…" else "" }
         again = album == null && got.exceptionOrNull()?.let(Failure::worthAgain) == true
         val a = album ?: return@LaunchedEffect
+        val aboutFresh = loads == 0 && AlbumKept.kept.fresh(offset) && extras != null   // its About kept ten minutes (item 56)
         // The heart, as the server's favourites have it (keyed on title and artist, so it survives a rescan).
         withContext(Dispatchers.IO) { runCatching { c.favouriteKeys() }.getOrNull() }?.let { keys -> favourite = FavouriteKey.of(a.album.title, a.album.subtitle) in keys }
-        extras = withContext(Dispatchers.IO) { runCatching { lib.albumExtras(a.album.title, a.album.subtitle) }.getOrNull() }
-        more = withContext(Dispatchers.IO) { runCatching { loadMore(lib, a) }.getOrNull() }
-        service = withContext(Dispatchers.IO) { runCatching { c.serviceLibrary(com.musicd.mallard.client.ServiceLibraryRef.library(offset)) }.getOrNull() }?.takeIf { it.known }
+        if (!aboutFresh) {
+            withContext(Dispatchers.IO) { runCatching { lib.albumExtras(a.album.title, a.album.subtitle) }.getOrNull() }?.let { extras = it }
+            withContext(Dispatchers.IO) { runCatching { loadMore(lib, a) }.getOrNull() }?.let { more = it }
+        }
+        withContext(Dispatchers.IO) { runCatching { c.serviceLibrary(com.musicd.mallard.client.ServiceLibraryRef.library(offset)) }.getOrNull() }?.takeIf { it.known }?.let { service = it }
+        if (!aboutFresh) AlbumKept.kept.put(offset, AlbumKept.Page(a, favourite, extras, more, service))
     }
     // A write-up's page: the phone's browser.
     fun openUrl(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }

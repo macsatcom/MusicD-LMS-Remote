@@ -57,13 +57,16 @@ import kotlinx.coroutines.withContext
  * (core Playlist.own), with a blunt warning, because LMS deletes the file with no copy.
  */
 
+/** The playlists as last shown: drawn at once when the screen is opened again, and asked again behind (bug-list item 56). */
+private object PlaylistsKept { @Volatile var lists: List<Playlist>? = null }
+
 @Composable
 internal fun PlaylistsScreen(zoneId: String, client: () -> ServerClient?, nav: CollectionNav, onOpen: (Playlist) -> Unit, onImport: () -> Unit = {}) {
-    var lists by remember { mutableStateOf<List<Playlist>?>(null) }
+    var lists by remember { mutableStateOf<List<Playlist>?>(PlaylistsKept.lists) }
     var failed by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         val c = client() ?: return@LaunchedEffect
-        withContext(Dispatchers.IO) { runCatching { c.playlists() } }.fold({ lists = it; failed = null }, { failed = Failure.said(it, "Couldn't ask the server") })
+        withContext(Dispatchers.IO) { runCatching { c.playlists() } }.fold({ if (it != lists) lists = it; PlaylistsKept.lists = it; failed = null }, { if (lists == null) failed = Failure.said(it, "Couldn't ask the server") })
     }
     CollectionFrame(zoneId, client, nav) {
         val list = lists
