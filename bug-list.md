@@ -93,7 +93,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     *on dev (testing).* ListenBrainz Fresh Releases next (owner, 30 Nov): its release lists the album grid, a
     release the library has (by its MusicBrainz release id, else its names) opens the album page, its top tiles named
     (`lib/listenbrainzfresh.js`): *on dev (testing).* Its Material home shelf ("For You", `LBFForYou`) could feed a
-    Home row: not yet, it needs the engine's allowlist to take that tag.
+    Home row: not yet, it needs the engine's allowlist to take that tag. The side menu's Pitchfork opens the Pitchfork Reviews plugin
+    while Lyrion has it, else the app's own screen (owner, 30 Nov; web `apps-browser.js`, Mallard `MenuStandIns`):
+    *on dev (testing).*
 23. **Tablets and the album page as Mallard's** (owner, 29 Nov: "tablet webpages and android tablet app … exactly as
     the phone Mallard app"; "the Shelf's three column view … for all tablet album views"; "fold phones … once opened
     they should have the 3 column view"; and the phone web page "exactly as the Mallard android app in every way,

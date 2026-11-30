@@ -24,7 +24,12 @@ data class AppEntry(val tag: String, val kind: String, val name: String, val ima
 
 /** The plugins LMS offers this player: its apps, and its radio. */
 data class AppList(val apps: List<AppEntry>, val radio: List<AppEntry>) {
+    /** The app whose LMS tag is [tag], if this player has it. */
+    fun app(tag: String): AppEntry? = apps.firstOrNull { it.tag == tag }
+
     companion object {
+        /** SimonArnold002's Pitchfork Reviews: with it, the menu's Pitchfork row opens it instead of the built-in screen. */
+        const val PITCHFORK_REVIEWS = "pitchforkreviews"
         fun parse(j: JSONObject) = AppList(
             j.optJSONArray("apps").objs().map(AppEntry::parse).filter { it.go.isNotEmpty() },
             j.optJSONArray("radio").objs().map(AppEntry::parse).filter { it.go.isNotEmpty() })

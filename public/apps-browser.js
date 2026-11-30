@@ -23,6 +23,8 @@
   if (!overlay || !body) return;
 
   const PAGE = 100;
+  /** The Pitchfork Reviews plugin's tag (SimonArnold002): with it, the side menu's Pitchfork row opens it. */
+  const PITCHFORK_APP = "pitchforkreviews";
   // The menus opened, deepest last: { title, token, term, start, menu } — Back pops one.
   let stack = [];
   let kind = "app";
@@ -61,8 +63,19 @@
     lockWas = document.body.style.overflow;
     overlay.classList.remove("hidden");
     document.body.style.overflow = "hidden";
+    direct = false;
     showList();
   }
+  /** One plugin opened straight to its own menu (the side menu's Pitchfork row, below): Back from its top closes. @param {any} a */
+  function openApp(a) {
+    lockWas = document.body.style.overflow;
+    overlay.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    direct = true; stack = [];
+    push(a.name, a.go);
+  }
+  /** Opened straight to one plugin, not to the list. */
+  let direct = false;
   function close() {
     overlay.classList.add("hidden");
     document.body.style.overflow = lockWas;
@@ -115,7 +128,7 @@
     stack.push({ title, token, term: term || "", start: 0, menu: null });
     await load(false);
   }
-  async function back() { stack.pop(); if (!stack.length) return showList(); await load(false); }
+  async function back() { stack.pop(); if (!stack.length) return direct ? close() : showList(); await load(false); }
 
   /** The top menu read (again, with [more]: its next page added). */
   async function load(more) {
@@ -283,4 +296,20 @@
   }
 
   window.__openApps = open;
+
+  // THE PITCHFORK ROW IS THE PLUGIN'S WHEN LMS HAS IT (owner, 2026-11-30: "if that plugin is installed on Lyrion, it
+  // replaces Mallard's built-in pitchfork side menu item"; it stays in Apps too). The row clicks #pitchfork-toggle, the
+  // built-in screen's trigger (app.js initPitchfork); caught first here: with Pitchfork Reviews among this player's apps
+  // it opens that, else the click goes on to the built-in screen. Mallard's menuTap does the same.
+  const pfBtn = document.getElementById("pitchfork-toggle");
+  let pfOwn = false;
+  if (pfBtn) pfBtn.addEventListener("click", async (e) => {
+    if (pfOwn) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    let app;
+    try { app = ((await call("/api/apps?zone=" + encodeURIComponent(zone()))).apps || []).find((/** @type {any} */ a) => a.tag === PITCHFORK_APP); }
+    catch { app = null; }   // the server can't say: the built-in screen
+    if (app) { openApp(app); return; }
+    pfOwn = true; try { pfBtn.click(); } finally { pfOwn = false; }
+  }, true);
 })();

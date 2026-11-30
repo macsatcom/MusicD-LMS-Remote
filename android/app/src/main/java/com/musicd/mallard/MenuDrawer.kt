@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
+import com.musicd.mallard.client.AppEntry
+import com.musicd.mallard.client.AppList
 import com.musicd.mallard.client.CollectionRoute
 import com.musicd.mallard.client.services
 import com.musicd.mallard.client.Contract
@@ -94,6 +96,12 @@ internal fun MenuOver(nav: NavHostController, client: () -> ServerClient?) {
         onItem = { if (NativeShell.menuOpen.value) menuTap(nav, it, context) })
 }
 
+/**
+ * The plugins that stand in for a built-in screen, read as the menu opens (the page's apps-browser.js does the same):
+ * with Pitchfork Reviews among this player's apps, the Pitchfork row opens it (it is still in Apps too).
+ */
+internal object MenuStandIns { @Volatile var pitchfork: AppEntry? = null }
+
 /** An item of the menu chosen ([what]): the menu closes and, as the row's buttons do, the screen opens over Home. */
 internal fun menuTap(nav: NavHostController, what: String, context: android.content.Context) {
     AppLog.line("MENU", "item $what")
@@ -108,7 +116,7 @@ internal fun menuTap(nav: NavHostController, what: String, context: android.cont
         "apps" -> overHome(nav, ShellRoute.apps("app", z))
         "shelf" -> overHome(nav, ShellRoute.shelf(z))
         "radio" -> overHome(nav, ShellRoute.apps("radio", z))
-        "pitchfork" -> overHome(nav, ShellRoute.pitchfork("", z))
+        "pitchfork" -> MenuStandIns.pitchfork?.let { overHome(nav, ShellRoute.appMenu(it.go, it.name, z)) } ?: overHome(nav, ShellRoute.pitchfork("", z))
         "picks" -> overHome(nav, ShellRoute.picks(z))
         "merges" -> overHome(nav, CollectionRoute.merges(z))
         "liveplaylists" -> overHome(nav, CollectionRoute.livePlaylists(z))
@@ -147,6 +155,8 @@ private fun MenuDrawer(zoom: Double, client: () -> ServerClient?, scope: Corouti
         withContext(Dispatchers.IO) { runCatching { c.features() }.getOrNull() }?.let { features = it; NavShelf.on.value = it.on("shelf") }
         // Qobuz, while the server's plugin is there and signed in (the page's /api/services), under the plugin's own name.
         qobuz = withContext(Dispatchers.IO) { runCatching { c.services() }.getOrNull() }?.firstOrNull { it.tag == "qobuz" && it.usable }?.name
+        // The Pitchfork row is the Pitchfork Reviews plugin's while LMS has it (owner, 2026-11-30); else the built-in screen.
+        MenuStandIns.pitchfork = withContext(Dispatchers.IO) { runCatching { c.apps(NativeShell.zone).app(AppList.PITCHFORK_REVIEWS) }.getOrNull() }
     }
     Box(Modifier.fillMaxSize().parity("menu.close", Contract.label("menu.close")).pointerInput(widthPx, open) {
         detectTapGestures { at -> if (!open) return@detectTapGestures; if (at.x > widthPx) onClose() }

@@ -316,6 +316,9 @@ tags, no automatic releases, no cluttered history.
   score. The engine's REVIEW_TEXT_TAGS guard stays as the second wall; `lib/pitchforkreviews.test.js` proves no text
   leaves even with one wall down. Lists are read WHOLE (500): the withheld text rows would otherwise leave LMS's count
   promising rows ("More (3 of 5)"). Names come from favorites_url's &a=/&al= (an artist may contain " - ").
+  THE SIDE MENU'S PITCHFORK IS THE PLUGIN'S WHILE LMS HAS IT (owner): web `apps-browser.js` catches #pitchfork-toggle's
+  click first (capture) and opens the plugin straight (`openApp`, Back from its top closes), else lets the click through
+  to app.js's built-in screen; Mallard reads the app list as the menu opens (`MenuStandIns`, core `AppList.app`).
 - **ListenBrainz Fresh Releases** (`lib/listenbrainzfresh.js`): a release is "Artist – Album (Year)" (EN DASH) over
   "Type · Family (subs)  ★★★", a `link` to the plugin's own page (its streaming matches); a list of them is read WHOLE,
   its week dividers and "Options" header dropped (the count is what is shown), the tile "album / artist · kind". The

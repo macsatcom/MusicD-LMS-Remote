@@ -79,6 +79,13 @@ class AppsTest {
         assertEquals(listOf(true, false), m.rows.map { it.line })
     }
 
+    @Test fun `the Pitchfork row's stand-in is the Pitchfork Reviews app, when this player has it`() {
+        val with = AppList.parse(JSONObject("""{"apps":[{"tag":"qobuz","name":"Qobuz","go":"q"},{"tag":"pitchforkreviews","name":"Pitchfork Reviews","go":"p"}],"radio":[]}"""))
+        assertEquals("p", with.app(AppList.PITCHFORK_REVIEWS)?.go)
+        val without = AppList.parse(JSONObject("""{"apps":[{"tag":"qobuz","name":"Qobuz","go":"q"}],"radio":[]}"""))
+        assertEquals(null, without.app(AppList.PITCHFORK_REVIEWS))
+    }
+
     @Test fun `routes carry the token and the term`() {
         assertEquals("appmenu?token=a%2Fb&title=My%20Mixes&term=&zone=aa%3Abb", ShellRoute.appMenu("a/b", "My Mixes", "aa:bb"))
         assertEquals("apps?kind=radio&zone=z", ShellRoute.apps("radio", "z"))
