@@ -2813,7 +2813,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     // Qobuz catalogue album (not in the library): reuses this modal's chrome
     // (cover, ambient, TRACKS, action pills) but loads tracks/actions from the
     // Qobuz plugin via its opaque token instead of a library offset.
-    const isQobuz = !!(album && (album.source === "qobuz" || album.app) && album.token), appAbout = !!(isQobuz && album.app && album.about_artist);   // album.app: a plugin's album (album-page.js), with About when its artist is known
+    const isQobuz = !!(album && (album.source === "qobuz" || album.app) && album.token), appAbout = !!(isQobuz && window.__aboutArtistOf && window.__aboutArtistOf(album));   // album.app: a plugin's album (album-page.js); About when its artist is known (app-album.js)
 
     // Persist so the modal survives a Safari reload after tapping an external
     // link — skip Qobuz albums (their token is short-lived / server-side).
@@ -2947,7 +2947,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       const tx = document.createElement("div"); tx.className = "t-text";
       const ti = document.createElement("span"); ti.className = "t-title"; ti.textContent = t.title || "";
       tx.appendChild(ti);
-      if (t.artist) { const su = document.createElement("span"); su.className = "t-sub"; su.textContent = t.artist; tx.appendChild(su); }
+      if (t.artist && t.artist !== (album.about_artist || album.subtitle)) { const su = document.createElement("span"); su.className = "t-sub"; su.textContent = t.artist; tx.appendChild(su); }   // not where it is the album's (as Mallard's)
       li.appendChild(tx);
       li.addEventListener("click", () => qobuzModalPlay(t.token, "play_now", li));
       modalTracks.appendChild(li);
@@ -4297,7 +4297,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         btn.appendChild(artWrap); btn.appendChild(meta);
         // Open the SHARED album modal (same look as the main library) rather than
         // a bespoke detail — it inherits the cover / ambient / TRACKS styling.
-        btn.addEventListener("click", () => { if (window.__openAlbum) window.__openAlbum(a, { source: "qobuz" }); });
+        btn.addEventListener("click", () => { if (window.__openAlbum) window.__openAlbum(a.album || a, a.album ? { source: "qobuz", filter: null } : { source: "qobuz" }); });   // the library's own page when it has it
         // Built here rather than by buildAlbumTile, so it doesn't inherit that
         // long-press. Wire it explicitly, or a catalogue album can't be added
         // to this app's Favourites from the place you actually find it.
