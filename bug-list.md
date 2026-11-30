@@ -139,10 +139,14 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     carousel, the grid and the Smart Picks screen; the screen (smaller art) also says "from Qobuz" / "from your library".
     Done (web `source-badge.js`, Mallard `TileSource` + core `Sources`; the server's `pickSource`): *on dev (testing).*
 29. **Add a streaming album to its service's library from Mallard** (list item 2): a pick played rather than added, and
-    then opened, has no way to add it; adding any streaming album goes to that service through Lyrion.
+    then opened, has no way to add it; adding any streaming album goes to that service through Lyrion. The adding is
+    item 30's; still to do: a pick not in the library opening its own album page (and Now playing's).
 30. **The album page's streaming library controls** (list item 3): for any streaming album, ⋯ has "Add to X library" /
     "Remove from X library"; not in the service's library, a ⊕ in a circle where the heart is (the same as Add); added,
-    the hollow heart, Remove staying in ⋯.
+    the hollow heart, Remove staying in ⋯. Done (`lib/streaminglib.js`, GET/POST /api/streaming/library: TIDAL through
+    its tidal_info/tidal_action by id, Qobuz through its favourites and the album menu's own Add/Remove row; web
+    `streaming-lib.js`, Mallard core `ServiceLibrary` + AlbumHeartButton's ⊕): *on dev (testing).* A Qobuz album from
+    Apps (no durable url) and other services get no control yet.
 31. **Smart Picks from every source** (list item 4): confirm it isn't Qobuz alone — every streaming plugin LMS has, and
     local albums. Confirmed: Qobuz alone today. Owner, 30 Nov: picks stay DISCOVERY (artists not owned) — "from your
     library" only once a pick has been added; resolved on Qobuz first, then TIDAL (and any other service).

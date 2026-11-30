@@ -308,14 +308,14 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
     asking?.let { row -> SearchDialog(row.prompt ?: row.title, onCancel = { asking = null }) { typed -> asking = null; row.search?.let { onMenu(it, typed, typed) } } }
 }
 
-/** The ⋯ of a playable row: Play now, Play next, Add to queue, and More (its context menu), each only where the plugin offers it. */
+/** The ⋯ of a playable row: Play now, Play next, Add to queue, More (its context menu), each only where the plugin offers it; and an album page's service library item. */
 @Composable
-internal fun RowMenu(row: AppRow, open: Boolean, onDismiss: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
+internal fun RowMenu(row: AppRow, open: Boolean, onDismiss: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit, serviceWords: String? = null, onService: () -> Unit = {}) {
     DropdownMenu(expanded = open, onDismissRequest = onDismiss, containerColor = paletteColor(Palette.BG_ELEV_2)) {
         row.play?.let { t -> DropdownMenuItem(text = { Text("Play now") }, onClick = { onDismiss(); onAct(t, null) }) }
         row.insert?.let { t -> DropdownMenuItem(text = { Text("Play next") }, onClick = { onDismiss(); onAct(t, "Playing next") }) }
         row.add?.let { t -> DropdownMenuItem(text = { Text("Add to queue") }, onClick = { onDismiss(); onAct(t, "Added to queue") }) }
-        row.more?.let { t -> DropdownMenuItem(text = { Text("More…") }, onClick = { onDismiss(); onMore(t) }) }
+        row.more?.let { t -> DropdownMenuItem(text = { Text("More…") }, onClick = { onDismiss(); onMore(t) }) }; serviceWords?.let { w -> DropdownMenuItem(text = { Text(w) }, onClick = { onDismiss(); onService() }) }
     }
 }
 

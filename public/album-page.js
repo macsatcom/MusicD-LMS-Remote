@@ -279,7 +279,7 @@
    * Add to playlist, Go to the artist). Listen Later and Wish List also get buttons of their own, shown only in the
    * three columns, as the Shelf's album view has them.
    * @param {{ label: string, onClick: (b: HTMLElement) => any }} main
-   * @param {{ label: string, note?: string, onClick: (b: HTMLElement) => any }[]} items
+   * @param {{ label: string, note?: string, hidden?: boolean, onClick: (b: HTMLElement) => any }[]} items
    */
   w.__albumButtons = (main, items) => {
     const frag = document.createDocumentFragment();
@@ -304,6 +304,7 @@
     if (menu.length) {
       const more = make("album-dots", DOTS + '<span class="lbl">More</span>', (b) => w.__openOptionsMenu(b, (/** @type {HTMLElement} */ m) => {
         for (const it of menu) {
+          if (it.hidden) continue;   // an item not (yet) offered: streaming-lib.js's while it asks the service
           const r = document.createElement("button"); r.type = "button"; r.className = "lib-sort-row"; r.setAttribute("role", "menuitem");
           const l = document.createElement("div"); l.className = "lib-sort-label"; l.textContent = it.label;
           r.appendChild(l);

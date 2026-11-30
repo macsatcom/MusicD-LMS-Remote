@@ -175,3 +175,7 @@
   .modal:not(.np-mode) .bio-text[data-clipped="true"] { max-height: none; -webkit-mask-image: none; mask-image: none; }
   .modal:not(.np-mode) .bio-toggle { display: none; }
 }
+
+/* The heart's place while the album's service hasn't it in its library: ⊕, which adds it (streaming-lib.js) */
+.modal:not(.np-mode) .modal-action-row .modal-fav.svc-add svg, .modal-fav.svc-add .lbl { display: none; }
+.modal:not(.np-mode) .modal-action-row .modal-fav.svc-add::after { content: "\2295"; font-size: 24px; line-height: 1; color: var(--accent-text, var(--accent)); }

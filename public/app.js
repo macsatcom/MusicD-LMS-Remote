@@ -2745,7 +2745,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
   // This app's Favourite, in the album modal chrome. Reuses the shared
   // helpers so its identity payload matches the grid/sheet exactly.
-  const modalFavBtn = document.getElementById("modal-fav-btn");
+  const modalFavBtn = document.getElementById("modal-fav-btn"); window.__paintModalFav = () => paintModalFav();   // streaming-lib.js gives the heart back after its ⊕
   function paintModalFav() {
     if (!modalFavBtn) return;
     const on = !!(currentAlbum && window.__isFavourite && window.__isFavourite(currentAlbum));
@@ -2825,7 +2825,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     showTab("album"); if (window.__albumOpening) window.__albumOpening(album, isNP || (isQobuz && !appAbout));   // album-page.js
 
     modalTitle.textContent = album.title || "Untitled";
-    setModalArtist(album.subtitle);
+    setModalArtist(album.about_artist || album.subtitle);   // a Qobuz album's artist without its "(Year)"
     // Rebuilding the row destroys the play caret, so any menu it opened would
     // be left anchored to a detached button.
     closeAlbumOptionsMenu();
@@ -2894,27 +2894,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         ? [{ label: "Add to queue", onClick: (b) => qobuzModalPlay(album.token, "queue", b) }]
         : [],
       "More playback options"));
-    let favBtn = null;
-    if (album.can_favorite) {
-      favBtn = document.createElement("button"); favBtn.className = "action-btn qobuz-fav"; favBtn.type = "button";
-      // "+ Add to Qobuz" / "✓ In Qobuz" — never a heart: the app's own
-      // favourite heart sits in this very row (see the note in index.html).
-      const paint = (on) => { favBtn.classList.toggle("is-fav", !!on); favBtn.textContent = on ? "✓ In Qobuz" : "＋ Add to Qobuz"; };
-      paint(false);
-      favBtn.addEventListener("click", async () => {
-        const want = !favBtn.classList.contains("is-fav");
-        favBtn.disabled = true;
-        try {
-          const r = await fetch("/api/qobuz/favorite", { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ token: album.token, favorite: want }) });
-          const j = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
-          paint(j.favorite); showToast(j.favorite ? "Added to Qobuz favourites" : "Removed from Qobuz favourites");
-        } catch (e) { showToast(e.message, "error"); }
-        finally { favBtn.disabled = false; }
-      });
-      modalActs.appendChild(favBtn);
-    }
+    // In Qobuz or not: the heart's ⊕ and ⋯'s Add / Remove (streaming-lib.js, bug-list item 30)
 
     const trackWrap = document.querySelector(".track-list-wrap");
     modalTracks.innerHTML = "";
@@ -2923,7 +2903,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const j = await r.json();
     if (album !== currentAlbum) return;                 // navigated away while loading
     if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
-    if (favBtn && j.favorite != null) { favBtn.classList.toggle("is-fav", !!j.favorite); favBtn.textContent = j.favorite ? "✓ In Qobuz" : "＋ Add to Qobuz"; }
     const tracks = j.tracks || [];
     if (j.notice) {   // re-auth / error prompt from the plugin — clean message, not a "track"
       trackWrap.classList.add("hidden");

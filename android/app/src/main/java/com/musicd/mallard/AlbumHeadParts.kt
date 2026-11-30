@@ -38,7 +38,7 @@ import com.musicd.mallard.client.Palette
  */
 @Composable
 internal fun MoreMenu(a: Album, onPlay: (String, String) -> Unit, onPage: (String, String?) -> Unit, onListenLater: ((String) -> Unit)? = null,
-                      trigger: (@Composable (onOpen: () -> Unit) -> Unit)? = null) {
+                      trigger: (@Composable (onOpen: () -> Unit) -> Unit)? = null, service: com.musicd.mallard.client.ServiceLibrary? = null, onService: () -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
     val kinds = a.actions.map { it.kind }.toSet()
     Box {
@@ -58,6 +58,8 @@ internal fun MoreMenu(a: Album, onPlay: (String, String) -> Unit, onPage: (Strin
             // Listen Later's two lists (its plugin, while LMS has it: ListenLater in core; the web's listen-later.js)
             if (onListenLater != null && a.album.offset >= 0) for ((list, words) in com.musicd.mallard.client.ListenLater.LISTS)
                 DropdownMenuItem(text = { Text(words, fontSize = 15.sp, lineHeight = 21.sp) }, contentPadding = PaddingValues(10.dp), onClick = { open = false; onListenLater(list) })
+            // its service's library (Qobuz, TIDAL; the web's streaming-lib.js): Add to … / Remove from … library
+            service?.menuWords?.let { w -> DropdownMenuItem(text = { Text(w, fontSize = 15.sp, lineHeight = 21.sp) }, contentPadding = PaddingValues(10.dp), onClick = { open = false; onService() }) }
             val lead = com.musicd.mallard.client.Artists.lead(a.album.subtitle)
             if (lead.isNotEmpty()) DropdownMenuItem(text = { Text("Go to $lead", fontSize = 15.sp, lineHeight = 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }, contentPadding = PaddingValues(10.dp),
                 onClick = { open = false; onPage("artist", lead) })

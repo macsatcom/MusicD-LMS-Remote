@@ -716,6 +716,12 @@ tags, no automatic releases, no cluttered history.
   extracts that copy and runs both over one table — a change to either alone
   fails the build. Album edits, rescued artwork and merges key the same way and
   have the SAME defect; only favourites is fixed.
+- A STREAMING ALBUM IN ITS SERVICE'S LIBRARY (owner, 30 Nov; `lib/streaminglib.js`, GET/POST /api/streaming/library, web
+  `streaming-lib.js`, Mallard core `ServiceLibrary`): named by offset (extid), url (tidal://album:<id>) or Qobuz token.
+  TIDAL: `tidal_info items … type:album id: menu:1` — the row's go `tidal_action add|remove` second word IS the state;
+  the change is fire-and-forget, so it is held a minute. Qobuz: the favourites list says the state (rows carry no id);
+  the album menu's own Add/Remove row changes it. While not in the library, the heart's place is a ⊕ (Add); ⋯ has Add
+  to / Remove from X library. This replaces the album modal's "＋ Add to Qobuz / ✓ In Qobuz" pill described below.
 - Favourites (`lib/favourites.js`, `data/favourites.json`) are THIS APP'S own
   collection, nothing to do with the Qobuz heart (which writes to the Qobuz
   account). Keyed on normalised title+artist like album edits, because ids and

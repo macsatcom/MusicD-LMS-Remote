@@ -56,6 +56,9 @@ import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.LibraryClient
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.serviceLibrary
+import com.musicd.mallard.client.setServiceLibrary
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -77,7 +80,8 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit,
-                          load: (suspend (ServerClient) -> AppMenu)? = null, extra: (@Composable () -> Unit)? = null) {
+                          load: (suspend (ServerClient) -> AppMenu)? = null, extra: (@Composable () -> Unit)? = null,
+                          libraryRef: Map<String, String>? = com.musicd.mallard.client.ServiceLibraryRef.app(row)) {
     var tracks by remember(row.go) { mutableStateOf<AppMenu?>(null) }
     var failed by remember(row.go) { mutableStateOf<String?>(null) }
     LaunchedEffect(row.go, zone) {
@@ -97,7 +101,41 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         extras = withContext(Dispatchers.IO) { runCatching { LibraryClient { c.getJson(it) }.albumExtras(row.title, artist) }.getOrNull() }
         told = true
     }
+    // The heart (this app's favourite, by title and artist) and its service's library (bug-list items 29-30: while the
+    // service hasn't it, a ⊕ in the heart's place that adds it through LMS; ⋯ Add to / Remove from X library)
+    var favourite by remember(row.go) { mutableStateOf(false) }
+    var service by remember(row.go) { mutableStateOf<com.musicd.mallard.client.ServiceLibrary?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val heartArtist = row.aboutArtist ?: row.subtitle.orEmpty()
+    LaunchedEffect(row.go) {
+        val c = client() ?: return@LaunchedEffect
+        favourite = withContext(Dispatchers.IO) { runCatching { c.favouriteKeys() }.getOrNull() }?.contains(com.musicd.mallard.client.FavouriteKey.of(row.title, heartArtist)) ?: false
+        val ref = libraryRef ?: return@LaunchedEffect
+        service = withContext(Dispatchers.IO) { runCatching { c.serviceLibrary(ref) }.getOrNull() }?.takeIf { it.known }
+    }
     val context = LocalContext.current
+    val toast = { t: String -> android.widget.Toast.makeText(context, t, android.widget.Toast.LENGTH_SHORT).show() }
+    fun like() {
+        val c = client() ?: return
+        val on = !favourite
+        favourite = on
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { c.favourite(com.musicd.mallard.client.AlbumSummary(-1L, row.title, heartArtist, row.imageKey, null, null, null, null), on) } }
+                .onSuccess { j -> favourite = j.optBoolean("favourite", on); toast(com.musicd.mallard.client.FavouriteKey.said(favourite, j.optString("lms_reason", ""))) }
+                .onFailure { favourite = !on; toast(Failure.said(it, "Couldn't reach the server")) }
+        }
+    }
+    fun setService(add: Boolean) {
+        val c = client() ?: return
+        val ref = libraryRef ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { c.setServiceLibrary(ref, add) } }
+                .onSuccess { service = it.takeIf { s -> s.known } ?: service; toast(it.said()) }.onFailure { toast(Failure.said(it, "Couldn't reach the server")) }
+        }
+    }
+    val heart: @Composable () -> Unit = { AlbumHeartButton(service?.service, service?.inLibrary, favourite, onLike = ::like, onAdd = { setService(true) }) }
+    val svcWords = service?.menuWords
+    val onService = { setService(service?.inLibrary != true) }
     fun openUrl(url: String) { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } }
     val cover = rememberTileCover(row.imageKey, 640, client)
     val rows = tracks?.rows.orEmpty().filter { it.kind == "playable" || it.kind == "text" }
@@ -108,7 +146,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
             LazyColumn(Modifier.width(cols.left.dp).fillMaxHeight(), contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
                 item { Sleeve(cover, cols.left.dp, 3.dp) }
                 item { Head(row, centred = false) }
-                item { Buttons(row, onAct, onMore) }
+                item { Buttons(row, onAct, onMore, heart, svcWords, onService) }
                 extra?.let { e -> item { e() } }
             }
             // the middle column, About, as the library's three columns (AlbumWordsColumn); the tracks then at their width
@@ -129,7 +167,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = listState, contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
             item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Sleeve(cover, sleeve, 10.dp) } }
             item { Head(row, centred = true) }
-            item { Buttons(row, onAct, onMore) }
+            item { Buttons(row, onAct, onMore, heart, svcWords, onService) }
             extra?.let { e -> item { e() } }
             // Tracks | About, held at the top as the page scrolls, as the library album page's (AlbumScreen)
             if (about != null) phoneTabs(tab, 0, tabsScroll) { tab = it }
@@ -172,19 +210,20 @@ private fun Head(row: AppRow, centred: Boolean) {
     }
 }
 
-/** Play Now and Queue in brass, 42 tall, and ⋯ with Play next and the plugin's own More (RowMenu, as the Apps rows'). */
+/** The heart (or its service's ⊕), Play Now and Queue in brass, 42 tall, and ⋯ with Play next, the plugin's own More and the service's library (RowMenu, as the Apps rows'). */
 @Composable
-private fun Buttons(row: AppRow, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
+private fun Buttons(row: AppRow, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit, heart: @Composable () -> Unit, serviceWords: String?, onService: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        heart()
         BrassPill("Play Now", Modifier.weight(1f)) { onAct(row.play ?: row.add, "Playing") }
         if (row.add != null) BrassPill("Queue", Modifier.weight(1f)) { onAct(row.add, "Added to the queue") }
-        if (row.insert != null || row.more != null) Box {
+        if (row.insert != null || row.more != null || serviceWords != null) Box {
             Box(Modifier.size(40.dp, 42.dp).clip(RoundedCornerShape(999.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(999.dp)).clickable { open = true },
                 contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.np_more), contentDescription = "More actions", tint = paletteColor(Palette.MODAL_TEXT), modifier = Modifier.size(22.dp))
             }
-            RowMenu(row.copy(play = null, add = null), open, { open = false }, onAct, onMore)
+            RowMenu(row.copy(play = null, add = null), open, { open = false }, onAct, onMore, serviceWords, onService)
         }
     }
 }

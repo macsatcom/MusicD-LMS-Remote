@@ -50,6 +50,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.musicd.mallard.client.serviceLibrary
+import com.musicd.mallard.client.setServiceLibrary
 import com.musicd.mallard.client.Album
 import com.musicd.mallard.client.AlbumWords
 import com.musicd.mallard.client.AlbumExtras
@@ -93,6 +95,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
     var picks by remember(offset) { mutableStateOf<List<Int>?>(null) }   // selecting tracks: their places, in order of picking
     var failed by remember(offset) { mutableStateOf<String?>(null) }
     var favourite by remember(offset) { mutableStateOf(false) }
+    var service by remember(offset) { mutableStateOf<com.musicd.mallard.client.ServiceLibrary?>(null) }   // its service's library (bug-list item 30)
     var sharing by remember(offset) { mutableStateOf(false) }   // its Share card open
     var editing by remember(offset) { mutableStateOf(false) }   // the editor open (AlbumEditSheet.kt)
     var loads by remember(offset) { mutableIntStateOf(0) }
@@ -115,6 +118,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
         withContext(Dispatchers.IO) { runCatching { c.favouriteKeys() }.getOrNull() }?.let { keys -> favourite = FavouriteKey.of(a.album.title, a.album.subtitle) in keys }
         extras = withContext(Dispatchers.IO) { runCatching { lib.albumExtras(a.album.title, a.album.subtitle) }.getOrNull() }
         more = withContext(Dispatchers.IO) { runCatching { loadMore(lib, a) }.getOrNull() }
+        service = withContext(Dispatchers.IO) { runCatching { c.serviceLibrary(com.musicd.mallard.client.ServiceLibraryRef.library(offset)) }.getOrNull() }?.takeIf { it.known }
     }
     // A write-up's page: the phone's browser.
     fun openUrl(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
@@ -155,6 +159,15 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
         }
     }
 
+    // Added to (or removed from) its service's library, through LMS (lib/streaminglib.js)
+    fun setService(add: Boolean) {
+        val c = client() ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { c.setServiceLibrary(com.musicd.mallard.client.ServiceLibraryRef.library(offset), add) } }
+                .onSuccess { service = it.takeIf { s -> s.known } ?: service; toast(it.said()) }.onFailure { toast(Failure.said(it, "Couldn't reach the server")) }
+        }
+    }
+
     val bg = MaterialTheme.colorScheme.background
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     val brass = MaterialTheme.colorScheme.primary
@@ -174,14 +187,14 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 item {
                     // The heart, Play Now and Queue in brass, and ⋯, 42 tall.
                     Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AlbumHeartButton(null, null, favourite, onLike = { setFavourite(a, !favourite) }, onAdd = {})
+                        AlbumHeartButton(service?.service, service?.inLibrary, favourite, onLike = { setFavourite(a, !favourite) }, onAdd = { setService(true) })
                         val pill = ButtonDefaults.buttonColors(containerColor = brass, contentColor = MaterialTheme.colorScheme.onPrimary)
                         Button(onClick = { play("") { it.playAlbum(offset, zone, "play_now") } }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.parity("album.play-now", Contract.label("album.play-now")).weight(1f).height(42.dp)) { Text(Contract.label("album.play-now"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                         Button(onClick = { play("Queued") { it.playAlbum(offset, zone, "queue") } }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.parity("album.queue", Contract.label("album.queue")).weight(1f).height(42.dp)) { Text(Contract.label("album.queue"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                         MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
-                            onListenLater = if (listenLater) { list -> addLater(list) } else null)
+                            onListenLater = if (listenLater) { list -> addLater(list) } else null, service = service, onService = { setService(service?.inLibrary != true) })
                     }
                 }
             }
@@ -209,9 +222,10 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         item { WideHead(a, cover, extras, onPage, badges = { SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart)) }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
                         item {
                             WideButtons(favourite, !starting, listenLater, onPlayNow = { play("") { it.playAlbum(offset, zone, "play_now") } },
-                                onQueue = { play("Queued") { it.playAlbum(offset, zone, "queue") } }, onLater = { addLater(it) }, onLike = { setFavourite(a, !favourite) }) { trigger ->
+                                onQueue = { play("Queued") { it.playAlbum(offset, zone, "queue") } }, onLater = { addLater(it) }, onLike = { setFavourite(a, !favourite) },
+                                serviceAdd = service?.takeIf { it.inLibrary == false }?.let { "Add to ${it.name} library" }, onServiceAdd = { setService(true) }) { trigger ->
                                 MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
-                                    onListenLater = if (listenLater) { list -> addLater(list) } else null, trigger = trigger)
+                                    onListenLater = if (listenLater) { list -> addLater(list) } else null, trigger = trigger, service = service, onService = { setService(service?.inLibrary != true) })
                             }
                         }
                         aboutHead(a, extras, onPage)
