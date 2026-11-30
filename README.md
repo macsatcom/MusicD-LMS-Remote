@@ -74,7 +74,9 @@ Then open `http://<this machine>:3390`, or install [Mallard for Android](https:/
 - **Audio Devices** — every Lyrion player, its power, random album radio, name and Lyrion's settings for it.
 - **Plugins** *(beta, still being worked on)* — every Lyrion plugin's menus in the app (Apps & radio), and installing,
   updating and removing plugins. **Mallard helper**, Mallard's own small Lyrion plugin, added in one tap (Plugins →
-  Repositories), reads your Qobuz and TIDAL favourites straight from their plugins.
+  Repositories) or by its repository address in Lyrion's Settings → Plugins,
+  `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml`, reads your Qobuz and TIDAL favourites straight
+  from their plugins and lets the phone keep their tracks ahead.
 - **Your Qobuz and TIDAL albums** beside your own files, through Lyrion's Online Music Library.
 - **Playlists, favourites, share cards**, and four more themes.
 - **A diagnostic log**, off unless you switch it on: the server's, the Android app's and Lyrion's own logs in one file, without

@@ -352,3 +352,6 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     leaves that player alone while its pushes come; a finished scan, a library change or a player come or gone runs the
     poll's check at once; a plugin installed or switched (`prefset plugin.state`) asks its services and apps again at
     once. The poll stays the authority (connected or not) and takes a player back the moment its pushes stop.
+    A FIXED PUBLIC ADDRESS (owner): https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml — the project's
+    website (docs/helper, `npm run helper:pack`; a test fails when the plugin changes and it isn't re-packed). Live once
+    dev is merged to main.
