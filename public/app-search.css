@@ -1,0 +1,6 @@
+/* app-search.css — each app's section of the one search (app-search.js): the whole width of the results grid it sits in
+   (app.js's search draws into the album grid, whose external wrap is display: contents), its albums the Library's own
+   grid, its folders the Apps sheet's rows. */
+.app-search-wrap, .app-search-section { grid-column: 1 / -1; min-width: 0; }
+.app-search-section .album-grid { margin: 4px 0 10px; }
+.app-search-section .qb-nodes { margin: 0 0 14px; }

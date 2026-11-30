@@ -243,4 +243,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Add never matched; and only the first 500 favourite albums were read. Both now: the plugin's marks set aside
     (`lib/qobuzlibrary.js` bareTitle), every page of favourites read (to 5,000): *on dev (testing).*
 55. **One search for everything** (owner, 30 Nov): the bottom bar's Search searches the library and every app (Qobuz,
-    TIDAL, …); a plugin's own search (Qobuz's, TIDAL's) uses that search, or exactly its look — not a bare dialog.
+    TIDAL, …); a plugin's own search (Qobuz's, TIDAL's) uses that search, or exactly its look — not a bare dialog. Found
+    on the way: Mallard's search never showed Qobuz or TIDAL at all (it asked three times and kept Pitchfork's part only).
+    Now the server finds and runs each app's OWN search (`lib/appsearch.js`, `lib/search-routes.js`: its search row on
+    its top page, or one level down under Search; the albums of its answer's album folder peeked), each a section of
+    the search drawn with the Apps screen's rows and tiles (web `app-search.js`, Mallard core `AppSearch.kt`), and a
+    plugin's Search row opens this search with its app first: *on dev (testing).*

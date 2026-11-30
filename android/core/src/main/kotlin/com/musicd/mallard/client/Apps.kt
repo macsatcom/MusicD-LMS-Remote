@@ -87,14 +87,16 @@ data class AppRow(
 }
 
 /** One of a plugin's menus: its rows from [offset] of [total]; [notice] a sign-in prompt or error; [layout] grid or list. */
-data class AppMenu(val title: String, val total: Int, val offset: Int, val layout: String, val notice: String?, val rows: List<AppRow>) {
+data class AppMenu(val title: String, val total: Int, val offset: Int, val layout: String, val notice: String?, val rows: List<AppRow>,
+                   /** Whose menu it is (the app's tag): its Search row opens the one search with this app first (item 55). */
+                   val tag: String? = null) {
     val grid: Boolean get() = layout == "grid"
     /** An album grid, as the Library's (Listen Later's folders): the wall's own tiles and columns. */
     val albums: Boolean get() = layout == "albums" || layout == "grid"
 
     companion object {
         fun parse(j: JSONObject) = AppMenu(j.optString("title"), j.optInt("total", 0), j.optInt("offset", 0), j.optString("layout", "list"),
-            j.str("notice"), j.optJSONArray("rows").objs().map(AppRow::parse))
+            j.str("notice"), j.optJSONArray("rows").objs().map(AppRow::parse), j.str("tag"))
     }
 }
 

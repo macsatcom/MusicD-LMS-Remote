@@ -4035,15 +4035,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
     async function runExternal(q, mySeq) {
       try {
-        const r = await fetch(`/api/search/external?q=${encodeURIComponent(q)}`, { cache: "no-store" });
+        const r = await fetch(`/api/search/external?q=${encodeURIComponent(q)}${window.__appSearch ? "&qobuz=0" : ""}`, { cache: "no-store" });
         if (mySeq !== seq || !r.ok) return;
         const j = await r.json();
         if (mySeq !== seq) return;
         const wrap = document.createElement("div");
         wrap.className = "ext-search-wrap";
         let added = 0;
-        added += extQobuzSection(wrap, j.qobuz);        // playable online albums first
-        added += extPitchforkSection(wrap, j.pitchfork);
+        added += extPitchforkSection(wrap, j.pitchfork) + (window.__appSearch ? window.__appSearch(q, wrap, () => mySeq === seq, () => { if (extWrapSeq !== mySeq) { extWrap = wrap; extWrapSeq = mySeq; if (extAllowBannerClear) setBanner(null); grid.appendChild(wrap); } }) : extQobuzSection(wrap, j.qobuz));   // every app's own search, each as it answers (app-search.js)
         if (!added) return;
         extWrap = wrap;
         extWrapSeq = mySeq;

@@ -49,7 +49,7 @@ data class ExternalSearch(val query: String, val qobuz: List<ServiceAlbum>?, val
                           val tidalArtists: List<ServiceArtist>, val pitchfork: List<PitchforkHit>) {
     companion object {
         /** The parts, in the order the page shows them: the services above the reviews. */
-        val PARTS = listOf("qobuz", "tidal", "pitchfork")
+        val PARTS = listOf("pitchfork")   // the services: each app's own search now (AppSearch.kt, item 55)
 
         fun parse(j: JSONObject) = ExternalSearch(j.optString("query", ""), albums("qobuz", j.optJSONArray("qobuz")), artists("qobuz", j.optJSONArray("qobuz_artists")),
             albums("tidal", j.optJSONArray("tidal")), artists("tidal", j.optJSONArray("tidal_artists")), reviews(j.optJSONArray("pitchfork")))

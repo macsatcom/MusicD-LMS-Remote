@@ -253,7 +253,7 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
             "album-page" -> albumRow = row
             "open" -> row.go?.let { onMenu(it, row.title, "") }
             "play" -> act(row.play, null)
-            "search" -> asking = row
+            "search" -> menu?.tag?.let { onPage("search-from", it) } ?: run { asking = row }   // the one search, this app first (item 55)
             "choose" -> act(row.doToken, if (row.kind == "do") row.title else null)
             "link" -> row.weblink?.let { if (it.startsWith("/")) page = it to row.title else runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) } }
         }
@@ -323,7 +323,7 @@ private fun AppRow.hasMenu() = play != null || add != null || insert != null || 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppListRow(row: AppRow, client: () -> ServerClient?, onTap: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
+internal fun AppListRow(row: AppRow, client: () -> ServerClient?, onTap: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val enabled = row.tap != null
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).combinedClickable(enabled = enabled || row.hasMenu(), onClick = { if (enabled) onTap() else if (row.hasMenu()) open = true },
@@ -369,7 +369,7 @@ private fun symbolIcon(name: String): Int = when (name) {
 
 /** An album of an album grid: the Library's own tile, a tap as the row's, a long press or ⋯ at its corner its menu (the plugin's Move, Remove). */
 @Composable
-private fun AppAlbumTile(row: AppRow, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, onTap: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
+internal fun AppAlbumTile(row: AppRow, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, onTap: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         AlbumTile(AlbumSummary(row.albumOffset ?: -1L, row.title, row.subtitle.orEmpty(), row.imageKey, null, null, null, null), prefs, coverPx, client,
