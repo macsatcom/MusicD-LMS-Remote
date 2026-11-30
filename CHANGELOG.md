@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Random albums stay put, in the web app and Mallard: Home's carousel and the random wall show the same albums (the carousel is the wall's head), the same on every return and after a restart, and change only on the wall's Refresh or at midnight. The server drew a new set for every request.
 - Added - A streaming album's page, in the web app and Mallard, says whether it is in its service's own library (Qobuz, TIDAL) and changes that through Lyrion: while it isn't, a ⊕ stands where the heart is and adds it; ⋯ has "Add to Qobuz library" / "Remove from TIDAL library". This covers library albums from a service, Qobuz albums from the Qobuz screen, and TIDAL albums from Apps; the album page's separate "＋ Add to Qobuz" pill is gone.
 - Fixed - A TIDAL album in Apps (and on its album page) plays, queues and opens its ⋯ menu: TIDAL sends those through its own tidal_browse and tidal_info commands, which the server refused as "That action isn't available".
 - Added - Every Smart Pick shows where it is from, in the web app and Mallard: the service's mark (Qobuz, TIDAL) or the library's at the cover's top right, as the Library's tiles do, on Home and the Smart Picks screen, which also says "from Qobuz" / "from TIDAL" / "from your library". The web's Library tiles now wear TIDAL's mark too, as Mallard's do.

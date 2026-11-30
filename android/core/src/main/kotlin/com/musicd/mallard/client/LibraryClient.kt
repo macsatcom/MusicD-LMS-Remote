@@ -75,9 +75,9 @@ class LibraryClient(private val get: (String) -> JSONObject) {
     fun history(count: Int): AlbumRow = AlbumRow.parse(get("/api/home/history?count=" + count.coerceIn(1, 60)))
     fun unplayed(months: Int, count: Int): Unplayed = Unplayed.parse(get("/api/home/unplayed?months=" + months.coerceIn(1, 60) + "&count=" + count.coerceIn(1, 96)))
 
-    /** Random albums, [count] of them (a fresh draw every time: the server keeps no set). */
+    /** Random albums, the first [count] of the server's one set for the day (lib/randomalbums.js): the same on every visit, Home's row the head of the wall; [refresh] (the wall's Refresh) draws a new set. */
     fun randomAlbums(count: Int, refresh: Boolean = false): AlbumRow =
-        AlbumRow.parse(get("/api/random-albums?count=" + count.coerceIn(1, 96)))
+        AlbumRow.parse(get(randomQuery(count, refresh)))
 
     /** An artist's biography and photo (LMS's Music & Artist Information plugin); null when there is none. Slow cold. */
     fun artistBio(artist: String, album: String): ArtistBio? {
@@ -121,7 +121,7 @@ class LibraryClient(private val get: (String) -> JSONObject) {
     /** Random Album's choice, to be offered (Play now, Play next, Queue): one album not played for six months. */
     fun pickUnheard(): PickedAlbum {
         val a = get("/api/home/unplayed?months=6&count=1").optJSONArray("albums")?.optJSONObject(0)
-            ?: get("/api/random-albums?count=1").optJSONArray("albums")?.optJSONObject(0)
+            ?: get("/api/random-albums?count=1&fresh=1").optJSONArray("albums")?.optJSONObject(0)
             ?: throw java.io.IOException("No album to offer")
         return PickedAlbum(AlbumSummary.parse(a))
     }
@@ -133,4 +133,9 @@ class LibraryClient(private val get: (String) -> JSONObject) {
     fun pitchforkMatch(r: PitchforkHit): Long? = PitchforkHit.match(get("/api/pitchfork/review?url=" + enc(r.url) + "&album=" + enc(r.album) + "&artist=" + enc(r.artist)))
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+
+    companion object {
+        /** The random albums' address: [count] of today's set, a new set on [refresh]. */
+        fun randomQuery(count: Int, refresh: Boolean): String = "/api/random-albums?count=" + count.coerceIn(1, 96) + if (refresh) "&refresh=1" else ""
+    }
 }

@@ -1028,65 +1028,8 @@ function albumOut(rec) {
   return o;
 }
 
-app.get("/api/random-albums", async (req, res) => {
-  if (!state.connected) return notConnected(res);
-  const count = Math.max(1, Math.min(96, parseInt(req.query.count || "24", 10)));
-  try {
-    // Genre isn't a tag in the in-memory search index (ALBUM_TAGS carries no
-    // genre field), so a genre-filtered wall is served with a fresh, filtered
-    // LMS query instead — simpler than adding a new tag and re-indexing the
-    // whole library just for this one filter.
-    if (req.query.filter_type === "genre" && req.query.filter_value) {
-      const wanted = String(req.query.filter_value);
-      const list = await getGenres();
-      const match = list.find(g => g.title === wanted) ||
-        list.find(g => g.title.toLowerCase() === wanted.toLowerCase());
-      if (!match) return res.json({ albums: [], total: 0, filtered: true });
-      const total = await state.lms.countAlbums({ genreId: match.id });
-      if (!total) return res.json({ albums: [], total: 0, filtered: true });
-      const want = Math.min(count, total);
-      // No offset-based random access in one LMS call, so pull a page big
-      // enough to cover the request and sample from it.
-      const { albums } = await state.lms.listAlbums({ start: 0, count: Math.min(total, 500), genreId: match.id });
-      const pool = albums;
-      const picked = new Set();
-      while (picked.size < Math.min(want, pool.length)) picked.add(Math.floor(Math.random() * pool.length));
-      // listAlbums()'s `offset` is this filtered page's local position
-      // (start + i), NOT the album's position in the full library — but
-      // /api/album?offset=N looks up index.byOffset, the GLOBAL index. Map
-      // each filtered album back to its real indexed record by LMS id so
-      // tapping a genre tile opens the correct album.
-      await ensureIndex();
-      const out = [...picked]
-        .map(i => index.byId.get(pool[i].id))
-        .filter(Boolean)
-        .map(albumOut);
-      return res.json({ albums: out, total, filtered: true });
-    }
-
-    // Decade wall — straight off the in-memory index (records carry the LMS
-    // year and their GLOBAL offsets, so play/queue work unchanged).
-    if (req.query.filter_type === "decade" && req.query.filter_value) {
-      await ensureIndex();
-      const start = parseInt(String(req.query.filter_value), 10);   // "1990s" → 1990
-      if (!Number.isFinite(start)) return res.json({ albums: [], total: 0, filtered: true });
-      const pool = index.records.filter(r => r.year != null && r.year >= start && r.year <= start + 9);
-      if (!pool.length) return res.json({ albums: [], total: 0, filtered: true });
-      const want = Math.min(count, pool.length);
-      const picked = new Set();
-      while (picked.size < want) picked.add(Math.floor(Math.random() * pool.length));
-      return res.json({ albums: [...picked].map(i => albumOut(pool[i])), total: pool.length, filtered: true });
-    }
-
-    await ensureIndex();
-    const pool = index.records;
-    if (!pool.length) return res.json({ albums: [], total: 0, filtered: false });
-    const want = Math.min(count, pool.length);
-    const picked = new Set();
-    while (picked.size < want) picked.add(Math.floor(Math.random() * pool.length));
-    res.json({ albums: [...picked].map(i => albumOut(pool[i])), total: pool.length, filtered: false });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+// The random albums, one set a day for the carousel and the wall alike (lib/randomalbums.js)
+require("./lib/randomalbums").mountRandomAlbums(app, { connected: () => state.connected, notConnected, ensureIndex, index: () => index, albumOut, getGenres, lms: () => state.lms, picks: homePicks });
 
 app.get("/api/search", (req, res) => {
   const q = (req.query.q || "").trim();

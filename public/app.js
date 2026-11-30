@@ -461,7 +461,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     if (topbarBackOverride) { const f = topbarBackOverride; topbarBackOverride = null; f(); }
     else showHome();
   });
-  if (topbarRefresh) topbarRefresh.addEventListener("click", () => loadRandom());
+  if (topbarRefresh) topbarRefresh.addEventListener("click", () => loadRandom(true));
 
   // Home unplayed/random rows are reused within this TTL instead of being
   // rebuilt (and re-randomised) on every visit — see showHome.
@@ -2452,7 +2452,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     }
   }
 
-  async function loadRandom() {
+  async function loadRandom(refresh) {   // refresh: the wall's Refresh, a new set for the day (lib/randomalbums.js)
     refreshBtn.disabled = true;
     // Size the wall grid (phone-fit) and take its count in one measurement;
     // off-phone applyWallGridSizing returns null and we use computeAlbumCount.
@@ -2460,7 +2460,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     albumCount = wallCount != null ? Math.min(96, wallCount) : computeAlbumCount();
     renderSkeletons(albumCount);
     try {
-      const r = await fetch(`/api/random-albums?count=${albumCount}${filterQS()}`);
+      const r = await fetch(`/api/random-albums?count=${albumCount}${filterQS()}${refresh === true ? "&refresh=1" : ""}`); if (refresh === true) homeRowsLoadedAt = 0;   // Home's row then follows it
       if (r.status === 503) {
         const j = await r.json().catch(() => ({}));
         setBanner(j.error || "Waiting for LMS. Check the server connection in Settings.", true);

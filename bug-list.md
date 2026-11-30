@@ -174,7 +174,8 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Owner, 30 Nov: Local Music is ON HOLD (local music is still to be added to Lyrion). Labels and Merged albums stay,
     each shown only when needed: Labels while the feature is on, Merged albums only once an album has been merged.
 40. **Random albums stay put** (list item 13): the carousel and its wall show the same albums, the same on every return,
-    new only on a refresh or at midnight.
+    new only on a refresh or at midnight. Done: the server keeps one set a day (`lib/randomalbums.js`, through
+    lib/homepicks.js), `refresh=1` from the wall's Refresh only: *on dev (testing).*
 41. **Backup and restore** (list item 14): everything Mallard keeps (settings, its database) backed up by hand or on a
     schedule (time and weekday), ten kept (the oldest dropped), in the data folder outside the container; restore from any
     of them; no passphrase; a backup to the phone too.
