@@ -99,3 +99,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     as the album page, plugin icons in brass, both apps (`lib/appalbums.js`, `public/glyph.js`, `public/app-album.js`,
     core `Glyph.kt`, `AppAlbumPage.kt`): *on dev (testing).*
 
+25. **Smart Picks** (owner, 30 Nov: "They are being formed and no carousel appears … Also implement the weighting
+    Tune options"). First, Home's row: a day's first Home visit starts its build and was answered "building" with no
+    picks; the web page then counted the day as loaded and never asked again until the next day. Now it asks again
+    every 30 s while a build runs, and Mallard's Home the same (`public/home-picks.js`, `HomeRows.kt`,
+    `lib/smartpickshome.test.js`): *on dev (testing).* Then Rouen's Tune (Listening window, Adventure, Genres, Decades,
+    Artists), both apps (Mandarin has none; Rouen's is the one meant).
+26. **Later** (owner, 29 Nov): a plugin album's page has no review or About section, because the plugin gives none;
+    Mallard's own Qobuz screen (side menu → Qobuz) still opens its older album page, to be made the album page.

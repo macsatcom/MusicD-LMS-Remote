@@ -282,7 +282,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   const homeSections = document.getElementById("home-sections");
   const homeUnplayed = document.getElementById("home-unplayed");
   const homeRandom   = document.getElementById("home-random");
-  const homePicks    = document.getElementById("home-picks");
   const homeLotw     = document.getElementById("home-lotw");
   const homeGenres   = document.getElementById("home-genres");
   const homeLibrary  = document.getElementById("home-library");
@@ -356,12 +355,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     // ready on the first visit — retry each visit until it populates, then stop.
     if (homeRowOn("history") && !homeHistoryLoaded) loadHomeHistory(); if (window.__homeExtras) window.__homeExtras(homeRowOn);   // + Listen Later's rows
     if (homeRowOn("lotw") && !homeLotwLoaded) loadHomeLabelOfWeek();
-    // Compared by DAY KEY rather than a loaded-once flag: a phone left open
-    // overnight has to pick up the next day's picks.
-    const today = new Date();
-    const dayKey = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") +
-                   "-" + String(today.getDate()).padStart(2, "0");
-    if (homeRowOn("picks") && homePicksDay !== dayKey) loadHomeSmartPicks();
+    if (homeRowOn("picks") && window.__homePicks) window.__homePicks.visit(() => homeRowOn("picks"));   // home-picks.js
     if (homeRowOn("genres") && !homeSectionsLoaded) loadHomeGenres();
     if (homeRowOn("library") && (homeLibraryStale || !rowHasContent(homeLibrary))) loadHomeLibrary();
   }
@@ -777,51 +771,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   }
 
 
-  // The Home row. Hidden until there is something in it, deliberately: the
-  // first build takes a minute or two, and an empty row with a heading reads
-  // as broken where an absent one reads as "not yet".
-  let homePicksDay = null;
-  function renderHomePicks(picks) {
-    const sec = homePicks && homePicks.closest(".home-section");
-    if (!homePicks) return;
-    if (!picks || !picks.length) { if (sec) sec.classList.add("hidden"); return; }
-    homePicks.innerHTML = "";
-    const frag = document.createDocumentFragment();
-    for (const p of picks) {
-      const tile = smartPickCard(p, false);
-      // On Home the whole tile opens the full screen, where the reason and the
-      // actions live — a tile that did nothing on tap would read as broken. A
-      // pick the library already has behaves like any other album tile.
-      tile.setAttribute("role", "button");
-      tile.tabIndex = 0;
-      const open = () => {
-        if (p.offset !== null && p.offset !== undefined) {
-          openAlbum({ offset: p.offset, title: p.library_title || p.album || "",
-                      subtitle: p.library_subtitle || p.artist || "",
-                      image_key: p.image_key || null }, { filter: null });
-        } else showSmartPicks();
-      };
-      tile.addEventListener("click", open);
-      tile.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
-      });
-      frag.appendChild(tile);
-    }
-    homePicks.appendChild(frag);
-    if (sec) sec.classList.remove("hidden");
-  }
-
-  async function loadHomeSmartPicks() {
-    if (!homePicks) return;
-    try {
-      const r = await fetch("/api/smart-picks", { cache: "no-store" });
-      if (!r.ok) return;
-      const j = await r.json();
-      homePicksDay = j.day || null;
-      renderHomePicks(j.picks || []);
-    } catch (e) { /* the row simply stays hidden */ }
-  }
-
   // ----- Smart Picks -------------------------------------------------------
   // Six albums a day by artists NOT in the library: five drawn from the
   // neighbourhood it already lives in, and one deliberate stretch. The server
@@ -1053,7 +1002,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       grid.appendChild(note);
     }
   }
-  window.__showSmartPicks = showSmartPicks;
+  window.__showSmartPicks = showSmartPicks; window.__smartPickCard = smartPickCard;
   window.__exitSmartPicks = () => { smartPicksActive = false; };
 
   // ----- Library: ordered, paginated browse with Sort + Focus -------------

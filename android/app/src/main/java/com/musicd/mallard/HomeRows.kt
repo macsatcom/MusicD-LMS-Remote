@@ -21,6 +21,7 @@ import com.musicd.mallard.client.ServerClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -47,6 +48,8 @@ internal object HomeKept {
     const val RANDOM_ROW = 24
     /** The Not played row is kept five minutes once it has answered, as the page's (rowsTtlFresh). */
     private const val TTL_MS = 5 * 60 * 1000L
+    private const val PICKS_AGAIN_MS = 30_000L
+    private const val PICKS_TRIES = 20
     /** The rows in the page's own order (HOME_ROWS), the app's two first. */
     val ROW_IDS = HomeRowsSettings.TITLES.keys.toList()
 
@@ -113,7 +116,17 @@ internal object HomeKept {
             // The Library row in the Library's order alone: its Focus and name filter narrow the wall, never the row (the page's libSortKey).
             val order = LibraryView.parse(libraryView).sortQuery()
             scope.launch { plainRow("library", lib) { it.albums(0, 30, order).albums } }
-            scope.launch { val got = withContext(Dispatchers.IO) { runCatching { lib.smartPicks().picks }.getOrNull() }; if (got != null && (got.isNotEmpty() || picks.isEmpty())) { picks.clear(); picks.addAll(got) } }
+            // Smart Picks: a day's first visit starts its build and is answered `building` with none, so while it is made
+            // Home asks again every 30 s until they come (owner report, 2026-11-30: "being formed and no carousel appears";
+            // the page's home-picks.js). [scope] is Home's own: leaving Home stops asking.
+            scope.launch {
+                repeat(PICKS_TRIES) {
+                    val got = withContext(Dispatchers.IO) { runCatching { lib.smartPicks() }.getOrNull() } ?: return@launch
+                    if (got.picks.isNotEmpty() || picks.isEmpty()) { picks.clear(); picks.addAll(got.picks) }
+                    if (got.picks.isNotEmpty() || !got.building) return@launch
+                    delay(PICKS_AGAIN_MS)
+                }
+            }
             // Read again when the other rows are (not only once an app's run, as they were): what the server says of them
             // changes, its genres in English since it said them in French; the cards shown stay until the answer comes.
             if (!genresLoaded || !ttlFresh) scope.launch { genres(lib) }
