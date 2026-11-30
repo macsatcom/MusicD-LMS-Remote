@@ -79,7 +79,7 @@ private fun ServerUpdateRow(client: () -> ServerClient?) {
         dev -> "Mallard server v$current · a test build"
         else -> "Mallard server v$current" + if (available) " · v${s!!.optString("latest")} is available" else " · up to date"
     }, Modifier)
-    s?.optString("notes")?.takeIf { (available || dev) && it.isNotEmpty() && !s.isNull("notes") }?.let { SetupNote(it.take(1200), Modifier.padding(top = 8.dp)) }
+    s?.optString("notes")?.takeIf { (available || dev) && it.isNotEmpty() && !s.isNull("notes") }?.let { SetupNote(it.take(2000), Modifier.padding(top = 8.dp)) }
 }
 
 /** This app's row: Check for updates, or Update to the newer build (AppUpdate), and what is new in it. */
@@ -106,7 +106,7 @@ private fun AppUpdateRow() {
         BuildConfig.VERSION_NAME.contains("-t") -> " · a test build: offered each new test build, and the release over them"
         else -> ""
     }, Modifier)
-    offer?.notes?.let { SetupNote(it.take(1200), Modifier.padding(top = 8.dp)) }
+    offer?.notes?.let { SetupNote(it.take(2000), Modifier.padding(top = 8.dp)) }
 }
 
 /** The server this phone talks to, as an address and port, and Change (the connect screen). */

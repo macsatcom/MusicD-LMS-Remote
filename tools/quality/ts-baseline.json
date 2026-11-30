@@ -7,6 +7,5 @@
   "lib/favourites.js",
   "lib/labels.js",
   "lib/lms.js",
-  "lib/radio.js",
-  "lib/updater.js"
+  "lib/radio.js"
 ]
