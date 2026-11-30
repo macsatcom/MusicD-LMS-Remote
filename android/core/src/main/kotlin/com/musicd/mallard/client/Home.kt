@@ -25,7 +25,9 @@ data class Pick(
     val artist: String, val album: String, val image: String?, val reason: String?, val offset: Long?,
     val libraryTitle: String?, val librarySubtitle: String?, val imageKey: String?, val added: Boolean, val albumId: String?, val service: String?,
     /** The library artists it came from ("Because you play …"), for its Tune; none for a stretch pick. */
-    val seeds: List<String> = emptyList()
+    val seeds: List<String> = emptyList(),
+    /** Where it is from: "qobuz", "tidal", or "library" once the library has it (its badge; bug-list item 28). */
+    val source: String? = null
 ) {
     /** The pick as the library's album, where the library has it: the words the page opens it with. */
     val inLibrary: AlbumSummary? get() = offset?.let { AlbumSummary(it, libraryTitle ?: album, librarySubtitle ?: artist, imageKey, null, null, null, null) }
@@ -36,7 +38,8 @@ data class Pick(
             offset = if (!j.has("offset") || j.isNull("offset")) null else j.optLong("offset"),
             libraryTitle = j.text("library_title"), librarySubtitle = j.text("library_subtitle"), imageKey = j.text("image_key"),
             added = j.optBoolean("added", false), albumId = j.text("album_id"), service = j.text("service"),
-            seeds = j.optJSONArray("seeds")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).ifEmpty { null } } } ?: emptyList()
+            seeds = j.optJSONArray("seeds")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).ifEmpty { null } } } ?: emptyList(),
+            source = j.text("source") ?: j.text("service")
         )
     }
 }
@@ -243,4 +246,9 @@ data class LocalView(val sort: String = "album", val dir: String = "asc", val se
             )
         }
     }
+}
+
+/** Where an album is from, in words (the web's source-badge.js): "from Qobuz", "from TIDAL", "from your library"; null for any other. */
+object Sources {
+    fun words(source: String?): String? = when (source) { "qobuz" -> "from Qobuz"; "tidal" -> "from TIDAL"; "library" -> "from your library"; else -> null }
 }

@@ -145,10 +145,13 @@ private fun PickCardFull(p: Pick, zone: String, client: () -> ServerClient?, onO
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.parity("picks.pick-art").size(96.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(12.dp))) {
                 cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                TileSource(p.source, Modifier.parity("picks.pick-source").align(Alignment.TopEnd))
             }
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Text(p.artist, Modifier.parity("picks.pick-artist"), color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.W600)
                 Text(p.album, Modifier.parity("picks.pick-album"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+                // the smaller art: where it's from in words too (the page's .pick-source)
+                com.musicd.mallard.client.Sources.words(p.source)?.let { Text(it, Modifier.parity("picks.pick-from").padding(top = 2.dp), color = MaterialTheme.colorScheme.secondary, fontSize = 12.sp, lineHeight = 17.sp) }
                 p.reason?.takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.parity("picks.pick-reason").padding(top = 4.dp), color = faint, fontSize = 12.sp, lineHeight = 17.sp) }
             }
         }

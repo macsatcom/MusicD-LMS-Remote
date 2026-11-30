@@ -32,7 +32,7 @@ const share  = require("./lib/share");
 const { makePlaysLog } = require("./lib/plays");
 const makeLivePlaylists = require("./lib/liveplaylists");
 const makeHomePicks = require("./lib/homepicks");
-const { makeSmartPicks } = require("./lib/smartpicks");
+const { makeSmartPicks, pickSource } = require("./lib/smartpicks");
 const { makeSmartCache } = require("./lib/smartcache");
 const smartAlgo = require("./lib/smartpickalgo");
 const discovery = require("./lib/discovery");
@@ -4492,7 +4492,7 @@ function smartPickJson(p, favKeys) {
     kind: p.kind, artist: p.artist, mbid: p.mbid,
     album: p.album, image: p.image, reason: p.reason, genre: p.genre,
     seeds: p.seeds || [],   // the artists it came from, for its Tune (lib/smartpicks-routes.js)
-    service: "qobuz",
+    service: p.service || "qobuz", source: pickSource(p, null),   // source: where it is from (its badge, bug-list item 28)
     added: null, offset: null, id: null,
     library_title: null, library_subtitle: null, image_key: null,
   };
@@ -4506,7 +4506,7 @@ function smartPickJson(p, favKeys) {
     out.id = rec.id;
     out.library_title = rec.title;
     out.library_subtitle = rec.subtitle;
-    out.image_key = rec.image_key || null;
+    out.image_key = rec.image_key || null; out.source = pickSource(p, rec);
   }
   return out;
 }

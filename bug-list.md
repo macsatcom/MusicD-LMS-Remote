@@ -134,3 +134,50 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     shown only while Lyrion has the plugin. Not from `LBFForYou` (Material's, so only where Material is): the plugin's own
     For You list, walked through the MPP's engine (`lib/lbforyou.js`, web `home-lbforyou.js`, Mallard `LbForYou.kt`), so a
     release the library lacks opens the plugin's page for it: *on dev (testing).*
+28. **Smart Picks: where each album is from** (owner, 30 Nov, list item 1): every pick shows its source — the service's
+    logo (Qobuz, TIDAL…) or the library's book — at the tile's top right as the Library grid's tiles do, on the Home
+    carousel, the grid and the Smart Picks screen; the screen (smaller art) also says "from Qobuz" / "from your library".
+    Done (web `source-badge.js`, Mallard `TileSource` + core `Sources`; the server's `pickSource`): *on dev (testing).*
+29. **Add a streaming album to its service's library from Mallard** (list item 2): a pick played rather than added, and
+    then opened, has no way to add it; adding any streaming album goes to that service through Lyrion.
+30. **The album page's streaming library controls** (list item 3): for any streaming album, ⋯ has "Add to X library" /
+    "Remove from X library"; not in the service's library, a ⊕ in a circle where the heart is (the same as Add); added,
+    the hollow heart, Remove staying in ⋯.
+31. **Smart Picks from every source** (list item 4): confirm it isn't Qobuz alone — every streaming plugin LMS has, and
+    local albums. Confirmed: Qobuz alone today. Owner, 30 Nov: picks stay DISCOVERY (artists not owned) — "from your
+    library" only once a pick has been added; resolved on Qobuz first, then TIDAL (and any other service).
+32. **The artist page lists every album by the artist** (list item 5): not only the streaming favourites — as Mandarin
+    and Rouen; those not in a service's library marked by its logo, with item 30's Add.
+33. **Versions** (list item 6): one album's versions grouped by artist and title, whatever the edition words
+    (remastered, deluxe, special edition…) and the year; each shows its source; not in the library a ＋, added a −
+    (Mandarin's). The owner may refine the matching later.
+34. **Smart Picks' adding** (list item 7): the auto-add switch becomes Off / Add to library / Add to Listen Later (Listen
+    Later only while its plugin is installed); a pick already in the library still offers Listen Later; with Add to
+    library set, a pick still offers Listen Later. Listen Later and Wish List show only where the plugin is installed.
+35. **Share card: the review on or off** (list item 8): a switch for the Music & Artist Information review on the card
+    (its reviews are sometimes wrong); the source to be worked on later.
+36. **Android Auto** (list item 9): as Mandarin's and Rouen's; minimal for safety — Smart Picks, Random albums and
+    Downloads.
+37. **The Shelf in the bottom bar** (list item 10): when on, it doesn't always appear in the bottom bar beside Library;
+    find why; always there when on, and out of the side menu.
+38. **Away from home: streaming albums cached ahead?** (list item 11): two stutters on streamed albums; confirm whether the
+    server pulls the whole album while it starts playing — confirm only, for now.
+39. **Home carousels and the side menu** (list item 12): Home rows (in Settings → Home Screen) for Listen Later, Wish List
+    (their folders) and New Releases (which changes each Friday by the plugin's settings — confirm what it does through
+    the MPP). Listening History on the side menu too. The side menu in this order: Local Music, Qobuz, TIDAL, Smart Picks,
+    Listening History, Pitchfork, Playlists, Dynamic Playlists; then Rescan library (Lyrion's rescan, then Mallard's) and
+    Settings. Import a playlist moves to the Playlists screen's top right; Random albums, Home and Favourites leave it.
+    Owner, 30 Nov: Local Music is ON HOLD (local music is still to be added to Lyrion). Labels and Merged albums stay,
+    each shown only when needed: Labels while the feature is on, Merged albums only once an album has been merged.
+40. **Random albums stay put** (list item 13): the carousel and its wall show the same albums, the same on every return,
+    new only on a refresh or at midnight.
+41. **Backup and restore** (list item 14): everything Mallard keeps (settings, its database) backed up by hand or on a
+    schedule (time and weekday), ten kept (the oldest dropped), in the data folder outside the container; restore from any
+    of them; no passphrase; a backup to the phone too.
+42. **Away from home: earbuds out** (list item 15): playback pauses when Bluetooth headphones are taken out, as other
+    music apps; nothing starts when they go back in.
+43. **Listen Later and Wish List carousels open their grids** (list item 16): as from Apps.
+44. **A Favourites carousel** (list item 17): opens to an album grid.
+45. **Playback to the phone, reviewed** (list item 18): look for quirks against Mandarin's and Rouen's away-from-home
+    playback; the owner pulls logs when this comes up.
+46. **The side menu is read once** (list item 19): it re-reads its rows each time it opens; cache them.

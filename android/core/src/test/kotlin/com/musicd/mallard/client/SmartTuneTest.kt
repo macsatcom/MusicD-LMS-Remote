@@ -49,4 +49,14 @@ class SmartTuneTest {
         assertEquals(listOf("Stars of the Lid", "Talk Talk"), p.seeds)
         assertEquals(emptyList<String>(), Pick.parse(JSONObject("""{"artist":"X","album":"Y"}""")).seeds)
     }
+
+    @Test fun `a pick says where it is from`() {
+        val on = SmartPicks.parse(org.json.JSONObject("""{"day":"d","picks":[
+            {"artist":"A","album":"X","service":"qobuz","source":"qobuz"},
+            {"artist":"B","album":"Y","service":"qobuz","source":"library","offset":3},
+            {"artist":"C","album":"Z","service":"tidal"}]}""")).picks
+        org.junit.Assert.assertEquals(listOf("qobuz", "library", "tidal"), on.map { it.source })
+        org.junit.Assert.assertEquals(listOf("from Qobuz", "from your library", "from TIDAL"), on.map { Sources.words(it.source) })
+        org.junit.Assert.assertNull(Sources.words(null))
+    }
 }
