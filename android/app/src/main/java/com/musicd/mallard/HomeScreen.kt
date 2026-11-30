@@ -140,9 +140,9 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                     "picks" -> if (HomeKept.picks.isNotEmpty()) item(row.id) {
                         Column {
                             SectionTitle(Modifier.parity("home.picks-title", Contract.label("home.picks-title")).clickable(onClick = onPicks), "Smart Picks", true)
-                            // A pick the library has opens as any album; one it doesn't opens Smart Picks, where Add and the reason live.
+                            // A pick the library has opens as any album; one it doesn't, its own album page from the catalogue (item 29).
                             Carousel(HomeKept.picks, key = { it.artist + "|" + it.album }) { _, p ->
-                                PickCardHome(p, prefs, client) { p.inLibrary?.let { open(listOf(it), 0) } ?: onPicks() }
+                                PickCardHome(p, prefs, client) { p.inLibrary?.let { open(listOf(it), 0) } ?: openPickAlbum(scope, client, p, { onPage("album-over", it.toString()) }, onPage, ::toast) }
                             }
                             Spacer(Modifier.height(ROW_GAP))
                         }

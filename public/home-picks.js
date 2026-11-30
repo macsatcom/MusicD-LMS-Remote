@@ -34,15 +34,15 @@
     const frag = document.createDocumentFragment();
     for (const p of picks) {
       const tile = w.__smartPickCard(p, false);
-      // The whole tile opens the full screen, where the reason and the actions live — a tile that did nothing on tap
-      // would read as broken. A pick the library already has behaves like any other album tile.
+      // The whole tile opens the pick's album page: the library's own when it has it, else the catalogue's (bug-list
+      // item 29: where ⊕ adds it); the full screen, with the reasons, is the row's title.
       tile.setAttribute("role", "button");
       tile.tabIndex = 0;
       const open = () => {
         if (p.offset !== null && p.offset !== undefined) {
           w.__openAlbum({ offset: p.offset, title: p.library_title || p.album || "", subtitle: p.library_subtitle || p.artist || "",
             image_key: p.image_key || null }, { filter: null });
-        } else w.__showSmartPicks();
+        } else if (w.__openSmartPick) w.__openSmartPick(p); else w.__showSmartPicks();   // its own album page (smart-pick-album.js)
       };
       tile.addEventListener("click", open);
       tile.addEventListener("keydown", (/** @type {KeyboardEvent} */ e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });

@@ -140,7 +140,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Done (web `source-badge.js`, Mallard `TileSource` + core `Sources`; the server's `pickSource`): *on dev (testing).*
 29. **Add a streaming album to its service's library from Mallard** (list item 2): a pick played rather than added, and
     then opened, has no way to add it; adding any streaming album goes to that service through Lyrion. The adding is
-    item 30's; still to do: a pick not in the library opening its own album page (and Now playing's).
+    item 30's. A pick not in the library now opens its own album page (Home's tile, the Smart Picks card's cover and
+    words): found again in Qobuz (`/api/smart-picks/album`, lib/smartpickalbum.js) and shown as the Qobuz album page,
+    with ⊕ "Add to Qobuz library": *on dev (testing).* Still to do: Now playing's album link for a streamed pick.
 30. **The album page's streaming library controls** (list item 3): for any streaming album, ⋯ has "Add to X library" /
     "Remove from X library"; not in the service's library, a ⊕ in a circle where the heart is (the same as Add); added,
     the hollow heart, Remove staying in ⋯. Done (`lib/streaminglib.js`, GET/POST /api/streaming/library: TIDAL through

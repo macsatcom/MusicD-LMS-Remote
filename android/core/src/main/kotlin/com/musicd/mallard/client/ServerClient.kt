@@ -209,6 +209,10 @@ class ServerClient(
     fun addSmartPick(artist: String, album: String): JSONObject =
         post("/api/smart-picks/add", JSONObject().put("artist", artist).put("album", album), 30_000)
 
+    /** A pick's own album page (bug-list item 29): found again in its service, as the Qobuz browser's album row. */
+    fun smartPickAlbum(artist: String, album: String): QobuzItem =
+        QobuzItem.parse(getJson("/api/smart-picks/album?artist=" + enc(artist) + "&album=" + enc(album), 30_000).getJSONObject("album"))
+
     fun rebuildPicks(): JSONObject = post("/api/smart-picks/rebuild", JSONObject())
 
     /** Tune (SmartTune.kt): the sheet's view; with [names] (a pick's starting artists) each one's More / Never. */

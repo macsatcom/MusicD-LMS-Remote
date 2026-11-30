@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - A Smart Pick that isn't in your library opens its own album page, in the web app and Mallard: tap its tile on Home, or its cover or name on the Smart Picks screen. The page has its tracks, About, and ⊕ to add it to your Qobuz library. A pick you own opens your library's page as before.
 - Changed - Home's Browse by genre boxes are smaller (two to a row still), in Mallard and the web app.
 - Fixed - Mallard's Settings said the FanArt.tv key adds artist artwork; it fetches record-label logos only, while Labels is on.
 - Added - TIDAL in the side menu, in the web app and Mallard, under Qobuz (while Lyrion's TIDAL plugin is there and signed in). The side menu's Qobuz and TIDAL now open the same pages as Apps → Qobuz / TIDAL, with their icons, search and ⋯; the old plain "Browse Qobuz" list is gone from the menu.

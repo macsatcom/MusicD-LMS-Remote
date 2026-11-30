@@ -1600,7 +1600,9 @@ tags, no automatic releases, no cluttered history.
   in-memory `Slim::Schema::RemoteTrack`). The Roon build MUST add before it can
   play, because Roon's API only plays what is in the library — that is THEIR
   constraint, and carrying it over here was a porting mistake. Add survives as a
-  KEEP action (favourite it; a later scan imports it).
+  KEEP action (favourite it; a later scan imports it). A pick not in the library OPENS its own album page
+  (`lib/smartpickalbum.js`, `/api/smart-picks/album`: found again by `smartResolveRow`, answered as the Qobuz browser's
+  album row; web `smart-pick-album.js`, Mallard `openPickAlbum` → QobuzOpen), where ⊕ adds it.
 - Two Smart Picks constraints are forced by LMS and differ from the Roon build.
   (a) A pick CANNOT carry a stored handle: the LMS Qobuz plugin exposes no album
   ids, only menu nodes that expire with the session — so a pick stores artist +

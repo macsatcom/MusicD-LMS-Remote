@@ -993,7 +993,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       : "Sign in to Qobuz on your server to add any of these.", false);
     const wrap = document.createElement("div");
     wrap.className = "pick-list";
-    for (const p of picks) wrap.appendChild(smartPickCard(p, true));
+    for (const p of picks) wrap.appendChild(window.__smartPickCard(p, true));   // smart-pick-album.js: the cover opens the album
     grid.appendChild(wrap);
     // The sixth card reaches OUTSIDE the library and can legitimately find
     // nothing. Five cards with no explanation reads as broken, so the day's
