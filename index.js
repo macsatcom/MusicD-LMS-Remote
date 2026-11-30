@@ -222,7 +222,7 @@ let indexProgress = 0;
 // ---------------------------------------------------------------------------
 const labels = require("./lib/labels").makeLabels({
   dataDir:             DATA_DIR,
-  getAlbums:           () => index.records,
+  getAlbums:           () => index.shown || index.records,   // one tile per album (item 64)
   normalize:           search.normalize,
   getDiscogsToken:     () => discogsToken,
   getFanartKey:        () => fanartKey,
@@ -275,7 +275,7 @@ const updater = makeUpdater({
 // Qobuz → iTunes) and stored as "art-…" image keys served by /api/image.
 // ---------------------------------------------------------------------------
 const makeAlbumEdits = require("./lib/albumedits");
-const albumEdits = makeAlbumEdits({ dataDir: DATA_DIR, debug: DEBUG });
+const albumEdits = makeAlbumEdits({ dataDir: DATA_DIR, debug: DEBUG }), albumVersions = require("./lib/albumversions").makeAlbumVersions({ dataDir: DATA_DIR, artistKey: (s) => search.artistKey(s), normalize: (s) => search.normalize(s), baseOf: (t) => require("./lib/discography").baseOf(t, require("./lib/qobuzlibrary").bareTitle), log: makeLogger("versions") });   // one tile per album (item 64)
 
 const { makeAlbumArt } = require("./lib/albumart");
 const albumArt = makeAlbumArt({
@@ -632,7 +632,7 @@ async function buildIndex() {
   // loadRecords, which mints the offsets and byId/byOffset maps from whatever
   // row set it is handed.
   rows = albumMerges.apply(rows);
-  search.loadRecords(index, rows);
+  search.loadRecords(index, rows); albumVersions.apply(index);   // one tile per album (lib/albumversions.js, item 64)
   // Remember which scan this index reflects, so a later rescan is noticed even
   // when it was started outside the app.
   indexScanStamp = (state.server && state.server.lastScan) != null ? String(state.server.lastScan) : null;
@@ -740,14 +740,14 @@ async function applyAddedTimes(sig, albumCount) {
   // existed still supplies the added times while the sweep re-runs for the rest.
   if (cached) {
     stampAddedTimes(cached.added);
-    if (cached.format) { stampAlbumFormats(cached.format); return; }
+    if (cached.format) { stampAlbumFormats(cached.format); albumVersions.apply(index); index.builtAt = Date.now(); libraryViewCache.clear(); return; }   // the main version is the best copy: regroup
   }
   if (addedSweeping || !state.lms) return;
   addedSweeping = true;
   try {
     const { added, format } = await state.lms.albumAddedTimes();
     const hit = stampAddedTimes(added);
-    const qhit = stampAlbumFormats(format);
+    const qhit = stampAlbumFormats(format); albumVersions.apply(index); index.builtAt = Date.now(); libraryViewCache.clear();
     writeAddedCache(sig, added, format);
     if (DEBUG) console.log("[index] added times for", hit, "and formats for", qhit,
                            "of", albumCount, "albums");
@@ -929,7 +929,7 @@ function albumOut(rec) {
   // would leave every tile already on screen showing its old state until
   // something rebuilt it, making the Appearance toggle look like it had done
   // nothing until you navigated away and back.
-  if (rec.quality) { o.quality = rec.quality; if (rec.hires) o.hires = true; }
+  if (rec.quality) { o.quality = rec.quality; if (rec.hires) o.hires = true; } if (rec.versionCount > 1) o.versions = rec.versionCount;   // "N versions" (item 64)
   return o;
 }
 
@@ -943,7 +943,7 @@ app.get("/api/search", (req, res) => {
   // Roon build's shape exactly. `albums` is kept as an alias for any older
   // caller. Labels come from the derived label index (empty until it seeds).
   if (!q) return res.json({ query: q, results: [], albums: [], labels: [], artists: [], indexed: index.records.length });
-  const results = search.searchAlbums(index, q, limit);
+  const results = search.searchAlbums({ ...index, records: index.shown || index.records }, q, limit);   // one tile per album (item 64)
   res.json({
     query:   q,
     indexed: index.records.length,
@@ -990,7 +990,7 @@ app.get("/api/artist-albums", async (req, res) => {
     (norm && search.normalize(al.subtitle || "").includes(norm));
 
   const primary = new Map(), featured = new Map();   // offset → record
-  for (const al of index.records) {
+  for (const al of (index.shown || index.records)) {   // one tile per album (item 64)
     if (isMain(al)) primary.set(al.offset, al);
     else if (isCredited(al)) featured.set(al.offset, al);
   }
@@ -1018,7 +1018,7 @@ app.get("/api/artist-albums", async (req, res) => {
       for (const c of contributors) {
         const { albums } = await state.lms.listAlbums({ start: 0, count: 500, artistId: c.id });
         for (const row of albums) {
-          const rec = index.byId.get(String(row.id));
+          const hit = index.byId.get(String(row.id)), rec = hit && hit.versionOf !== undefined ? index.byOffset.get(hit.versionOf) : hit;   // its album's main (item 64)
           if (!rec || primary.has(rec.offset)) continue;
           if (isMain(rec)) { featured.delete(rec.offset); primary.set(rec.offset, rec); }
           else featured.set(rec.offset, rec);
@@ -1040,7 +1040,7 @@ require("./lib/onlinelib").route(app, { state, index, notConnected, services: ()
 
 app.get("/api/library-stats", (req, res) => {
   if (!state.connected) return notConnected(res);
-  res.json({ albums: index.records.length, building: index.records.length === 0 && !!indexBuilding });
+  res.json({ albums: (index.shown || index.records).length, building: index.records.length === 0 && !!indexBuilding });
 });
 
 // Genre list for the Home "Browse by genre" row, biggest-first (the frontend
@@ -1100,7 +1100,7 @@ app.get("/api/album", async (req, res) => {
     const tracks = await tracksForRecord(rec);
     res.json({
       album:  { offset: rec.offset, title: rec.title, subtitle: rec.subtitle, image_key: rec.image_key, year: rec.year,
-                merge_id: rec.mergeId || null, part_count: rec.partCount || null,
+                merge_id: rec.mergeId || null, part_count: rec.partCount || null, main: rec.versionOf === undefined, versions: albumVersions.copies(index, rec).length,   // item 64
                 quality: rec.quality || null, hires: !!rec.hires, edited: !!rec.edited, source: rec.source || null },   // source: qobuz/tidal, its service's ⊕ (lib/streaminglib.js)
       // track_id is the track's PLACE in this list (identity is offset + place;
       // no LMS id ever leaves the server). length/tracknum/disc are for the
@@ -1243,7 +1243,7 @@ app.post("/api/album/edit", async (req, res) => {
     rec.year     = (edit && edit.year   != null) ? edit.year   : rec.year;
     if (edit && edit.art != null) rec.image_key = edit.art;
     rec.edited = !!edit || !!merged;
-    search.reindexRecord(index, rec);
+    search.reindexRecord(index, rec); albumVersions.apply(index); libraryViewCache.clear();   // a new name may group anew (item 64)
     // Owner edits are durable immediately (not just on the debounce timer).
     albumEdits.flushNow();
     albumArt.flushNow();
@@ -1273,7 +1273,7 @@ app.delete("/api/album/edit", async (req, res) => {
   // the background sweep rescued, else nothing.
   const stored = albumArt.storedFor(origTitle, origArtist);
   rec.image_key = rec.origImageKey || stored || null;
-  search.reindexRecord(index, rec);
+  search.reindexRecord(index, rec); albumVersions.apply(index); libraryViewCache.clear();
   res.json({ album: albumView(rec) });
 });
 
@@ -2412,11 +2412,11 @@ app.post("/api/play-unheard", async (req, res) => {
   // heard recently, so the Shortcut always plays something.
   const cutoff = Date.now() - 6 * 30 * 24 * 60 * 60 * 1000;
   const heard = playsLog.getPlayedTitlesSince(cutoff);
-  const unplayed = index.records.filter(rec => {
+  const unplayed = (index.shown || index.records).filter(rec => {   // one tile per album (item 64)
     const t = (rec.title || "").toLowerCase().trim();
     return !(t && heard.has(t));
   });
-  const from = unplayed.length ? unplayed : index.records;
+  const from = unplayed.length ? unplayed : (index.shown || index.records);
   const rec = from[Math.floor(Math.random() * from.length)];
   try { await state.lms.playAlbum(zoneId, rec.id, "now"); res.json({ ok: true, album: { title: rec.title, subtitle: rec.subtitle } }); }
   catch (e) { res.status(500).json({ error: e.message }); }
@@ -2490,7 +2490,7 @@ async function runRadioFor(zoneId, allowPlay) {
   if (!index.records.length) return;
   radioBusy.add(zoneId);
   try {
-    const rec = index.records[Math.floor(Math.random() * index.records.length)];
+    const shown = index.shown || index.records, rec = shown[Math.floor(Math.random() * shown.length)];   // one tile per album (item 64)
     await playRecord(zoneId, rec, want === "play" ? "now" : "queue");
     log.info("radio:", want, "\u201c" + rec.title + "\u201d on", zoneId);
   } catch (e) {
@@ -2516,7 +2516,7 @@ async function shortcutPlay(req, res, pickUnheard) {
   if (!p) return res.status(404).json({ error: "Unknown zone", zones: state.players.map(x => x.name) });
   await ensureIndex();
   if (!index.records.length) return res.status(503).json({ error: "No albums available" });
-  let pool = index.records;
+  let pool = index.shown || index.records;   // one tile per album (item 64)
   if (pickUnheard) {
     const cutoff = Date.now() - 6 * 30 * 24 * 60 * 60 * 1000;
     const heard = playsLog.getPlayedTitlesSince(cutoff);
@@ -2813,7 +2813,7 @@ app.get("/api/artist-info", async (req, res) => {
 });
 
 // LMS's own settings: the page the apps frame, and its plugins (lib/lms-settings-routes.js).
-require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins"), changed: () => lmsChanged(), port: PORT }); const listenLaterPlugin = require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName, albumOut, apps: () => (state.connected ? apps() : null) }); require("./lib/lbforyou").mountLbForYou(app, { apps: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("lbforyou") }); require("./lib/streaminglib").mountStreamingLib(app, { tidal: { favourites: (pid) => require("./lib/lmshelper").shared().favourites("tidal", pid), forget: () => require("./lib/lmshelper").shared().forget("tidal") }, lms: () => (state.connected ? state.lms : null), player: () => (state.players[0] && state.players[0].id) || null, record: (o) => index && index.byOffset.get(o), notConnected, log: log.child("streaminglib"), qobuz: { favourites: qobuzFavorites, key: qobuzFavKey, byToken: (t) => { const e = qobuzActionStore.get(t); return e && Date.now() - e.at < QOBUZ_ACTION_TTL ? e : null; }, resolve: (pid, a, t) => smartSources.find(pid, a, t, "qobuz").then((h) => h && h.row), forget: () => { qobuzFavs.forget(); } } }); const appSearch = require("./lib/search-routes").mountAppSearch(app, { engine: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("search"), skip: require("./lib/apps").REVIEW_TEXT_TAGS }); require("./lib/smartpickalbum").mountSmartPickAlbum(app, { ready: (res) => smartReady(res), player: () => (state.players[0] && state.players[0].id) || null, find: (pid, a, t, s) => smartSources.find(pid, a, t, s), put: qobuzActionPut, imageKey: qobuzImageKey, inLibrary: (t, a) => require("./lib/qobuzlibrary").inLibrary(t, a, findRecordByName) }); { const D = require("./lib/discography"); D.mountDiscography(app, D.makeDiscography({ engine: () => (state.connected ? apps() : null), appSearch: () => appSearch, services: (pid) => smartSources.services(pid), artistKey: search.artistKey, normalize: search.normalize, bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: log.child("discography") }), { connected: (res) => (state.connected ? true : (notConnected(res), false)), player: appsPlayer, records: () => index.records, record: (o) => index && index.byOffset.get(o), albumOut, artistKey: search.artistKey, log: log.child("discography") }); } { const B = require("./lib/backup"); B.mountBackups(app, B.makeBackups({ dataDir: DATA_DIR, version: require("./package.json").version, log: log.child("backup") }), { load: loadSettings, save: saveSettings, raw: express.raw({ type: () => true, limit: "500mb" }), restart: () => process.exit(75), log: log.child("backup") }); }   // + Listen Later (its plugin), Home's ListenBrainz For You, a streaming album in its service's library, a Smart Pick's album page, an artist's albums on the services and an album's versions (lib/discography.js); backup and restore, kept in data/backups, by hand or on a schedule (lib/backup.js, item 41)
+require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins"), changed: () => lmsChanged(), port: PORT }); const listenLaterPlugin = require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName, albumOut, apps: () => (state.connected ? apps() : null) }); require("./lib/lbforyou").mountLbForYou(app, { apps: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("lbforyou") }); require("./lib/streaminglib").mountStreamingLib(app, { tidal: { favourites: (pid) => require("./lib/lmshelper").shared().favourites("tidal", pid), forget: () => require("./lib/lmshelper").shared().forget("tidal") }, lms: () => (state.connected ? state.lms : null), player: () => (state.players[0] && state.players[0].id) || null, record: (o) => index && index.byOffset.get(o), notConnected, log: log.child("streaminglib"), qobuz: { favourites: qobuzFavorites, key: qobuzFavKey, byToken: (t) => { const e = qobuzActionStore.get(t); return e && Date.now() - e.at < QOBUZ_ACTION_TTL ? e : null; }, resolve: (pid, a, t) => smartSources.find(pid, a, t, "qobuz").then((h) => h && h.row), forget: () => { qobuzFavs.forget(); } } }); const appSearch = require("./lib/search-routes").mountAppSearch(app, { engine: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("search"), skip: require("./lib/apps").REVIEW_TEXT_TAGS }); require("./lib/smartpickalbum").mountSmartPickAlbum(app, { ready: (res) => smartReady(res), player: () => (state.players[0] && state.players[0].id) || null, find: (pid, a, t, s) => smartSources.find(pid, a, t, s), put: qobuzActionPut, imageKey: qobuzImageKey, inLibrary: (t, a) => require("./lib/qobuzlibrary").inLibrary(t, a, findRecordByName) }); { const D = require("./lib/discography"); D.mountDiscography(app, D.makeDiscography({ engine: () => (state.connected ? apps() : null), appSearch: () => appSearch, services: (pid) => smartSources.services(pid), artistKey: search.artistKey, normalize: search.normalize, bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: log.child("discography") }), { connected: (res) => (state.connected ? true : (notConnected(res), false)), player: appsPlayer, records: () => index.records, record: (o) => index && index.byOffset.get(o), albumOut, artistKey: search.artistKey, copies: (rec) => albumVersions.copies(index, rec), log: log.child("discography") }); require("./lib/albumversions").mountAlbumVersions(app, albumVersions, { connected: (res) => (state.connected ? true : (notConnected(res), false)), index: () => index, changed: () => { index.builtAt = Date.now(); libraryViewCache.clear(); } }); } { const B = require("./lib/backup"); B.mountBackups(app, B.makeBackups({ dataDir: DATA_DIR, version: require("./package.json").version, log: log.child("backup") }), { load: loadSettings, save: saveSettings, raw: express.raw({ type: () => true, limit: "500mb" }), restart: () => process.exit(75), log: log.child("backup") }); }   // + Listen Later (its plugin), Home's ListenBrainz For You, a streaming album in its service's library, a Smart Pick's album page, an artist's albums on the services and an album's versions (lib/discography.js); backup and restore, kept in data/backups, by hand or on a schedule (lib/backup.js, item 41)
 
 // ---------------------------------------------------------------------------
 // Album metadata extras: release year + record label + Pitchfork score/
@@ -2922,7 +2922,7 @@ app.get("/api/home/history", async (req, res) => {
       // A play can name an album that is no longer in the library (a rescan,
       // or a catalogue album streamed but never imported). Skip it rather
       // than painting a tile that opens nothing.
-      const rec = findRecordByName(r.title, r.artist);
+      const hit = findRecordByName(r.title, r.artist), rec = hit && hit.versionOf !== undefined ? index.byOffset.get(hit.versionOf) : hit;   // its album's main (item 64)
       if (!rec) continue;
       albums.push(albumOut(rec));
     }
@@ -2938,7 +2938,7 @@ app.get("/api/home/unplayed", async (req, res) => {
   if (!Number.isFinite(count) || count <= 0 || count > 96) count = 12;
   try {
     await ensureIndex();
-    const pool = index.records;
+    const pool = index.shown || index.records;   // one tile per album (item 64)
     if (!pool.length) return res.json({ albums: [], total: 0, months });
     const cutoff = Date.now() - months * 30 * 24 * 60 * 60 * 1000;
     const heard = playsLog.getPlayedTitlesSince(cutoff);
@@ -2969,7 +2969,7 @@ app.get("/api/home/album-of-the-day", async (req, res) => {
   if (!state.connected) return notConnected(res);
   try {
     await ensureIndex();
-    const pool = index.records;
+    const pool = index.shown || index.records;   // one tile per album (item 64)
     if (!pool.length) return res.json({ album: null });
     // Deterministic index from the local date (YYYY-M-D, no zero padding — the
     // exact format the sibling app hashes, so picks stay in step).
@@ -2981,7 +2981,7 @@ app.get("/api/home/album-of-the-day", async (req, res) => {
     // same date. Re-picks only if the remembered album has actually gone.
     const pickedId = homePicks.stable(
       "aotd", dstr,
-      (id) => index.byId.has(String(id)),
+      (id) => { const r = index.byId.get(String(id)); return !!r && r.versionOf === undefined; },   // a main version (item 64)
       () => { const r = pool[fnv1aHash(dstr) % pool.length]; return r ? String(r.id) : null; }
     );
     const rec = pickedId != null ? index.byId.get(String(pickedId)) : null;
@@ -3143,7 +3143,7 @@ app.get("/api/filters/decades", async (req, res) => {
   try {
     await ensureIndex();
     const counts = new Map();   // 1990 → n
-    for (const rec of index.records) {
+    for (const rec of (index.shown || index.records)) {
       if (!rec.year || rec.year < 1000) continue;
       const start = Math.floor(rec.year / 10) * 10;
       counts.set(start, (counts.get(start) || 0) + 1);
@@ -3320,7 +3320,7 @@ function libraryView(q) {
   const hit = libraryViewCache.get(sig);
   if (hit) return hit;
 
-  let list = index.records;
+  let list = index.shown || index.records;   // one tile per album (item 64)
   // Sequential filters = AND across facets; facetMatch is OR within one.
   for (const { def, sel } of picked) list = list.filter(r => facetMatch(sel, def.values(r)));
   if (prefix) {
@@ -3402,7 +3402,7 @@ app.get("/api/library/facets", async (req, res) => {
     // longer disagree, which is what the two hand-written copies allowed.
     const counts = defs.map(() => new Map());
     const covered = defs.map(() => 0);
-    for (const r of index.records) {
+    for (const r of (index.shown || index.records)) {
       defs.forEach((d, i) => {
         const vals = d.values(r);
         if (vals.length) covered[i]++;
@@ -3437,7 +3437,7 @@ app.get("/api/library/facets", async (req, res) => {
                covered: covered[i] };
     });
     res.json({
-      total: index.records.length,
+      total: (index.shown || index.records).length,
       facets,
       // Whether any play history exists at all — the client hides the
       // Listening facet entirely rather than offering filters that match all.
@@ -3612,7 +3612,7 @@ app.post("/api/settings/display", (req, res) => {
 app.get("/display", (req, res) => res.sendFile(path.join(__dirname, "public", "display.html")));
 // The Shelf (lib/shelf-routes.js): its page, the whole library it flicks through, and its switch (off by default).
 require("./lib/shelf-routes").mountShelf(app, { publicDir: path.join(__dirname, "public"), features, connected: () => state.connected,
-  ensureIndex, builtAt: () => index.builtAt || 0, libraryView, formatOf: (al) => al.quality || null, records: () => index.records, mainArtists: search.mainArtistNames,
+  ensureIndex, builtAt: () => index.builtAt || 0, libraryView, formatOf: (al) => al.quality || null, records: () => index.shown || index.records, mainArtists: search.mainArtistNames,
   favOf: (al) => favourites.has(al.title, al.subtitle) || favourites.has(al.origTitle || al.title, al.origArtist || al.subtitle),
   labelOf: (al) => { const l = features.enabled("labels") ? labels.labelForAlbum({ title: al.title, subtitle: al.subtitle }) : null; return l ? labels.canonicalName(l) : null; } });
 
@@ -3683,7 +3683,7 @@ app.get("/api/display/content", async (req, res) => {
     const artistK = search.artistKey(primaryArtist);
     const moreArtist = [];
     if (artistK) {
-      for (const al of index.records) {
+      for (const al of (index.shown || index.records)) {
         if (moreArtist.length >= 12) break;
         if (search.normalize(al.title) === npTitleN) continue;
         if ((al.artistNames || []).some(a => (a.k || a.n) === artistK)) {
@@ -3698,7 +3698,7 @@ app.get("/api/display/content", async (req, res) => {
     const targetKey = labelName ? labels.groupKey(labelName) : null;
     if (targetKey) {
       const picks = [];
-      for (const al of index.records) {
+      for (const al of (index.shown || index.records)) {
         if (picks.length >= 12) break;
         if (search.normalize(al.title) === npTitleN) continue;
         const alLabel = labels.labelForAlbum(al);

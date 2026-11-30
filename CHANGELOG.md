@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - One tile per album, in the web app and Mallard, as Mandarin: the same album in your files and imported from Qobuz or TIDAL, or in another edition, is one album in the Library and every list, shown by its main version (the best copy, or the one you choose), its tile saying "3 versions". The others are under the album's Versions, and ⋯ on one of them makes it the main version.
 - Fixed - An album's Versions lists Qobuz's and TIDAL's other editions (remasters, deluxe and special editions) as well as the library's, in the web app and Mallard: each service is searched for the artist and the title. As in Mandarin, the same title from another year with no edition words is another album, not a version, and each row says where it is from, its year and its quality.
 - Fixed - Settings → LMS server → Plugins → Repositories says the Mallard helper version Lyrion really runs, in the web app and Mallard: "installed and working", or that Lyrion has an older one and to update it (it used to show the server's own copy's number).
 - Fixed - The server's update notes, in the web app and Mallard (Settings → System), read as plain text: no "###", "**" or back-ticks, no sentence broken in the middle, and the whole of a release's notes rather than the first 600 characters cut mid-word.

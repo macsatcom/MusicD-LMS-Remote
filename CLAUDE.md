@@ -362,6 +362,11 @@ tags, no automatic releases, no cluttered history.
   `/api/streaming/library`.
   VERSIONS SEARCH "artist title" on each service (item 63: the artist-page walk found none on real pages), all at
   once, 15 s each; MANDARIN'S RULE: the same title, another year, no edition words is ANOTHER record (Peter Gabriel's).
+  ONE TILE PER ALBUM (item 64, `lib/albumversions.js`): the library's copies grouped by Mandarin's rules; `index.shown`
+  (the main versions) is what every LIST reads (`index.shown || index.records`), `index.records`/`byId`/`byOffset` keep
+  EVERY copy (opening, playing, matching, Smart Picks' owned checks, MPP's album_offset, merges must see them all).
+  Regrouped after loadRecords, when the formats land (the main is the best copy) and after an edit; a list that maps an
+  LMS row or a name to a record maps a non-main copy to its main (`versionOf`). The choice: data/album-versions.json.
 - **Backup and restore** (`lib/backup.js`; owner, item 41): ONE JSON file per backup in data/backups (the volume), the
   server's own STATE files and artwork/ — never caches, logs, or `tailscale/` (the node's identity). Ten of manual,
   scheduled and uploaded together, three "before" apart. A restore writes a "before" backup first, then the files, then

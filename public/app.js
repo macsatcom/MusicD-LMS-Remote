@@ -2209,7 +2209,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     meta.className = "album-meta";
     meta.innerHTML = `<div class="album-title"></div><div class="album-artist"></div>`;
     meta.querySelector(".album-title").textContent  = a.title    || "Untitled";
-    meta.querySelector(".album-artist").textContent = a.subtitle || "";
+    meta.querySelector(".album-artist").textContent = a.subtitle || ""; if (a.versions > 1) meta.insertAdjacentHTML("beforeend", `<div class="album-versions-line">${Number(a.versions)} versions</div>`);   // one tile per album (item 64)
 
     btn.appendChild(artWrap);
     btn.appendChild(meta);

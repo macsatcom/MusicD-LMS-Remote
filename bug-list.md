@@ -386,3 +386,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     title from another year with NO edition words is another record (Peter Gabriel's four), not a version; Mandarin's
     rows say where each is from, its year and its quality ("Your files · 1998 · 24/96"). Mandarin itself lists only
     copies in the library; the services' editions you don't have are this item's addition, with ＋: *on dev (testing).*
+64. **One tile per album, its other copies under Versions** (owner, 30 Nov, choosing Mandarin's way): the same album in
+    your files and imported from Qobuz or TIDAL, or in another edition, was a tile each. Now `lib/albumversions.js`
+    groups them as Mandarin's Library.Versions.cs does — the same act and title with the edition words off, joined when
+    the same year, either has an edition word, or different sources a year apart; a compilation never; an edition of a
+    title several albums share (Peter Gabriel's four) can't say which and stays its own — and every list (Library, Home,
+    random, search, artist pages, labels, the Shelf, the wall display) shows the MAIN version: your choice, else the best
+    copy (lossless, rate, depth), then your own files, the newest. Tiles say "3 versions"; the album page's Versions lists
+    the copies with Main; ⋯ on another copy says Make this the main version (kept in data/album-versions.json across
+    rescans, and in backups). Every copy still opens and plays: *on dev (testing).*

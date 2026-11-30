@@ -80,7 +80,7 @@ private fun VersionRow(v: AlbumVersion, client: () -> ServerClient?, onAlbum: (L
             }
             Column(Modifier.weight(1f)) {
                 Text(v.label, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.W600, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(v.from, v.year?.toString(), v.album?.quality).joinToString(" · ") + if (v.current) " · Viewing" else "",
+                Text(listOfNotNull(v.from, v.year?.toString(), v.album?.quality).joinToString(" · ") + (if (v.main) " · Main" else "") + if (v.current) " · Viewing" else "",
                     color = if (v.current) MaterialTheme.colorScheme.secondary else paletteColor(Palette.TEXT_DIM), fontSize = 13.sp)
             }
             val ref = v.ref

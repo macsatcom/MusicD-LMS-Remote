@@ -33,4 +33,16 @@ class DiscographyTest {
         assertEquals("tidal://album:7", v[2].ref?.get("url")); assertFalse("TIDAL's the library hasn't: ＋", v[2].inService)
         assertEquals(2018, v[2].year)
     }
+
+    @Test fun oneTilePerAlbumTheMainCopyMarkedAndATileSaysItsVersions() {   // item 64
+        val v = AlbumVersion.list(JSONObject("""{"versions":[
+            {"kind":"library","album":{"offset":1,"title":"Mezzanine","subtitle":"Massive Attack"},"label":"1998 release","source":"library","current":true},
+            {"kind":"library","album":{"offset":2,"title":"Mezzanine","subtitle":"Massive Attack","quality":"24/96"},"label":"1998 release","source":"qobuz","main":true}]}"""))
+        assertFalse(v[0].main); assertTrue(v[1].main)
+        val tile = AlbumSummary.parse(JSONObject("""{"offset":2,"title":"Mezzanine","subtitle":"Massive Attack","versions":3}"""))
+        assertEquals(3, tile.versions)
+        val page = Album.parse(JSONObject("""{"album":{"offset":1,"title":"Mezzanine","subtitle":"Massive Attack","main":false},"tracks":[]}"""))
+        assertFalse("another copy: ⋯ offers Make this the main version", page.mainVersion)
+        assertTrue("a server that doesn't say: the main", Album.parse(JSONObject("""{"album":{"offset":1,"title":"X","subtitle":"Y"},"tracks":[]}""")).mainVersion)
+    }
 }

@@ -59,6 +59,7 @@ import com.musicd.mallard.client.ArtistAct
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.albumVersions
+import com.musicd.mallard.client.makeMainVersion
 import com.musicd.mallard.client.FavouriteKey
 import com.musicd.mallard.client.LibraryClient
 import com.musicd.mallard.client.NavList
@@ -163,6 +164,15 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
     // Listen Later (its LMS plugin): the menu offers its two lists while LMS has it, asked once a page.
     var listenLater by remember { mutableStateOf(com.musicd.mallard.client.ListenLater.installed) }
     LaunchedEffect(Unit) { client()?.let { c -> withContext(Dispatchers.IO) { runCatching { c.listenLaterInstalled() } }.onSuccess { listenLater = it } } }
+    // One tile per album (item 64): this copy made its album's main version, the one the Library shows
+    fun makeMain() {
+        val c = client() ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { c.makeMainVersion(offset) } }
+                .onSuccess { album = album?.copy(mainVersion = true); versions = null; toast("This is now the main version — the Library shows it") }
+                .onFailure { toast(Failure.said(it, "Couldn't change that")) }
+        }
+    }
     fun addLater(list: String) {
         val c = client() ?: return
         scope.launch { toast(withContext(Dispatchers.IO) { runCatching { c.listenLaterAdd(offset, list) } }.getOrElse { Failure.said(it, "Listen Later couldn't save it") }) }
@@ -214,7 +224,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         Button(onClick = { play("Queued") { it.playAlbum(offset, zone, "queue") } }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.parity("album.queue", Contract.label("album.queue")).weight(1f).height(42.dp)) { Text(Contract.label("album.queue"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                         MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
-                            onListenLater = if (listenLater) { list -> addLater(list) } else null, service = service, onService = { setService(service?.inLibrary != true) })
+                            onListenLater = if (listenLater) { list -> addLater(list) } else null, service = service, onService = { setService(service?.inLibrary != true) }, onMakeMain = { makeMain() })
                     }
                 }
             }
@@ -245,7 +255,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                                 onQueue = { play("Queued") { it.playAlbum(offset, zone, "queue") } }, onLater = { addLater(it) }, onLike = { setFavourite(a, !favourite) },
                                 serviceAdd = service?.takeIf { it.inLibrary == false }?.let { "Add to ${it.name} library" }, onServiceAdd = { setService(true) }) { trigger ->
                                 MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
-                                    onListenLater = if (listenLater) { list -> addLater(list) } else null, trigger = trigger, service = service, onService = { setService(service?.inLibrary != true) })
+                                    onListenLater = if (listenLater) { list -> addLater(list) } else null, trigger = trigger, service = service, onService = { setService(service?.inLibrary != true) }, onMakeMain = { makeMain() })
                             }
                         }
                         aboutHead(a, extras, onPage)

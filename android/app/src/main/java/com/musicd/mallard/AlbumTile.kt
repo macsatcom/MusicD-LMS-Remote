@@ -81,6 +81,9 @@ internal fun AlbumTile(a: AlbumSummary, prefs: WallPrefs, coverPx: Int, client: 
                     fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (a.subtitle.isNotEmpty()) Text(a.subtitle, Modifier.parity("library.album-artist wall.album-artist artist.album-artist home.album-artist search.album-artist").padding(top = 1.dp).lineBox(artist, artistLine), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = artist, lineHeight = artistLine, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // one tile per album (item 64; the web's .album-versions-line): its other copies are under Versions
+                if ((a.versions ?: 0) > 1) Text("${a.versions} versions", Modifier.padding(top = 1.dp).lineBox(artist, artistLine), color = paletteColor(Palette.TEXT_FAINT),
+                    fontSize = artist, lineHeight = artistLine, maxLines = 1)
             }
         }
     }

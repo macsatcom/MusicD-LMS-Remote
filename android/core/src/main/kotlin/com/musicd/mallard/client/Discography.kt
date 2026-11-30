@@ -23,7 +23,7 @@ data class ArtistDiscography(val heading: String, val albums: List<AppRow>) {
  * library's ([album]; [current] the one open) or a service's the library hasn't ([row]), with its [label] (its edition,
  * or "1998 release") and [source] ("library" for its own files, "qobuz", "tidal"…).
  */
-data class AlbumVersion(val label: String, val source: String, val current: Boolean, val album: AlbumSummary?, val row: AppRow?) {
+data class AlbumVersion(val label: String, val source: String, val current: Boolean, val album: AlbumSummary?, val row: AppRow?, val main: Boolean = false) {
     /** Where it is from, in words: "Your files", "Qobuz", "TIDAL". */
     val from: String get() = FROM[source] ?: source
     /** Its year, where it is known. */
@@ -36,7 +36,7 @@ data class AlbumVersion(val label: String, val source: String, val current: Bool
     companion object {
         private val FROM = mapOf("library" to "Your files", "qobuz" to "Qobuz", "tidal" to "TIDAL", "deezer" to "Deezer", "spotty" to "Spotify")
         fun parse(j: JSONObject) = AlbumVersion(j.optString("label"), j.optString("source", "library"), j.optBoolean("current", false),
-            j.optJSONObject("album")?.let(AlbumSummary::parse), j.optJSONObject("row")?.let(AppRow::parse))
+            j.optJSONObject("album")?.let(AlbumSummary::parse), j.optJSONObject("row")?.let(AppRow::parse), j.optBoolean("main", false))
         fun list(j: JSONObject): List<AlbumVersion> { val a = j.optJSONArray("versions") ?: return emptyList(); return (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::parse) } }
     }
 }
@@ -50,3 +50,6 @@ fun ServerClient.artistDiscography(artist: String, zone: String): ArtistDiscogra
 /** The library album at [offset]'s versions: the library's, then the services'. */
 fun ServerClient.albumVersions(offset: Long, zone: String): List<AlbumVersion> =
     AlbumVersion.list(getJson("/api/album/versions?offset=$offset&zone=" + enc(zone), 45_000))
+
+/** Make the library album at [offset] its album's main version, the copy the Library shows (item 64; POST /api/album/main). */
+fun ServerClient.makeMainVersion(offset: Long) { post("/api/album/main", org.json.JSONObject().put("offset", offset)) }

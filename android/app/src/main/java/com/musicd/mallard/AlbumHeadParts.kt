@@ -38,7 +38,8 @@ import com.musicd.mallard.client.Palette
  */
 @Composable
 internal fun MoreMenu(a: Album, onPlay: (String, String) -> Unit, onPage: (String, String?) -> Unit, onListenLater: ((String) -> Unit)? = null,
-                      trigger: (@Composable (onOpen: () -> Unit) -> Unit)? = null, service: com.musicd.mallard.client.ServiceLibrary? = null, onService: () -> Unit = {}) {
+                      trigger: (@Composable (onOpen: () -> Unit) -> Unit)? = null, service: com.musicd.mallard.client.ServiceLibrary? = null, onService: () -> Unit = {},
+                      onMakeMain: (() -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     val kinds = a.actions.map { it.kind }.toSet()
     Box {
@@ -60,6 +61,9 @@ internal fun MoreMenu(a: Album, onPlay: (String, String) -> Unit, onPage: (Strin
                 DropdownMenuItem(text = { Text(words, fontSize = 15.sp, lineHeight = 21.sp) }, contentPadding = PaddingValues(10.dp), onClick = { open = false; onListenLater(list) })
             // its service's library (Qobuz, TIDAL; the web's streaming-lib.js): Add to … / Remove from … library
             service?.menuWords?.let { w -> DropdownMenuItem(text = { Text(w, fontSize = 15.sp, lineHeight = 21.sp) }, contentPadding = PaddingValues(10.dp), onClick = { open = false; onService() }) }
+            // a copy that isn't its album's main version (item 64; the web's album-versions.js): make it the one the Library shows
+            if (onMakeMain != null && !a.mainVersion && a.album.offset >= 0) DropdownMenuItem(text = { Text("Make this the main version", fontSize = 15.sp, lineHeight = 21.sp) },
+                contentPadding = PaddingValues(10.dp), onClick = { open = false; onMakeMain() })
             val lead = com.musicd.mallard.client.Artists.lead(a.album.subtitle)
             if (lead.isNotEmpty()) DropdownMenuItem(text = { Text("Go to $lead", fontSize = 15.sp, lineHeight = 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }, contentPadding = PaddingValues(10.dp),
                 onClick = { open = false; onPage("artist", lead) })
