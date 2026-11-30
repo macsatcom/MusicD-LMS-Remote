@@ -194,7 +194,8 @@ tags, no automatic releases, no cluttered history.
     (`CardLayout`, + `ShareCardPainter.kt`, `ShareSheet.kt`). The owner rule is
     that the two apps' cards are the same picture: `lib/sharecard.test.js` and
     `ShareCardTest.kt` run the same cases with the same stand-in font, so a
-    number changed in one copy alone fails a suite.
+    number changed in one copy alone fails a suite. Whether the card carries the
+    review is the server's ONE switch (`lib/sharecardprefs.js`, extras `card.review`).
 - **USB DAC** (owner request, as Mandarin): Mandarin's own USB Audio Class
   driver, ported PCM-only — `src/main/cpp/usb_jni.cc` (its JNI names
   `Java_com_musicd_mallard_*`; built by CMake with NDK 27.2.12479018, which

@@ -1401,6 +1401,20 @@
           </div>
           <div id="fanart-key-status" class="settings-token-status"></div>
         </div>
+
+        <div class="settings-divider"></div>
+
+        <!-- The share card's review on or off (lib/sharecardprefs.js; share-card-prefs.js; Mallard's MetadataPane). -->
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label">Review on the share card <button class="settings-info-btn" data-info="The album's review, from the Music &amp; Artist Information plugin, printed on the share card. Its reviews are sometimes for the wrong album: switched off, the card carries the title, artist, release and Pitchfork score only. The album page's About still shows the review." aria-label="Info">ⓘ</button></span>
+            <label class="switch">
+              <input type="checkbox" id="share-card-review" aria-label="Review on the share card" checked>
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="settings-note">On by default. Both apps draw the same card.</div>
+        </div>
       </div>
 
       <!-- Wall display -->
@@ -1781,6 +1795,7 @@
   <script src="/source-badge.js"></script>
   <script src="/app.js"></script>
   <script src="/share-sheet.js"></script>
+  <script src="/share-card-prefs.js"></script>
   <script src="/shelf-entry.js"></script>
   <script src="/touch-nav.js"></script>
   <script src="/apps-browser.js"></script>

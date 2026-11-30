@@ -57,7 +57,8 @@
     else if (a && a.year != null) f.releaseRaw = String(a.year);
     if (a && a.score != null) f.score = a.score;
     if (a && a.isBestNewMusic) f.bestNewMusic = true;
-    if (a && a.description) {
+    // The review only while Settings → Artwork & metadata has it on the card (j.card, lib/sharecardprefs.js).
+    if (a && a.description && !(j.card && j.card.review === false)) {
       f.review = L.trimReview(a.description);
       f.reviewSource = String(a.descriptionSource || a.description_source || "");
     }

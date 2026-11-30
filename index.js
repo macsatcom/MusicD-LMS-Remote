@@ -2928,14 +2928,14 @@ require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.c
 //   review body is never emitted — only the score, the Best New Music flag,
 //   and a LINK to read the review on pitchfork.com (description stays null).
 // ---------------------------------------------------------------------------
+const shareCardPrefs = require("./lib/sharecardprefs").mountShareCardPrefs(app, { load: loadSettings, save: saveSettings });   // the card's review on or off
 app.get("/api/album/extras", async (req, res) => {
   const title  = String(req.query.title  || "");
   const artist = String(req.query.artist || "");
   if (!title) return res.status(400).json({ error: "title query parameter required" });
   try {
-    // LMS year: match the index like /api/album/now-playing — normalized
-    // title equality, plus (when an artist is given) a normalized subtitle
-    // that contains the artist. No artist → match on title alone.
+    // LMS year: match the index like /api/album/now-playing — normalized title equality, plus (when an
+    // artist is given) a normalized subtitle that contains the artist. No artist → match on title alone.
     const nt = search.normalize(title);
     const na = search.normalize(artist);
     const rec = index.records.find(r =>
@@ -2982,7 +2982,7 @@ app.get("/api/album/extras", async (req, res) => {
         isBestNewMusic: pitchfork ? pitchfork.isBestNewMusic : false
       };
     }
-    res.json({ year, album, artist: null });
+    res.json({ year, album, artist: null, card: shareCardPrefs.card() });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

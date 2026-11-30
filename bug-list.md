@@ -159,7 +159,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Later only while its plugin is installed); a pick already in the library still offers Listen Later; with Add to
     library set, a pick still offers Listen Later. Listen Later and Wish List show only where the plugin is installed.
 35. **Share card: the review on or off** (list item 8): a switch for the Music & Artist Information review on the card
-    (its reviews are sometimes wrong); the source to be worked on later.
+    (its reviews are sometimes wrong); the source to be worked on later. Settings → Artwork & metadata → Review on the
+    share card, on by default: one switch on the server (lib/sharecardprefs.js), carried on /api/album/extras as `card`,
+    which both apps' cards obey: *on dev (testing).*
 36. **Android Auto** (list item 9): as Mandarin's and Rouen's; minimal for safety — Smart Picks, Random albums and
     Downloads.
 37. **The Shelf in the bottom bar** (list item 10): when on, it doesn't always appear in the bottom bar beside Library;

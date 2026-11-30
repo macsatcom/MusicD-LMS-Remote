@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Settings → Artwork & metadata → Review on the share card, in the web app and Mallard: switched off, the share card leaves out the Music & Artist Information review (its reviews are sometimes for the wrong album) and carries the title, artist, release and Pitchfork score only. On by default; the album page's About still shows the review. One switch on the server, so both apps draw the same card.
+- Fixed - Mallard: a setting that fails to save goes back to what it was and says why again (since the side-menu change it stayed as tapped, silently).
 - Fixed - The side menu opens at once with its rows as they were, in Mallard and the web app, instead of asking the server four things on every opening and redrawing rows as the answers came: it keeps what it knows and reads it again in the background when the app comes back on screen, after a setting changes, or when five minutes old. The web's Pitchfork row no longer asks the server on every tap.
 - Fixed - With the Shelf on, it is always in the bottom bar beside Library from the moment the app opens, in the web app and Mallard, and it has left the side menu (a computer's browser, which has no bottom bar, keeps the menu row). Mallard's bar waited for the side menu to be opened before it showed the Shelf; both apps now keep the switch's last answer and ask again whenever the app comes back on screen.
 - Fixed - Random albums stay put, in the web app and Mallard: Home's carousel and the random wall show the same albums (the carousel is the wall's head), the same on every return and after a restart, and change only on the wall's Refresh or at midnight. The server drew a new set for every request.
