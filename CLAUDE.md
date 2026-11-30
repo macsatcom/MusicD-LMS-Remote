@@ -370,6 +370,9 @@ tags, no automatic releases, no cluttered history.
   THIS SERVER IS ITS REPOSITORY — no release: `/lms-helper/repo.xml` + `MallardHelper.zip`, packed deterministically
   (fixed dates) so the sha1 holds; the address is the Host the app used, else (loopback/tailnet) the server's own on its
   way to LMS. Bump `install.xml`'s version AND Plugin.pm's VERSION together (the test checks) or LMS won't update it.
+  THE FIXED PUBLIC ADDRESS (owner): `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml` — the website
+  (docs/ on main) serves `docs/helper/` with the SAME zip; after changing the plugin run `npm run helper:pack`
+  (`tools/helper-pack.js`), or lib/lmshelper.test.js fails (a stale zip's sha1 would make Lyrion refuse it).
   Both apps' Plugins → Repositories add it in one tap; the install is LMS's own, from Available. 1.1.0 added
   `<player> mallard stream url:` (needsClient: the stream as that player would get it), for the phone's cache ahead.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,

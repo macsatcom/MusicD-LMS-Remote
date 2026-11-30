@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Mallard helper has a fixed public address for Lyrion: https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml (Settings → Plugins → Additional repositories), the project's website serving the same plugin as your server does.
 - Changed - The server listens to Lyrion's own push channel: a player's changes, a finished scan, a library change, a player coming or going and a plugin installed or switched reach it at once (random album radio tops up straight away, Qobuz/TIDAL appear as soon as a plugin is added), and it asks Lyrion for each player's status far less often. If the channel drops it carries on polling as before.
 - Added - Qobuz and TIDAL tracks are kept ahead on the phone like your own files (your cache-ahead setting: the next tracks, at full quality at home, as Opus away), so they play on through a dead spot. Needs Mallard helper 1.1.0 in Lyrion (Lyrion offers it as an update under Plugins).
 - Added - Mallard helper, Mallard's own small Lyrion plugin: Settings → LMS server → Plugins → Repositories adds Mallard's repository in one tap, then Mallard helper installs from Available. With it, whether a Qobuz or TIDAL album is in your library comes straight from those plugins, by the album's own id, quickly and without guessing by name. It only reads; it changes nothing in Lyrion or its other plugins.
