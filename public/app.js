@@ -7733,7 +7733,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       }
 
       if (!total) {
-        grid.innerHTML = `<div class="artist-view-empty">No albums found for "${esc(artistName)}"</div>`;
+        grid.innerHTML = `<div class="artist-view-empty">No albums found for "${esc(artistName)}"</div>`; if (window.__artistDiscography) window.__artistDiscography(artistName, grid);   // the services' (artist-disc.js, item 32)
         return;
       }
 
@@ -7761,7 +7761,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         }
       }
 
-      grid.appendChild(frag);
+      grid.appendChild(frag); if (window.__artistDiscography) window.__artistDiscography(artistName, grid);   // then the services' (artist-disc.js, item 32)
     } catch (e) {
       if (countBar) {
         countBar.innerHTML =

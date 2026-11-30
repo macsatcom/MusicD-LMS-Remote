@@ -58,6 +58,7 @@ import com.musicd.mallard.client.AlbumExtras
 import com.musicd.mallard.client.ArtistAct
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.Failure
+import com.musicd.mallard.client.albumVersions
 import com.musicd.mallard.client.FavouriteKey
 import com.musicd.mallard.client.LibraryClient
 import com.musicd.mallard.client.NavList
@@ -89,6 +90,16 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
     val scope = rememberCoroutineScope()
     var zone by remember(offset) { mutableStateOf(zoneId) }
     var tab by remember(offset) { mutableStateOf("tracks") }
+    // Versions (item 33; AlbumVersions.kt): read when first shown, the Versions tab or three columns
+    var versions by remember(offset) { mutableStateOf<List<com.musicd.mallard.client.AlbumVersion>?>(null) }
+    var versionsFailed by remember(offset) { mutableStateOf<String?>(null) }
+    val wantVersions = tab == "versions" || albumWide()
+    LaunchedEffect(offset, wantVersions) {
+        if (!wantVersions || versions != null) return@LaunchedEffect
+        val c = client() ?: return@LaunchedEffect
+        versionsFailed = null
+        withContext(Dispatchers.IO) { runCatching { c.albumVersions(offset, zone) } }.fold({ versions = it }, { versionsFailed = Failure.said(it, "the server didn't answer") })
+    }
     var album by remember(offset) { mutableStateOf<Album?>(null) }
     var extras by remember(offset) { mutableStateOf<AlbumExtras?>(null) }
     var more by remember(offset) { mutableStateOf<AlbumMore?>(null) }
@@ -230,6 +241,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         }
                         aboutHead(a, extras, onPage)
                         albumAbout(null, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl)
+                        albumVersions(versions, versionsFailed, client, onAlbum = { id -> onAlbum(id, zone) }, onPage = onPage)   // under More, as the page's
                     }
                     AlbumWordsColumn(a.album.title, a.album.subtitle, extras?.review, client, ::openUrl, Modifier.weight(1f).fillMaxHeight().padding(top = 64.dp, bottom = foot))
                     LazyColumn(Modifier.width(cols.right.dp).fillMaxHeight(), contentPadding = pad) { trackItems(a) }
@@ -245,13 +257,14 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart))
                     }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
                     actionItem(a)
-                    phoneTabs(tab, 0, tabsScroll) { tab = it }
+                    phoneTabs(tab, versions?.size ?: 0, tabsScroll) { tab = it }
                     when (tab) {
+                        "versions" -> albumVersions(versions, versionsFailed, client, onAlbum = { id -> onAlbum(id, zone) }, onPage = onPage)
                         "about" -> { aboutHead(a, extras, onPage); albumAbout(extras?.review, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl) }
                         else -> trackItems(a, head = false)
                     }
                 }
-                HeldTabs(held, tab, 0, tabsScroll) { tab = it }
+                HeldTabs(held, tab, versions?.size ?: 0, tabsScroll) { tab = it }
             }
             // Back at the corner, over the glow.
             FilledIconButton(onClick = onBack, colors = disc, modifier = Modifier.parity("album.back", Contract.label("album.back")).padding(start = 12.dp, top = 12.dp).size(40.dp).align(Alignment.TopStart)) {
