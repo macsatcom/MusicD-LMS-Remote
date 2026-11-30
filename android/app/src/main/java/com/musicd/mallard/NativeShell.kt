@@ -142,6 +142,7 @@ private fun Shell(client: () -> ServerClient?) {
     val nav = rememberNavController()
     // The Shelf's switch asked again each time the app comes on screen (another device may have changed it; item 37)
     val onScreen = NativeShell.onScreen.value
+    MenuKept.load(androidx.compose.ui.platform.LocalContext.current)   // the service rows last known, before any answer (item 57)
     androidx.compose.runtime.LaunchedEffect(onScreen) {
         if (!onScreen) return@LaunchedEffect
         val c = client() ?: return@LaunchedEffect

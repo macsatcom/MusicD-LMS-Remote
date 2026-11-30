@@ -7770,39 +7770,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   const toggle  = document.getElementById("menu-toggle");
   if (!overlay || !toggle) return;
 
-  // Streaming services the SERVER can actually use. A plugin the owner removed,
-  // or one they've signed out of, must leave no trace in the UI — an entry that
-  // only fails when tapped is worse than no entry. /api/services distinguishes
-  // "not installed" from "not signed in"; both hide.
-  let servicesReady = false;
-  const usable = new Set();
-  window.__serviceUsable = (tag) => !servicesReady || usable.has(tag);
-  async function loadServices(force) {
-    try {
-      const r = await fetch("/api/services" + (force ? "?refresh=1" : ""), { cache: "no-store" });
-      if (!r.ok) return;
-      const j = await r.json();
-      usable.clear();
-      for (const s of (j.services || [])) if (s.usable) usable.add(s.tag);
-      servicesReady = true;
-      paintServiceItems(j.services || []);
-    } catch (e) { /* leave everything shown rather than hiding on a blip */ }
-  }
-  function paintServiceItems(list) {
-    const browse = overlay.querySelector('.menu-item[data-target="server-browse-toggle"]');
-    if (browse) {
-      browse.classList.toggle("hidden", !usable.has("qobuz"));
-      // The label is the server's bare service name ("Qobuz"), as the Roon build's menu.
-      const q = list.find(s => s.tag === "qobuz");
-      const label = browse.querySelector("span");
-      if (label && q && q.name) label.textContent = q.name;
-    }
-    const tidal = document.getElementById("menu-item-tidal");   // its plugin's page (apps-browser.js standIn)
-    if (tidal) tidal.classList.toggle("hidden", !usable.has("tidal"));
-    if (window.__repaintServiceUI) window.__repaintServiceUI();
-  }
-  window.__refreshServices = () => loadServices(true);
-  loadServices(false);
+  // The streaming services' rows (Qobuz, TIDAL): public/menu-services.js.
 
   /* Opt-in features reflected into the side menu.
    *
@@ -7835,7 +7803,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // is a root-level fixed element and the drawer is inside `.app`, a z-index:0
   // stacking context, so no z-index on the overlay can lift it above the bar.
   // See the `body.menu-open .mini-transport` rule.
-  const openMenu  = () => { overlay.classList.remove("hidden"); document.body.classList.add("menu-open"); window.__applyFeatureMenuFromServer(); if (window.__menuOpened) window.__menuOpened(); };   // rows shown when needed, asked afresh (item 39)
+  const openMenu  = () => { overlay.classList.remove("hidden"); document.body.classList.add("menu-open"); window.__applyFeatureMenuFromServer(); document.dispatchEvent(new Event("mallard-menu")); };   // rows shown when needed, asked afresh (items 39, 57)
   const closeMenu = () => { overlay.classList.add("hidden"); document.body.classList.remove("menu-open"); };
 
   toggle.addEventListener("click", openMenu);

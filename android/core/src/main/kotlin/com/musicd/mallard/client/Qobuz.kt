@@ -81,8 +81,13 @@ object QobuzWords {
     const val EXPIRED = "That's from a while ago — open it again"
 }
 
-fun ServerClient.services(): List<Service> {
-    val a = getJson("/api/services", 30_000).optJSONArray("services") ?: JSONArray()
+/** The server's streaming services, or null while it doesn't know yet (it or Lyrion just started: bug-list item 57). */
+fun ServerClient.services(): List<Service>? = servicesOf(getJson("/api/services", 30_000))
+
+/** /api/services' answer: null when it says it knows nothing yet (`known: false`, or Lyrion not connected) — not "none". */
+fun servicesOf(j: JSONObject): List<Service>? {
+    if (j.optBoolean("known", true).not() || j.optBoolean("connected", true).not()) return null
+    val a = j.optJSONArray("services") ?: JSONArray()
     return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { Service(it.optString("tag"), it.optString("name"), it.optBoolean("usable"), it.optString("notice").ifEmpty { null }) }
 }
 

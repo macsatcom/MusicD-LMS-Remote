@@ -470,7 +470,7 @@ async function refreshConnectionInner() {
     state.connected = true;
     state.lastError = null;
     state.server = ss;
-    state.players = ss.players;
+    state.players = ss.players; serviceStore.kick();   // probed as soon as a player is there after a change (item 57)
     // Refresh per-player status (cheap for a handful of players).
     // Poll every player at once rather than one after another: this tick runs
     // every 2.5s forever, and serialising it made the whole tick as slow as the
@@ -495,7 +495,7 @@ async function refreshConnectionInner() {
     if (!wasConnected) {
       if (DEBUG) console.log("[lms] connected to", state.lms.cfg.host + ":" + state.lms.cfg.port);
       ensureIndex();   // build the search index on (re)connect
-      invalidateServices();
+      lmsChanged();   // its plugins asked again at once (item 57)
     } else if (ss.scanning) {
       // LMS is scanning: its library isn't read until lastScan moves at the end (one rebuild then). Rebuilding on each count change mid-import re-read every track every 5 min (owner: stutter).
     } else if (scanChangedSinceIndex() && !indexBuilding) {
@@ -2815,7 +2815,7 @@ app.get("/api/artist-info", async (req, res) => {
 });
 
 // LMS's own settings: the page the apps frame, and its plugins (lib/lms-settings-routes.js).
-require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins") }); const listenLaterPlugin = require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName, albumOut, apps: () => (state.connected ? apps() : null) }); require("./lib/lbforyou").mountLbForYou(app, { apps: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("lbforyou") }); require("./lib/streaminglib").mountStreamingLib(app, { lms: () => (state.connected ? state.lms : null), player: () => (state.players[0] && state.players[0].id) || null, record: (o) => index && index.byOffset.get(o), notConnected, log: log.child("streaminglib"), qobuz: { favourites: qobuzFavorites, key: qobuzFavKey, byToken: (t) => { const e = qobuzActionStore.get(t); return e && Date.now() - e.at < QOBUZ_ACTION_TTL ? e : null; }, resolve: (pid, a, t) => smartSources.find(pid, a, t, "qobuz").then((h) => h && h.row), forget: () => { qobuzFavs.forget(); } } }); const appSearch = require("./lib/search-routes").mountAppSearch(app, { engine: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("search"), skip: require("./lib/apps").REVIEW_TEXT_TAGS }); require("./lib/smartpickalbum").mountSmartPickAlbum(app, { ready: (res) => smartReady(res), player: () => (state.players[0] && state.players[0].id) || null, find: (pid, a, t, s) => smartSources.find(pid, a, t, s), put: qobuzActionPut, imageKey: qobuzImageKey, inLibrary: (t, a) => require("./lib/qobuzlibrary").inLibrary(t, a, findRecordByName) }); { const D = require("./lib/discography"); D.mountDiscography(app, D.makeDiscography({ engine: () => (state.connected ? apps() : null), appSearch: () => appSearch, services: (pid) => smartSources.services(pid), artistKey: search.artistKey, normalize: search.normalize, bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: log.child("discography") }), { connected: (res) => (state.connected ? true : (notConnected(res), false)), player: appsPlayer, records: () => index.records, record: (o) => index && index.byOffset.get(o), albumOut, artistKey: search.artistKey, log: log.child("discography") }); } { const B = require("./lib/backup"); B.mountBackups(app, B.makeBackups({ dataDir: DATA_DIR, version: require("./package.json").version, log: log.child("backup") }), { load: loadSettings, save: saveSettings, raw: express.raw({ type: () => true, limit: "500mb" }), restart: () => process.exit(75), log: log.child("backup") }); }   // + Listen Later (its plugin), Home's ListenBrainz For You, a streaming album in its service's library, a Smart Pick's album page, an artist's albums on the services and an album's versions (lib/discography.js); backup and restore, kept in data/backups, by hand or on a schedule (lib/backup.js, item 41)
+require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins"), changed: () => lmsChanged() }); const listenLaterPlugin = require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName, albumOut, apps: () => (state.connected ? apps() : null) }); require("./lib/lbforyou").mountLbForYou(app, { apps: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("lbforyou") }); require("./lib/streaminglib").mountStreamingLib(app, { lms: () => (state.connected ? state.lms : null), player: () => (state.players[0] && state.players[0].id) || null, record: (o) => index && index.byOffset.get(o), notConnected, log: log.child("streaminglib"), qobuz: { favourites: qobuzFavorites, key: qobuzFavKey, byToken: (t) => { const e = qobuzActionStore.get(t); return e && Date.now() - e.at < QOBUZ_ACTION_TTL ? e : null; }, resolve: (pid, a, t) => smartSources.find(pid, a, t, "qobuz").then((h) => h && h.row), forget: () => { qobuzFavs.forget(); } } }); const appSearch = require("./lib/search-routes").mountAppSearch(app, { engine: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("search"), skip: require("./lib/apps").REVIEW_TEXT_TAGS }); require("./lib/smartpickalbum").mountSmartPickAlbum(app, { ready: (res) => smartReady(res), player: () => (state.players[0] && state.players[0].id) || null, find: (pid, a, t, s) => smartSources.find(pid, a, t, s), put: qobuzActionPut, imageKey: qobuzImageKey, inLibrary: (t, a) => require("./lib/qobuzlibrary").inLibrary(t, a, findRecordByName) }); { const D = require("./lib/discography"); D.mountDiscography(app, D.makeDiscography({ engine: () => (state.connected ? apps() : null), appSearch: () => appSearch, services: (pid) => smartSources.services(pid), artistKey: search.artistKey, normalize: search.normalize, bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: log.child("discography") }), { connected: (res) => (state.connected ? true : (notConnected(res), false)), player: appsPlayer, records: () => index.records, record: (o) => index && index.byOffset.get(o), albumOut, artistKey: search.artistKey, log: log.child("discography") }); } { const B = require("./lib/backup"); B.mountBackups(app, B.makeBackups({ dataDir: DATA_DIR, version: require("./package.json").version, log: log.child("backup") }), { load: loadSettings, save: saveSettings, raw: express.raw({ type: () => true, limit: "500mb" }), restart: () => process.exit(75), log: log.child("backup") }); }   // + Listen Later (its plugin), Home's ListenBrainz For You, a streaming album in its service's library, a Smart Pick's album page, an artist's albums on the services and an album's versions (lib/discography.js); backup and restore, kept in data/backups, by hand or on a schedule (lib/backup.js, item 41)
 
 // ---------------------------------------------------------------------------
 // Album metadata extras: release year + record label + Pitchfork score/
@@ -3808,7 +3808,9 @@ async function searchQobuz(q, playerId, limit) {
 // ---- streaming-service availability (lib/services.js: probed, kept, and a failed probe is not an answer) ----
 const { SERVICE_LABEL, makeServices } = require("./lib/services");
 const serviceStore = makeServices({ connected: () => state.connected, lms: () => state.lms, player: () => state.players[0] && state.players[0].id, log });
-const services = serviceStore.services, invalidateServices = serviceStore.invalidate, serviceUsable = serviceStore.usable;
+const services = serviceStore.services, serviceUsable = serviceStore.usable;
+/** Lyrion came back or its plugins changed: which services and apps it has, asked again now (item 57). */
+function lmsChanged() { serviceStore.invalidate(); if (appsEngine) appsEngine.reset(); }
 
 // Every /api/qobuz/* route goes through this, so an absent or logged-out plugin
 // answers "unavailable" instead of a raw socket-error 500 the UI can't read.
@@ -3881,12 +3883,7 @@ app.post("/api/apps/search", async (req, res) => {
   catch (e) { appsError(res, e); }
 });
 
-app.get("/api/services", async (req, res) => {
-  try {
-    const list = await services(req.query.refresh === "1");
-    res.json({ services: list, connected: !!state.connected });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+require("./lib/services").mountServices(app, serviceStore, () => !!state.connected);
 
 // ---------------------------------------------------------------------------
 // Smart Picks — six albums a day by artists NOT in the library.

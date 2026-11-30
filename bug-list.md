@@ -300,6 +300,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     returning to a screen that doesn't need it; look at the apps' caching (web and Mallard).
 57. **Qobuz, TIDAL and the other plugins in the side menu within seconds of an update** (owner, 30 Nov, after all other
     work): after an update they take too long to show.
+    Found: the web page asked which services Lyrion has ONCE per page load, and an answer made while the server or
+    Lyrion was still starting ("none": no player yet, a plugin not answering) hid the rows until a reload; the server
+    probed only when a client asked, kept a list of NO apps for five minutes, never dropped its apps list when Lyrion
+    came back or a plugin was installed, and made the menu wait on every plugin's probe; Mallard showed nothing after a
+    start until the answer came and kept a failed answer for five minutes. Now the server probes a reconnected Lyrion
+    itself, at once and every 10 s while its plugins settle (an empty menu then isn't "signed out"), answers from what
+    it keeps without waiting, says `known: false` before it knows, and forgets its apps after a reconnect, a plugin
+    change or a restart; both apps keep the rows last known (drawn at once), ask again as the menu opens, and leave
+    the rows alone (asking every 3 s) while the server doesn't know: *on dev (testing).*
 58. **A streaming album in its service's library sometimes reads as not in it** (owner, 30 Nov, with screenshots and a
     log, after all other work): an album in the Qobuz favourites (Yard Act – You're Gonna Need A Little Music) shows its
     heart, then at times ⊕ (not in the library), so it is added again; across the board, not only albums favourited in

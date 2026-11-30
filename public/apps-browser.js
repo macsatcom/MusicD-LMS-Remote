@@ -324,6 +324,7 @@
     if (!kept || kept.zone !== z || Date.now() - kept.at >= 5 * 60 * 1000) {
       try { kept = { zone: z, at: Date.now(), apps: (await call("/api/apps?zone=" + encodeURIComponent(z))).apps || [] }; }
       catch { return null; }   // the server can't say: the built-in screen
+      if (!kept.apps.length) { kept = null; return null; }   // none listed (Lyrion starting): not kept, asked again (item 57)
     }
     return kept.apps.find((/** @type {any} */ a) => a.tag === tag) || null;
   }
@@ -346,6 +347,6 @@
   // Listening History (bug-list item 39): its plugin's page, the row shown only while LMS has the plugin (asked as the menu opens)
   standIn("menu-item-history", "listeninghistory", () => toast("Listening History isn’t answering on the server", "error"));
   const showHistory = async () => { const row = document.getElementById("menu-item-history"); if (row) row.classList.toggle("hidden", !(await appOf("listeninghistory"))); };
-  window.__menuOpened = showHistory;
+  document.addEventListener("mallard-menu", showHistory);
   showHistory();
 })();

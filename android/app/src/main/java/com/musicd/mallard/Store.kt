@@ -91,6 +91,9 @@ object Store {
     /** The side menu's rows as the owner arranged them. */
     fun menuKept(context: Context): String? = prefs(context).getString("menu_kept", null)
     fun setMenuKept(context: Context, kept: String) { prefs(context).edit().putString("menu_kept", kept).apply() }
+    /** The side menu's service rows last known (Qobuz's and TIDAL's names, Listening History): drawn at once after a restart (item 57). */
+    fun menuServices(context: Context): String? = prefs(context).getString("menu_services", null)
+    fun setMenuServices(context: Context, kept: String) { prefs(context).edit().putString("menu_services", kept).apply() }
 
     /**
      * The server's address on its tailnet ("http://100.x.y.z:3390"), as it last said it (/api/status `tailscale`): where

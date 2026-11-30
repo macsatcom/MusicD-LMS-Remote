@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Qobuz, TIDAL, Listening History and the other plugins show in the side menu within seconds after the server, Lyrion or a plugin is updated or restarted (it used to take minutes, or a reload of the web page): both apps keep the rows they last knew, the server asks Lyrion again as soon as it is back, and an answer given before anything is known no longer hides them.
 - Fixed - A Qobuz album in your Qobuz library no longer flips to ⊕ (not in the library) now and then: a slow or failed read of the Qobuz favourites through Lyrion used to count as "none"; now the last good read is kept, answered at once while a fresh one is read, and the heart is left alone until the first one.
 - Added - Music on device in Mallard, as Mandarin has it: choose a folder of music on the phone (Settings → Audio Devices → Music on device) and its albums show on Home and in their own wall, open to their page, and play on the phone itself (through a USB DAC too), with the mini player and the lock screen's controls; Android Auto lists them as On this phone.
 - Removed - YouTube from the wall display, in the web app and Mallard: no YouTube API key in Settings (a saved one is forgotten) and no YouTube video slides; the display's keyless video clips (Dailymotion, iTunes previews) stay.

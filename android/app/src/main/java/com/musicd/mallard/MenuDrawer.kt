@@ -116,6 +116,9 @@ internal object MenuStandIns {
  * Shelf's bottom bar), Qobuz's name while usable, the Pitchfork stand-in. The menu draws from it at once; it is read
  * again in the background, each request on its own, when the app comes on screen (NativeShell's Shell), after a setting
  * is saved ([stale]), or when an opening finds it five minutes old — and an answer never blanks what is shown.
+ * WITHIN SECONDS OF AN UPDATE (item 57): the service rows are kept on the phone too ([load]: drawn at once after a
+ * restart), asked again on an opening half a minute on, and while the server doesn't know yet (it or Lyrion just
+ * updated or restarted: `services()` null, or no apps listed) nothing changes and it is asked again every 3 s.
  */
 internal object MenuKept {
     val lms = mutableStateOf("")
@@ -125,26 +128,48 @@ internal object MenuKept {
     /** Listening History's plugin is among this player's apps: its row (item 39). */
     val history = mutableStateOf(false)
     @Volatile private var at = 0L
+    @Volatile private var servicesAt = 0L
     @Volatile private var busy = false
+    @Volatile private var store: Context? = null
     fun stale() { at = 0L }
 
+    /** The service rows last known on this phone, drawn before any answer. */
+    fun load(context: Context) {
+        if (store != null) return
+        store = context.applicationContext
+        val j = runCatching { org.json.JSONObject(Store.menuServices(context) ?: return) }.getOrNull() ?: return
+        qobuz.value = j.optString("qobuz").ifEmpty { null }; tidal.value = j.optString("tidal").ifEmpty { null }; history.value = j.optBoolean("history")
+    }
+    private fun save() = store?.let { Store.setMenuServices(it, org.json.JSONObject().put("qobuz", qobuz.value ?: "").put("tidal", tidal.value ?: "").put("history", history.value).toString()) }
+
     suspend fun refresh(c: ServerClient, force: Boolean = false) {
-        if (busy || (!force && System.currentTimeMillis() - at < FRESH_MS)) return
+        val now = System.currentTimeMillis()
+        val all = force || now - at >= FRESH_MS
+        if (busy || (!all && now - servicesAt < SERVICES_FRESH_MS)) return
         busy = true
         try {
-            kotlinx.coroutines.coroutineScope {
-                launch { withContext(Dispatchers.IO) { runCatching { c.health().lms }.getOrNull() }?.let { lms.value = it } }
-                launch { withContext(Dispatchers.IO) { runCatching { c.features() }.getOrNull() }?.let { features.value = it; NavShelf.set(it.on("shelf")) } }
-                // Qobuz and TIDAL, while the server's plugin is there and signed in (the page's /api/services), under their own names
-                launch { withContext(Dispatchers.IO) { runCatching { c.services() } }.getOrNull()?.let { s -> qobuz.value = s.firstOrNull { it.tag == "qobuz" && it.usable }?.name; tidal.value = s.firstOrNull { it.tag == "tidal" && it.usable }?.name } }
-                // The plugins the rows open (MenuStandIns)
-                launch { withContext(Dispatchers.IO) { runCatching { c.apps(NativeShell.zone) } }.getOrNull()?.let { MenuStandIns.set(it); history.value = it.app(AppList.LISTENING_HISTORY) != null } }
+            var services = false; var apps = false
+            for (attempt in 0 until 20) {
+                kotlinx.coroutines.coroutineScope {
+                    if (all && attempt == 0) {
+                        launch { withContext(Dispatchers.IO) { runCatching { c.health().lms }.getOrNull() }?.let { lms.value = it } }
+                        launch { withContext(Dispatchers.IO) { runCatching { c.features() }.getOrNull() }?.let { features.value = it; NavShelf.set(it.on("shelf")) } }
+                    }
+                    // Qobuz and TIDAL, while the server's plugin is there and signed in (the page's /api/services), under their own names
+                    if (!services) launch { withContext(Dispatchers.IO) { runCatching { c.services() } }.getOrNull()?.let { s -> qobuz.value = s.firstOrNull { it.tag == "qobuz" && it.usable }?.name; tidal.value = s.firstOrNull { it.tag == "tidal" && it.usable }?.name; services = true } }
+                    // The plugins the rows open (MenuStandIns); none listed is Lyrion starting, not "none"
+                    if (!apps) launch { withContext(Dispatchers.IO) { runCatching { c.apps(NativeShell.zone) } }.getOrNull()?.takeIf { it.apps.isNotEmpty() }?.let { MenuStandIns.set(it); history.value = it.app(AppList.LISTENING_HISTORY) != null; apps = true } }
+                }
+                if (services && apps) break
+                kotlinx.coroutines.delay(3_000)
             }
-            at = System.currentTimeMillis()
+            if (services || apps) save()
+            if (services) { servicesAt = System.currentTimeMillis(); if (all) at = servicesAt }
         } finally { busy = false }
     }
 
     private const val FRESH_MS = 5 * 60 * 1000L
+    private const val SERVICES_FRESH_MS = 30 * 1000L
 }
 
 /** An item of the menu chosen ([what]): the menu closes and, as the row's buttons do, the screen opens over Home. */

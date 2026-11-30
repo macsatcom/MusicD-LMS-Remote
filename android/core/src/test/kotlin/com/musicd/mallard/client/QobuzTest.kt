@@ -8,6 +8,14 @@ import org.junit.Test
 
 /** Browse Qobuz as the server's /api/qobuz routes answer, and the page's words. */
 class QobuzTest {
+    @Test fun `the services, or null while the server doesn't know yet (item 57)`() {
+        val s = servicesOf(JSONObject("""{"services":[{"tag":"qobuz","name":"Qobuz","usable":true},{"tag":"tidal","name":"TIDAL","usable":false,"notice":"Not signed in"}],"connected":true,"known":true}"""))!!
+        assertEquals(listOf("qobuz", "tidal"), s.map { it.tag }); assertTrue(s[0].usable); assertEquals("Not signed in", s[1].notice)
+        assertEquals(null, servicesOf(JSONObject("""{"services":[],"connected":true,"known":false}""")))
+        assertEquals(null, servicesOf(JSONObject("""{"services":[],"connected":false}""")))
+        assertEquals(emptyList<Service>(), servicesOf(JSONObject("""{"services":[]}""")))   // an older server: its answer as it is
+    }
+
     @Test fun `a level of nodes and albums`() {
         val l = QobuzLevel.parse(JSONObject("""{"title":"Browse Qobuz","total":2,"start":0,"notice":null,"items":[
             {"kind":"node","item_id":"0.1","title":"New releases"},

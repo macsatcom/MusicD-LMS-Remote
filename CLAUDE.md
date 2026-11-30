@@ -677,7 +677,12 @@ tags, no automatic releases, no cluttered history.
   but CANNOT see login state (neither the Qobuz nor Tidal plugin declares a
   `condition()`). `/api/services` (`lib/services.js`) caches for 5 min and coalesces concurrent
   probes; a probe that FAILED (no answer: Lyrion restarting or slow) is not an answer — the service keeps what was last
-  known of it and is probed again within a minute; `requireService()` fronts every `/api/qobuz/*` route so an unusable
+  known of it and is probed again within a minute (ITEM 57: answered from what is kept without waiting, a stale list
+  probed behind it; `known:false` before any answer, and the clients keep their rows; probed by the 2.5 s poll as soon
+  as a reconnect — `lmsChanged()`, also the apps engine's reset, after a plugin change or `restartserver` too — has a
+  player, every 10 s for two minutes after it, when a menu back empty with no sign-in prompt is NOT an answer; the apps
+  list never keeps "none"; web `menu-services.js` and Mallard `MenuKept` keep the rows on the device and ask again as
+  the menu opens); `requireService()` fronts every `/api/qobuz/*` route so an unusable
   service answers 503 `{unavailable:true}` instead of a raw socket-error 500.
   The client hides the side-menu entry and the tile heart, and skips the
   external Qobuz search entirely. The Qobuz SOURCE BADGE stays — the album
