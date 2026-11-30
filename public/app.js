@@ -2813,7 +2813,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     // Qobuz catalogue album (not in the library): reuses this modal's chrome
     // (cover, ambient, TRACKS, action pills) but loads tracks/actions from the
     // Qobuz plugin via its opaque token instead of a library offset.
-    const isQobuz = !!(album && (album.source === "qobuz" || album.app) && album.token);   // album.app: a plugin's album (album-page.js)
+    const isQobuz = !!(album && (album.source === "qobuz" || album.app) && album.token), appAbout = !!(isQobuz && album.app && album.about_artist);   // album.app: a plugin's album (album-page.js), with About when its artist is known
 
     // Persist so the modal survives a Safari reload after tapping an external
     // link — skip Qobuz albums (their token is short-lived / server-side).
@@ -2829,10 +2829,10 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const tabsEl = document.getElementById("modal-tabs");
     tabsEl.classList.toggle("hidden", !isNP);
     modal.classList.toggle("np-mode", isNP);
-    modal.classList.toggle("qobuz-mode", isQobuz);   // hides Edit / bio (library-only)
+    modal.classList.toggle("qobuz-mode", isQobuz); modal.classList.toggle("app-album", appAbout);   // hides Edit / bio (library-only), a plugin's album keeping About
     const oldNotice = document.querySelector(".qb-modal-notice");   // clear any prior Qobuz notice
     if (oldNotice) oldNotice.remove();
-    showTab("album"); if (window.__albumOpening) window.__albumOpening(album, isNP || isQobuz);   // album-page.js
+    showTab("album"); if (window.__albumOpening) window.__albumOpening(album, isNP || (isQobuz && !appAbout));   // album-page.js
 
     modalTitle.textContent = album.title || "Untitled";
     setModalArtist(album.subtitle);
@@ -2866,7 +2866,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     } else if (isQobuz) {
       (album.app && window.__appAlbumDetail ? window.__appAlbumDetail(album) : fetchQobuzAlbumDetail(album)).catch(err => {
         modalActs.innerHTML = `<div class="modal-error">${esc(err.message)}</div>`;
-      });
+      }); if (appAbout) fetchAlbumExtras(album).catch(() => { /* About is non-critical */ });
     } else {
       fetchAlbumDetail(album).catch(err => {
         modalActs.innerHTML = `<div class="modal-error">${esc(err.message)}</div>`;
@@ -3573,7 +3573,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     if (!album) return;
     const params = new URLSearchParams({
       title:  album.title    || "",
-      artist: album.subtitle || ""
+      artist: album.about_artist || album.subtitle || ""
     });
     const r = await fetch(`/api/album/extras?${params}`);
     if (!r.ok) return;

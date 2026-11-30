@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - A plugin's album (Qobuz, TIDAL, Listening History, ListenBrainz, Pitchfork Reviews…) now has the album page's Tracks | About tabs, in the web app and Mallard: About shows the album's review from the Music & Artist Information plugin, looked up by its title and artist as a library album's is (in three columns, the middle column with the artist's bio). A playlist, which has no artist, keeps the page as it was.
 - Added - A ListenBrainz For You row on Home, in the web app and Mallard (Settings → Home Screen): the new releases from the ListenBrainz Fresh Releases plugin's For You list. A release in your library opens its album page; any other opens the plugin's page for it; the row's title opens the whole list. It hides itself while Lyrion has no plugin.
 - Changed - ListenBrainz Fresh Releases' top page is its four headings as folders, each wearing the plugin's logo (Created for You, All Releases, People You Follow, Settings), with their rows inside, in the web app and Mallard.
 - Changed - With the Pitchfork Reviews plugin installed on Lyrion, the side menu's Pitchfork opens the plugin (it is still in Apps too); without it, the app's own Pitchfork screen opens as before. In the web app and Mallard.

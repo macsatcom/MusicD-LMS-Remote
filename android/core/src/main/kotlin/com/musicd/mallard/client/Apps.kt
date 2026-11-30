@@ -59,6 +59,10 @@ data class AppRow(
     val line: Boolean = false
 ) {
     val hasPicture: Boolean get() = imageKey != null || imagePath != null
+    /** The artist an album page's About is looked up by (/api/album/extras, as a library album's): the subtitle before
+        what a plugin adds to it (Pitchfork Reviews' " · 9.0", ListenBrainz Fresh Releases' " · EP"); null without one (a
+        playlist), and then no About. The web's app-album.js aboutArtist is the same rule. */
+    val aboutArtist: String? get() = subtitle?.substringBefore(" \u00b7 ")?.trim()?.takeIf { it.isNotEmpty() }
     /** What a tap does: "album" (Mallard's own album page), "play", "open", "search", "choose", "link", or nothing. */
     val tap: String? get() = if (albumOffset != null) "album" else if (albumPage && go != null) "album-page" else when (kind) {
         "node" -> "open"

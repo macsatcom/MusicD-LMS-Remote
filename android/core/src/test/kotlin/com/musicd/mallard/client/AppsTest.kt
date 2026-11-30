@@ -105,4 +105,13 @@ class AppsTest {
         val none = LbForYou.parse(JSONObject("""{"installed":false,"title":"For You","page":null,"rows":[]}"""))
         assertEquals(false, none.installed); assertNull(none.page); assertTrue(none.rows.isEmpty())
     }
+
+    @Test fun `a plugin album's About is looked up by its artist alone`() {
+        fun row(sub: String?) = AppRow("node", "Album", sub, null, null)
+        assertEquals("Massive Attack", row("Massive Attack \u00b7 9.0").aboutArtist)
+        assertEquals("Someone New", row("Someone New \u00b7 EP").aboutArtist)
+        assertEquals("Run - DMC", row("Run - DMC").aboutArtist)
+        assertNull(row(null).aboutArtist)
+        assertNull(row("  ").aboutArtist)
+    }
 }

@@ -3101,9 +3101,9 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
 /* Qobuz albums reuse the shared album modal — hide the library-only Edit button
    and bio, and give the "add to Qobuz" pill its in-account state. */
 .modal.qobuz-mode .modal-edit,
-.modal.qobuz-mode #album-bio-section,
-.modal.qobuz-mode #album-bio-toggle,
-.modal.qobuz-mode #album-bio-source { display: none !important; }
+.modal.qobuz-mode:not(.app-album) #album-bio-section,
+.modal.qobuz-mode:not(.app-album) #album-bio-toggle,
+.modal.qobuz-mode:not(.app-album) #album-bio-source { display: none !important; }
 /* In the account already: accent, not the favourite pink. Pink is reserved for
    the app's own heart, which sits in this same row on a Qobuz album. */
 .action-btn.qobuz-fav.is-fav { color: var(--accent-text, var(--accent)); border-color: var(--accent); }

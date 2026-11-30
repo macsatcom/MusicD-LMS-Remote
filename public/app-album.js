@@ -28,7 +28,15 @@
 
   /** Open [r], a plugin's album row, as the album page. @param {any} r */
   w.__openAppAlbum = (r) => w.__openAlbum({ app: r, token: r.go, title: r.title || "", subtitle: r.subtitle || "", image_key: r.image_key || null,
-    year: r.year || null, can_queue: !!r.add }, { source: "apps" });
+    year: r.year || null, can_queue: !!r.add, about_artist: aboutArtist(r.subtitle) }, { source: "apps" });
+
+  /**
+   * The artist its About is looked up by (the album's review, through /api/album/extras as a library album's): the
+   * subtitle before what a plugin adds to it (Pitchfork Reviews' " · 9.0", ListenBrainz Fresh Releases' " · EP"); none
+   * without one (a playlist), and then no About. Mallard's core AppRow.aboutArtist is the same rule.
+   * @param {any} subtitle @returns {string}
+   */
+  function aboutArtist(subtitle) { return String(subtitle || "").split(" \u00b7 ")[0].trim(); }
 
   /** The page's buttons and tracks (app.js calls it in place of the Qobuz album's). @param {any} album */
   w.__appAlbumDetail = async (album) => {

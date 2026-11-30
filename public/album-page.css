@@ -68,7 +68,7 @@
 .modal:not(.np-mode) .album-about { display: none; }
 .modal.album-tab-about:not(.np-mode) .album-about { display: block; }
 .modal.album-tab-about:not(.np-mode) .track-list-wrap { display: none; }
-.modal.np-mode .album-tabs, .modal.np-mode .album-facts, .modal.qobuz-mode .album-tabs { display: none; }
+.modal.np-mode .album-tabs, .modal.np-mode .album-facts, .modal.qobuz-mode:not(.app-album) .album-tabs { display: none; }
 /* Tracks: no heading on a phone; each row's length at its right */
 .modal:not(.np-mode) .track-list-wrap .section-label { display: none; }
 .modal:not(.np-mode) .track-list-wrap { margin-top: 6px; }

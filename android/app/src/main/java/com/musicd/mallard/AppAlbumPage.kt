@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -47,10 +48,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.musicd.mallard.client.AlbumExtras
 import com.musicd.mallard.client.AlbumWords
 import com.musicd.mallard.client.AppMenu
 import com.musicd.mallard.client.AppRow
 import com.musicd.mallard.client.Failure
+import com.musicd.mallard.client.LibraryClient
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +66,8 @@ import kotlinx.coroutines.withContext
  * every action one of the row's tokens: Play Now its play, Queue its add, ⋯ Play next and the plugin's own More, a
  * track's tap its play. A phone, or a tablet upright: the album page's one column (the sleeve centred, its year, the
  * title in Young Serif, the artist in brass, the row); a tablet sideways or a fold opened (AlbumWords.wide): the left
- * column at the album page's widths, the tracks beside it. The web's app-album.js draws the same page.
+ * column at the album page's widths, the tracks beside it. With its artist known, Tracks | About as the library album page
+ * (its review by title and artist; the three columns' middle one). The web's app-album.js draws the same page.
  */
 
 /** [row]'s page; [onAct] runs a token (AppMenuScreen's act), [onMore] opens the plugin's own More menu. */
@@ -76,6 +80,20 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         val go = row.go ?: return@LaunchedEffect
         withContext(Dispatchers.IO) { runCatching { c.appMenu(go, zone, 0, 300) } }.fold({ tracks = it }, { failed = Failure.said(it, "The plugin didn't answer") })
     }
+    // About (owner, 2026-11-30), as a library album's: its review looked up by title and artist (/api/album/extras),
+    // for an album whose artist is known (AppRow.aboutArtist; a playlist has none, and no tabs)
+    val about = row.aboutArtist
+    var tab by remember(row.go) { mutableStateOf("tracks") }
+    var extras by remember(row.go) { mutableStateOf<AlbumExtras?>(null) }
+    var told by remember(row.go) { mutableStateOf(false) }
+    LaunchedEffect(row.go) {
+        val c = client() ?: return@LaunchedEffect
+        val artist = about ?: return@LaunchedEffect
+        extras = withContext(Dispatchers.IO) { runCatching { LibraryClient { c.getJson(it) }.albumExtras(row.title, artist) }.getOrNull() }
+        told = true
+    }
+    val context = LocalContext.current
+    fun openUrl(url: String) { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } }
     val cover = rememberTileCover(row.imageKey, 640, client)
     val rows = tracks?.rows.orEmpty().filter { it.kind == "playable" || it.kind == "text" }
     val note = failed ?: tracks?.let { if (rows.isEmpty()) it.notice ?: "Nothing here." else null } ?: if (tracks == null) "Loading…" else null
@@ -87,7 +105,9 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
                 item { Head(row, centred = false) }
                 item { Buttons(row, onAct, onMore) }
             }
-            LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
+            // the middle column, About, as the library's three columns (AlbumWordsColumn); the tracks then at their width
+            if (about != null) AlbumWordsColumn(row.title, about, extras?.review, client, ::openUrl, Modifier.weight(1f).fillMaxHeight().padding(top = 64.dp, bottom = 176.dp))
+            LazyColumn((if (about != null) Modifier.width(cols.right.dp) else Modifier.weight(1f)).fillMaxHeight(), contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
                 item {
                     Text("TRACKS", Modifier.padding(bottom = 8.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 11.sp, fontWeight = FontWeight.W600, letterSpacing = 0.16.em)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -97,12 +117,28 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         }
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
         val sleeve = minOf(maxWidth * 0.67f, 300.dp)   // read here: the list's items can't reach the box's width
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val tabsScroll = androidx.compose.foundation.rememberScrollState()
+        val held = rememberHeldTabs(listState)
+        LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = listState, contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
             item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Sleeve(cover, sleeve, 10.dp) } }
             item { Head(row, centred = true) }
             item { Buttons(row, onAct, onMore) }
-            trackLines(rows, row, note, onAct, onMore)
+            // Tracks | About, held at the top as the page scrolls, as the library album page's (AlbumScreen)
+            if (about != null) phoneTabs(tab, 0, tabsScroll) { tab = it }
+            if (about != null && tab == "about") aboutLines(extras, told, client, ::openUrl) else trackLines(rows, row, note, onAct, onMore)
         }
+        if (about != null) HeldTabs(held, tab, 0, tabsScroll) { tab = it }
+    }
+}
+
+/** About on a phone: the score, then the review (albumAbout), or, once asked, that nothing is known (the page's words). */
+private fun LazyListScope.aboutLines(extras: AlbumExtras?, told: Boolean, client: () -> ServerClient?, onUrl: (String) -> Unit) {
+    val e = extras
+    e?.scoreText?.let { s -> item { Text(s + if (e.bestNewMusic) " BNM" else "", Modifier.parity("album.about-facts").padding(top = 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 19.sp) } }
+    albumAbout(extras?.review, null, client, onAlbum = {}, onArtist = {}, onUrl = onUrl)
+    if (told && extras?.review == null && extras?.scoreText == null) item {
+        Text("Nothing more is known about this album yet", Modifier.fillMaxWidth().padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, textAlign = TextAlign.Center)
     }
 }
 

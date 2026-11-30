@@ -23,7 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.musicd.mallard.client.Album
 import com.musicd.mallard.client.AlbumWords
 import com.musicd.mallard.client.ArtistBio
 import com.musicd.mallard.client.Contract
@@ -53,13 +52,12 @@ private val WORDS = TextStyle(fontSize = 14.sp, lineHeight = 22.4.sp)
  * column scrolling on its own as the Shelf's does (and the web page's). [onUrl] opens the review's page.
  */
 @Composable
-internal fun AlbumWordsColumn(a: Album, review: Review?, client: () -> ServerClient?, onUrl: (String) -> Unit, modifier: Modifier) {
-    val artist = a.album.subtitle
-    var bio by remember(a.album.title, artist) { mutableStateOf<ArtistBio?>(null) }
-    LaunchedEffect(a.album.title, artist) {
+internal fun AlbumWordsColumn(title: String, artist: String, review: Review?, client: () -> ServerClient?, onUrl: (String) -> Unit, modifier: Modifier) {
+    var bio by remember(title, artist) { mutableStateOf<ArtistBio?>(null) }
+    LaunchedEffect(title, artist) {
         val c = client() ?: return@LaunchedEffect
         if (artist.isBlank()) return@LaunchedEffect
-        bio = withContext(Dispatchers.IO) { runCatching { LibraryClient { c.getJson(it) }.artistBio(artist, a.album.title) }.getOrNull() }
+        bio = withContext(Dispatchers.IO) { runCatching { LibraryClient { c.getJson(it) }.artistBio(artist, title) }.getOrNull() }
     }
     val reviewText = review?.text.orEmpty()
     val bioText = bio?.text.orEmpty()

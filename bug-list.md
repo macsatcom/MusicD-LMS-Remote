@@ -122,7 +122,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     `public/smart-picks-tune.js`, `SmartTuneSheet.kt`); a Rebuild asked mid-build no longer lost (Mandarin has no Tune;
     Rouen's is the one meant): *on dev (testing).* Then Rouen's Why these picks, both apps (`public/smart-picks-why.js`,
     core `SmartWhy.kt`, `WhySheet`).
-26. **Later** (owner, 29 Nov): a plugin album's page has no review or About section, because the plugin gives none;
+26. **Later** (owner, 29 Nov; "do all 3", 30 Nov): a plugin album's page has no review or About section, because the plugin gives none:
+    it now has Tracks | About, the review looked up by title and artist through `/api/album/extras` (web `app-album.js`
+    aboutArtist + app.js's `app-album` class, Mallard `AppAlbumPage` + core `AppRow.aboutArtist`): *on dev (testing).*
     Mallard's own Qobuz screen (side menu → Qobuz) still opens its older album page, to be made the album page.
 27. **ListenBrainz "For You" on Home** (owner, 30 Nov: "Add the ListenBrainz For You row to Home"): a Home row of
     the plugin's own For You releases (its Material home shelf, `LBFForYou`), in both apps' Settings → Home Screen,

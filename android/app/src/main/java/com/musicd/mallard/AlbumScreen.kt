@@ -217,7 +217,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         aboutHead(a, extras, onPage)
                         albumAbout(null, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl)
                     }
-                    AlbumWordsColumn(a, extras?.review, client, ::openUrl, Modifier.weight(1f).fillMaxHeight().padding(top = 64.dp, bottom = foot))
+                    AlbumWordsColumn(a.album.title, a.album.subtitle, extras?.review, client, ::openUrl, Modifier.weight(1f).fillMaxHeight().padding(top = 64.dp, bottom = foot))
                     LazyColumn(Modifier.width(cols.right.dp).fillMaxHeight(), contentPadding = pad) { trackItems(a) }
                 }
             }
