@@ -3877,7 +3877,7 @@ const QOBUZ_FAV_TTL = 60 * 1000;
 // Favourite album rows have no id, so match library albums by title+artist.
 function qobuzFavKey(title, artist) {
   const norm = (s) => String(s || "").toLowerCase().replace(/\s*\(\d{4}\)\s*$/, "").replace(/[^a-z0-9]+/g, " ").trim();
-  return norm(title) + "|" + norm(artist);
+  return norm(require("./lib/qobuzlibrary").bareTitle(title)) + "|" + norm(artist);   // the plugin's " (Hi-Res)" etc. aside (item 54)
 }
 async function qobuzFavorites(force) {
   const player = state.players[0] && state.players[0].id;
@@ -4471,10 +4471,9 @@ app.post("/api/smart-picks/block", (req, res) => {
 // could end up meaning different albums.
 async function smartResolveRow(playerId, artist, album) {
   const rows = await state.lms.qobuzSearchAlbums(playerId, artist, 20);
-  const wantArtist = search.artistKey(artist);
-  const wantAlbum = search.normalize(album);
+  const wantArtist = search.artistKey(artist), bare = (t) => search.normalize(require("./lib/qobuzlibrary").bareTitle(t));   // " (Hi-Res)" aside
   return (rows || []).find(r => r && search.artistKey(qobuzRowArtist(r.artist)) === wantArtist &&
-                                search.normalize(r.title) === wantAlbum) || null;
+                                bare(r.title) === bare(album)) || null;
 }
 
 // Play (or queue) a pick STRAIGHT FROM THE CATALOGUE — no favourite first.

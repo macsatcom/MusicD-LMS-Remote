@@ -187,8 +187,7 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
 41. **Backup and restore** (list item 14): everything Mallard keeps (settings, its database) backed up by hand or on a
     schedule (time and weekday), ten kept (the oldest dropped), in the data folder outside the container; restore from any
     of them; no passphrase; a backup to the phone too.
-42. **Away from home: earbuds out** (list item 15): playback pauses when Bluetooth headphones are taken out, as other
-    music apps; nothing starts when they go back in.
+42. **Away from home: earbuds out** (list item 15): *removed (owner, 30 Nov: "it seems to be ok now").*
 43. **Listen Later and Wish List carousels open their grids** (list item 16): as from Apps.
 44. **A Favourites carousel** (list item 17): opens to an album grid.
 45. **Playback to the phone, reviewed** (list item 18): look for quirks against Mandarin's and Rouen's away-from-home
@@ -235,6 +234,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Now playing says Opus from the moment the phone asks for it: *on dev (testing).*
 54. **A Qobuz album in the library reads as not in Qobuz** (owner, 30 Nov, TOOL – 10,000 Days): it is in the Qobuz
     favourites and in the library, yet its page shows ⊕ "Add to Qobuz library", adding fails ("Qobuz didn't find that
-    album"), and from Search it showed added, then not.
+    album"), and from Search it showed added, then not. Why: the plugin marks titles " (Hi-Res)" (its labelHiResAlbums),
+    " [E]", " [AI]", "* ", and the library knows the album without them, so the favourites key and the search behind
+    Add never matched; and only the first 500 favourite albums were read. Both now: the plugin's marks set aside
+    (`lib/qobuzlibrary.js` bareTitle), every page of favourites read (to 5,000): *on dev (testing).*
 55. **One search for everything** (owner, 30 Nov): the bottom bar's Search searches the library and every app (Qobuz,
     TIDAL, …); a plugin's own search (Qobuz's, TIDAL's) uses that search, or exactly its look — not a bare dialog.
