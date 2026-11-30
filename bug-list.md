@@ -93,7 +93,7 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     *on dev (testing).* ListenBrainz Fresh Releases next (owner, 30 Nov): its release lists the album grid, a
     release the library has (by its MusicBrainz release id, else its names) opens the album page, its top tiles named
     (`lib/listenbrainzfresh.js`): *on dev (testing).* Its Material home shelf ("For You", `LBFForYou`) could feed a
-    Home row: not yet, it needs the engine's allowlist to take that tag (owner, 30 Nov: wanted; item 27). Its top
+    Home row (owner, 30 Nov: wanted; item 27). Its top
     page is its headings as folders, the plugin's logo on each (owner, 30 Nov: "it'll tidy the page up"): *on dev
     (testing).* The side menu's Pitchfork opens the Pitchfork Reviews plugin
     while Lyrion has it, else the app's own screen (owner, 30 Nov; web `apps-browser.js`, Mallard `MenuStandIns`):
@@ -126,4 +126,6 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Mallard's own Qobuz screen (side menu → Qobuz) still opens its older album page, to be made the album page.
 27. **ListenBrainz "For You" on Home** (owner, 30 Nov: "Add the ListenBrainz For You row to Home"): a Home row of
     the plugin's own For You releases (its Material home shelf, `LBFForYou`), in both apps' Settings → Home Screen,
-    shown only while Lyrion has the plugin. To do.
+    shown only while Lyrion has the plugin. Not from `LBFForYou` (Material's, so only where Material is): the plugin's own
+    For You list, walked through the MPP's engine (`lib/lbforyou.js`, web `home-lbforyou.js`, Mallard `LbForYou.kt`), so a
+    release the library lacks opens the plugin's page for it: *on dev (testing).*

@@ -18,7 +18,8 @@ object HomeRowsSettings {
     val TITLES: Map<String, String> = linkedMapOf(
         "unplayed" to "Not played in 6 months", "history" to "Recently played", "picks" to "Smart Picks",
         "random" to "Random albums", "library" to "Library", "lotw" to "Label of the week", "genres" to "Browse by genre",
-        "later" to "Listen Later", "wishlist" to "Wish List")   // the last two: Listen Later's (its LMS plugin), hidden while empty
+        "later" to "Listen Later", "wishlist" to "Wish List",   // Listen Later's (its LMS plugin), hidden while empty
+        "lbforyou" to "ListenBrainz For You")   // ListenBrainz Fresh Releases' For You (its LMS plugin), hidden while empty
 
     /** What Downloaded albums says while albums are on the phone: it stays on until they are removed. */
     const val HELD = "On while albums are downloaded to this phone"

@@ -373,7 +373,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     random:   "Random albums",
     library:  "Library",
     lotw:     "Label of the week",
-    genres:   "Browse by genre", later: "Listen Later", wishlist: "Wish List",   // the last two: Listen Later's (home-later.js)
+    genres:   "Browse by genre", later: "Listen Later", wishlist: "Wish List", lbforyou: "ListenBrainz For You",   // later, wishlist: Listen Later's (home-later.js); lbforyou: home-lbforyou.js
   };
   let homeLayout = Object.keys(HOME_ROW_TITLES).map(id => ({ id, on: true }));
   window.__homeRowTitles = () => ({ ...HOME_ROW_TITLES });
@@ -387,7 +387,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   const homeRowEl = (id) => homeSections && homeSections.querySelector('[data-row="' + id + '"]');
   // Rows that hide themselves when they have nothing in them — re-showing a
   // row the layout enables must not un-hide one that is simply empty.
-  const rowHidesWhenEmpty = (id) => id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist";
+  const rowHidesWhenEmpty = (id) => id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist" || id === "lbforyou";
   const rowHasAnyContent = (el) => !!(el && el.querySelector(".album, .pick-card, .home-genre-card"));
 
   function applyHomeLayout() {

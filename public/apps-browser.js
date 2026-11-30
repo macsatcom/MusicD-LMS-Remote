@@ -296,6 +296,8 @@
   }
 
   window.__openApps = open;
+  /** One plugin page opened straight (Home's ListenBrainz For You row): Back from it closes. @param {string} name @param {string} go */
+  window.__openAppPage = (name, go) => openApp({ name, go });
 
   // THE PITCHFORK ROW IS THE PLUGIN'S WHEN LMS HAS IT (owner, 2026-11-30: "if that plugin is installed on Lyrion, it
   // replaces Mallard's built-in pitchfork side menu item"; it stays in Apps too). The row clicks #pitchfork-toggle, the

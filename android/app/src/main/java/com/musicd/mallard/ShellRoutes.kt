@@ -93,6 +93,8 @@ internal fun handOver(nav: NavHostController, what: String, arg: String?) {
         what == "album" && arg != null && arg.toLongOrNull() != null -> inPlace(nav, ShellRoute.album(arg.toLong(), NativeShell.zone, ""))
         // a plugin's list row the MPP knows as a library album (Listen Later): over the list, so Back returns to it
         what == "album-over" && arg != null && arg.toLongOrNull() != null -> nav.navigate(ShellRoute.album(arg.toLong(), NativeShell.zone, ""))
+        // a plugin's page by its token ("title\ntoken"; Home's ListenBrainz For You row): over Home, Back returns to it
+        what == "app-page" && arg != null && arg.contains('\n') -> nav.navigate(ShellRoute.appMenu(arg.substringAfter('\n'), arg.substringBefore('\n'), NativeShell.zone))
         what == "qobuz" -> nav.navigate(com.musicd.mallard.client.CollectionRoute.qobuz(NativeShell.zone))   // a search's Qobuz album (QobuzOpen)
         what == "library-changed" && arg != null -> nav.popBackStack()   // a streamed album taken out of the favourites: its page closes
         else -> handOn(what, arg)

@@ -8,12 +8,14 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.musicd.mallard.client.AlbumSummary
+import com.musicd.mallard.client.AppRow
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.GenreCard
 import com.musicd.mallard.client.HomeLayoutSync
 import com.musicd.mallard.client.HomeRow
 import com.musicd.mallard.client.HomeRowsSettings
 import com.musicd.mallard.client.LibraryClient
+import com.musicd.mallard.client.lbForYou
 import com.musicd.mallard.client.listenLaterAlbums
 import com.musicd.mallard.client.LibraryView
 import com.musicd.mallard.client.Pick
@@ -59,6 +61,9 @@ internal object HomeKept {
     /** Label of the week's label, for its row's title. */
     var lotwLabel by mutableStateOf<String?>(null)
     val picks = mutableStateListOf<Pick>()
+    /** ListenBrainz For You's releases (its LMS plugin, through the MPP; the page's home-lbforyou.js), and its whole list's token. */
+    val lbForYou = mutableStateListOf<AppRow>()
+    var lbForYouPage by mutableStateOf<String?>(null)
     val genres = mutableStateListOf<GenreCard>()
     var genresNote by mutableStateOf<String?>(null)
     /** A row of the last visit's failed, worth asking again (item 157: Home asks again — [AskAgain] — rather than keep "Couldn’t load."). */
@@ -76,7 +81,7 @@ internal object HomeKept {
     /** Everything kept forgotten, for the rows to be read afresh: the app gone offline, or back online (item 109). */
     fun reset() {
         rows.values.forEach { it.albums.clear(); it.note = null; it.at = 0 }
-        picks.clear(); genres.clear(); genresNote = null; aotd = null
+        picks.clear(); genres.clear(); genresNote = null; aotd = null; lbForYou.clear(); lbForYouPage = null
         lotwLabel = null
         rowsAt = 0; unplayedLoaded = false; genresLoaded = false
     }
@@ -113,6 +118,11 @@ internal object HomeKept {
             scope.launch { hidingRow("history", lib) { it.history(30).albums } }
             // Listen Later's two lists (its LMS plugin, through the MPP): read every visit, so an album just added shows
             for (list in listOf("later", "wishlist")) scope.launch { hidingRow(list, lib) { client.listenLaterAlbums(list) } }
+            // ListenBrainz For You: the plugin's own list for this room's player; kept as it was when the server can't say
+            scope.launch {
+                val got = withContext(Dispatchers.IO) { runCatching { client.lbForYou(NativeShell.zone) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null }
+                if (got != null) { lbForYou.clear(); lbForYou.addAll(got.rows); lbForYouPage = got.page }
+            }
             // The Library row in the Library's order alone: its Focus and name filter narrow the wall, never the row (the page's libSortKey).
             val order = LibraryView.parse(libraryView).sortQuery()
             scope.launch { plainRow("library", lib) { it.albums(0, 30, order).albums } }

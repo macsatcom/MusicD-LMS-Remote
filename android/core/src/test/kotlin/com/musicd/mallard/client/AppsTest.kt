@@ -90,4 +90,19 @@ class AppsTest {
         assertEquals("appmenu?token=a%2Fb&title=My%20Mixes&term=&zone=aa%3Abb", ShellRoute.appMenu("a/b", "My Mixes", "aa:bb"))
         assertEquals("apps?kind=radio&zone=z", ShellRoute.apps("radio", "z"))
     }
+
+    @Test fun `Home's ListenBrainz For You row, as the server answers it`() {
+        val f = LbForYou.parse(JSONObject("""{"installed":true,"title":"For You","page":"P1","rows":[
+            {"kind":"node","title":"Mezzanine","subtitle":"Massive Attack · Remaster","image_key":"mz","go":"g1","album_offset":4,"album":{"offset":4}},
+            {"kind":"node","title":"Debut EP","subtitle":"Someone New · EP","image_key":"url-aHR0","go":"g2"},
+            {"kind":"do","title":"Sorted by Release Date (tap to change)","do":"d1","line":true}]}"""))
+        assertTrue(f.installed)
+        assertEquals("P1", f.page)
+        assertEquals(listOf("Mezzanine", "Debut EP"), f.rows.map { it.title })
+        assertEquals("album", f.rows[0].tap)
+        assertEquals(4L, f.rows[0].albumOffset)
+        assertEquals("open", f.rows[1].tap)
+        val none = LbForYou.parse(JSONObject("""{"installed":false,"title":"For You","page":null,"rows":[]}"""))
+        assertEquals(false, none.installed); assertNull(none.page); assertTrue(none.rows.isEmpty())
+    }
 }
