@@ -62,7 +62,10 @@ class PhoneStreamService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
+        if (intent?.action == ACTION_STOP) {   // Lyrion's player paused too, or Lyrion resumes it at its next hello (item 60)
+            relayFor?.let { id -> Thread { runCatching { Store.client(this)?.control(id, "pause") } }.start() }
+            stopSelf(); return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_PLAY_PHONE) {   // Music on device (item 47): the phone's own files, here
             foreground("", local = true)
             playLocal(intent.getStringExtra(EXTRA_KEY) ?: return START_STICKY, intent.getIntExtra(EXTRA_INDEX, -1), intent.getStringExtra(EXTRA_KIND) ?: "play_now")

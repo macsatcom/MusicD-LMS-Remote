@@ -431,6 +431,11 @@ tags, no automatic releases, no cluttered history.
   the server; `/api/zone-state` for it carries the phone's level. Never send it to LMS. AT HOME, Mallard names itself
   (`X-Mallard-Device`) and `/api/zones` lists its own player (`macFor`, = core `ThisPhone.playerId`) as "This phone",
   last; choosing it says hello (`PhoneZone.here`), choosing a room says goodbye (`leaveHere`).
+  A NETWORK CHANGE NEVER STARTS PLAYBACK (item 60): a goodbye while LMS thinks the player plays makes LMS keep
+  `playingAtPowerOff` and resume on the next hello. So `bye` PAUSES it in LMS first (`quiet`, at most `QUIET_MS` 2 s),
+  `playerUp` sets `powerOnResume PauseOff-NoneOn`, relayrecover asks `mode ?` and starts nothing unless it plays, and
+  Mallard tells LMS of its OWN pauses (noisy, focus loss; Stop too); only a FRESH add calls `play()` — an error skip or a
+  non-fresh add to an idle player only prepares.
   AWAY, EVERY SCREEN'S ROOM IS THE PHONE'S (Mandarin's AwayRoom): core `AwayRooms` rewrites any room a request names
   (`zone`, `zone_or_output_id`, `/api/lms/player/<id>/…`) to this phone's player in `HttpTransport` while
   `ThisPhone.awayRoom` names it — so a screen opened on a room at home follows the phone with nothing chosen by hand.

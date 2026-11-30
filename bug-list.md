@@ -355,3 +355,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     A FIXED PUBLIC ADDRESS (owner): https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml — the project's
     website (docs/helper, `npm run helper:pack`; a test fails when the plugin changes and it isn't re-packed). Live once
     dev is merged to main.
+60. **The phone starts playing by itself when the network changes** (owner, 30 Nov: "when it drops to mobile data … the
+    app starts playback … and it's not connected to Bluetooth. Playback shouldn't happen when moving from WiFi to mobile
+    data onto VPN or back onto WiFi"). Found: when the phone's way to the server changes, its player in Lyrion says
+    goodbye and hello again. A goodbye while Lyrion thought it was playing made Lyrion remember "it was playing", and the
+    next hello resumed it (its power-on resume). Now the server pauses the phone's player in Lyrion before letting it go
+    (waiting at most 2 s), sets it never to resume on its own (`powerOnResume PauseOff-NoneOn`), and the no-audio
+    recovery starts nothing for a player no longer playing. On the phone: a pause it makes itself (headphones out,
+    another app's sound) is told to Lyrion, Stop pauses Lyrion's player too, and only a fresh play from Lyrion starts
+    sound (a track that fails, or one added to a stopped player, no longer does): *on dev (testing).*

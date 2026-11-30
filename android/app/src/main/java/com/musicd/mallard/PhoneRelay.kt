@@ -63,6 +63,14 @@ internal class PhoneRelay(
                 (if (!isPlaying && player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) ", suppressed (${player.playbackSuppressionReason})" else ""))
             if (isPlaying) startedNow(); pos()
         }
+        // The phone stopped itself (headphones or Bluetooth gone, another app took the sound): Lyrion told, so it doesn't go
+        // on thinking this player plays — and resume it when the player next says hello (owner, bug-list item 60).
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (LocalNow.on || playWhenReady) return
+            if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) return
+            note("paused by the phone (${if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY) "sound output gone" else "another app's sound"}); Lyrion told")
+            runCatching { reports.execute { runCatching { client()?.control(playerId, "pause") } } }
+        }
         override fun onPlaybackStateChanged(state: Int) {
             if (LocalNow.on) return
             note("#${seq()}: " + when (state) { Player.STATE_BUFFERING -> "buffering"; Player.STATE_READY -> "ready"; Player.STATE_ENDED -> "ended"; else -> "idle" } + " at ${player.currentPosition} ms")
@@ -82,7 +90,7 @@ internal class PhoneRelay(
             }
             note("track #$s couldn't play (${error.errorCodeName}: ${error.cause?.message}); skipped", true)
             report("failed", s, 0, false)
-            if (player.hasNextMediaItem()) { player.seekToNextMediaItem(); player.prepare(); player.play() }
+            if (player.hasNextMediaItem()) { player.seekToNextMediaItem(); player.prepare() }   // playing on only if it was (item 60)
         }
     }
     private val ticker = object : Runnable {
@@ -195,7 +203,9 @@ internal class PhoneRelay(
                     player.playWhenReady = c.play
                 } else {
                     player.addMediaSource(source)
-                    if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) { player.prepare(); if (c.play) player.play() }
+                    // Only a FRESH add decides whether to play (item 60): a next track coming to a player idle or at its end goes on
+                    // as it was — playing if it was playing, never started (a restarted service, or the network changing).
+                    if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) player.prepare()
                 }
                 gains()
                 ahead.soon()
