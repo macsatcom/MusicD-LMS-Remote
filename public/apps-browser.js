@@ -343,4 +343,9 @@
   standIn("pitchfork-toggle", PITCHFORK_APP);
   standIn("server-browse-toggle", "qobuz");
   standIn("menu-item-tidal", "tidal", () => toast("TIDAL isn’t answering on the server", "error"));
+  // Listening History (bug-list item 39): its plugin's page, the row shown only while LMS has the plugin (asked as the menu opens)
+  standIn("menu-item-history", "listeninghistory", () => toast("Listening History isn’t answering on the server", "error"));
+  const showHistory = async () => { const row = document.getElementById("menu-item-history"); if (row) row.classList.toggle("hidden", !(await appOf("listeninghistory"))); };
+  window.__menuOpened = showHistory;
+  showHistory();
 })();

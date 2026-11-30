@@ -373,7 +373,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     random:   "Random albums",
     library:  "Library",
     lotw:     "Label of the week",
-    genres:   "Browse by genre", later: "Listen Later", wishlist: "Wish List", lbforyou: "ListenBrainz For You",   // later, wishlist: Listen Later's (home-later.js); lbforyou: home-lbforyou.js
+    genres:   "Browse by genre", later: "Listen Later", wishlist: "Wish List", lbforyou: "ListenBrainz For You", lbnew: "New Releases",   // later, wishlist: Listen Later's (home-later.js); lbforyou, lbnew: home-lbforyou.js
   };
   let homeLayout = Object.keys(HOME_ROW_TITLES).map(id => ({ id, on: true }));
   window.__homeRowTitles = () => ({ ...HOME_ROW_TITLES });
@@ -387,7 +387,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   const homeRowEl = (id) => homeSections && homeSections.querySelector('[data-row="' + id + '"]');
   // Rows that hide themselves when they have nothing in them — re-showing a
   // row the layout enables must not un-hide one that is simply empty.
-  const rowHidesWhenEmpty = (id) => id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist" || id === "lbforyou";
+  const rowHidesWhenEmpty = (id) => id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist" || id === "lbforyou" || id === "lbnew";
   const rowHasAnyContent = (el) => !!(el && el.querySelector(".album, .pick-card, .home-genre-card"));
 
   function applyHomeLayout() {
@@ -7852,7 +7852,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
    */
   window.__applyFeatureMenu = (state) => {
     const rows = { labels: document.getElementById("menu-item-labels"),
-                   smartPicks: document.getElementById("menu-item-picks") };
+                   smartPicks: document.getElementById("menu-item-picks"), merged: document.getElementById("menu-item-merged") };   // merged: once an album is (item 39)
     for (const [key, el] of Object.entries(rows)) {
       if (el && typeof state[key] === "boolean") el.classList.toggle("hidden", !state[key]);
     }
@@ -7862,7 +7862,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       const r = await fetch("/api/settings/features", { cache: "no-store" });
       if (!r.ok) return;                       // older server: leave the markup as-is
       const j = await r.json();
-      if (j && j.features) window.__applyFeatureMenu(j.features);
+      if (j && j.features) window.__applyFeatureMenu({ ...j.features, merged: !!j.merged });
     } catch (e) { /* leave both entries as the markup has them */ }
   };
 
@@ -7870,7 +7870,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // is a root-level fixed element and the drawer is inside `.app`, a z-index:0
   // stacking context, so no z-index on the overlay can lift it above the bar.
   // See the `body.menu-open .mini-transport` rule.
-  const openMenu  = () => { overlay.classList.remove("hidden"); document.body.classList.add("menu-open"); };
+  const openMenu  = () => { overlay.classList.remove("hidden"); document.body.classList.add("menu-open"); window.__applyFeatureMenuFromServer(); if (window.__menuOpened) window.__menuOpened(); };   // rows shown when needed, asked afresh (item 39)
   const closeMenu = () => { overlay.classList.add("hidden"); document.body.classList.remove("menu-open"); };
 
   toggle.addEventListener("click", openMenu);
@@ -7887,19 +7887,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       const target = item.dataset.target;
       closeMenu();
 
-      if (action === "home") {
-        if (window.__showHome) window.__showHome();
-        return;
-      }
       if (action === "smart-picks") {
         if (window.__showSmartPicks) window.__showSmartPicks();
-        return;
-      }
-      if (action === "import-playlist") {
-        // Lives in the side menu (owner decision), matching the Roon build —
-        // it is a thing you DO, not a place you browse, so it doesn't belong
-        // behind the Playlists screen.
-        if (window.__openImportSheet) window.__openImportSheet();
         return;
       }
       if (action === "rescan") {
@@ -7919,13 +7908,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
             if (window.__watchLmsScan) window.__watchLmsScan();
           } catch (e) { window.__showToast("Couldn't start rescan: " + e.message, "error"); }
         })();
-        return;
-      }
-      if (action === "shuffle") {
-        // Clear any active filter/labels so "Random albums" is a fresh wall.
-        // applyFilter(null) reveals the wall and loads it.
-        if (window.__applyFilter) window.__applyFilter(null);
-        else if (window.__loadRandom) window.__loadRandom();
         return;
       }
 
@@ -8215,8 +8197,9 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   const overlay = document.getElementById("playlists-overlay");
   const body    = document.getElementById("pl-body");
   const titleEl = document.getElementById("pl-title");
-  const backBtn = document.getElementById("pl-back");
+  const backBtn = document.getElementById("pl-back"), importBtn = document.getElementById("pl-import");   // Import, the list's top right (item 39)
   if (!openBtn || !overlay || !body) return;
+  if (importBtn) importBtn.addEventListener("click", () => { if (window.__openImportSheet) window.__openImportSheet(); });
 
   let stack = [];     // [{kind:"list"} | {kind:"playlist", id, title}]
   let seq = 0;
@@ -8242,7 +8225,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   function render() {
     const f = stack[stack.length - 1] || { kind: "list", title: "Playlists" };
     titleEl.textContent = f.title || "Playlists";
-    backBtn.hidden = stack.length <= 1;
+    backBtn.hidden = stack.length <= 1; if (importBtn) importBtn.hidden = f.kind !== "list";
     body.scrollTop = 0;
     if (f.kind === "playlist") loadPlaylist(f);
     else loadList();

@@ -105,8 +105,10 @@ class PhoneStreamService : Service() {
         }.setEnableAudioFloatOutput(true)
             // The app's own Opus decoder (libopus, float out) ahead of Android's, which gives 16-bit: Opus 256 at 24/48.
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
-        // Mandarin's: the playing track fetched whole as fast as the network allows (up to 5 minutes or 48 MB ahead), so
-        // leaving the house is heard from what's on the phone.
+        // Mandarin's: the playing track fetched whole as fast as the network allows, so leaving the house is heard from
+        // what's on the phone. Up to 30 minutes or 48 MB ahead (owner, bug-list item 38: was 5 minutes): a whole track,
+        // a streamed one too — LMS gives a streaming service's track to no one but its player, so it can't be fetched
+        // ahead by id as the library's are — and then the next one LMS hands over. Playing still starts at 1.5 s held.
         val load = DefaultLoadControl.Builder().setBufferDurationsMs(AHEAD_MS, AHEAD_MS, 1_500, 3_000)
             .setTargetBufferBytes(AHEAD_BYTES).setPrioritizeTimeOverSizeThresholds(false).build()
         return ExoPlayer.Builder(this, renderers).setLoadControl(load)
@@ -183,7 +185,7 @@ class PhoneStreamService : Service() {
 
     companion object {
         private const val CHANNEL = "away"
-        private const val AHEAD_MS = 5 * 60 * 1000
+        private const val AHEAD_MS = 30 * 60 * 1000
         private const val AHEAD_BYTES = 48 * 1024 * 1024
         private const val RETRIES = 40
         private const val ID = 4207

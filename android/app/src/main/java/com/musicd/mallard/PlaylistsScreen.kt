@@ -58,7 +58,7 @@ import kotlinx.coroutines.withContext
  */
 
 @Composable
-internal fun PlaylistsScreen(zoneId: String, client: () -> ServerClient?, nav: CollectionNav, onOpen: (Playlist) -> Unit) {
+internal fun PlaylistsScreen(zoneId: String, client: () -> ServerClient?, nav: CollectionNav, onOpen: (Playlist) -> Unit, onImport: () -> Unit = {}) {
     var lists by remember { mutableStateOf<List<Playlist>?>(null) }
     var failed by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
@@ -81,6 +81,10 @@ internal fun PlaylistsScreen(zoneId: String, client: () -> ServerClient?, nav: C
                 }
                 if (i < list!!.lastIndex) HorizontalDivider(color = paletteColor(Palette.PANEL_HAIRLINE))
             }
+        }
+        // Import a playlist, at the top right (owner, bug-list item 39: out of the side menu; the page's #pl-import)
+        androidx.compose.material3.FilledIconButton(onClick = onImport, colors = barDisc(), modifier = Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp).size(40.dp)) {
+            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.mn_import), contentDescription = "Import a playlist", modifier = Modifier.size(20.dp))
         }
     }
 }

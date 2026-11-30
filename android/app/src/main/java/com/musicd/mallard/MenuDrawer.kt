@@ -122,6 +122,8 @@ internal object MenuKept {
     val features = mutableStateOf(Features(setOf("shelf")))
     val qobuz = mutableStateOf<String?>(null)
     val tidal = mutableStateOf<String?>(null)
+    /** Listening History's plugin is among this player's apps: its row (item 39). */
+    val history = mutableStateOf(false)
     @Volatile private var at = 0L
     @Volatile private var busy = false
     fun stale() { at = 0L }
@@ -136,7 +138,7 @@ internal object MenuKept {
                 // Qobuz and TIDAL, while the server's plugin is there and signed in (the page's /api/services), under their own names
                 launch { withContext(Dispatchers.IO) { runCatching { c.services() } }.getOrNull()?.let { s -> qobuz.value = s.firstOrNull { it.tag == "qobuz" && it.usable }?.name; tidal.value = s.firstOrNull { it.tag == "tidal" && it.usable }?.name } }
                 // The plugins the rows open (MenuStandIns)
-                launch { withContext(Dispatchers.IO) { runCatching { c.apps(NativeShell.zone) } }.getOrNull()?.let { MenuStandIns.set(it) } }
+                launch { withContext(Dispatchers.IO) { runCatching { c.apps(NativeShell.zone) } }.getOrNull()?.let { MenuStandIns.set(it); history.value = it.app(AppList.LISTENING_HISTORY) != null } }
             }
             at = System.currentTimeMillis()
         } finally { busy = false }
@@ -151,21 +153,18 @@ internal fun menuTap(nav: NavHostController, what: String, context: android.cont
     NativeShell.menuOpen.value = false
     val z = NativeShell.zone
     when (what) {
-        "home" -> navTap(nav, "home")
-        "random" -> overHome(nav, ShellRoute.wall("random", z, ""))
         "labels" -> overHome(nav, CollectionRoute.labels(z))
         "qobuz" -> MenuStandIns.app("qobuz")?.let { overHome(nav, ShellRoute.appMenu(it.go, it.name, z)) } ?: overHome(nav, CollectionRoute.qobuz(z))
         "tidal" -> MenuStandIns.app("tidal")?.let { overHome(nav, ShellRoute.appMenu(it.go, it.name, z)) } ?: overHome(nav, ShellRoute.apps("app", z))   // else Apps, which lists it
-        "favourites" -> overHome(nav, ShellRoute.wall("favourites", z, ""))
         "apps" -> overHome(nav, ShellRoute.apps("app", z))
         "shelf" -> overHome(nav, ShellRoute.shelf(z))
         "radio" -> overHome(nav, ShellRoute.apps("radio", z))
+        "history" -> MenuStandIns.app(AppList.LISTENING_HISTORY)?.let { overHome(nav, ShellRoute.appMenu(it.go, it.name, z)) } ?: overHome(nav, ShellRoute.apps("app", z))   // else Apps, which lists it
         "pitchfork" -> MenuStandIns.app(AppList.PITCHFORK_REVIEWS)?.let { overHome(nav, ShellRoute.appMenu(it.go, it.name, z)) } ?: overHome(nav, ShellRoute.pitchfork("", z))
         "picks" -> overHome(nav, ShellRoute.picks(z))
         "merges" -> overHome(nav, CollectionRoute.merges(z))
         "liveplaylists" -> overHome(nav, CollectionRoute.livePlaylists(z))
         "playlists" -> overHome(nav, CollectionRoute.playlists(z))
-        "import" -> overHome(nav, CollectionRoute.import(z))
         "settings" -> overHome(nav, ShellRoute.settings())
     }
 }
@@ -208,7 +207,7 @@ private fun MenuDrawer(zoom: Double, client: () -> ServerClient?, scope: Corouti
                 Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     Column {
                         MenuHead()
-                        MenuList(lms, features, qobuz, tidal, onRescan = { onClose(); rescan(context, client, scope) }, onItem = onItem)
+                        MenuList(lms, features, qobuz, tidal, MenuKept.history.value, onRescan = { onClose(); rescan(context, client, scope) }, onItem = onItem)
                     }
                 }
             }
@@ -228,25 +227,26 @@ private fun MenuHead() {
     }
 }
 
-/** The list, as the web app's menu (public/index.html): Home and Random albums; the collections; Rescan; Settings. The Shelf is the bottom bar's (item 37). */
+/**
+ * The list, as the web app's menu (public/index.html), in the owner's order (bug-list item 39): the services, Smart Picks,
+ * Listening History, Pitchfork, the playlists; then what shows only when needed (Labels while on, Merged albums once an
+ * album is), Apps and Radio; Rescan; Settings. Home, Random albums and Favourites are Home's and the bottom bar's; Import
+ * a playlist is at the Playlists screen's top right; the Shelf is the bottom bar's (item 37).
+ */
 @Composable
-private fun MenuList(lms: String, features: Features, qobuz: String?, tidal: String?, onRescan: () -> Unit, onItem: (String) -> Unit) {
+private fun MenuList(lms: String, features: Features, qobuz: String?, tidal: String?, history: Boolean, onRescan: () -> Unit, onItem: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        MenuItem(Modifier.clip(ITEM).clickable { onItem("home") }, R.drawable.tn_home, "Home")
-        MenuItem(Modifier.clip(ITEM).clickable { onItem("random") }, R.drawable.tn_reshuffle, "Random albums")
-        MenuSep()
-        if (features.on("labels")) MenuItem(Modifier.clip(ITEM).clickable { onItem("labels") }, R.drawable.mn_labels, "Labels")
-        MenuItem(Modifier.clip(ITEM).clickable { onItem("favourites") }, R.drawable.np_heart, "Favourites")
-        MenuItem(Modifier.clip(ITEM).clickable { onItem("apps") }, R.drawable.mn_apps, "Apps", beta = true)
-        MenuItem(Modifier.clip(ITEM).clickable { onItem("radio") }, R.drawable.np_device, "Radio", beta = true)
-        MenuItem(Modifier.clip(ITEM).clickable { onItem("merges") }, R.drawable.mn_merged, "Merged albums")
         if (qobuz != null) MenuItem(Modifier.clip(ITEM).clickable { onItem("qobuz") }, R.drawable.mn_qobuz, qobuz)
         if (tidal != null) MenuItem(Modifier.clip(ITEM).clickable { onItem("tidal") }, R.drawable.mn_tidal, tidal)
-        MenuItem(Modifier.parity("menu.pitchfork", Contract.label("menu.pitchfork")).clip(ITEM).clickable { onItem("pitchfork") }, R.drawable.mn_pitchfork, Contract.label("menu.pitchfork"))
         if (features.on("smartPicks")) MenuItem(Modifier.clip(ITEM).clickable { onItem("picks") }, R.drawable.mn_picks, "Smart Picks")
-        MenuItem(Modifier.clip(ITEM).clickable { onItem("liveplaylists") }, R.drawable.mn_live, "Dynamic Playlists")
+        if (history) MenuItem(Modifier.clip(ITEM).clickable { onItem("history") }, R.drawable.mn_history, "Listening History")
+        MenuItem(Modifier.parity("menu.pitchfork", Contract.label("menu.pitchfork")).clip(ITEM).clickable { onItem("pitchfork") }, R.drawable.mn_pitchfork, Contract.label("menu.pitchfork"))
         MenuItem(Modifier.clip(ITEM).clickable { onItem("playlists") }, R.drawable.mn_playlists, "Playlists")
-        MenuItem(Modifier.clip(ITEM).clickable { onItem("import") }, R.drawable.mn_import, "Import a playlist")
+        MenuItem(Modifier.clip(ITEM).clickable { onItem("liveplaylists") }, R.drawable.mn_live, "Dynamic Playlists")
+        if (features.on("labels")) MenuItem(Modifier.clip(ITEM).clickable { onItem("labels") }, R.drawable.mn_labels, "Labels")
+        if (features.merged) MenuItem(Modifier.clip(ITEM).clickable { onItem("merges") }, R.drawable.mn_merged, "Merged albums")
+        MenuItem(Modifier.clip(ITEM).clickable { onItem("apps") }, R.drawable.mn_apps, "Apps", beta = true)
+        MenuItem(Modifier.clip(ITEM).clickable { onItem("radio") }, R.drawable.np_device, "Radio", beta = true)
         MenuSep()
         MenuItem(Modifier.parity("menu.rescan", Contract.label("menu.rescan")).clip(ITEM).clickable(onClick = onRescan), R.drawable.mn_rescan, Contract.label("menu.rescan"), lms)
         MenuSep()

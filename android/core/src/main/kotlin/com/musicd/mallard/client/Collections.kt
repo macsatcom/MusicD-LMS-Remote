@@ -18,13 +18,13 @@ private fun JSONArray?.texts(): List<String> = if (this == null) emptyList() els
  * The server's opt-in switches (lib/features.js). A switch the server didn't name is [on] — the page hides a row only
  * when its switch is false, so a server that doesn't know the switch (or doesn't answer) never loses a row.
  */
-data class Features(val off: Set<String>) {
+data class Features(val off: Set<String>, /** An album has been merged: the menu's Merged albums (item 39; an older server: shown). */ val merged: Boolean = true) {
     fun on(id: String): Boolean = id !in off
 
     companion object {
         fun parse(j: JSONObject?): Features {
             val f = j?.optJSONObject("features") ?: return Features(emptySet())
-            return Features(f.keys().asSequence().filter { f.opt(it) == false }.toSet())
+            return Features(f.keys().asSequence().filter { f.opt(it) == false }.toSet(), j.optBoolean("merged", true))
         }
     }
 }

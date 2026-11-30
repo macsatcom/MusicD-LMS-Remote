@@ -1468,15 +1468,14 @@ tags, no automatic releases, no cluttered history.
   (v1.0.59): a sheet can be opened over the album modal, which sets
   `overflow:hidden` itself, and blanking it unlocked the page behind a still-open
   modal.
-- Import lives in the SIDE MENU (owner decision, v1.0.61), matching the Roon
-  build — it is a thing you DO, not a place you browse. The menu now mirrors
-  Roon v1.7.43's list (v1.0.62): Home / Random albums | Labels, Favourites,
-  Merged albums, Qobuz, Pitchfork, Dynamic Playlists, Playlists, Import a
-  playlist | Rescan library | Settings. Favourites and Merged albums are this
-  app's own and have no other entry point; Roon's whole-house zone rows stay in
-  the zone picker (v1.0.56). The v1.0.56 e2e measures the budget with the Qobuz
-  row FORCED VISIBLE — the fake reports the plugin absent, so measuring as-is
-  read the menu one row shorter than the owner's phone. 817px of 900.
+- THE SIDE MENU'S ORDER IS THE OWNER'S (30 Nov, bug-list item 39; replaces v1.0.61/62's Roon list), the same in both
+  apps: Qobuz, TIDAL, Smart Picks, Listening History, Pitchfork, Playlists, Dynamic Playlists; then the rows shown
+  ONLY WHEN NEEDED — Labels while its feature is on, Merged albums once an album is merged (`/api/settings/features`
+  `merged`, asked as the web menu opens; Mallard's MenuKept, made stale by a merge) — and Apps (Mallard: Apps, Radio);
+  Rescan library (LMS's scan; the server rebuilds its own index when `lastScan` moves); Settings. Home, Random albums and
+  Favourites left it (Home's rows and the bottom bar reach them: Home's Favourites row title opens Favourites); Import a
+  playlist is the Playlists screen's TOP RIGHT (`#pl-import`; Mallard's PlaylistsScreen). Listening History is its
+  plugin's page (stand-in, as Pitchfork's), its row shown only while LMS has the plugin. Local Music is ON HOLD.
 - DELETING a stored playlist is the one action in this app that destroys
   something irrecoverably (v1.0.61). LMS's `playlistsDeleteCommand` →
   `_wipePlaylist` → `removePlaylistFromDisk` does a bare `unlink` of the .m3u —

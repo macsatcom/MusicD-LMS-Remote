@@ -20,5 +20,11 @@ data class LbForYou(val installed: Boolean, val page: String?, val rows: List<Ap
 }
 
 /** The For You row for the room [zone] (its player's plugins). */
-fun ServerClient.lbForYou(zone: String): LbForYou =
-    LbForYou.parse(getJson("/api/home/lbforyou?zone=" + URLEncoder.encode(zone, "UTF-8"), 30_000))
+fun ServerClient.lbForYou(zone: String): LbForYou = lbFeed("lbforyou", zone)
+
+/**
+ * One of the plugin's two Home rows for the room [zone]: [id] "lbforyou" (For You) or "lbnew" (New Releases: its All
+ * Releases for this week, which moves with Friday's releases by the plugin's own week settings; bug-list item 39).
+ */
+fun ServerClient.lbFeed(id: String, zone: String): LbForYou =
+    LbForYou.parse(getJson("/api/home/" + id + "?zone=" + URLEncoder.encode(zone, "UTF-8"), 30_000))

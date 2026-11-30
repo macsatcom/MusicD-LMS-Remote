@@ -30,6 +30,8 @@ data class AppList(val apps: List<AppEntry>, val radio: List<AppEntry>) {
     companion object {
         /** SimonArnold002's Pitchfork Reviews: with it, the menu's Pitchfork row opens it instead of the built-in screen. */
         const val PITCHFORK_REVIEWS = "pitchforkreviews"
+        /** Listening History (its LMS plugin): the side menu's row while LMS has it (item 39). */
+        const val LISTENING_HISTORY = "listeninghistory"
         fun parse(j: JSONObject) = AppList(
             j.optJSONArray("apps").objs().map(AppEntry::parse).filter { it.go.isNotEmpty() },
             j.optJSONArray("radio").objs().map(AppEntry::parse).filter { it.go.isNotEmpty() })

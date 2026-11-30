@@ -181,6 +181,14 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     (Mallard Store.navShelf, web localStorage) and ask again on coming back on screen: *on dev (testing).*
 38. **Away from home: streaming albums cached ahead?** (list item 11): two stutters on streamed albums; confirm whether the
     server pulls the whole album while it starts playing — confirm only, for now.
+    Confirmed (30 Nov): it doesn't. Only the library's own files are fetched ahead (by their LMS id); a streamed track
+    plays from the bytes LMS streams to the phone's player, and LMS hands a player one track ahead at most. LMS has no
+    command that gives out a service track's address, so nothing can fetch further ahead without side effects. Offered:
+    keep the current and next streamed track whole in Mallard's cache (awaiting the owner). Owner, 30 Nov: yes, one
+    whole track, playback still starting near instantly; no hidden player. Done: Mallard's player now holds up to 30
+    minutes (still at most 48 MB) ahead instead of 5, so the playing track is fetched whole as fast as the network
+    allows, a streamed one too, then the next one LMS hands over; it starts playing at 1.5 s held, as before:
+    *on dev (testing).*
 39. **Home carousels and the side menu** (list item 12): Home rows (in Settings → Home Screen) for Listen Later, Wish List
     (their folders) and New Releases (which changes each Friday by the plugin's settings — confirm what it does through
     the MPP). Listening History on the side menu too. The side menu in this order: Local Music, Qobuz, TIDAL, Smart Picks,
@@ -188,6 +196,14 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Settings. Import a playlist moves to the Playlists screen's top right; Random albums, Home and Favourites leave it.
     Owner, 30 Nov: Local Music is ON HOLD (local music is still to be added to Lyrion). Labels and Merged albums stay,
     each shown only when needed: Labels while the feature is on, Merged albums only once an album has been merged.
+    Done, both apps: the menu in that order (Apps kept after them, as it is the only way to the other plugins), Listening
+    History its plugin's page while LMS has it, Merged albums only once one is (`/api/settings/features` `merged`),
+    Import a playlist at the Playlists screen's top right; Home, Random albums and Favourites out (Home's rows reach
+    them). New Releases is a Home row: the ListenBrainz Fresh Releases plugin's All Releases for THIS WEEK (Monday to
+    Sunday, the whole current week shown so Friday's releases stay all weekend; how many weeks is the plugin's own
+    "Weeks to show" setting), found by its This Week picture (`lib/lbforyou.js`, `/api/home/lbnew`). Rescan library was
+    already Lyrion's scan, then Mallard's index (the server rebuilds when LMS's last scan moves). Listen Later and Wish
+    List rows were already there (item 43): *on dev (testing).*
 40. **Random albums stay put** (list item 13): the carousel and its wall show the same albums, the same on every return,
     new only on a refresh or at midnight. Done: the server keeps one set a day (`lib/randomalbums.js`, through
     lib/homepicks.js), `refresh=1` from the wall's Refresh only: *on dev (testing).*
@@ -256,3 +272,7 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     its top page, or one level down under Search; the albums of its answer's album folder peeked), each a section of
     the search drawn with the Apps screen's rows and tiles (web `app-search.js`, Mallard core `AppSearch.kt`), and a
     plugin's Search row opens this search with its app first: *on dev (testing).*
+56. **Screens refresh when nothing changed** (owner, 30 Nov, after all other work): lots of the UI reloads and redraws on
+    returning to a screen that doesn't need it; look at the apps' caching (web and Mallard).
+57. **Qobuz, TIDAL and the other plugins in the side menu within seconds of an update** (owner, 30 Nov, after all other
+    work): after an update they take too long to show.

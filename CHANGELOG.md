@@ -7,6 +7,10 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Away from home, Mallard now holds the whole playing track (up to 30 minutes, at most 48 MB) as soon as the network allows, a Qobuz or TIDAL track too, then the next one; it was 5 minutes. Playback still starts as quickly as before.
+- Changed - The side menu is in a new order, in the web app and Mallard: Qobuz, TIDAL, Smart Picks, Listening History, Pitchfork, Playlists, Dynamic Playlists, then Labels (while on), Merged albums (once an album is merged) and Apps; Rescan library; Settings. Home, Random albums and Favourites left it (Home reaches them), and Import a playlist moved to the Playlists screen's top right.
+- Added - Listening History in the side menu, in the web app and Mallard, while Lyrion has its plugin.
+- Added - A New Releases row on Home, in the web app and Mallard: this week's releases from the ListenBrainz Fresh Releases plugin (Settings → Home Screen).
 - Added - Smart Picks come from TIDAL too, in the web app and Mallard: a pick is looked for on Qobuz first, then on TIDAL (or Deezer, Spotify), and Play, Queue, Add and its album page go to the service it was found on. Smart Picks no longer needs Qobuz: TIDAL alone will do.
 - Changed - Smart Picks' "Add the genre picks automatically" switch is now a choice, in the web app and Mallard: Off, Add to library (each pick's own service's library), or Add to Listen Later (while the Listen Later plugin is installed).
 - Added - Every Smart Picks card has ＋ Listen Later while the Listen Later plugin is installed, a pick in your library too, in the web app and Mallard.

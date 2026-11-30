@@ -15,6 +15,7 @@ import com.musicd.mallard.client.HomeLayoutSync
 import com.musicd.mallard.client.HomeRow
 import com.musicd.mallard.client.HomeRowsSettings
 import com.musicd.mallard.client.LibraryClient
+import com.musicd.mallard.client.lbFeed
 import com.musicd.mallard.client.lbForYou
 import com.musicd.mallard.client.listenLaterRow
 import com.musicd.mallard.client.LibraryView
@@ -64,6 +65,9 @@ internal object HomeKept {
     /** ListenBrainz For You's releases (its LMS plugin, through the MPP; the page's home-lbforyou.js), and its whole list's token. */
     val lbForYou = mutableStateListOf<AppRow>()
     var lbForYouPage by mutableStateOf<String?>(null)
+    /** Its New Releases (this week's, item 39), and that list's token. */
+    val lbNew = mutableStateListOf<AppRow>()
+    var lbNewPage by mutableStateOf<String?>(null)
     /** Listen Later's lists' pages in Apps ("title\ntoken"), for their rows' titles (bug-list item 43). */
     val laterPages = androidx.compose.runtime.mutableStateMapOf<String, String?>()
     val genres = mutableStateListOf<GenreCard>()
@@ -83,7 +87,7 @@ internal object HomeKept {
     /** Everything kept forgotten, for the rows to be read afresh: the app gone offline, or back online (item 109). */
     fun reset() {
         rows.values.forEach { it.albums.clear(); it.note = null; it.at = 0 }
-        picks.clear(); genres.clear(); genresNote = null; aotd = null; lbForYou.clear(); lbForYouPage = null
+        picks.clear(); genres.clear(); genresNote = null; aotd = null; lbForYou.clear(); lbForYouPage = null; lbNew.clear(); lbNewPage = null
         lotwLabel = null
         rowsAt = 0; unplayedLoaded = false; genresLoaded = false
     }
@@ -124,6 +128,10 @@ internal object HomeKept {
             scope.launch {
                 val got = withContext(Dispatchers.IO) { runCatching { client.lbForYou(NativeShell.zone) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null }
                 if (got != null) { lbForYou.clear(); lbForYou.addAll(got.rows); lbForYouPage = got.page }
+            }
+            scope.launch {
+                val got = withContext(Dispatchers.IO) { runCatching { client.lbFeed("lbnew", NativeShell.zone) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null }
+                if (got != null) { lbNew.clear(); lbNew.addAll(got.rows); lbNewPage = got.page }
             }
             // The Library row in the Library's order alone: its Focus and name filter narrow the wall, never the row (the page's libSortKey).
             val order = LibraryView.parse(libraryView).sortQuery()

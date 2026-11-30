@@ -4564,7 +4564,7 @@ app.post("/api/settings/home-rows", (req, res) => {
 // server or a transient failure on one endpoint cannot decide another
 // entry's visibility.
 app.get("/api/settings/features", (req, res) => {
-  res.json({ features: features.all() });
+  res.json({ features: features.all(), merged: albumMerges.list().length > 0 });   // merged: the side menu's Merged albums, once one is (item 39)
 });
 
 // Rebuild and Tune: lib/smartpicks-routes.js.

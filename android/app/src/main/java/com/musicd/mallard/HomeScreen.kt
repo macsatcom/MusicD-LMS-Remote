@@ -149,11 +149,13 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                     }
                     // ListenBrainz For You (its LMS plugin): a release the library has opens its album page, any other the
                     // plugin's page for it, as in Apps; the title the whole list (the page's home-lbforyou.js)
-                    "lbforyou" -> if (HomeKept.lbForYou.isNotEmpty()) item(row.id) {
+                    // and New Releases, its This Week (item 39), the same way
+                    "lbforyou", "lbnew" -> if ((if (row.id == "lbnew") HomeKept.lbNew else HomeKept.lbForYou).isNotEmpty()) item(row.id) {
                         Column {
-                            val page = HomeKept.lbForYouPage
-                            SectionTitle(Modifier.clickable(enabled = page != null) { page?.let { onPage("app-page", "For You\n$it") } }, "ListenBrainz For You", page != null)
-                            Carousel(HomeKept.lbForYou.toList(), key = { it.go ?: (it.title + "|" + it.subtitle) }) { _, r ->
+                            val new = row.id == "lbnew"
+                            val page = if (new) HomeKept.lbNewPage else HomeKept.lbForYouPage
+                            SectionTitle(Modifier.clickable(enabled = page != null) { page?.let { onPage("app-page", (if (new) "New Releases" else "For You") + "\n$it") } }, if (new) "New Releases" else "ListenBrainz For You", page != null)
+                            Carousel((if (new) HomeKept.lbNew else HomeKept.lbForYou).toList(), key = { it.go ?: (it.title + "|" + it.subtitle) }) { _, r ->
                                 Box(Modifier.width((144 * prefs.tile).dp)) {
                                     AlbumTile(AlbumSummary(r.albumOffset ?: -1L, r.title, r.subtitle.orEmpty(), r.imageKey, null, null, null, null), prefs, coverPx, client, dl = null, fourLines = true) {
                                         val o = r.albumOffset
