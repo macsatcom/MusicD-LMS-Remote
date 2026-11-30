@@ -59,9 +59,19 @@ private fun NavButton(icon: Int, text: String, lit: Boolean, modifier: Modifier)
 }
 
 /**
- * Whether the row offers Shelf: Settings → Wall display → Shelf as the server last said it (kept on the phone, so the
- * row is drawn right from the start), then as the side menu and that switch hear it (Mandarin's NavShelf).
+ * Whether the row offers Shelf (owner, 2026-11-30, bug-list item 37: "when enabled it must always be displayed as an
+ * icon in the bottom bar next to library"): the server's switch as last heard, KEPT ON THE PHONE (Store.navShelf), so the
+ * row is right from the first frame; asked again whenever the app comes on screen (NativeShell's Shell) and set by
+ * Settings → Shelf. It used to start from keptSetting, which nothing ever filled, so the row waited for the side menu.
  */
 internal object NavShelf {
-    val on = mutableStateOf(keptSetting("shelf")?.optBoolean("enabled") ?: false)
+    val on = mutableStateOf(false)
+    private var keep: ((Boolean) -> Unit)? = null
+    /** The kept answer at once, and where to keep the next. */
+    fun attach(context: android.content.Context) {
+        val app = context.applicationContext
+        on.value = Store.navShelf(app)
+        keep = { Store.setNavShelf(app, it) }
+    }
+    fun set(value: Boolean) { on.value = value; keep?.invoke(value) }
 }

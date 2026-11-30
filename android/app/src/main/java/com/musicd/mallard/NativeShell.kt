@@ -18,6 +18,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.musicd.mallard.client.features
 import com.musicd.mallard.client.LibraryView
 import com.musicd.mallard.client.ScreenPrefs
 import com.musicd.mallard.client.ServerClient
@@ -127,6 +128,7 @@ internal object NativeShell {
         libraryView = LibraryView.kept(runCatching { JSONObject(prefs ?: "{}").optString(ScreenPrefs.VIEW) }.getOrDefault(""))
         zone = Store.playRoom(activity)
         homeArgs.value = prefs.orEmpty() to zone
+        NavShelf.attach(activity)
         return ComposeView(activity).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent { MallardTheme { Shell(client = { Store.screenClient(activity) }) } }
@@ -138,6 +140,13 @@ internal object NativeShell {
 @Composable
 private fun Shell(client: () -> ServerClient?) {
     val nav = rememberNavController()
+    // The Shelf's switch asked again each time the app comes on screen (another device may have changed it; item 37)
+    val onScreen = NativeShell.onScreen.value
+    androidx.compose.runtime.LaunchedEffect(onScreen) {
+        if (!onScreen) return@LaunchedEffect
+        val c = client() ?: return@LaunchedEffect
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { c.features() }.getOrNull() }?.let { NavShelf.set(it.on("shelf")) }
+    }
     DisposableEffect(nav) {
         NativeShell.nav = nav
         onDispose { if (NativeShell.nav === nav) NativeShell.nav = null }

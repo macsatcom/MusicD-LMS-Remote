@@ -152,7 +152,7 @@ private fun MenuDrawer(zoom: Double, client: () -> ServerClient?, scope: Corouti
     LaunchedEffect(Unit) {
         val c = client() ?: return@LaunchedEffect
         lms = withContext(Dispatchers.IO) { runCatching { c.health().lms }.getOrNull() }.orEmpty()
-        withContext(Dispatchers.IO) { runCatching { c.features() }.getOrNull() }?.let { features = it; NavShelf.on.value = it.on("shelf") }
+        withContext(Dispatchers.IO) { runCatching { c.features() }.getOrNull() }?.let { features = it; NavShelf.set(it.on("shelf")) }
         // Qobuz, while the server's plugin is there and signed in (the page's /api/services), under the plugin's own name.
         qobuz = withContext(Dispatchers.IO) { runCatching { c.services() }.getOrNull() }?.firstOrNull { it.tag == "qobuz" && it.usable }?.name
         // The Pitchfork row is the Pitchfork Reviews plugin's while LMS has it (owner, 2026-11-30); else the built-in screen.
@@ -193,13 +193,12 @@ private fun MenuHead() {
     }
 }
 
-/** The list, as the web app's menu (public/index.html): Home, Random albums and the Shelf; the collections; Rescan; Settings. */
+/** The list, as the web app's menu (public/index.html): Home and Random albums; the collections; Rescan; Settings. The Shelf is the bottom bar's (item 37). */
 @Composable
 private fun MenuList(lms: String, features: Features, qobuz: String?, onRescan: () -> Unit, onItem: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         MenuItem(Modifier.clip(ITEM).clickable { onItem("home") }, R.drawable.tn_home, "Home")
         MenuItem(Modifier.clip(ITEM).clickable { onItem("random") }, R.drawable.tn_reshuffle, "Random albums")
-        if (features.on("shelf")) MenuItem(Modifier.clip(ITEM).clickable { onItem("shelf") }, R.drawable.mn_shelf, "Shelf")
         MenuSep()
         if (features.on("labels")) MenuItem(Modifier.clip(ITEM).clickable { onItem("labels") }, R.drawable.mn_labels, "Labels")
         MenuItem(Modifier.clip(ITEM).clickable { onItem("favourites") }, R.drawable.np_heart, "Favourites")

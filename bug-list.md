@@ -163,7 +163,10 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
 36. **Android Auto** (list item 9): as Mandarin's and Rouen's; minimal for safety — Smart Picks, Random albums and
     Downloads.
 37. **The Shelf in the bottom bar** (list item 10): when on, it doesn't always appear in the bottom bar beside Library;
-    find why; always there when on, and out of the side menu.
+    find why; always there when on, and out of the side menu. Why: Mallard's bottom bar started from a kept setting
+    nothing ever filled (SettingsKept is never attached), so it showed the Shelf only once the side menu or Settings
+    had asked; the web's started hidden on every page load until the server answered. Both keep the last answer now
+    (Mallard Store.navShelf, web localStorage) and ask again on coming back on screen: *on dev (testing).*
 38. **Away from home: streaming albums cached ahead?** (list item 11): two stutters on streamed albums; confirm whether the
     server pulls the whole album while it starts playing — confirm only, for now.
 39. **Home carousels and the side menu** (list item 12): Home rows (in Settings → Home Screen) for Listen Later, Wish List

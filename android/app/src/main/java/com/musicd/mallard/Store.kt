@@ -20,6 +20,9 @@ object Store {
 
     /** The Shelf's own keeps, as the page keeps them in localStorage: "order" (the order last chosen), "genre-sort", "help". */
     fun shelf(context: Context, key: String): String? = prefs(context).getString("shelf_$key", null)
+    /** The Shelf's switch as last heard (the bottom bar's Shelf from the first frame, NavShelf). */
+    fun navShelf(context: Context): Boolean = prefs(context).getBoolean("nav_shelf", false)
+    fun setNavShelf(context: Context, on: Boolean) { prefs(context).edit().putBoolean("nav_shelf", on).apply() }
     fun setShelf(context: Context, key: String, value: String) { prefs(context).edit().putString("shelf_$key", value).apply() }
 
     fun server(context: Context): ServerAddress? {

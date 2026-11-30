@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - With the Shelf on, it is always in the bottom bar beside Library from the moment the app opens, in the web app and Mallard, and it has left the side menu (a computer's browser, which has no bottom bar, keeps the menu row). Mallard's bar waited for the side menu to be opened before it showed the Shelf; both apps now keep the switch's last answer and ask again whenever the app comes back on screen.
 - Fixed - Random albums stay put, in the web app and Mallard: Home's carousel and the random wall show the same albums (the carousel is the wall's head), the same on every return and after a restart, and change only on the wall's Refresh or at midnight. The server drew a new set for every request.
 - Added - A streaming album's page, in the web app and Mallard, says whether it is in its service's own library (Qobuz, TIDAL) and changes that through Lyrion: while it isn't, a ⊕ stands where the heart is and adds it; ⋯ has "Add to Qobuz library" / "Remove from TIDAL library". This covers library albums from a service, Qobuz albums from the Qobuz screen, and TIDAL albums from Apps; the album page's separate "＋ Add to Qobuz" pill is gone.
 - Fixed - A TIDAL album in Apps (and on its album page) plays, queues and opens its ⋯ menu: TIDAL sends those through its own tidal_browse and tidal_info commands, which the server refused as "That action isn't available".
