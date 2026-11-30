@@ -28,8 +28,11 @@ data class ServiceLibrary(val service: String?, val name: String?, val inLibrary
 /** What names an album to the server: a library album by [offset], a plugin's by its url, a Qobuz catalogue album by its token. */
 object ServiceLibraryRef {
     fun library(offset: Long): Map<String, String> = mapOf("offset" to offset.toString())
-    /** A plugin album's row: by its durable url (TIDAL's tidal://album:<id>); none without one. */
-    fun app(row: AppRow): Map<String, String>? = row.url?.takeIf { it.isNotEmpty() }?.let { mapOf("url" to it, "title" to row.title, "artist" to (row.aboutArtist ?: "")) }
+    /** A plugin album's row: by its durable url (TIDAL's tidal://album:<id>), else by the service the server names it
+     *  (Qobuz's rows have no url) with its names; none without either. */
+    fun app(row: AppRow): Map<String, String>? =
+        row.url?.takeIf { it.isNotEmpty() }?.let { mapOf("url" to it, "title" to row.title, "artist" to (row.aboutArtist ?: "")) }
+            ?: row.service?.takeIf { it.isNotEmpty() }?.let { mapOf("service" to it, "title" to row.title, "artist" to (row.aboutArtist ?: "")) }
     fun qobuz(token: String, title: String, artist: String): Map<String, String> = mapOf("token" to token, "title" to title, "artist" to artist)
     fun query(ref: Map<String, String>): String = ref.entries.joinToString("&") { (k, v) -> k + "=" + URLEncoder.encode(v, "UTF-8") }
 }

@@ -20,6 +20,7 @@
     const title = album.title || "", artist = album.about_artist || album.subtitle || "";
     if (Number.isInteger(album.offset) && !album.app) return album.source === "qobuz" || album.source === "tidal" || album.source == null ? { offset: album.offset } : null;
     if (album.app && album.app.url) return { url: album.app.url, title, artist };
+    if (album.app && album.app.service) return { service: album.app.service, title, artist };   // Qobuz through Apps: no url
     if (album.source === "qobuz" && album.token) return { token: album.token, title, artist };
     return null;
   }

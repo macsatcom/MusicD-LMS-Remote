@@ -25,5 +25,7 @@ class ServiceLibraryTest {
         val row = AppRow("playable", "Kid A", "Radiohead", null, null, url = "tidal://album:123")
         assertEquals("url=tidal%3A%2F%2Falbum%3A123&title=Kid+A&artist=Radiohead", ServiceLibraryRef.query(ServiceLibraryRef.app(row)!!))
         assertNull(ServiceLibraryRef.app(row.copy(url = null)))
+        // Qobuz's rows through Apps have no url: the server names their service (lib/appalbums.js withService)
+        assertEquals("service=qobuz&title=Kid+A&artist=Radiohead", ServiceLibraryRef.query(ServiceLibraryRef.app(row.copy(url = null, service = "qobuz"))!!))
     }
 }

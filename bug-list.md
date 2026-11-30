@@ -202,3 +202,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     `tidal_browse` and open ⋯ through `tidal_info`, and the Apps engine let through only an app's own tag (`tidal`), so
     every Play, Queue and ⋯ on a TIDAL album answered "That action isn't available" (403). An advertised app's own
     `<tag>_…` commands are allowed now (`lib/apps.js` allowedCommand): *on dev (testing).*
+49. **Qobuz and TIDAL in the side menu, and their blank icons** (owner, 30 Nov, with screenshots): TIDAL wasn't in the
+    side menu; the side menu's Qobuz ("Browse Qobuz") was plain text rows, unlike Apps → Qobuz / TIDAL; and several
+    rows' icons were solid brass squares (Qobuz Search, My Playlists, Qobuz Playlists; TIDAL Featured, Playlists). Why
+    the squares: LMS's own menu tiles sit 8px inside a clear margin, so the brass painter (glyph.js / Glyph.kt), looking
+    for a tile only on the picture's outer edge, took a light tile with a thin mark for "a light shape on nothing" and
+    painted it all. It looks a few pixels in now (a near-whole ring only, so round icons stay as they were). The side
+    menu's Qobuz and TIDAL open their plugins' pages, as Apps does (Pitchfork's way); a Qobuz album there gets the ⊕ /
+    "Add to Qobuz library" by its names (`lib/appalbums.js` withService), which Apps' Qobuz albums lacked: *on dev
+    (testing).*

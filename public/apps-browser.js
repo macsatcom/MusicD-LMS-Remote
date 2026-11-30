@@ -299,24 +299,36 @@
   /** One plugin page opened straight (Home's ListenBrainz For You row): Back from it closes. @param {string} name @param {string} go */
   window.__openAppPage = (name, go) => openApp({ name, go });
 
-  // THE PITCHFORK ROW IS THE PLUGIN'S WHEN LMS HAS IT (owner, 2026-11-30: "if that plugin is installed on Lyrion, it
-  // replaces Mallard's built-in pitchfork side menu item"; it stays in Apps too). The row clicks #pitchfork-toggle, the
-  // built-in screen's trigger (app.js initPitchfork); caught first here: with Pitchfork Reviews among this player's apps
-  // it opens that, else the click goes on to the built-in screen. Mallard's menuTap does the same.
-  const pfBtn = document.getElementById("pitchfork-toggle");
-  /** @type {{ zone: string, at: number, app: any }|null} */ let pfKept = null;
-  let pfOwn = false;
-  if (pfBtn) pfBtn.addEventListener("click", async (e) => {
-    if (pfOwn) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    let app;
-    const z = zone();   // the answer kept five minutes for this room (bug-list item 46: no asking on every tap)
-    if (pfKept && pfKept.zone === z && Date.now() - pfKept.at < 5 * 60 * 1000) app = pfKept.app;
-    else {
-      try { app = ((await call("/api/apps?zone=" + encodeURIComponent(z))).apps || []).find((/** @type {any} */ a) => a.tag === PITCHFORK_APP) || null; pfKept = { zone: z, at: Date.now(), app }; }
-      catch { app = null; }   // the server can't say: the built-in screen
+  // THE SIDE MENU'S PITCHFORK, QOBUZ AND TIDAL ARE THEIR PLUGINS' PAGES, as Apps opens them (owner, 2026-11-30:
+  // Pitchfork "replaces Mallard's built-in pitchfork side menu item" while LMS has the plugin; "Make Qobuz look similar to
+  // Tidal … Tidal must show on the side menu"). Each row's click is caught first here: with the plugin among this player's
+  // apps its page opens, else the click goes on to the built-in screen (Pitchfork's, the native Qobuz browser) or, for
+  // TIDAL, which has none, says so. Mallard's menuTap does the same. The apps list is kept five minutes per room (bug-list
+  // item 46: no asking on every tap), well inside its tokens' 30 minutes.
+  /** @type {{ zone: string, at: number, apps: any[] }|null} */ let kept = null;
+  /** The plugin [tag] among this room's apps, or null. @param {string} tag */
+  async function appOf(tag) {
+    const z = zone();
+    if (!kept || kept.zone !== z || Date.now() - kept.at >= 5 * 60 * 1000) {
+      try { kept = { zone: z, at: Date.now(), apps: (await call("/api/apps?zone=" + encodeURIComponent(z))).apps || [] }; }
+      catch { return null; }   // the server can't say: the built-in screen
     }
-    if (app) { openApp(app); return; }
-    pfOwn = true; try { pfBtn.click(); } finally { pfOwn = false; }
-  }, true);
+    return kept.apps.find((/** @type {any} */ a) => a.tag === tag) || null;
+  }
+  /** Row [id]'s click opens plugin [tag]'s page; without it, [fallback] (or the click goes on). @param {string} id @param {string} tag @param {(() => void)|null} [fallback] */
+  function standIn(id, tag, fallback) {
+    const btn = document.getElementById(id);
+    let own = false;
+    if (btn) btn.addEventListener("click", async (e) => {
+      if (own) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      const app = await appOf(tag);
+      if (app) { openApp(app); return; }
+      if (fallback) { fallback(); return; }
+      own = true; try { btn.click(); } finally { own = false; }
+    }, true);
+  }
+  standIn("pitchfork-toggle", PITCHFORK_APP);
+  standIn("server-browse-toggle", "qobuz");
+  standIn("menu-item-tidal", "tidal", () => toast("TIDAL isn’t answering on the server", "error"));
 })();

@@ -45,7 +45,7 @@ data class AppRow(
     val kind: String, val title: String, val subtitle: String?, val imageKey: String?, val imagePath: String?,
     val go: String? = null, val play: String? = null, val add: String? = null, val insert: String? = null, val more: String? = null,
     val doToken: String? = null, val search: String? = null, val prompt: String? = null, val tapPlays: Boolean = false,
-    val choice: String? = null, val selected: Boolean = false, val weblink: String? = null, val url: String? = null, val textkey: String? = null,
+    val choice: String? = null, val selected: Boolean = false, val weblink: String? = null, val url: String? = null, val textkey: String? = null, val service: String? = null,
     /** The library album this row is, when the server's MPP recognised it (Listen Later's saved albums): a tap opens Mallard's album page. */
     val albumOffset: Long? = null,
     /** An app icon by name (the MPP's: Listen Later's folders "later", "wishlist", "played", its "settings"), drawn in Mallard's colours in place of a picture. */
@@ -79,7 +79,7 @@ data class AppRow(
             imageKey = j.str("image_key"), imagePath = j.str("image_path"),
             go = j.str("go"), play = j.str("play"), add = j.str("add"), insert = j.str("insert"), more = j.str("more"),
             doToken = j.str("do"), search = j.str("search"), prompt = j.str("prompt"), tapPlays = j.optBoolean("tap_plays", false),
-            choice = j.str("choice"), selected = j.optBoolean("selected", false), weblink = j.str("weblink"), url = j.str("url"), textkey = j.str("textkey"),
+            choice = j.str("choice"), selected = j.optBoolean("selected", false), weblink = j.str("weblink"), url = j.str("url"), textkey = j.str("textkey"), service = j.str("service"),
             albumOffset = if (j.has("album_offset")) j.optLong("album_offset") else null, symbol = j.str("symbol"),
             glyph = j.optBoolean("glyph", false), albumPage = j.optBoolean("album_page", false), year = if (j.has("year")) j.optInt("year") else null,
             line = j.optBoolean("line", false))

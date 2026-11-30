@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - TIDAL in the side menu, in the web app and Mallard, under Qobuz (while Lyrion's TIDAL plugin is there and signed in). The side menu's Qobuz and TIDAL now open the same pages as Apps → Qobuz / TIDAL, with their icons, search and ⋯; the old plain "Browse Qobuz" list is gone from the menu.
+- Fixed - Plugin menu icons that showed as solid brass squares (Qobuz's Search, My Playlists and Qobuz Playlists; TIDAL's Featured, Playlists and Moods) are drawn as their icons — a magnifier, a playlist, a trophy — in the web app and Mallard.
+- Fixed - A Qobuz album opened from Apps (or the side menu's Qobuz) shows ⊕ / "Add to Qobuz library" like the others; it had no control.
 - Added - Settings → Artwork & metadata → Review on the share card, in the web app and Mallard: switched off, the share card leaves out the Music & Artist Information review (its reviews are sometimes for the wrong album) and carries the title, artist, release and Pitchfork score only. On by default; the album page's About still shows the review. One switch on the server, so both apps draw the same card.
 - Fixed - Mallard: a setting that fails to save goes back to what it was and says why again (since the side-menu change it stayed as tapped, silently).
 - Fixed - The side menu opens at once with its rows as they were, in Mallard and the web app, instead of asking the server four things on every opening and redrawing rows as the answers came: it keeps what it knows and reads it again in the background when the app comes back on screen, after a setting changes, or when five minutes old. The web's Pitchfork row no longer asks the server on every tap.

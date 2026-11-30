@@ -23,5 +23,15 @@ class GlyphTest {
     @Test fun aDarkShapeOnNothing() { val a = pic(clear, clear, black); assertEquals(255, a.at(2, 2)); assertEquals(0, a.at(0, 0)) }
     @Test fun aLightShapeOnNothing() { val a = pic(clear, white, white); assertEquals(255, a.at(2, 2)); assertEquals(255, a.at(1, 1)); assertEquals(0, a.at(0, 0)) }
     @Test fun aRedDiscWithWhiteCutOuts() { val a = pic(clear, red, white); assertTrue(a.at(1, 1) > 200); assertEquals(0, a.at(2, 2)); assertEquals(0, a.at(0, 0)) }
+    /** LMS's own menu tiles (playlists, search, TIDAL's trophy): a light tile, a thin dark mark, inside a clear margin. */
+    @Test fun aLightTileInsideAClearMargin() {
+        val n = 24
+        val px = IntArray(n * n) { p ->
+            val x = p % n; val y = p / n
+            if (x < 2 || y < 2 || x >= n - 2 || y >= n - 2) clear else if (x == 12 && y in 6..17) black else 0xFFE9E9E9.toInt()
+        }
+        val a = Glyph.mask(px, n, n).map { it ushr 24 }
+        assertEquals("the mark", 255, a[10 * n + 12]); assertEquals("not the tile", 0, a[10 * n + 5]); assertEquals(0, a[3 * n + 3]); assertEquals(0, a[0])
+    }
     @Test fun theMaskIsWhite() { assertEquals(0xFFFFFF, Glyph.mask(intArrayOf(black), 1, 1)[0] and 0xFFFFFF) }
 }

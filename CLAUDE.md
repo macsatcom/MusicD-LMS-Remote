@@ -304,7 +304,8 @@ tags, no automatic releases, no cluttered history.
   `findRecordByName`) knows it, else the same layout filled from the plugin (web `app-album.js` through the modal's token
   mode, `album.app`; Mallard `AppAlbumPage.kt`). A row whose picture is a plugin's own file (`glyphPath`: not
   `/music/…`, not an image proxy) is `glyph`: both apps turn it into a mask and paint it brass (web `glyph.js`, core
-  `Glyph.kt`, one rule and one test table). `dressRows` never reads a REVIEW_TEXT_TAGS plugin's second line.
+  `Glyph.kt`, one rule and one test table). A tile's edge is looked for a few pixels IN (LMS's own menu tiles sit 8px
+  inside a clear margin, and read as "a shape on nothing" they painted solid squares), only as a near-whole ring. `dressRows` never reads a REVIEW_TEXT_TAGS plugin's second line.
 - **Listening History** (`lib/listeninghistory.js`; the per-plugin hooks are gathered in `lib/mpphooks.js`): an album
   row (`playlist`) or a release (`link`, "Album\nArtist" — XMLBrowser sends line1+"\n"+line2) finds the library album by
   `extid` (TIDAL's `tidal:` AND `wimp:`), else its names; entry lists stay LISTS (albums and tracks mix), releases are
@@ -318,9 +319,11 @@ tags, no automatic releases, no cluttered history.
   score. The engine's REVIEW_TEXT_TAGS guard stays as the second wall; `lib/pitchforkreviews.test.js` proves no text
   leaves even with one wall down. Lists are read WHOLE (500): the withheld text rows would otherwise leave LMS's count
   promising rows ("More (3 of 5)"). Names come from favorites_url's &a=/&al= (an artist may contain " - ").
-  THE SIDE MENU'S PITCHFORK IS THE PLUGIN'S WHILE LMS HAS IT (owner): web `apps-browser.js` catches #pitchfork-toggle's
-  click first (capture) and opens the plugin straight (`openApp`, Back from its top closes), else lets the click through
-  to app.js's built-in screen; Mallard reads the app list as the menu opens (`MenuStandIns`, core `AppList.app`).
+  THE SIDE MENU'S PITCHFORK, QOBUZ AND TIDAL ARE THEIR PLUGINS' PAGES (owner): web `apps-browser.js` `standIn` catches
+  the row's click first (capture) and opens the plugin straight (`openApp`, Back from its top closes), else lets the click
+  through to the built-in screen (Pitchfork's; the native Qobuz browser, which Mallard's Search still opens); Mallard reads
+  the app list with the menu (`MenuStandIns`, core `AppList.app`; a list older than 25 min isn't used: tokens live 30).
+  Qobuz's rows carry no url, so `withService` (lib/appalbums.js) names an album page's service for /api/streaming/library.
 - **ListenBrainz Fresh Releases** (`lib/listenbrainzfresh.js`): a release is "Artist – Album (Year)" (EN DASH) over
   "Type · Family (subs)  ★★★", a `link` to the plugin's own page (its streaming matches); a list of them is read WHOLE,
   its week dividers and "Options" header dropped (the count is what is shown), the tile "album / artist · kind". The

@@ -97,10 +97,18 @@ internal fun MenuOver(nav: NavHostController, client: () -> ServerClient?) {
 }
 
 /**
- * The plugins that stand in for a built-in screen, read as the menu opens (the page's apps-browser.js does the same):
- * with Pitchfork Reviews among this player's apps, the Pitchfork row opens it (it is still in Apps too).
+ * The plugins the side menu's rows open, read with the menu (the page's apps-browser.js standIn does the same): Pitchfork
+ * Reviews for the Pitchfork row while LMS has it, else the built-in screen; Qobuz's and TIDAL's own pages for their rows
+ * (owner, 2026-11-30: "Make Qobuz look similar to Tidal … Tidal must show on the side menu"), as Apps opens them. An app's
+ * page is opened by a token the server's engine keeps 30 minutes, so a list older than 25 is not used.
  */
-internal object MenuStandIns { @Volatile var pitchfork: AppEntry? = null }
+internal object MenuStandIns {
+    @Volatile private var apps: AppList? = null
+    @Volatile private var at = 0L
+    fun set(list: AppList) { apps = list; at = System.currentTimeMillis() }
+    /** Plugin [tag] among this player's apps, while its token is good. */
+    fun app(tag: String): AppEntry? = apps?.takeIf { System.currentTimeMillis() - at < 25 * 60 * 1000L }?.app(tag)
+}
 
 /**
  * What the menu's rows depend on, kept for the app's life (owner, 2026-11-30, bug-list item 46: "it re-renders/fetches
@@ -113,6 +121,7 @@ internal object MenuKept {
     val lms = mutableStateOf("")
     val features = mutableStateOf(Features(setOf("shelf")))
     val qobuz = mutableStateOf<String?>(null)
+    val tidal = mutableStateOf<String?>(null)
     @Volatile private var at = 0L
     @Volatile private var busy = false
     fun stale() { at = 0L }
@@ -124,10 +133,10 @@ internal object MenuKept {
             kotlinx.coroutines.coroutineScope {
                 launch { withContext(Dispatchers.IO) { runCatching { c.health().lms }.getOrNull() }?.let { lms.value = it } }
                 launch { withContext(Dispatchers.IO) { runCatching { c.features() }.getOrNull() }?.let { features.value = it; NavShelf.set(it.on("shelf")) } }
-                // Qobuz, while the server's plugin is there and signed in (the page's /api/services), under the plugin's own name
-                launch { withContext(Dispatchers.IO) { runCatching { c.services() } }.getOrNull()?.let { s -> qobuz.value = s.firstOrNull { it.tag == "qobuz" && it.usable }?.name } }
-                // The Pitchfork row is the Pitchfork Reviews plugin's while LMS has it (owner, 2026-11-30); else the built-in screen
-                launch { withContext(Dispatchers.IO) { runCatching { c.apps(NativeShell.zone) } }.getOrNull()?.let { MenuStandIns.pitchfork = it.app(AppList.PITCHFORK_REVIEWS) } }
+                // Qobuz and TIDAL, while the server's plugin is there and signed in (the page's /api/services), under their own names
+                launch { withContext(Dispatchers.IO) { runCatching { c.services() } }.getOrNull()?.let { s -> qobuz.value = s.firstOrNull { it.tag == "qobuz" && it.usable }?.name; tidal.value = s.firstOrNull { it.tag == "tidal" && it.usable }?.name } }
+                // The plugins the rows open (MenuStandIns)
+                launch { withContext(Dispatchers.IO) { runCatching { c.apps(NativeShell.zone) } }.getOrNull()?.let { MenuStandIns.set(it) } }
             }
             at = System.currentTimeMillis()
         } finally { busy = false }
@@ -145,12 +154,13 @@ internal fun menuTap(nav: NavHostController, what: String, context: android.cont
         "home" -> navTap(nav, "home")
         "random" -> overHome(nav, ShellRoute.wall("random", z, ""))
         "labels" -> overHome(nav, CollectionRoute.labels(z))
-        "qobuz" -> overHome(nav, CollectionRoute.qobuz(z))
+        "qobuz" -> MenuStandIns.app("qobuz")?.let { overHome(nav, ShellRoute.appMenu(it.go, it.name, z)) } ?: overHome(nav, CollectionRoute.qobuz(z))
+        "tidal" -> MenuStandIns.app("tidal")?.let { overHome(nav, ShellRoute.appMenu(it.go, it.name, z)) } ?: overHome(nav, ShellRoute.apps("app", z))   // else Apps, which lists it
         "favourites" -> overHome(nav, ShellRoute.wall("favourites", z, ""))
         "apps" -> overHome(nav, ShellRoute.apps("app", z))
         "shelf" -> overHome(nav, ShellRoute.shelf(z))
         "radio" -> overHome(nav, ShellRoute.apps("radio", z))
-        "pitchfork" -> MenuStandIns.pitchfork?.let { overHome(nav, ShellRoute.appMenu(it.go, it.name, z)) } ?: overHome(nav, ShellRoute.pitchfork("", z))
+        "pitchfork" -> MenuStandIns.app(AppList.PITCHFORK_REVIEWS)?.let { overHome(nav, ShellRoute.appMenu(it.go, it.name, z)) } ?: overHome(nav, ShellRoute.pitchfork("", z))
         "picks" -> overHome(nav, ShellRoute.picks(z))
         "merges" -> overHome(nav, CollectionRoute.merges(z))
         "liveplaylists" -> overHome(nav, CollectionRoute.livePlaylists(z))
@@ -181,6 +191,7 @@ private fun MenuDrawer(zoom: Double, client: () -> ServerClient?, scope: Corouti
     val lms by MenuKept.lms
     val features by MenuKept.features
     val qobuz by MenuKept.qobuz
+    val tidal by MenuKept.tidal
     LaunchedEffect(Unit) { client()?.let { MenuKept.refresh(it) } }
     Box(Modifier.fillMaxSize().parity("menu.close", Contract.label("menu.close")).pointerInput(widthPx, open) {
         detectTapGestures { at -> if (!open) return@detectTapGestures; if (at.x > widthPx) onClose() }
@@ -197,7 +208,7 @@ private fun MenuDrawer(zoom: Double, client: () -> ServerClient?, scope: Corouti
                 Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     Column {
                         MenuHead()
-                        MenuList(lms, features, qobuz, onRescan = { onClose(); rescan(context, client, scope) }, onItem = onItem)
+                        MenuList(lms, features, qobuz, tidal, onRescan = { onClose(); rescan(context, client, scope) }, onItem = onItem)
                     }
                 }
             }
@@ -219,7 +230,7 @@ private fun MenuHead() {
 
 /** The list, as the web app's menu (public/index.html): Home and Random albums; the collections; Rescan; Settings. The Shelf is the bottom bar's (item 37). */
 @Composable
-private fun MenuList(lms: String, features: Features, qobuz: String?, onRescan: () -> Unit, onItem: (String) -> Unit) {
+private fun MenuList(lms: String, features: Features, qobuz: String?, tidal: String?, onRescan: () -> Unit, onItem: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         MenuItem(Modifier.clip(ITEM).clickable { onItem("home") }, R.drawable.tn_home, "Home")
         MenuItem(Modifier.clip(ITEM).clickable { onItem("random") }, R.drawable.tn_reshuffle, "Random albums")
@@ -230,6 +241,7 @@ private fun MenuList(lms: String, features: Features, qobuz: String?, onRescan: 
         MenuItem(Modifier.clip(ITEM).clickable { onItem("radio") }, R.drawable.np_device, "Radio", beta = true)
         MenuItem(Modifier.clip(ITEM).clickable { onItem("merges") }, R.drawable.mn_merged, "Merged albums")
         if (qobuz != null) MenuItem(Modifier.clip(ITEM).clickable { onItem("qobuz") }, R.drawable.mn_qobuz, qobuz)
+        if (tidal != null) MenuItem(Modifier.clip(ITEM).clickable { onItem("tidal") }, R.drawable.mn_tidal, tidal)
         MenuItem(Modifier.parity("menu.pitchfork", Contract.label("menu.pitchfork")).clip(ITEM).clickable { onItem("pitchfork") }, R.drawable.mn_pitchfork, Contract.label("menu.pitchfork"))
         if (features.on("smartPicks")) MenuItem(Modifier.clip(ITEM).clickable { onItem("picks") }, R.drawable.mn_picks, "Smart Picks")
         MenuItem(Modifier.clip(ITEM).clickable { onItem("liveplaylists") }, R.drawable.mn_live, "Dynamic Playlists")

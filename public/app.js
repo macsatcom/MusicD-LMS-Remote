@@ -7830,13 +7830,13 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const browse = overlay.querySelector('.menu-item[data-target="server-browse-toggle"]');
     if (browse) {
       browse.classList.toggle("hidden", !usable.has("qobuz"));
-      // The label is the bare service name — "Qobuz", not "Browse Qobuz" —
-      // matching the Roon build's menu. Still taken from what the server
-      // reports rather than hard-coded, so a Tidal row needs no new string.
+      // The label is the server's bare service name ("Qobuz"), as the Roon build's menu.
       const q = list.find(s => s.tag === "qobuz");
       const label = browse.querySelector("span");
       if (label && q && q.name) label.textContent = q.name;
     }
+    const tidal = document.getElementById("menu-item-tidal");   // its plugin's page (apps-browser.js standIn)
+    if (tidal) tidal.classList.toggle("hidden", !usable.has("tidal"));
     if (window.__repaintServiceUI) window.__repaintServiceUI();
   }
   window.__refreshServices = () => loadServices(true);
