@@ -415,7 +415,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     version except the one the library imported from that very service; a service's copy opens as that service's page.
     `?debug=1` on /api/album/versions says what each service found and why anything was left out: *on dev (testing).*
 68. **A Lyrion plugin can't be updated from Mallard** (owner, 30 Nov; with "a few gaps between Mallard and Lyrion in
-    terms of settings"): being worked on.
+    terms of settings"). Found, checked against Lyrion's own code (Plugins.pm, ExtensionsManager.pm, PluginDownloader.pm):
+    (a) the helper's row said "update it under Installed" whenever the SERVER had a newer helper — but Lyrion installs from
+    its repositories, and the website (the fixed address) follows main, so a :dev server was ahead and Installed had no
+    Update to tap; (b) once an update has downloaded Lyrion lists the plugin NOWHERE until it restarts, so it vanished
+    and a retry said "No update"; (c) Mallard gave up after a minute, while Lyrion reads every repository and waits for
+    the download before it answers; (d) `restartserver` doesn't wait for a download. Now: the row says what LYRION offers,
+    with Update on it, or "Add this server's repository" when the one Lyrion uses is behind; a downloaded change shows as
+    waiting for the restart and a second Update is done; Restart goes through Lyrion's own page (it waits for downloads);
+    Mallard waits two minutes. Repositories carries the Restart button too: *on dev (testing).*
 69. **The Shelf's zone selector doesn't open over the album view on an iPad** (owner, 30 Nov: "tap on an album to show
     the three column view and then tap the zone selector … turns it brass and that's it"). Found: the zone menu and the
     volume sheet lived inside the shelf column, which is a size container — and Safari makes that a stacking context of

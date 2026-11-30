@@ -407,6 +407,11 @@ tags, no automatic releases, no cluttered history.
   (`acceptPluginRisk`) is accepted only on the person's own tap (`accept:true`), never automatically. Plugins are
   named, never addressed: the url and sha stay in LMS. Changes apply on `restartserver`, which drops the socket.
   `lib/lmsplugins.fixture.js` renders the page as LMS's template does — keep it in step with the template.
+  A DOWNLOADED update/install is listed NOWHERE until LMS restarts (`needs-install`): the server keeps it (`waiting`, both
+  apps show the server's words) and a second Update is done. Restart goes through the page's own link (`?restart=1&rand=`,
+  LMS waits for downloads), `restartserver` only when no restart is due. Mallard helper's row offers Update ONLY when LMS's
+  page lists one (`/api/lms/helper` `update`/`offered`; `behind` = older than this server's copy, `added` = this server's
+  repository in LMS's list): the website follows main, so a :dev server is ahead of it (item 68).
 
 - **Away from home** (`lib/tailscale.js`, `lib/tailscale-routes.js`, `musicdnet/`): Mandarin's Go tsnet engine, built
   into the Docker image (a cross-compiling `golang` stage) and run as a child process; driven over a loopback HTTP API
