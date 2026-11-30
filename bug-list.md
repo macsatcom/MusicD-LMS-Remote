@@ -152,7 +152,10 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Apps (no durable url) and other services get no control yet.
 31. **Smart Picks from every source** (list item 4): confirm it isn't Qobuz alone — every streaming plugin LMS has, and
     local albums. Confirmed: Qobuz alone today. Owner, 30 Nov: picks stay DISCOVERY (artists not owned) — "from your
-    library" only once a pick has been added; resolved on Qobuz first, then TIDAL (and any other service).
+    library" only once a pick has been added; resolved on Qobuz first, then TIDAL (and any other service). Done: a pick is
+    found on Qobuz first, then on TIDAL, Deezer or Spotify through each app's own search (`lib/smartsources.js`, the one
+    search's engine); its service and album url are kept with it, and Play, Queue, Add (into that service's library) and
+    its album page go back to it: *on dev (testing).* The library exclusion still reads Qobuz's favourites only.
 32. **The artist page lists every album by the artist** (list item 5): not only the streaming favourites — as Mandarin
     and Rouen; those not in a service's library marked by its logo, with item 30's Add.
 33. **Versions** (list item 6): one album's versions grouped by artist and title, whatever the edition words
@@ -161,6 +164,10 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
 34. **Smart Picks' adding** (list item 7): the auto-add switch becomes Off / Add to library / Add to Listen Later (Listen
     Later only while its plugin is installed); a pick already in the library still offers Listen Later; with Add to
     library set, a pick still offers Listen Later. Listen Later and Wish List show only where the plugin is installed.
+    Done: Settings → Smart Picks → Add the genre picks: Off / Add to library / Add to Listen Later (the last only while the
+    plugin is in LMS; an older yes reads as library), and every card has ＋ Listen Later while the plugin is there, an
+    owned pick too (`/api/smart-picks/later`; a streaming pick by its service and id, `listenlater add source:<service>`):
+    *on dev (testing).*
 35. **Share card: the review on or off** (list item 8): a switch for the Music & Artist Information review on the card
     (its reviews are sometimes wrong); the source to be worked on later. Settings → Artwork & metadata → Review on the
     share card, on by default: one switch on the server (lib/sharecardprefs.js), carried on /api/album/extras as `card`,

@@ -2908,7 +2908,7 @@ app.get("/api/artist-info", async (req, res) => {
 });
 
 // LMS's own settings: the page the apps frame, and its plugins (lib/lms-settings-routes.js).
-require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins") }); require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName, albumOut, apps: () => (state.connected ? apps() : null) }); require("./lib/lbforyou").mountLbForYou(app, { apps: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("lbforyou") }); require("./lib/streaminglib").mountStreamingLib(app, { lms: () => (state.connected ? state.lms : null), player: () => (state.players[0] && state.players[0].id) || null, record: (o) => index && index.byOffset.get(o), notConnected, log: log.child("streaminglib"), qobuz: { favourites: qobuzFavorites, key: qobuzFavKey, byToken: (t) => { const e = qobuzActionStore.get(t); return e && Date.now() - e.at < QOBUZ_ACTION_TTL ? e : null; }, resolve: smartResolveRow, forget: () => { qobuzFavCache.at = 0; } } }); require("./lib/search-routes").mountAppSearch(app, { engine: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("search"), skip: require("./lib/apps").REVIEW_TEXT_TAGS }); require("./lib/smartpickalbum").mountSmartPickAlbum(app, { ready: (res) => requireService("qobuz", res), player: () => (state.players[0] && state.players[0].id) || null, resolve: smartResolveRow, put: qobuzActionPut, imageKey: qobuzImageKey, inLibrary: (t, a) => require("./lib/qobuzlibrary").inLibrary(t, a, findRecordByName) });   // + Listen Later (its plugin), Home's ListenBrainz For You, a streaming album in its service's library, a Smart Pick's album page
+require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins") }); const listenLaterPlugin = require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName, albumOut, apps: () => (state.connected ? apps() : null) }); require("./lib/lbforyou").mountLbForYou(app, { apps: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("lbforyou") }); require("./lib/streaminglib").mountStreamingLib(app, { lms: () => (state.connected ? state.lms : null), player: () => (state.players[0] && state.players[0].id) || null, record: (o) => index && index.byOffset.get(o), notConnected, log: log.child("streaminglib"), qobuz: { favourites: qobuzFavorites, key: qobuzFavKey, byToken: (t) => { const e = qobuzActionStore.get(t); return e && Date.now() - e.at < QOBUZ_ACTION_TTL ? e : null; }, resolve: (pid, a, t) => smartSources.find(pid, a, t, "qobuz").then((h) => h && h.row), forget: () => { qobuzFavCache.at = 0; } } }); const appSearch = require("./lib/search-routes").mountAppSearch(app, { engine: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("search"), skip: require("./lib/apps").REVIEW_TEXT_TAGS }); require("./lib/smartpickalbum").mountSmartPickAlbum(app, { ready: (res) => smartReady(res), player: () => (state.players[0] && state.players[0].id) || null, find: (pid, a, t, s) => smartSources.find(pid, a, t, s), put: qobuzActionPut, imageKey: qobuzImageKey, inLibrary: (t, a) => require("./lib/qobuzlibrary").inLibrary(t, a, findRecordByName) });   // + Listen Later (its plugin), Home's ListenBrainz For You, a streaming album in its service's library, a Smart Pick's album page
 
 // ---------------------------------------------------------------------------
 // Album metadata extras: release year + record label + Pitchfork score/
@@ -4138,28 +4138,26 @@ async function smartSimilarRows(seedMbids) {
 // ever matches and every build silently resolves nothing.
 const qobuzRowArtist = (s) => String(s || "").replace(/\s*\(\d{4}\)\s*$/, "").trim();
 
+// Where a pick is heard, kept and saved: Qobuz first, then TIDAL and any other service, each through its own search
+// (lib/smartsources.js, bug-list items 31 and 34).
+const smartSources = require("./lib/smartsources").makeSmartSources({ artistKey: search.artistKey, normalize: search.normalize,
+  bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: spLog, lms: () => state.lms, engine: () => (state.connected ? apps() : null),
+  appSearch: () => appSearch, player: appsPlayer, record: (album, artist) => smartLibraryRecord(album, artist),
+  later: { installed: () => listenLaterPlugin.installed(), serviceWords: require("./lib/listenlater").serviceWords, libraryWords: require("./lib/listenlater").addWords },
+  qobuz: { usable: () => serviceUsable("qobuz"), search: (pid, t, n) => state.lms.qobuzSearchAlbums(pid, t, n), rowArtist: qobuzRowArtist,
+    favourite: async (pid, node) => { await state.lms.qobuzAlbumFavoriteToggle(pid, node, true); qobuzFavCache.at = 0; },
+    run: (z, a) => state.lms.qobuzRunAction(z, a), keys: async () => (await qobuzFavorites(false)).keys, key: qobuzFavKey } });
+const smartReady = (res) => (state.connected ? true : (notConnected(res), false));
+
+// The build's find, cached per artist (misses too); an ERROR is not a miss and isn't kept. The favItemId (Qobuz's menu
+// node) expires with the session, so it is stripped before caching: usable only on the call that produced it.
 async function smartResolveAlbum(name, playerId) {
-  const canon = search.artistKey(name);
-  const key = "alb:" + canon;
+  const key = "alb:" + search.artistKey(name);
   const hit = smartCache.get(key);
   if (hit !== undefined) return hit;
-  let found = null;
-  try {
-    const rows = await state.lms.qobuzSearchAlbums(playerId, name, 20);
-    // The plugin's search is loose — require the ROW's artist to be the artist
-    // we asked for, or a pick ends up credited to whoever happened to rank
-    // first for the name.
-    const row = (rows || []).find(r => r && r.title && search.artistKey(qobuzRowArtist(r.artist)) === canon);
-    if (row) found = { album: row.title, artist: qobuzRowArtist(row.artist) || name, image: row.image || null,
-                       favItemId: row.favItemId != null ? row.favItemId : null };
-  } catch (e) {
-    spLog.debug("resolve failed for " + name + ":", e.message);
-    return undefined;    // an ERROR is not a miss — don't cache it
-  }
-  // The favItemId is a MENU NODE and expires with the session, so it is
-  // stripped before caching — a stale one would silently favourite nothing, or
-  // worse, something else. It is only usable on the call that produced it.
-  smartCache.set(key, found ? { album: found.album, artist: found.artist, image: found.image } : null);
+  const found = await smartSources.resolve(name, playerId);
+  if (found === undefined) return undefined;
+  smartCache.set(key, found ? { ...found, favItemId: null } : null);
   return found;
 }
 
@@ -4195,9 +4193,9 @@ async function buildSmartPicks(day) {
     // off the day (see the header note).
     if (!playerId) { spLog.debug("no connected player — deferring"); return null; }
     if (!index.records.length) { spLog.debug("no library index yet — deferring"); return null; }
-    if (!(await serviceUsable("qobuz"))) {
+    if (!(await smartSources.services(playerId)).length) {
       smartPicks.markAttempt(day, { picks: 0, reason: "no service" });
-      spLog.info("no usable Qobuz plugin — nothing to resolve against");
+      spLog.info("no usable streaming service (Qobuz, TIDAL…) — nothing to resolve against");
       return [];
     }
 
@@ -4216,7 +4214,7 @@ async function buildSmartPicks(day) {
       seen:    smartPicks.seenSet(),
     };
 
-    const autoAdd = smartPicksAutoAdd() && !smartTunedBuild;   // a rebuild a Tune change asked for adds nothing (Rouen's "Show, don't add")
+    const addTo = smartTunedBuild ? "off" : smartPicksAddTo();   // a rebuild a Tune change asked for adds nothing (Rouen's "Show, don't add")
     const chosen = seedInput.seeds(hubs, tune, smartAlgo.SEED_COUNT), seeds = chosen.seeds, noMbid = [];
     const seedNameByMbid = new Map(), seedMbids = [];
     for (const s of seeds) {
@@ -4246,21 +4244,14 @@ async function buildSmartPicks(day) {
       const alb = await smartResolveAlbum(c.name, playerId);
       if (!alb) continue;
       const rec = { kind: "adjacent", mbid: c.mbid, artist: c.name, canon: c.canon,
-                    album: alb.album, image: alb.image, genre: "",
+                    album: alb.album, image: alb.image, genre: "", service: alb.service, url: alb.url, image_key: alb.image_key,
                     seedNames: c.seedNames, seeds: c.seedNames };
       rec.reason = smartAlgo.smartPickReason(rec);
       delete rec.seedNames;
-      // Auto-add, when the owner has asked for it. Only possible on the call
-      // that resolved the album — a cache hit has no live favItemId, and that
-      // is the right outcome: a cache hit means we resolved it recently, so it
-      // was already offered (and added) then. The STRETCH pick is never
-      // auto-added; that one is always the owner's to accept or reject.
-      if (autoAdd && alb.favItemId != null) {
-        try {
-          await state.lms.qobuzAlbumFavoriteToggle(playerId, alb.favItemId, true);
-          qobuzFavCache.at = 0;
-        } catch (e) { spLog.debug("auto-add failed for " + c.name + ":", e.message); }
-      }
+      // Auto-add, when the owner has asked for it: into its service's library, or onto Listen Later. Qobuz's needs the
+      // call that found it (a cache hit has no live node, and was offered then). The STRETCH pick is never auto-added:
+      // that one is always the owner's to accept or reject.
+      if (addTo !== "off") await smartSources.autoAdd(addTo, playerId, alb);
       picks.push(rec);
     }
 
@@ -4302,7 +4293,7 @@ async function buildSmartPicks(day) {
         smartAlgo.collectStretchCandidates(hop2Rows, viaNameByMbid, nearCanons, search.artistKey)
           .filter(c => !smartAlgo.smartPickExcluded(c.canon, sets)));
       hop2Field = field.length;
-      stretchWhy = field.length ? "no artist resolved to a Qobuz album"
+      stretchWhy = field.length ? "no artist's album found on a streaming service"
                                 : "nothing two steps out that isn't already known";
       for (const c of field.slice(0, smartAlgo.MAX_STRETCH_ROSTER)) {
         if (tries >= stretchBudget) { stretchWhy = "resolve budget spent on the adjacent picks"; break; }
@@ -4312,7 +4303,7 @@ async function buildSmartPicks(day) {
         // No `genre`: that field is what tells smartPickReason a pick predates
         // the graph rule, and these must read as the two-step picks they are.
         const rec = { kind: "stretch", mbid: c.mbid, artist: c.name, canon: c.canon,
-                      album: alb.album, image: alb.image, genre: "",
+                      album: alb.album, image: alb.image, genre: "", service: alb.service, url: alb.url, image_key: alb.image_key,
                       viaNames: c.viaNames };
         rec.reason = smartAlgo.smartPickReason(rec);
         delete rec.viaNames;
@@ -4368,16 +4359,15 @@ function kickSmartPicks(day, force) {
 // stored — the Roon build learned that the hard way: latching "Added" into the
 // stored row meant it didn't survive a reload, and a stored offset goes stale
 // on the next rescan.
-function smartPickJson(p, favKeys) {
+function smartPickJson(p, added) {
   const out = {
     kind: p.kind, artist: p.artist, mbid: p.mbid,
-    album: p.album, image: p.image, reason: p.reason, genre: p.genre,
+    album: p.album, image: p.image || (p.image_key ? "/api/image/" + encodeURIComponent(p.image_key) + "?size=400" : null), reason: p.reason, genre: p.genre,
     seeds: p.seeds || [],   // the artists it came from, for its Tune (lib/smartpicks-routes.js)
     service: p.service || "qobuz", source: pickSource(p, null),   // source: where it is from (its badge, bug-list item 28)
-    added: null, offset: null, id: null,
-    library_title: null, library_subtitle: null, image_key: null,
+    url: p.url || null, added: added === undefined ? null : added, offset: null, id: null,
+    library_title: null, library_subtitle: null, image_key: p.image_key || null,
   };
-  if (favKeys) out.added = favKeys.has(qobuzFavKey(p.album || "", p.artist || ""));
   const rec = smartLibraryRecord(p.album, p.artist);
   if (rec) {
     // The LIBRARY's own strings travel with the offset: the play routes check
@@ -4421,13 +4411,11 @@ app.get("/api/smart-picks", async (req, res) => {
     let rows = smartPicks.readDay(day);
     let building = false;
     if (!rows.length) building = kickSmartPicks(day, false);
-    const usable = await serviceUsable("qobuz");
-    // Favourite state is best-effort: an unreachable Qobuz leaves `added` null,
-    // which the client reads as "couldn't ask" rather than "not added".
-    let favKeys = null;
-    if (usable && rows.length) {
-      try { favKeys = (await qobuzFavorites(false)).keys; } catch (e) { spLog.debug("fav state:", e.message); }
-    }
+    const pid = state.players[0] && state.players[0].id;
+    const usable = !!pid && (await smartSources.services(pid)).length > 0;
+    // "In its library" is best-effort: a service that can't be asked leaves `added` null, which the client reads as
+    // "couldn't ask" rather than "not added".
+    const added = usable && rows.length ? await smartSources.added(rows, pid).catch(() => []) : [];
     // Why the sixth card isn't there. A day that produced only the five
     // adjacent picks looks broken from the screen, and it usually isn't — the
     // stretch reaches outside the library and can legitimately find nothing.
@@ -4437,9 +4425,9 @@ app.get("/api/smart-picks", async (req, res) => {
     const stretchNote = (rows.length && att && att.stretch) ? String(att.stretch) : null;
     res.json({
       day, building,
-      service_ready: usable,
+      service_ready: usable, later: await listenLaterPlugin.installed(),   // Listen Later on the cards (its plugin)
       stretch_note: stretchNote,
-      picks: rows.map(p => smartPickJson(p, favKeys)),
+      picks: rows.map((p, i) => smartPickJson(p, added[i])),
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -4456,88 +4444,9 @@ app.post("/api/smart-picks/block", (req, res) => {
   res.json({ ok: true, artist, removed });
 });
 
-// Favourite a pick's album in the owner's Qobuz account.
-//
-// The album is RE-RESOLVED here rather than addressed by a stored id: the LMS
-// Qobuz plugin exposes no album ids, only menu nodes that expire with the
-// session, so nothing addable can survive in a JSON file overnight. One search
-// per tap is the price of that, and it is paid at the moment the owner asks
-// for it rather than six times per page view.
-// Find a pick's album in the Qobuz catalogue again, RIGHT NOW.
-//
-// A pick stores artist + album title and nothing else, because the plugin's
-// menu nodes expire with the session — so both Play and Add re-search at the
-// moment they are tapped. One resolver for both, or the two buttons on a card
-// could end up meaning different albums.
-async function smartResolveRow(playerId, artist, album) {
-  const rows = await state.lms.qobuzSearchAlbums(playerId, artist, 20);
-  const wantArtist = search.artistKey(artist), bare = (t) => search.normalize(require("./lib/qobuzlibrary").bareTitle(t));   // " (Hi-Res)" aside
-  return (rows || []).find(r => r && search.artistKey(qobuzRowArtist(r.artist)) === wantArtist &&
-                                bare(r.title) === bare(album)) || null;
-}
-
-// Play (or queue) a pick STRAIGHT FROM THE CATALOGUE — no favourite first.
-//
-// This is a substantive difference from the Roon build, not a shortcut. Roon's
-// API can only play what is already in the library, so the Roon extension must
-// add an album before it can be heard. LMS has no such rule: `qobuz playlist
-// play item_id:…` resolves the album id to `qobuz://…` track URLs and hands
-// them straight to the player (QobuzPlugin.pm QobuzGetTracks → XMLBrowser's
-// playlist branch → `playlist loadtracks`). Verified against the plugin
-// source: nothing on that path consults the user's favourites, and nothing
-// writes to the library — a remote track is an in-memory
-// Slim::Schema::RemoteTrack, not a database row. Play is a pure read, and safe
-// to offer on an album the owner does not own.
-app.post("/api/smart-picks/play", async (req, res) => {
-  if (!await requireService("qobuz", res)) return;
-  const body = req.body || {};
-  // Resolved with ANY player (the menu walk is server-global), but played on
-  // the zone the owner is actually pointed at.
-  const player = state.players[0] && state.players[0].id;
-  const zone = String(body.zone_or_output_id || "").trim() || player;
-  if (!player) return res.status(503).json({ error: "No player available" });
-  const artist = String(body.artist || "").trim();
-  const album  = String(body.album || "").trim();
-  const kind   = body.kind === "queue" ? "queue" : "play_now";
-  if (!artist || !album) return res.status(400).json({ error: "artist and album required" });
-  try {
-    const row = await smartResolveRow(player, artist, album);
-    const action = row && (kind === "queue" ? (row.add || row.play) : row.play);
-    if (!action) return res.status(404).json({ error: "Couldn\u2019t find that album on Qobuz any more" });
-    await state.lms.qobuzRunAction(zone, action);
-    res.json({ ok: true, artist, album, kind });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
-// Favourite a pick's album in the owner's Qobuz account.
-//
-// A KEEP action now, not a prerequisite for listening (see Play above). It
-// still earns its place: a favourite survives, and the next library scan brings
-// the album in properly.
-app.post("/api/smart-picks/add", async (req, res) => {
-  if (!await requireService("qobuz", res)) return;
-  const player = state.players[0] && state.players[0].id;
-  if (!player) return res.status(503).json({ error: "No player available" });
-  const artist = String((req.body && req.body.artist) || "").trim();
-  const album  = String((req.body && req.body.album) || "").trim();
-  if (!artist || !album) return res.status(400).json({ error: "artist and album required" });
-  try {
-    const row = await smartResolveRow(player, artist, album);
-    if (!row || row.favItemId == null) {
-      // The catalogue moved, or the plugin no longer offers a favourite action
-      // for it. Say so — silently reporting success would leave a card claiming
-      // to be added that never appears.
-      return res.status(404).json({ error: "Couldn’t find that album on Qobuz any more" });
-    }
-    await state.lms.qobuzAlbumFavoriteToggle(player, row.favItemId, true);
-    qobuzFavCache.at = 0;                       // the heart state just changed
-    res.json({ ok: true, artist, album });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
+// Play, Queue, Add (to its service's library) and Listen Later: lib/smartsources.js.
+require("./lib/smartsources").mountSmartSources(app, smartSources, { ready: smartReady, player: appsPlayer, engine: () => apps(),
+  qobuzRun: (z, a) => state.lms.qobuzRunAction(z, a), log: spLog });
 
 // ---- Smart Picks: schedule + settings --------------------------------------
 // Defaults chosen for an overnight build: it does 24 MusicBrainz lookups at
@@ -4554,7 +4463,8 @@ const smartPicksHour = () => {
 // listening and would write five albums a day into the owner's Qobuz account
 // unasked. Off is the honest default; the toggle is there for anyone who wants
 // the albums kept.
-const smartPicksAutoAdd = () => loadSettings().smartPicksAutoAdd === true;
+// Off / Add to library / Add to Listen Later (bug-list item 34; an older yes reads as library).
+const smartPicksAddTo = () => require("./lib/smartsources").addToOf(loadSettings());
 
 // Ticks every 10 minutes and fires once the hour has been REACHED, not once it
 // EQUALS — a server switched off at 04:00 still gets its picks when it comes
@@ -4579,8 +4489,9 @@ app.get("/api/settings/smart-picks", async (req, res) => {
   res.json({
     enabled: features.enabled("smartPicks"),
     hour: smartPicksHour(),
-    auto_add: smartPicksAutoAdd(),
-    service_ready: state.connected ? await serviceUsable("qobuz").catch(() => false) : false,
+    add_to: smartPicksAddTo(), auto_add: smartPicksAddTo() === "library",
+    later_installed: state.connected ? await listenLaterPlugin.installed() : false,
+    service_ready: state.connected && state.players[0] ? (await smartSources.services(state.players[0].id).catch(() => [])).length > 0 : false,
   });
 });
 
@@ -4592,7 +4503,8 @@ app.post("/api/settings/smart-picks", (req, res) => {
     if (!Number.isFinite(h) || h < 0 || h > 23) return res.status(400).json({ error: "hour must be 0-23" });
     patch.smartPicksHour = h;
   }
-  if (body.auto_add !== undefined) patch.smartPicksAutoAdd = !!body.auto_add;
+  if (require("./lib/smartsources").ADD_TO.includes(body.add_to)) patch.smartPicksAddTo = body.add_to;
+  else if (body.auto_add !== undefined) patch.smartPicksAddTo = body.auto_add ? "library" : "off";
   if (Object.keys(patch).length) saveSettings(patch);
   if (body.enabled !== undefined) {
     features.setEnabled("smartPicks", !!body.enabled);
@@ -4607,7 +4519,7 @@ app.post("/api/settings/smart-picks", (req, res) => {
     }
   }
   res.json({ ok: true, enabled: features.enabled("smartPicks"),
-             hour: smartPicksHour(), auto_add: smartPicksAutoAdd() });
+             hour: smartPicksHour(), add_to: smartPicksAddTo(), auto_add: smartPicksAddTo() === "library" });
 });
 
 // ---- Labels on/off -------------------------------------------------------

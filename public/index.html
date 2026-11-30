@@ -1644,11 +1644,12 @@
 
         <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label">Add the genre picks automatically <button class="settings-info-btn" data-info="Favourites the five genre-based picks in your Qobuz account as soon as they are chosen. They still only become playable after your next library scan — this app never triggers one for you. The stretch pick is never added automatically; that one is always yours to accept or reject. Off by default." aria-label="Info">ⓘ</button></span>
-            <label class="switch">
-              <input type="checkbox" id="picks-autoadd" aria-label="Add the genre picks automatically">
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>
+            <span class="settings-label">Add the genre picks <button class="settings-info-btn" data-info="What happens to the five genre-based picks as soon as they are chosen. Add to library saves each one in its service's library (Qobuz or TIDAL, wherever it was found); a scan then brings it into this library. Add to Listen Later puts each on the Listen Later plugin's list (only while that plugin is installed in LMS). The stretch pick is never added automatically; that one is always yours to accept or reject. Every card can still go on Listen Later by hand. Off by default." aria-label="Info">ⓘ</button></span>
+            <select id="picks-autoadd" aria-label="Add the genre picks">
+            <option value="off">Off</option>
+            <option value="library">Add to library</option>
+            <option value="later">Add to Listen Later</option>
+            </select>
           </div>
           <div class="settings-note" id="picks-service-note"></div>
         </div>

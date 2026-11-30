@@ -906,7 +906,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     try {
       const r = await fetch("/api/smart-picks/play", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ artist: pick.artist, album: pick.album, kind,
+        body: JSON.stringify({ artist: pick.artist, album: pick.album, kind, service: pick.service, url: pick.url,
                                zone_or_output_id: selectedZoneId }),
       });
       const j = await r.json().catch(() => ({}));
@@ -926,7 +926,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     try {
       const r = await fetch("/api/smart-picks/add", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ artist: pick.artist, album: pick.album }),
+        body: JSON.stringify({ artist: pick.artist, album: pick.album, service: pick.service, url: pick.url }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || "Couldn’t add that album");
@@ -935,7 +935,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       btn.classList.add("is-done");
       btn.textContent = "✓ Added";
       // Deliberately does NOT say "now you can play it" — you always could.
-      showToast("Saved to your Qobuz favourites — it joins the library on the next scan");
+      showToast((j.said || "Added") + " — it joins the library on the next scan");
     } catch (e) {
       btn.disabled = false; btn.textContent = was;
       showToast(e.message, "error");
@@ -985,12 +985,12 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     if (!picks.length) {
       setBanner(j.service_ready
         ? "Building today’s picks — this takes a minute the first time. Come back shortly."
-        : "Smart Picks needs the Qobuz plugin signed in on your server, so it can " +
-          "suggest albums you’re able to add.", false);
+        : "Smart Picks needs a streaming service (Qobuz or TIDAL) signed in on your server, so it can " +
+          "suggest albums you’re able to play.", false);
       return;
     }
     setBanner(j.service_ready ? null
-      : "Sign in to Qobuz on your server to add any of these.", false);
+      : "Sign in to Qobuz or TIDAL on your server to play any of these.", false);
     const wrap = document.createElement("div");
     wrap.className = "pick-list";
     for (const p of picks) wrap.appendChild(window.__smartPickCard(p, true));   // smart-pick-album.js: the cover opens the album
@@ -6852,10 +6852,10 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         if (en) en.checked = !!j.enabled;
         if (window.__applyFeatureMenu) window.__applyFeatureMenu({ smartPicks: !!j.enabled });
         if (hourSel) hourSel.value = String(j.hour);
-        if (autoAdd) autoAdd.checked = !!j.auto_add;
+        if (autoAdd) { autoAdd.value = j.add_to || (j.auto_add ? "library" : "off"); autoAdd.options[2].hidden = !j.later_installed && autoAdd.value !== "later"; }
         if (svcNote) svcNote.textContent = j.service_ready
           ? "The stretch pick is never added automatically — that one is always yours to accept or reject."
-          : "Sign in to Qobuz on your server first — without it, picks can be shown but not added.";
+          : "Sign in to Qobuz or TIDAL on your server first — without one, there is nothing to find the picks on.";
       } catch (e) { /* leave the controls at their last state */ }
     };
 
@@ -6897,9 +6897,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       save({ hour: h }, "Smart Picks will build at " + String(h).padStart(2, "0") + ":00");
     });
     if (autoAdd) autoAdd.addEventListener("change", () => {
-      save({ auto_add: autoAdd.checked }, autoAdd.checked
-        ? "The genre picks will be added to Qobuz automatically"
-        : "All six picks will ask before adding");
+      save({ add_to: autoAdd.value }, ({ library: "The genre picks will be added to their service's library", later: "The genre picks will go on Listen Later" })[autoAdd.value] || "All six picks will ask before adding");
     });
     if (rebuild) rebuild.addEventListener("click", async () => {
       rebuild.disabled = true;

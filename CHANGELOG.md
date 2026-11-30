@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Smart Picks come from TIDAL too, in the web app and Mallard: a pick is looked for on Qobuz first, then on TIDAL (or Deezer, Spotify), and Play, Queue, Add and its album page go to the service it was found on. Smart Picks no longer needs Qobuz: TIDAL alone will do.
+- Changed - Smart Picks' "Add the genre picks automatically" switch is now a choice, in the web app and Mallard: Off, Add to library (each pick's own service's library), or Add to Listen Later (while the Listen Later plugin is installed).
+- Added - Every Smart Picks card has ＋ Listen Later while the Listen Later plugin is installed, a pick in your library too, in the web app and Mallard.
 - Added - One search for everything, in the web app and Mallard: Search looks in your library and in every app Lyrion has (Qobuz, TIDAL and the rest), each app's own search, as a section each that appears as it answers — its albums as tiles, its other results (artists, tracks, playlists) as rows that open in Apps. A plugin's own Search (Qobuz's, TIDAL's) opens this search, with that app first, instead of a bare text box.
 - Fixed - Mallard's search never showed Qobuz or TIDAL results (it asked the server three times and kept only Pitchfork's).
 - Added - A Favourites row on Home, in the web app and Mallard (Settings → Home Screen); its title opens Favourites as an album grid.

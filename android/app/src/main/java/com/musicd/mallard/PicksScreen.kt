@@ -67,6 +67,7 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
     var picks by remember { mutableStateOf<List<Pick>>(emptyList()) }
     var banner by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var loaded by remember { mutableStateOf(false) }
+    var later by remember { mutableStateOf(false) }   // Listen Later's plugin is in LMS: every card offers it (item 34)
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     // Tune (SmartTuneSheet.kt): the whole of it from the head, a pick's own from its card (the page's smart-picks-tune.js).
     var tuneAll by remember { mutableStateOf(false) }
@@ -85,7 +86,7 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
         val r = withContext(Dispatchers.IO) { runCatching { LibraryClient { c.getJson(it) }.smartPicks() } }
         failed = r.exceptionOrNull()?.let { com.musicd.mallard.client.Failure.worthAgain(it) } == true
         r.onSuccess { sp ->
-            picks = sp.picks
+            picks = sp.picks; later = sp.later
             // The page's words: the server's own reason when it has one, else that it didn't answer; building, or none yet.
             banner = when {
                 sp.error != null -> "Couldn't load Smart Picks — " + sp.error to true
@@ -120,7 +121,7 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
                 }
             }
             items(picks.size, key = { picks[it].artist + "|" + picks[it].album }) { i ->
-                PickCardFull(picks[i], zone, client, onOpen = { offset -> onAlbum(offset, zone) }, onService = { openPickAlbum(scope, client, picks[i], { onAlbum(it, zone) }, onPage, ::toast) }, onBlock = { block(picks[i]) }, onTune = { tunePick = picks[i] }, onSaid = ::toast)
+                PickCardFull(picks[i], zone, client, onOpen = { offset -> onAlbum(offset, zone) }, onService = { openPickAlbum(scope, client, picks[i], { onAlbum(it, zone) }, onPage, ::toast) }, onBlock = { block(picks[i]) }, onTune = { tunePick = picks[i] }, onSaid = ::toast, later = later)
             }
         }
         WallBack(onBack)
@@ -138,20 +139,27 @@ internal fun PicksScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerC
  * after all opens the library's page ([onOffset]).
  */
 internal fun openPickAlbum(scope: kotlinx.coroutines.CoroutineScope, client: () -> ServerClient?, p: Pick, onOffset: (Long) -> Unit, onPage: (String, String?) -> Unit, onSaid: (String) -> Unit) =
-    openCatalogueAlbum(scope, client, p.artist, p.album, onOffset, onPage, onSaid)
+    openCatalogueAlbum(scope, client, p.artist, p.album, onOffset, onPage, p.service, onSaid)
 
-/** [album] by [artist] found in the Qobuz catalogue and opened as its album page (a pick's; Now playing's streamed album). */
-internal fun openCatalogueAlbum(scope: kotlinx.coroutines.CoroutineScope, client: () -> ServerClient?, artist: String, album: String, onOffset: (Long) -> Unit, onPage: (String, String?) -> Unit, onSaid: (String) -> Unit) {
+/**
+ * [album] by [artist] found again on [service] (Qobuz unless named) and opened as its album page (a pick's; Now playing's
+ * streamed album): Qobuz's catalogue album page, or a plugin's album page for one found on TIDAL… (item 31).
+ */
+internal fun openCatalogueAlbum(scope: kotlinx.coroutines.CoroutineScope, client: () -> ServerClient?, artist: String, album: String, onOffset: (Long) -> Unit, onPage: (String, String?) -> Unit, service: String? = null, onSaid: (String) -> Unit) {
     val c = client() ?: return
     scope.launch {
-        val r = withContext(Dispatchers.IO) { runCatching { c.smartPickAlbum(artist, album) } }
-        r.onSuccess { a -> a.albumOffset?.let(onOffset) ?: run { QobuzOpen.album = a; onPage("qobuz", null) } }
+        val r = withContext(Dispatchers.IO) { runCatching { c.smartPickAlbum(artist, album, service) } }
+        r.onSuccess { pg ->
+            val app = pg.app; val a = pg.qobuz
+            if (app?.go != null) { AppAlbumOpen.row = app; onPage("app-page", app.title + "\n" + app.go) }
+            else if (a != null) a.albumOffset?.let(onOffset) ?: run { QobuzOpen.album = a; onPage("qobuz", null) }
+        }
             .onFailure { onSaid(com.musicd.mallard.client.Failure.said(it, "Couldn't open that album")) }
     }
 }
 
 @Composable
-private fun PickCardFull(p: Pick, zone: String, client: () -> ServerClient?, onOpen: (Long) -> Unit, onService: () -> Unit, onBlock: () -> Unit, onTune: () -> Unit, onSaid: (String) -> Unit) {
+private fun PickCardFull(p: Pick, zone: String, client: () -> ServerClient?, onOpen: (Long) -> Unit, onService: () -> Unit, onBlock: () -> Unit, onTune: () -> Unit, onSaid: (String) -> Unit, later: Boolean = false) {
     val scope = rememberCoroutineScope()
     // The pick's cover: the library's own where it has it, else the service's picture.
     val cover = if (p.imageKey != null) rememberTileCover(p.imageKey, 400, client) else rememberImage(p.image, client)
@@ -189,7 +197,7 @@ private fun PickCardFull(p: Pick, zone: String, client: () -> ServerClient?, onO
                     val c = client() ?: return@clickable
                     if (zone.isEmpty()) { onSaid("Pick a player first"); return@clickable }
                     scope.launch {
-                        val r = withContext(Dispatchers.IO) { runCatching { c.playSmartPick(p.artist, p.album, zone, "play_now") } }
+                        val r = withContext(Dispatchers.IO) { runCatching { c.playSmartPick(p, zone, "play_now") } }
                         r.exceptionOrNull()?.let { onSaid(it.message ?: "Couldn't play that album") }
                     }
                 }, contentAlignment = Alignment.Center) {
@@ -208,10 +216,10 @@ private fun PickCardFull(p: Pick, zone: String, client: () -> ServerClient?, onO
                         val c = client() ?: return@clickable
                         adding = 1
                         scope.launch {
-                            // Kept: favourited in the streaming account (LMS's Qobuz plugin), so a later scan brings it in.
-                            val r = withContext(Dispatchers.IO) { runCatching { c.addSmartPick(p.artist, p.album) } }
+                            // Kept: into its service's library (Qobuz's favourites, TIDAL's), so a later scan brings it in.
+                            val r = withContext(Dispatchers.IO) { runCatching { c.addSmartPick(p) } }
                             val ok = r.getOrNull()?.optBoolean("ok", false) == true
-                            if (ok) { adding = 2; onSaid("Added to your Qobuz favourites") }
+                            if (ok) { adding = 2; onSaid(r.getOrNull()?.optString("said")?.ifEmpty { null } ?: "Added") }
                             else { adding = 0; onSaid(r.exceptionOrNull()?.message ?: r.getOrNull()?.optString("error")?.ifEmpty { null } ?: "Couldn't add that album") }
                         }
                     }, contentAlignment = Alignment.Center) {
@@ -225,11 +233,35 @@ private fun PickCardFull(p: Pick, zone: String, client: () -> ServerClient?, onO
                 Text("Tune", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
             }
         }
-        // Not for me, the width of the card under the rest (as the page's, which wraps it to a line of its own).
+        // Not for me, the width of the card under the rest (as the page's, which wraps it to a line of its own), with
+        // Listen Later beside it while its plugin is in LMS: any pick, in the library or not (bug-list item 34).
         val pill = RoundedCornerShape(999.dp)
-        Box(Modifier.parity("picks.block", Contract.label("picks.block")).padding(top = 8.dp).fillMaxWidth().height(36.dp).clip(pill).background(MaterialTheme.colorScheme.background)
-            .border(1.dp, MaterialTheme.colorScheme.outline, pill).clickable(onClick = onBlock), contentAlignment = Alignment.Center) {
-            Text(Contract.label("picks.block"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
+        Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (later) PickLater(p, client, onSaid, Modifier.weight(1f))
+            Box(Modifier.parity("picks.block", Contract.label("picks.block")).weight(1f).height(36.dp).clip(pill).background(MaterialTheme.colorScheme.background)
+                .border(1.dp, MaterialTheme.colorScheme.outline, pill).clickable(onClick = onBlock), contentAlignment = Alignment.Center) {
+                Text(Contract.label("picks.block"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
+            }
         }
+    }
+}
+
+/** ＋ Listen Later on a pick's card (the page's .pick-later): it latches to ✓ once the plugin has it. */
+@Composable
+private fun PickLater(p: Pick, client: () -> ServerClient?, onSaid: (String) -> Unit, modifier: Modifier) {
+    val scope = rememberCoroutineScope()
+    var state by remember(p) { mutableStateOf(0) }   // 0: ＋ Listen Later, 1: on its way, 2: ✓ Listen Later
+    val pill = RoundedCornerShape(999.dp)
+    Box(modifier.height(36.dp).alpha(if (state == 0) 1f else 0.6f).clip(pill).background(MaterialTheme.colorScheme.background)
+        .border(1.dp, MaterialTheme.colorScheme.outline, pill).clickable(enabled = state == 0) {
+            val c = client() ?: return@clickable
+            state = 1
+            scope.launch {
+                val r = withContext(Dispatchers.IO) { runCatching { c.laterSmartPick(p) } }
+                r.onSuccess { state = 2; onSaid(it.optString("said").ifEmpty { "Added to Listen Later" }) }
+                    .onFailure { state = 0; onSaid(com.musicd.mallard.client.Failure.said(it, "Listen Later couldn't save it")) }
+            }
+        }, contentAlignment = Alignment.Center) {
+        Text(if (state == 2) "✓ Listen Later" else "＋ Listen Later", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
     }
 }
