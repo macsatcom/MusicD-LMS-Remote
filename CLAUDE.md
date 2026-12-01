@@ -501,6 +501,7 @@ tags, no automatic releases, no cluttered history.
   PERL: a sort block's answer is read as an INTEGER — compare with <=>, never return a float difference; grep over an
   array SLICE (@{$l}[0..2]) creates the missing elements — copy, then splice.
   1.4.41 step 3: `SmartFetch.pm` (lib/discovery.js similarRowsOf, topRowsOf, artistHit), `SmartCache.pm` (smartcache.js).
+  1.4.42 step 4: `SmartSources.pm` (smartsources.js; its pure `match` rules), `ApiSmartPicks.pm` POST smart-picks/play|add|later.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
