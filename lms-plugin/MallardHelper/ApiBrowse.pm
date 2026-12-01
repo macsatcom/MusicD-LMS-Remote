@@ -12,11 +12,13 @@ package Plugins::MallardHelper::ApiBrowse;
 #   GET /mallard/api/home/history             Home's "Recently played"
 #   GET /mallard/api/home/album-of-the-day    the day's album (kept in home-picks), none once it has been played today
 #   GET /mallard/api/album/more, /mallard/api/albums/merges, /mallard/api/search-status
+#   GET /mallard/api/favourites, /mallard/api/favourites/keys   the app's own favourites (Favourites.pm)
 # Each route is called with the request's query and a done(code, data).
 
 use strict;
 use POSIX ();
 use Plugins::MallardHelper::Browse;
+use Plugins::MallardHelper::Favourites;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Store;
@@ -32,7 +34,8 @@ sub routes {
 	return ('artist-albums' => \&_artistAlbums, 'library-stats' => \&_stats, 'filters/genres' => \&_genres, 'filters/decades' => \&_decades,
 		'filters/tags' => sub { $_[1]->(200, { tags => [] }) }, 'home/genre-groups' => sub { $_[1]->(200, { groups => [] }) },
 		'home/unplayed' => \&_unplayed, 'random-albums' => \&_random, 'home/history' => \&_history, 'home/album-of-the-day' => \&_aotd,
-		'album/more' => \&_more, 'albums/merges' => \&_merges, 'search-status' => \&_searchStatus);
+		'album/more' => \&_more, 'albums/merges' => \&_merges, 'search-status' => \&_searchStatus,
+		'favourites' => \&_favourites, 'favourites/keys' => \&_favouriteKeys);
 }
 
 sub _one { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
@@ -186,6 +189,16 @@ sub _searchStatus {
 	my $n = $ix ? scalar @{ $ix->{records} } : 0;
 	$done->(200, { ready => ($n ? \1 : \0), building => (Plugins::MallardHelper::Index::building() ? \1 : \0), count => $n, progress => 0 + Plugins::MallardHelper::Index::progress() });
 }
+
+sub _favRows { my ($doc) = Plugins::MallardHelper::Store::doc('favourites'); Plugins::MallardHelper::Favourites::rowsOf($doc) }
+
+sub _favourites {
+	my ($q, $done) = @_;
+	my $rows = _favRows();
+	Plugins::MallardHelper::Index::ready(sub { my $ix = shift; $done->(200, Plugins::MallardHelper::Favourites::listOut($rows, $ix ? $ix->{records} : undef)) });
+}
+
+sub _favouriteKeys { my %seen; $_[1]->(200, { keys => [ grep { !$seen{$_}++ } map { $_->{key} } @{ _favRows() } ] }) }
 
 sub _random {
 	my ($q, $done) = @_;

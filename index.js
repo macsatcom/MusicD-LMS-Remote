@@ -1593,38 +1593,12 @@ async function syncFavouriteToLms(album, on) {
 
 app.get("/api/favourites", async (req, res) => {
   try {
-    const rows = favourites.list();
-    let byKey = null;
-    if (state.connected) {
-      try {
-        await ensureIndex();
-        byKey = new Map();
-        for (const rec of index.records) {
-          const k = makeFavourites.keyFor(rec.title, rec.subtitle);
-          if (k && !byKey.has(k)) byKey.set(k, rec);
-        }
-      } catch (e) { byKey = null; }   // index unavailable — list without offsets
-    }
-    res.json({
-      total: rows.length,
-      albums: rows.map(r => {
-        const live = byKey && byKey.get(r.key);
-        return {
-          key: r.key,
-          title: r.title,
-          subtitle: r.artist || "",
-          // Prefer the live record's art: a rescued cover found since
-          // favouriting should show, rather than the key stored at the time.
-          image_key: (live && live.image_key) || r.image_key || null,
-          source: r.source || (live && live.source) || null,
-          qobuz_id: r.qobuz_id || null,
-          offset: live ? live.offset : null,   // null = not currently in the library
-          at: r.at,
-        };
-      }),
-    });
+    let records = null;   // index unavailable — listed without offsets
+    if (state.connected) { try { await ensureIndex(); records = index.records; } catch (e) { records = null; } }
+    res.json(makeFavourites.listOut(favourites.list(), records));   // lib/favourites.js (the plugin ports it)
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+
 
 // Just the keys, so a grid can mark which tiles are favourited without
 // shipping the whole collection.

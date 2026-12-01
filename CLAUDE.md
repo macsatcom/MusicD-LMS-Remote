@@ -187,10 +187,11 @@ tags, no automatic releases, no cluttered history.
     sweep can recognise it.
 - **Duplicated logic that must stay in step**:
   - `FavouriteKey.kt` is a THIRD copy of `keyFor()` (after lib/favourites.js
-    and app.js); `FavouriteKeyTest` carries the server's cases.
+    and app.js); `FavouriteKeyTest` carries the server's cases. The plugin's
+    `Favourites.pm` is the FOURTH (lib/plugin-parity.test.js holds it).
   - `Artists.kt` is a third copy of the artist split (ANY_SPLIT_RE /
     ARTIST_SPLIT_RE).
-  - Change one copy, change all three.
+  - Change one copy, change all of them.
   - The SHARE CARD is drawn twice, from one layout: `public/sharecard-layout.js`
     (+ `sharecard.js`, `share-sheet.js`) and Mallard's `ShareCard.kt`
     (`CardLayout`, + `ShareCardPainter.kt`, `ShareSheet.kt`). The owner rule is
