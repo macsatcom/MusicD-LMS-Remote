@@ -922,6 +922,7 @@ app.get("/api/zones", (req, res) => {
 // ---- library reads ----
 
 const { albumOut, albumDetail } = require("./lib/libraryview");   // the tile the apps draw (moved for the plugin's port, item 70)
+const browse = require("./lib/browse");   // what the browse answers decide (moved for the plugin's port, item 70)
 
 // The random albums, one set a day for the carousel and the wall alike (lib/randomalbums.js)
 require("./lib/randomalbums").mountRandomAlbums(app, { connected: () => state.connected, notConnected, ensureIndex, index: () => index, albumOut, getGenres, lms: () => state.lms, picks: homePicks });
@@ -971,59 +972,25 @@ app.get("/api/artist-albums", async (req, res) => {
   const artist = (req.query.artist || "").trim();
   if (!artist) return res.status(400).json({ error: "artist required" });
   if (!index.records.length) return res.json({ artist, primary: [], featured: [] });
-  const key = search.artistKey(artist) || search.normalize(artist);
-  const norm = search.normalize(artist);
-
-  const isMain = (al) => (al.mainArtists || []).some(a => (a.k || a.n) === key);
-  const isCredited = (al) =>
-    (al.artistNames || []).some(a => (a.k || a.n) === key) ||
-    (norm && search.normalize(al.subtitle || "").includes(norm));
-
-  const primary = new Map(), featured = new Map();   // offset → record
-  for (const al of (index.shown || index.records)) {   // one tile per album (item 64)
-    if (isMain(al)) primary.set(al.offset, al);
-    else if (isCredited(al)) featured.set(al.offset, al);
-  }
-
-  // LMS contributor augmentation — additive only; any failure (older server,
-  // mid-reconnect) leaves the string-pass result intact. LMS's own search is
-  // literal, so it must be run for EVERY stylized spelling of this identity
-  // present in the library ("Pink" won't find "P!nk"); the index knows them.
+  // LMS contributor augmentation — additive only; any failure (older server, mid-reconnect) leaves the string pass intact.
+  const lmsIds = [];
   if (state.connected) {
     try {
-      const spellings = new Set([artist]);
-      for (const al of index.records) {
-        for (const a of (al.artistNames || [])) {
-          if ((a.k || a.n) === key) spellings.add(a.name);
-          if (spellings.size >= 6) break;
-        }
-      }
+      const key = search.artistKey(artist) || search.normalize(artist);
       const seen = new Set();
-      const contributors = [];
-      for (const sp of spellings) {
+      for (const sp of browse.artistSpellings(index, artist)) {
         for (const c of await state.lms.searchArtists(sp, 20)) {
-          if (search.artistKey(c.name) === key && !seen.has(c.id)) { seen.add(c.id); contributors.push(c); }
-        }
-      }
-      for (const c of contributors) {
-        const { albums } = await state.lms.listAlbums({ start: 0, count: 500, artistId: c.id });
-        for (const row of albums) {
-          const hit = index.byId.get(String(row.id)), rec = hit && hit.versionOf !== undefined ? index.byOffset.get(hit.versionOf) : hit;   // its album's main (item 64)
-          if (!rec || primary.has(rec.offset)) continue;
-          if (isMain(rec)) { featured.delete(rec.offset); primary.set(rec.offset, rec); }
-          else featured.set(rec.offset, rec);
+          if (search.artistKey(c.name) !== key || seen.has(c.id)) continue;
+          seen.add(c.id);
+          const { albums } = await state.lms.listAlbums({ start: 0, count: 500, artistId: c.id });
+          for (const row of albums) lmsIds.push(String(row.id));
         }
       }
     } catch (e) { if (DEBUG) console.error("[artist-albums] LMS contributor pass failed:", e.message); }
   }
-
-  const byTitle = (a, b) => (a.title || "").localeCompare(b.title || "");
-  res.json({
-    artist,
-    primary:  [...primary.values()].map(albumOut).sort(byTitle),
-    featured: [...featured.values()].map(albumOut).sort(byTitle)
-  });
+  res.json(browse.artistAlbums(index, artist, lmsIds, albumOut));
 });
+
 
 // The streaming albums in the library, and why there may be none (lib/onlinelib.js).
 require("./lib/onlinelib").route(app, { state, index, notConnected, services: () => services(false), label: (t) => SERVICE_LABEL[t] || t });
@@ -2908,20 +2875,8 @@ app.get("/api/home/unplayed", async (req, res) => {
   if (!Number.isFinite(count) || count <= 0 || count > 96) count = 12;
   try {
     await ensureIndex();
-    const pool = index.shown || index.records;   // one tile per album (item 64)
-    if (!pool.length) return res.json({ albums: [], total: 0, months });
-    const cutoff = Date.now() - months * 30 * 24 * 60 * 60 * 1000;
-    const heard = playsLog.getPlayedTitlesSince(cutoff);
-    const candidates = pool.filter(rec => {
-      const t = (rec.title || "").toLowerCase().trim();
-      return !(t && heard.has(t)); // played within the window — skip
-    });
-    if (!candidates.length) return res.json({ albums: [], total: 0, months });
-    const want = Math.min(count, candidates.length);
-    const picked = new Set();
-    while (picked.size < want) picked.add(Math.floor(Math.random() * candidates.length));
-    const albums = [...picked].map(i => albumOut(candidates[i]));
-    res.json({ albums, total: candidates.length, months });
+    const candidates = browse.unplayedPool(index, playsLog.getPlayedTitlesSince(Date.now() - months * 30 * 24 * 60 * 60 * 1000));
+    res.json({ albums: browse.draw(candidates.length, count).map((i) => albumOut(candidates[i])), total: candidates.length, months });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
@@ -3110,20 +3065,9 @@ app.get("/api/filters/tags",         (req, res) => res.json({ tags: [] }));
 // the `y` tag). Shape matches the filter sheet's renderer: title + subtitle.
 app.get("/api/filters/decades", async (req, res) => {
   if (!state.connected) return notConnected(res);
-  try {
-    await ensureIndex();
-    const counts = new Map();   // 1990 → n
-    for (const rec of (index.shown || index.records)) {
-      if (!rec.year || rec.year < 1000) continue;
-      const start = Math.floor(rec.year / 10) * 10;
-      counts.set(start, (counts.get(start) || 0) + 1);
-    }
-    const decades = [...counts.entries()]
-      .sort((a, b) => b[0] - a[0])   // newest first
-      .map(([start, n]) => ({ title: start + "s", subtitle: n + (n === 1 ? " album" : " albums") }));
-    res.json({ decades });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  try { await ensureIndex(); res.json({ decades: browse.decades(index) }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
+
 
 // ---------------------------------------------------------------------------
 // The Library wall's ordered, faceted browse: lib/libraryview.js (moved out so the plugin's port is held to it, item 70).

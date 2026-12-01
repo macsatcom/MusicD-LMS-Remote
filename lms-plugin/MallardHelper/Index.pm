@@ -39,6 +39,7 @@ sub signature {
 }
 
 sub current { $index }
+sub building { $building }
 
 # [cb] called with the index once it is current (at once when it is).
 sub ready {

@@ -9,12 +9,14 @@ package Plugins::MallardHelper::Api;
 #   GET /mallard/api/library/facets    as /api/library/facets
 #   GET /mallard/api/album?offset=     as /api/album (Album.pm)
 #   POST /mallard/api/play, play-multi, play-track, play-tracks   as the server's: a player that isn't there is 404
+#   and the library's browse routes: ApiBrowse.pm
 
 use strict;
 use JSON::XS::VersionOneAndTwo;
 use Slim::Web::HTTP;
 use Slim::Web::Pages;
 use Plugins::MallardHelper::Album;
+use Plugins::MallardHelper::ApiBrowse;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Views;
@@ -25,7 +27,8 @@ my (%GET, %POST);
 
 sub init {
 	$log = shift;
-	%GET = ('status' => \&_status, 'search' => \&_search, 'library/albums' => \&_albums, 'library/facets' => \&_facets, 'album' => \&_album);
+	%GET = ('status' => \&_status, 'search' => \&_search, 'library/albums' => \&_albums, 'library/facets' => \&_facets, 'album' => \&_album,
+		Plugins::MallardHelper::ApiBrowse::routes());
 	%POST = ('play' => \&_play, 'play-multi' => \&_playMulti, 'play-track' => \&_playTrack, 'play-tracks' => \&_playTracks);
 	Slim::Web::Pages->addRawFunction(qr{^/mallard/api/}, \&_handle);   # matched against the whole path, its "/" included (Tie::RegexpHash)
 }

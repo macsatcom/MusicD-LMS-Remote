@@ -481,6 +481,13 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     within a minute), the plugin keeps NONE of its own writes — to the server one is "changed in Lyrion", so it would
     take Lyrion's copy and restart; a merge's rescan repair is used at once and kept by the server, which makes it too:
     *on dev (testing).*
+    Part 2d (helper 1.4.5): the library's browse answers from the plugin — an artist's albums (with Lyrion's own
+    contributors), library stats, genres, decades, Home's "Not played in 6 months", and the Random walls with today's set
+    (lib/browse.js, moved out of index.js, and its port Browse.pm, held together by the parity test). All alike on a real
+    Lyrion, today's random set included. FOUND ON THE WAY, a second Step 2 bug: Lyrion reads a command's value only to
+    the first line break, and the server writes favourites, Home picks, Dynamic Playlists, radio, Smart Picks, edits and
+    merges with line breaks — so the store refused every one ("not JSON") and only the untouched files reached Lyrion.
+    The server now sends each as compact JSON and compares documents by content: *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
