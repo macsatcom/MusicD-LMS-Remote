@@ -3,7 +3,8 @@
 // lets through only what the app is (owner rule: the tailnet reaches the app ONLY, and only from the owner's own
 // nodes), whatever the listener behind it does:
 //   - own: only a caller among the owner's own nodes (own_ips); until the engine knows them, only Tailscale's ranges;
-//   - paths: only a request whose path starts with one of these, written plainly (no "..", no encoded slashes);
+//   - paths: only a request whose path starts with one of these, written plainly (no "..", no encoded slashes); an
+//     entry ending "*" is judged by its RAW path, an encoded address inside being its own (Lyrion's /imageproxy/);
 //   - mark: the request leaves with X-Mallard-Via set to this value, any copy the caller sent dropped first — so
 //     the listener can tell a request the engine let in from anything else on the machine.
 //
@@ -28,6 +29,7 @@ var tailnetRanges = []netip.Prefix{netip.MustParsePrefix("100.64.0.0/10"), netip
 type gate struct {
 	own   bool
 	paths []string
+	raw   []string // prefixes judged by their RAW path: an encoded address inside is theirs (Lyrion's /imageproxy/)
 	mark  string
 	ips   func() ([]string, bool) // the owner's own nodes now, and whether they are known
 }
@@ -36,11 +38,14 @@ type gate struct {
 func parseGate(own bool, paths, mark string, ips func() ([]string, bool)) *gate {
 	g := &gate{own: own, mark: mark, ips: ips}
 	for _, p := range strings.Split(paths, ",") {
-		if p = strings.TrimSpace(p); strings.HasPrefix(p, "/") {
+		p = strings.TrimSpace(p)
+		if strings.HasPrefix(p, "/") && strings.HasSuffix(p, "*") {
+			g.raw = append(g.raw, strings.TrimSuffix(p, "*"))
+		} else if strings.HasPrefix(p, "/") {
 			g.paths = append(g.paths, p)
 		}
 	}
-	if !g.own && len(g.paths) == 0 && g.mark == "" {
+	if !g.own && len(g.paths) == 0 && len(g.raw) == 0 && g.mark == "" {
 		return nil
 	}
 	return g
@@ -85,8 +90,17 @@ func (g *gate) callerOK(ip string) bool {
 }
 
 func (g *gate) pathOK(p, raw string) bool {
-	if len(g.paths) == 0 {
+	if len(g.paths) == 0 && len(g.raw) == 0 {
 		return true
+	}
+	esc := raw
+	if esc == "" {
+		esc = p
+	}
+	for _, pre := range g.raw { // judged as sent: no literal "..", "//", backslash or NUL in the raw path
+		if strings.HasPrefix(esc, pre) && plainPath(esc, "") && !strings.Contains(strings.ToLower(esc), "%00") {
+			return true
+		}
 	}
 	if !plainPath(p, raw) {
 		return false

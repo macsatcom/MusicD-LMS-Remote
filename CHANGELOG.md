@@ -52,6 +52,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Mallard helper 1.4.56 makes each phone one of Lyrion's players itself ("This phone"), as the server did: Lyrion plays to it like any other player, and each track reaches the phone as the file itself (bit-perfect) or as Opus, with the phone's own volume. Not used by Mallard yet.
 - Added - Mallard helper 1.4.57 carries its own Opus encoder for every system Lyrion runs on (Linux on PC, Raspberry Pi and other ARM boards, Windows, macOS), so it makes the phone's Opus with nothing else to install.
 - Added - The Tailscale engine can be run by Lyrion's plugin: it says its control port in a file, stops itself when the plugin stops calling it, and lets in only your own devices and only the app's own pages. Each build is kept for the plugin to download on the `musicdnet-engine` pre-release.
+- Changed - The Tailscale engine's gate lets Lyrion's cover pictures from streaming services through (their address is written inside the path).
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).

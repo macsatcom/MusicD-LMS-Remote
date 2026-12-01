@@ -62,6 +62,25 @@ func TestGatePaths(t *testing.T) {
 	}
 }
 
+func TestGateRawPrefix(t *testing.T) {
+	g := parseGate(false, "/api/,/imageproxy/*", "", nil)
+	cases := []struct {
+		p, raw string
+		want   bool
+	}{
+		{"/imageproxy/https://x/image.jpg", "/imageproxy/https%3A%2F%2Fx/image.jpg", true},
+		{"/imageproxy/a/../../settings", "/imageproxy/a/../../settings", false},
+		{"/imageproxy/a/b", "/imageproxy/a%00/b", false},
+		{"/api/x/../y", "/api/x%2F..%2Fy", false},
+		{"/imageproxyx", "", false},
+	}
+	for _, c := range cases {
+		if got := g.pathOK(c.p, c.raw); got != c.want {
+			t.Errorf("%q (%q) → %v, want %v", c.p, c.raw, got, c.want)
+		}
+	}
+}
+
 func TestGateWrapMarksAndRefuses(t *testing.T) {
 	var seen http.Header
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { seen = r.Header.Clone() })
