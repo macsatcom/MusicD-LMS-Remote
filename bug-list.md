@@ -718,7 +718,8 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     order is now newest first and then by ADDRESS, compared as text on both sides (a page's cards come in no fixed order
     in Perl). Score, Best New Music flag, cover and link only: no review text. Parity test over pages shaped like
     Pitchfork's (eight breaks caught); alike on a real Lyrion against a Pitchfork stand-in and the Qobuz stand-in, 12
-    questions, and again with the Latest listing refused (the feed): *in a pull request.*
+    questions, and again with the Latest listing refused (the feed). Also the small ones: GET ping, music-mount and
+    shortcut/zones (alike on a real Lyrion): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
