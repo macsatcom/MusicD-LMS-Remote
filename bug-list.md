@@ -607,6 +607,14 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     restart a release the library holds opened the plugin's page instead of the library's. The engine now waits for the
     index, as everything else does. Alike on a real Lyrion: the rows, its folders, releases and pages (11 checks): *on
     dev (testing).*
+    Part 4g (helper 1.4.26): Qobuz from the plugin — the favourites' keys, the native browser, an album's page, play and
+    queue, a favourite turned on or off by token or by title (ApiQobuz.pm; QobuzMenu.pm ports the new lib/qobuzmenu.js,
+    the menu reading moved out of lib/lms.js, 156 lines lighter, and index.js's qobuzFavKey). The favourites: the helper's
+    own list first (with ids), else the menus, never "none" from a walk that stopped part-way. TESTED AGAINST A STAND-IN
+    Qobuz (sandbox only): its search box, favourites with an Albums folder, album pages whose "Add to / Remove from
+    favorites" really toggles — the server and the plugin answer alike, 23 checks. NOTED, NOT FIXED (needs the real
+    plugin's shape): the native browser's Search entry reads as "Qobuz needs re-authentication" when its page holds
+    only the search box. The external search (with Pitchfork's) comes with the Pitchfork port: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
@@ -626,4 +634,4 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     on the server (lib/apps.js) and in the plugin (Apps.pm, helper 1.4.25). lib/pitchforkreviews.test.js's detail page now
     carries the title and text window Lyrion really sends (it failed on the old code), the parity table holds both sides
     alike, and a stand-in Pitchfork Reviews on a real Lyrion, walked through the server and the plugin three levels deep,
-    finds no review text anywhere: *in a pull request.*
+    finds no review text anywhere: *on dev (testing).*
