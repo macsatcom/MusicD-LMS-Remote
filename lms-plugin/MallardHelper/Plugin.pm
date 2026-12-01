@@ -41,7 +41,7 @@ use Plugins::MallardHelper::ArtStore;
 use Plugins::MallardHelper::LabelScan;
 use Plugins::MallardHelper::Radio;
 
-use constant VERSION => '1.4.39';
+use constant VERSION => '1.4.40';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({

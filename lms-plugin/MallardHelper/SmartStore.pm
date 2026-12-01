@@ -53,7 +53,7 @@ sub clean {
 	my $or = sub { my $s = _str(shift); length $s ? $s : undef };
 	return { kind => $kind, rank => (defined $rank ? $rank : $i), canon => $canon, artist => $artist, mbid => $or->($p->{mbid}), album => $or->($p->{album}),
 		image => $or->($p->{image}), reason => _str($p->{reason}), genre => _str($p->{genre}), ts => (_number($p->{ts}) || 0),
-		seeds => (ref $p->{seeds} eq 'ARRAY' ? [ grep { defined } (grep { length } map { _str($_) } @{ $p->{seeds} })[0 .. 3] ] : []),
+		seeds => (ref $p->{seeds} eq 'ARRAY' ? do { my @s = grep { length } map { _str($_) } @{ $p->{seeds} }; splice @s, 4 if @s > 4; \@s } : []),
 		service => ($service =~ /^[a-z]+\z/ ? $service : 'qobuz'), url => $or->($p->{url}), image_key => $or->($p->{image_key}) };
 }
 

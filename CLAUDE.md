@@ -497,6 +497,9 @@ tags, no automatic releases, no cluttered history.
   1.4.38 Pitchfork's listings and search/external (lib/pitchforklist.js = `PitchforkList.pm`, `ApiPitchfork.pm`; no review text).
   1.4.39 Smart Picks step 1: `SmartAlgo.pm` = lib/smartpickalgo.js, `SmartStore.pm` = lib/smartpicks.js (pure over the doc + `now`);
   their parity cases live in lib/plugin-parity-smart.test.js.
+  1.4.40 step 2: `SmartTune.pm`, `SmartSeeds.pm`, `SmartListen.pm`. Tune reads genres/decades in NAME order on both sides.
+  PERL: a sort block's answer is read as an INTEGER — compare with <=>, never return a float difference; grep over an
+  array SLICE (@{$l}[0..2]) creates the missing elements — copy, then splice.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
