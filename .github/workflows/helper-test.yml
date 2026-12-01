@@ -1,0 +1,78 @@
+name: Mallard in Lyrion (test)
+
+# The plugin's TEST CHANNEL (owner, 1 Dec), as Mallard's APK has one: every push to dev that changes what the plugin
+# carries (lms-plugin/, and public/ — the web app is part of it), once CI has passed on that commit, publishes the
+# plugin on the rolling `mallard-helper-test` PRE-release at one fixed address Lyrion follows:
+#   https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml
+# Its version is install.xml's own, RAISED WITH EVERY PLUGIN CHANGE (1.4.70, 1.4.71 …; owner: never 1.4.70.7). No "-tN":
+# Lyrion's version check (Slim::Utils::Versions) reads nothing after a "-", so 1.4.70-t7 and -t12 are the same version
+# to it and a newer test build would never be offered. A plugin that changed without its version raised FAILS here,
+# rather than publish a build Lyrion would never take; one that didn't change publishes nothing.
+# NEVER "latest" and never a tag starting with "v": releases/latest and v* tags are the SERVER's (lib/updater.js).
+# The release's own copy stays docs/helper on the website, which follows main.
+on:
+  push:
+    branches: [dev]
+    paths: ["lms-plugin/**", "public/**", "lib/lmshelper.js", "tools/helper-pack.js", "tools/opusenc/**", ".github/workflows/helper-test.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read     # to see CI's runs (.github/wait-for-ci.sh)
+
+concurrency:
+  group: helper-test
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wait for CI to pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/wait-for-ci.sh "$GITHUB_SHA"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Pack the test build
+        id: pack
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          read -r VERSION SHA1 < <(node tools/helper-pack.js --test out)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          cat out/repo.xml
+          # what the channel holds now: the same plugin → nothing to publish; another plugin at the same version → refuse
+          OLD=$(curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/mallard-helper-test/repo.xml" 2>/dev/null || true)
+          OLDV=$(sed -n 's/.*<plugin name="MallardHelper" version="\([^"]*\)".*/\1/p' <<<"$OLD")
+          OLDS=$(sed -n 's/.*<sha>\([0-9a-f]*\)<\/sha>.*/\1/p' <<<"$OLD")
+          echo "published: ${OLDV:-none} ${OLDS:-}; this build: $VERSION $SHA1"
+          if [ "$OLDS" = "$SHA1" ]; then echo "publish=no" >> "$GITHUB_OUTPUT"; echo "The plugin is unchanged: nothing to publish."; exit 0; fi
+          if [ "$OLDV" = "$VERSION" ]; then
+            echo "::error::The plugin changed but its version is still $VERSION: raise it in install.xml, Plugin.pm and helper.t (Lyrion offers only a higher version)."
+            exit 1
+          fi
+          echo "publish=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Publish on the rolling mallard-helper-test pre-release
+        if: ${{ steps.pack.outputs.publish == 'yes' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.pack.outputs.version }}
+        run: |
+          if ! gh release view mallard-helper-test > /dev/null 2>&1; then
+            gh release create mallard-helper-test --target "$GITHUB_SHA" --prerelease \
+              --title "Mallard in Lyrion — test build" --notes "The newest test build of Mallard's Lyrion plugin, from the dev branch."
+          fi
+          # the zip first: a repo.xml naming a sha1 its zip doesn't have yet would make Lyrion refuse the download
+          gh release upload mallard-helper-test out/MallardHelper.zip --clobber
+          gh release upload mallard-helper-test out/repo.xml --clobber
+          gh release edit mallard-helper-test --prerelease --title "Mallard in Lyrion $VERSION (test)" \
+            --notes "Mallard in Lyrion $VERSION, a test build from dev @ ${GITHUB_SHA::7}. In Lyrion: Settings → Plugins → Additional repositories, add https://github.com/${GITHUB_REPOSITORY}/releases/download/mallard-helper-test/repo.xml (or in Mallard: Settings → LMS server → Plugins → Repositories), then update Mallard and restart Lyrion. Each new test build is offered as an update."

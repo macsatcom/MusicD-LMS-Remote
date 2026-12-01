@@ -386,6 +386,10 @@ tags, no automatic releases, no cluttered history.
   THE FIXED PUBLIC ADDRESS (owner): `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml` — the website
   (docs/ on main) serves `docs/helper/` with the SAME zip; after changing the plugin run `npm run helper:pack`
   (`tools/helper-pack.js`), or lib/lmshelper.test.js fails (a stale zip's sha1 would make Lyrion refuse it).
+  THE TEST CHANNEL (owner, 1 Dec): every dev push that changes the plugin publishes it AT ITS OWN VERSION on the rolling
+  PRE-release `mallard-helper-test` (helper-test.yml, `helper-pack.js --test`, lib/lmshelper.js TEST); Lyrion follows dev at
+  …/releases/download/mallard-helper-test/repo.xml. RAISE THE VERSION WITH EVERY PLUGIN CHANGE (owner: 1.4.71, never 1.4.70.7;
+  Lyrion's check reads nothing after "-", so -tN can't order) — the workflow refuses a changed plugin at a published version.
   Both apps' Plugins → Repositories add it in one tap; the install is LMS's own, from Available. 1.1.0 added
   `<player> mallard stream url:` (needsClient: the stream as that player would get it), for the phone's cache ahead.
   The apps say the version LYRION RUNS (`mallard version`, item 62; `/api/lms/helper` `running`/`update`), never the

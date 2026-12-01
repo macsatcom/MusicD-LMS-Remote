@@ -98,7 +98,7 @@ object PluginRepos {
     const val HELPER = "Mallard helper"
     /** Its name in LMS (lib/lmshelper.js NAME). */
     const val HELPER_NAME = "MallardHelper"
-    const val HELPER_NOTE = "Mallard's own small plugin for LMS: it reads your Qobuz and TIDAL favourites straight from their plugins, so an album's ♥ is always right. Add Mallard's repository, then install Mallard helper under Available."
+    const val HELPER_NOTE = "Mallard lives in Lyrion as a plugin: your library, Qobuz, TIDAL and the music sent to your phone away from home all come from it. Add Mallard's repository, then install Mallard under Available."
     const val HELPER_ADD = "Add Mallard's repository"
     const val HELPER_UPDATE = "Update Mallard helper"
     const val HELPER_SERVER = "Add this server's repository"

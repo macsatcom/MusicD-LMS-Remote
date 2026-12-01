@@ -87,7 +87,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.4.69' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.4.70' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -325,6 +325,10 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 	ok('…and what put wrote reads back through get as that JSON text', $call->('get', name => 'album-merges')->{results}{value} eq Encode::decode('UTF-8', '{"entries":[{"title":"Björk ♥"}]}'));
 	ok('cover sizes round up to a few (Lyrion\'s artwork cache answers the next ask of a near size)', defined &Plugins::MallardHelper::ApiImages::bucket
 		&& join(',', map { Plugins::MallardHelper::ApiImages::bucket($_) } 64, 100, 101, 300, 301, 640, 1200, 5000) eq '100,100,150,300,400,800,1200,1200');
+	ok('the test channel is named when Lyrion lists it, else the public repository', defined &Plugins::MallardHelper::ApiLmsPlugins::repoFor
+		&& Plugins::MallardHelper::ApiLmsPlugins::repoFor(['https://x/repo.xml', 'https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml']) =~ /mallard-helper-test/
+		&& Plugins::MallardHelper::ApiLmsPlugins::repoFor(['https://x/repo.xml']) =~ m{github\.io/MusicD-LMS-Remote/helper/repo\.xml$}
+		&& Plugins::MallardHelper::ApiLmsPlugins::repoFor(undef) !~ /test/);
 	# view(): the readers' shared copy, decoded once — and never stale, whichever way a write comes
 	my ($v1, $vr1) = Plugins::MallardHelper::Store::view('album-merges');
 	my ($v2) = Plugins::MallardHelper::Store::view('album-merges');

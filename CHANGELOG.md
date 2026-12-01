@@ -7,6 +7,11 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Mallard in Lyrion has a test channel, as Mallard's app does: every plugin change on dev is published, under its own version (1.4.70, 1.4.71 …), at one fixed address Lyrion follows — https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml. Add it in Plugins → Repositories and each new build is offered as an update.
+- Fixed - Two backups made in the same second are listed in the same order by the server and by Mallard in Lyrion (it depended on the order the disk listed them).
+- Fixed - Mallard said "Can't reach Mandarin" on the Shelf when Lyrion was slow to answer; it names itself (Mallard) everywhere now.
+- Changed - Plugins → Repositories describes the plugin as it is now (Mallard lives in Lyrion), not as the small favourites helper it began as (Mallard helper 1.4.70).
+- Fixed - Away from home, opening Lyrion's own settings (Server settings, a plugin's settings) says they open only at home, instead of a bare "forbidden": the tailnet lets in Mallard and nothing else of Lyrion's.
 - Changed - Away from home, Lyrion no longer streams a track the phone plays from Mallard in Lyrion: its player for the phone keeps the queue, and the plugin alone fetches the track (a Qobuz or TIDAL track was downloaded twice). Lyrion's stream is still used for what has no id, such as internet radio (Mallard helper 1.4.69).
 - Fixed - Label merges, Home's picks and the labels found are in every backup, so moving to Lyrion and restoring a backup keep them (they could be lost when the move ran early).
 - Fixed - When Lyrion stops or restarts, Mallard in Lyrion stops its Tailscale and lets the phones' players go at once (the engine ran on for up to 30 seconds).

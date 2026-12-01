@@ -70,7 +70,7 @@ sub order {
 		push @b, { id => $id, kind => $kind, at => substr($s, 0, 4) . '-' . substr($s, 4, 2) . '-' . substr($s, 6, 2) . 'T' . substr($s, 9, 2) . ':' . substr($s, 11, 2) . ':' . substr($s, 13, 2),
 			bytes => 0 + ($size->{$n} || 0), n => 0 + ($k || 0) };
 	}
-	@b = sort { $a->{at} eq $b->{at} ? $b->{n} <=> $a->{n} : ($a->{at} lt $b->{at} ? 1 : -1) } @b;
+	@b = sort { $a->{at} eq $b->{at} ? ($b->{n} <=> $a->{n} || $a->{id} cmp $b->{id}) : ($a->{at} lt $b->{at} ? 1 : -1) } @b;   # last, the name: never the disk's order
 	delete $_->{n} for @b;
 	return \@b;
 }

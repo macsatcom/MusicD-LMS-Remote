@@ -32,7 +32,7 @@
     remove: "Remove this repository? Plugins installed from it stay installed.",
     // Mallard's own helper plugin (bug-list item 59; the server is its repository): Mallard's words (core PluginRepos)
     helper: "Mallard helper", helperAdd: "Add Mallard’s repository", helperUpdate: "Update Mallard helper", helperServer: "Add this server’s repository",
-    helperNote: "Mallard’s own small plugin for LMS: it reads your Qobuz and TIDAL favourites straight from their plugins, so an album’s ♥ is always right. Add Mallard’s repository, then install Mallard helper under Available.",
+    helperNote: "Mallard lives in Lyrion as a plugin: your library, Qobuz, TIDAL and the music sent to your phone away from home all come from it. Add Mallard’s repository, then install Mallard under Available.",
   };
   /** @type {{ repo: string|null, installed: boolean, version: string, running?: string|null, update?: boolean, offered?: string|null,
    *  behind?: boolean, added?: boolean, waiting?: boolean }|null} */ let helper = null;

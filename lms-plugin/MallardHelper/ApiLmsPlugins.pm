@@ -18,6 +18,8 @@ use Plugins::MallardHelper::LmsPlugins;
 
 use constant SELF => 'MallardHelper';
 use constant PUBLIC_REPO => 'https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml';
+# the TEST channel (lib/lmshelper.js TEST): dev's rolling pre-release
+use constant TEST_REPO => 'https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml';
 my %ACTIONS = map { ($_ => 1) } qw(install update remove enable disable);
 my $busy = 0;   # one change at a time, as the server's serial queue
 my @queue;
@@ -110,14 +112,18 @@ sub _restart {
 	});
 }
 
+# The repository Mallard is followed by: the test channel when Lyrion lists it, else the public one.
+sub repoFor { my $repos = shift || []; (grep { $_ eq TEST_REPO } @$repos) ? TEST_REPO : PUBLIC_REPO }
+
 sub _helper {
 	my ($q, $done) = @_;
 	my $v = Plugins::MallardHelper::Plugin::VERSION();
 	Plugins::MallardHelper::LmsPlugins::page(undef, sub {
 		my $page = shift;
+		my $repo = repoFor($page->{repos});
 		my ($u) = grep { $_->{name} eq SELF } @{ $page->{updates} };
-		$done->(200, { repo => PUBLIC_REPO, installed => \1, version => $v, running => $v, update => ($u ? \1 : \0), offered => ($u ? $u->{version} : undef),
-			behind => \0, added => ((grep { $_ eq PUBLIC_REPO } @{ $page->{repos} }) ? \1 : \0),
+		$done->(200, { repo => $repo, installed => \1, version => $v, running => $v, update => ($u ? \1 : \0), offered => ($u ? $u->{version} : undef),
+			behind => \0, added => ((grep { $_ eq $repo } @{ $page->{repos} }) ? \1 : \0),
 			waiting => ($page->{restart} && Plugins::MallardHelper::LmsPlugins::waits(SELF) ? \1 : \0) });
 	});
 }

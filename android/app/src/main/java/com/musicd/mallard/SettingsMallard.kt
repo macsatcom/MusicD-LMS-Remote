@@ -237,7 +237,7 @@ private fun AppearancePane(onBack: () -> Unit, info: (String) -> Unit) {
         PaneHead("Appearance", onBack)
         Block {
             SetupRow("Colours", Modifier, null) {}
-            SetupNote("Mallard wears Mandarin's graphite and brass. The server page's themes are its own.", Modifier)
+            SetupNote("Mallard wears its own graphite and brass. The web page's themes are its own.", Modifier)
         }
         SettingsDivider()
         for ((i, key) in listOf("text", "title", "menu", "layout", "tile").withIndex()) {
