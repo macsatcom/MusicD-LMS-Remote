@@ -451,6 +451,9 @@ tags, no automatic releases, no cluttered history.
   written by hand over Compress::Raw::Zlib, as Slim::Utils::Compress does. Only the real-Lyrion e2e sees a load failure.
   1.4.18 the services (`Services.pm` = lib/services.js decide/rootStatus + lib/onlinelib.js answer, `ApiServices.pm`): a
   command Lyrion can't dispatch (the plugin isn't there) never runs and never calls back — read the request's status.
+  1.4.19 the MPP engine (`Apps.pm` = lib/apps.js pure half, `AppAlbums.pm` = lib/appalbums.js, `ApiApps.pm` tokens + routes).
+  JavaScript's rules live in ONE place, `JS.pm` (\s, String(), truthiness — "0" is TRUE —, Number(), a JSON number);
+  a Lyrion command asked as the server asks one goes through `Ask.pm` (answered once, 8 s). New code uses both.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

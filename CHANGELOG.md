@@ -8,6 +8,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Fixed - Random Album Radio now steps aside while Lyrion's own Don't Stop The Music is on for that player (it kept adding albums as well).
+- Added - Mallard helper 1.4.19 browses every Lyrion plugin's menus itself, as the apps draw them (not used by the apps yet).
 - Added - Mallard helper 1.4.18 says itself which streaming services Lyrion has and which are signed in, and explains the streaming albums in the library (not used by the apps yet).
 - Added - Mallard helper 1.4.17 makes, reads and saves playlist shares itself (not used by the apps yet).
 - Fixed - A shared playlist finds an album credited to several artists by the one artist the share names, and a share of a stored playlist carries each track's own track number.

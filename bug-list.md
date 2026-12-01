@@ -563,7 +563,14 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     why there may be none, in the words both apps show (Services.pm ports lib/services.js decide/rootStatus and
     lib/onlinelib.js answer/sayFor, made pure for it). The plugin's index now says when it was built. Alike on a real
     Lyrion: the services (its own Sounds & Effects app signed in, Qobuz/TIDAL/Deezer/Spotify absent) and the online
-    library under each of its switches: *in a pull request.*
+    library under each of its switches: *on dev (testing).*
+    Part 4a (helper 1.4.19): every plugin's menus from the plugin (the MPP engine) — the apps and radio Lyrion offers,
+    any menu as the apps draw it, a row's action run, a plugin's search (Apps.pm ports lib/apps.js's merge rule, rows and
+    menus; AppAlbums.pm lib/appalbums.js; ApiApps.pm keeps the tokens, thirty minutes, and runs only what Lyrion
+    advertised). Shared helpers: JS.pm (JavaScript's rules where Perl's differ) and Ask.pm (a command asked as the server
+    asks one, answered once, eight seconds). The per-plugin hooks (Listen Later, Listening History, Pitchfork Reviews,
+    ListenBrainz Fresh Releases) come next. Alike on a real Lyrion: its Sounds & Effects app walked, played, added and
+    each row's More, and the refusals (23 checks): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
