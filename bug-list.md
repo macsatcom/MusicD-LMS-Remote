@@ -665,7 +665,16 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     a cover comes next. Alike on a real Lyrion against stand-ins for Music & Artist Information, MusicBrainz and iTunes
     (20 checks: every source, a tribute band's release group and iTunes' "(Deluxe)" refused, the same picture bytes from
     Lyrion itself, and private, cloud-metadata, unresolvable and non-picture addresses refused on both):
-    *in a pull request.*
+    *on dev (testing).*
+    Part 5e (helper 1.4.33): saving an album's cover (ArtStore.pm) — chosen by hand in the editor (past the URL guard,
+    downloaded and kept, its key in the edit) or found for an album with none by the background sweep (the sources in
+    order, the first that downloads; a miss retried after a week). Kept in <prefs>/plugin/mallard-artwork/ (prefs: a
+    cache clear keeps them), content-addressed ("art-" + sha1), served by the plugin's /image; the index lays them over
+    Lyrion's rows as the server's buildIndex does. The sweep runs alongside a server too: the same album and address
+    make the same key, so both find the same covers without sharing files. NEEDED BEFORE THE CONTAINER IS RETIRED: the
+    covers the server already saved (data/artwork) must be copied into Lyrion — they are not mirrored. Alike on a real
+    Lyrion in two phases from the same start (15 checks: the sweep's covers and their bytes, a hand-chosen cover and its
+    bytes, a replacement, refused, non-picture and missing addresses, Remove edits): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

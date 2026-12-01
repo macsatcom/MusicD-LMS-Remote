@@ -2,7 +2,8 @@ package Plugins::MallardHelper::ApiWrites;
 
 # THE LIBRARY'S OWN CHANGES, SERVED BY LYRION (bug-list item 70, Step 3), in the server's shapes:
 #   POST   /mallard/api/album/edit        { offset, title?, artist?, year? }: absent leaves a field, null or "" clears it;
-#                                         a merged album's name goes to its merge, never an edit (art_url: not yet — 501)
+#                                         a merged album's name goes to its merge, never an edit; art_url: a cover chosen
+#                                         by hand, past the URL guard, downloaded and kept (ArtStore.pm), 25 s
 #   DELETE /mallard/api/album/edit?offset= every override gone (a merge's name back to its primary disc's)
 #   POST   /mallard/api/albums/merge      { items: [{ offset } …] } — items[0] the primary
 #   DELETE /mallard/api/albums/merge/<id>
@@ -16,6 +17,11 @@ use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Layers;
 use Plugins::MallardHelper::Store;
 use Plugins::MallardHelper::Writes;
+use Plugins::MallardHelper::ArtStore;
+use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::UrlGuard;
+use Time::HiRes ();
+my $n = 0;
 
 sub posts { ('album/edit' => \&_edit, 'albums/merge' => \&_merge, 'album/main' => \&_main) }
 sub deletes { ('album/edit' => \&_unedit) }
@@ -49,7 +55,28 @@ sub _edit {
 		my $ix = shift;
 		my $rec = Plugins::MallardHelper::Writes::isNumber($q->{offset}) ? $ix->{byOffset}{ $q->{offset} } : undef;
 		return $done->(404, { error => 'Unknown album offset' }) unless $rec;
-		return $done->(501, { error => 'Saving a cover from Lyrion comes with the artwork step' }) if defined $q->{art_url} && !ref $q->{art_url} && $q->{art_url} =~ /\S/;
+		my $origTitle  = $rec->{origTitle}  || $rec->{title};
+		my $origArtist = $rec->{origArtist} || $rec->{subtitle};
+		# a cover chosen by hand: past the URL guard, downloaded and kept (ArtStore.pm), its key in the edit
+		my $url = defined $q->{art_url} && !ref $q->{art_url} ? Plugins::MallardHelper::JS::trim(Plugins::MallardHelper::JS::str($q->{art_url})) : '';
+		return _write($ix, $rec, $q, $done, undef) unless length $url;
+		my ($answered, $key) = (0, 'mallard-art-' . ++$n);
+		my $once = sub { return if $answered++; Slim::Utils::Timers::killTimers($key, \&_late); my ($art, $error) = @_;
+			defined $art ? _write($ix, $rec, $q, $done, $art) : $done->(500, { error => $error }) };
+		Slim::Utils::Timers::setTimer($key, Time::HiRes::time() + 25, \&_late, sub { $once->(undef, 'source deadline') });
+		Plugins::MallardHelper::UrlGuard::check($url, sub {
+			my $refused = shift;
+			return $once->(undef, $refused) if defined $refused;
+			Plugins::MallardHelper::ArtStore::save($origTitle, $origArtist, $url, 'Manual', $once);
+		});
+	});
+}
+sub _late { my (undef, $fail) = @_; $fail->() }
+
+# The edit written ([art]: a kept cover's key, undef to leave the cover as it is), then answered from the rebuilt index.
+sub _write {
+	my ($ix, $rec, $q, $done, $art) = @_;
+	{
 		my $origTitle  = $rec->{origTitle}  || $rec->{title};
 		my $origArtist = $rec->{origArtist} || $rec->{subtitle};
 		my $norm = sub { my $v = shift; (!defined $v || "$v" =~ /^\s*$/) ? undef : $v };
@@ -70,6 +97,7 @@ sub _edit {
 			if (!defined $y || "$y" eq '') { $fields{year} = undef }
 			elsif ("$y" =~ /^\s*-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?\s*$/i) { $fields{year} = 0 + $y }
 		}
+		$fields{art} = $art if defined $art;
 		my ($edoc, $erev) = _doc('album-edits', { entries => [] });
 		my $r = Plugins::MallardHelper::Writes::setEdit(ref $edoc->{entries} eq 'ARRAY' ? $edoc->{entries} : [], $origTitle, $origArtist, \%fields, int(time() * 1000));
 		defined Plugins::MallardHelper::Store::put('album-edits', { %$edoc, entries => $r->{entries} }, $erev) or return _conflict($done);
@@ -80,7 +108,7 @@ sub _edit {
 			$view->{edited} = \1 if $merged;   # as the server answers: a renamed merge reads as edited
 			$done->(200, { album => $view });
 		});
-	});
+	}
 }
 
 sub _unedit {
