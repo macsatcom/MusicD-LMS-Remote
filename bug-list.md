@@ -785,7 +785,19 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     (seven breaks caught, one after its age case was put on the limit). FOUND AND FIXED (server): a null row in the play
     log made every later play fail to record; it is now dropped. On a real Lyrion with no server: a 45 s test track
     (added to the sandbox's test library) played by a stand-in player that reports its time made exactly one row, with
-    its album, track, artist and length; none while a server mirrored the store: *in a pull request.*
+    its album, track, artist and length; none while a server mirrored the store: *merged (#313).*
+    Part 5r (helper 1.4.46): BACKUP AND RESTORE in the plugin (Backup.pm = lib/backup.js, ApiBackups.pm with the
+    server's routes). Where they live without a container: <prefs>/plugin/mallard-backups/, Lyrion's own preferences
+    folder, beside the store and the covers (prefs, never the cache). In the SERVER'S OWN FORMAT, so a backup moves
+    either way: the store's documents by the server's file names, the covers' index as cache/albumart.json, the covers as
+    folders.artwork. Ten kept, three "before"; the schedule as the server's (the last scheduled day in the plugin's own
+    "backup-state" document, never the mirrored settings). A restore writes a "before" backup, then the documents — the
+    settings WITHOUT the server's secrets (address, password, keys never go into the store) — then the covers, and needs
+    no restart (the index rebuilds from the new revisions); refused while a server mirrors the store. Parity: the schedule,
+    when one is due, the order listed, which pruning drops (the server's own module on one folder, the plugin's rule on a
+    copy: the same files left); eight breaks caught. On a real Lyrion: a server's backup uploaded to the plugin and restored
+    with no server (settings without its secrets, favourites, plays, the label override, the cover served), refusals, the
+    plugin's own backup taken back by a server, restore refused while mirrored (22 checks): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

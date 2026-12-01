@@ -506,6 +506,8 @@ tags, no automatic releases, no cluttered history.
   MDR_LB_STATS stand in for ListenBrainz as the server's.
   1.4.44 step 5b: smart-picks/why, smart-picks/tune(+/artist), smart-picks/album in `ApiSmartPicks.pm`.
   1.4.45 the play log (`Plays.pm` = lib/scrobble.js + lib/plays.js appendPlay): recorded only while no server mirrors the store.
+  1.4.46 backups (`Backup.pm` = lib/backup.js, the SERVER'S FORMAT both ways; <prefs>/plugin/mallard-backups/). A restore never
+  puts the server's secrets (pluginstore KEEP) into the store. A NEW STATE FILE goes in backup.js STATE, pluginstore DOCS AND Backup.pm %DOC.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

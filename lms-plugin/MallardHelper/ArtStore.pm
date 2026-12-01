@@ -25,6 +25,9 @@ my ($idx, $log, $sweeping);
 
 sub init { $log = shift }
 
+# The index read again at the next use (a restore wrote it).
+sub forget { $idx = undef }
+
 sub dir { catdir(Slim::Utils::Prefs::dir(), 'plugin', 'mallard-artwork') }
 sub _mkdir { my $d = dir(); mkdir catdir(Slim::Utils::Prefs::dir(), 'plugin'); mkdir $d; $d }
 
