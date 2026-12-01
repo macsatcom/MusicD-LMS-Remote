@@ -37,7 +37,7 @@ sub truthy {
 	return length $v ? 1 : 0;
 }
 
-# Number(v), or undef for NaN.
+# Number(v), or undef for NaN. A Perl undef is JSON null (0): a key that is ABSENT is undefined (NaN) — test `exists` first.
 sub num {
 	my $v = shift;
 	return 0 unless defined $v;

@@ -588,7 +588,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     MusicBrainz release id (MppLater.pm, MppReviews.pm, MppHooks.pm port the hook halves of lib/listenlater.js,
     lib/listeninghistory.js, lib/pitchforkreviews.js, lib/listenbrainzfresh.js, lib/mpphooks.js). None of the four is
     installed in the sandbox's Lyrion: the parity table holds them (every deliberate break caught), the engine's real-
-    Lyrion run is unchanged: *in a pull request.*
+    Lyrion run is unchanged: *on dev (testing).*
+    Part 4d (helper 1.4.22): Listen Later's own routes from the plugin — whether it is installed (Lyrion's `can`, kept a
+    minute; no answer is not "no"), Home's Listen Later / Wish List / Played rows (the list's albums the library holds,
+    what it doesn't, the plugin's own page), and an album page's "Add to Listen Later / Wish List" by the plugin's own
+    `listenlater add` (ApiListenLater.pm; MppLater.pm ports addWords and serviceWords, Smart Picks' streaming adds).
+    Alike on a real Lyrion without the plugin: its answers, and every refusal (13 checks): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
