@@ -54,6 +54,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - The Tailscale engine can be run by Lyrion's plugin: it says its control port in a file, stops itself when the plugin stops calling it, and lets in only your own devices and only the app's own pages. Each build is kept for the plugin to download on the `musicdnet-engine` pre-release.
 - Changed - The Tailscale engine's gate lets Lyrion's cover pictures from streaming services through (their address is written inside the path).
 - Added - Mallard helper 1.4.58 brings Lyrion away from home itself: switch Away from home on and the plugin downloads Tailscale for your system, checks it and runs it, and Lyrion joins your tailnet with no Tailscale on the machine. Only your own devices get in, and only to the app: never Lyrion's own pages, settings or file downloads. Mallard doesn't use it yet.
+- Added - Mallard helper 1.4.59 can take over the server's Tailscale connection when you move from the server to Lyrion: Lyrion becomes the same machine on your tailnet, at the same address, with no new sign-in.
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).

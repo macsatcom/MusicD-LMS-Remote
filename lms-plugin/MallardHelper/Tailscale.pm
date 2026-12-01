@@ -10,7 +10,7 @@ package Plugins::MallardHelper::Tailscale;
 # <prefs>/plugin/mallard-tailscale/state (prefs, never the cache: a cache wipe would sign it out).
 # OFF until switched on (the switch is what downloads the engine), and never while a server mirrors the store: that
 # server runs its own engine, and two would both serve.
-#   status(), address(), ownIps(), login($cb), logout($cb), setEnabled($on, $cb), init($log, $upstream, $paths)
+#   status(), address(), ownIps(), login($cb), logout($cb), setEnabled($on, $cb), importIdentity($in, $cb), init($log, $upstream, $paths)
 
 use strict;
 use JSON::XS ();
@@ -242,6 +242,46 @@ sub logout {
 		restart();   # started afresh, it asks to be signed in again
 		$cb->(200, status());
 	});
+}
+
+# THE MOVE (Step 80, owner: "move over their Tailscale and existing data"): the server's node — its state folder's files,
+# {name => base64} — taken in as this plugin's own, so Lyrion is the SAME machine on the tailnet (the same address:
+# Mallard's away path goes on working). Only into a plugin that has no node of its own yet (never over one in use), and
+# only once the server has stopped mirroring the store (it stopped its own engine first: one node, one engine).
+sub importIdentity {
+	my ($in, $cb) = @_;
+	return $cb->(409, { error => 'the server still runs: it stops its own Tailscale and the store first' }) if serverRuns();
+	return $cb->(409, { error => 'Away from home is running here already' }) if $proc || $starting;
+	my $files = ref $in eq 'HASH' && ref $in->{files} eq 'HASH' ? $in->{files} : undef;
+	return $cb->(400, { error => 'files required' }) unless $files && %$files;
+	my $state = _dir() . '/state';
+	if (opendir(my $dh, $state)) {
+		my @had = grep { !/^\.\.?$/ } readdir $dh; closedir $dh;
+		return $cb->(409, { error => 'this Lyrion is on a tailnet of its own already' }) if @had;
+	}
+	require MIME::Base64;
+	my %out;
+	for my $name (sort keys %$files) {
+		return $cb->(400, { error => "not a file name: $name" }) unless $name =~ m{^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$} && $name !~ m{(?:^|/)\.\.?(?:/|$)};
+		my $b = MIME::Base64::decode_base64($files->{$name} // '');
+		$out{$name} = $b;
+	}
+	File::Path::mkpath($state) unless -d $state;
+	for my $name (sort keys %out) {
+		my $path = "$state/$name";
+		(my $d = $path) =~ s{/[^/]+$}{};
+		File::Path::mkpath($d) unless -d $d;
+		open(my $fh, '>', $path) or return $cb->(500, { error => "couldn't write $name: $!" });
+		binmode $fh; print {$fh} $out{$name}; close $fh;
+		chmod 0600, $path;
+	}
+	my $host = $in->{hostname} // ''; $host =~ s/^\s+|\s+$//g;
+	_prefs()->set('tsHostname', $host) if $host =~ /^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/;
+	_prefs()->set('tsEnabled', 1);
+	$log->info('Tailscale: the server\'s node taken in (' . (0 + keys %out) . ' files); starting as it') if $log;
+	$error = undef;
+	start();
+	$cb->(200, status());
 }
 
 sub setEnabled {

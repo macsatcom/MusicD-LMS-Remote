@@ -444,6 +444,11 @@ tags, no automatic releases, no cluttered history.
   anything else into /mallard/tailnet-refused before Lyrion reads it. `$Api::VIA` is the server's req.viaTailnet (phone hello's
   `away`, the away zone list). engine.txt pins a published build; to move it, copy that build's manifest under "build <sha7>".
   The real-tailnet e2e: scratchpad tsharness (Tailscale's testcontrol, AllNodesSameUser), MALLARD_TS_CONTROL_URL/ENGINE_BASE.
+  STEP 80, THE MOVE (owner, 1 Dec: "seamless"): the server's update button MOVES the user to Lyrion — data and artwork as one
+  backup restored into the plugin, the Tailscale node handed over (1.4.59 /mallard/api/tailscale/identity: only into a plugin
+  with no node, only once the server stopped — one node, one engine), then the server RETIRES (owner: no Docker access, so
+  never deletes itself: it stops all work, answers "moved" with Lyrion's address, the apps show the removal command) and
+  Mallard swaps its saved address for Lyrion's on being told "moved".
   Bin/<arch>/opusenc are that run's artifact, never a binary built in a sandbox or by hand.
   THE PORT (item 70, owner: no container, the plugin on every OS Lyrion runs on; plugin versions stay 1.4.x until it is
   done, then v1.5.0): the server's logic is PORTED to the plugin's Perl, module by module. Every pure module ported is a

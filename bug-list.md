@@ -939,6 +939,20 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     the mark, the caller and the path again. /api/status names the address; a phone's hello over it is away and the zones
     are that phone's alone. Real-tailnet e2e against Lyrion (a private tailnet: Tailscale's own test control server): the
     app answers, Lyrion's pages, settings, JSON-RPC and file downloads are refused; with both walls down they all leaked.
+    STEP 80 — THE MOVE, AND THE RELEASE (owner, 1 Dec): "when a user updates it has to be seamless". For the release,
+    the owner writes the user's instructions: first add the plugin's repo.xml to Lyrion; then, in Mallard or the web page,
+    the server's update button does NOT update the server — it MOVES their Tailscale and existing data into the plugin,
+    then the server goes; and Mallard's update changes it over to Lyrion's port by itself. Asked how the container should
+    go (it has no Docker access, so it can't delete itself), owner: "Retire, then show removal steps" — it stops all its
+    work and answers only "moved to Lyrion" (Lyrion's address), and the apps show the one command or click that removes it.
+    The plan: (1) the update button checks Lyrion runs the plugin (else the repo.xml instructions); (2) data and artwork
+    go as ONE backup, made by the server, restored into the plugin (Backup.pm reads the server's format; secrets stay
+    behind); (3) the server stops its engine and hands its node over (the same tailnet machine and address: Mallard's
+    away path keeps working); (4) the server retires; (5) Mallard, told "moved", swaps its saved address for Lyrion's.
+    Part a, the node hand-over (helper 1.4.59): POST /mallard/api/tailscale/identity takes the server's state files in,
+    only into a plugin with no node of its own and only once the server has stopped. Real-tailnet e2e: Lyrion came up as
+    the server's machine — its address and name, no new sign-in — and a phone at the server's address reached Lyrion;
+    a second hand-over and a name walking out of the folder were refused. (Writing no files: a different machine, caught.)
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

@@ -6,6 +6,8 @@ package Plugins::MallardHelper::ApiTailscale;
 #   POST /mallard/api/tailscale/login         a sign-in link
 #   POST /mallard/api/tailscale/logout        signed out; started afresh, waiting to be signed in
 #   POST /mallard/api/tailscale/enable {on}   switched on (the engine downloaded first: Engine.pm) or off
+#   POST /mallard/api/tailscale/identity {hostname, files: {name: base64}}   the move (Step 80): the server's node taken in
+#        — only by a plugin with no node of its own, once the server has stopped (Tailscale.pm importIdentity)
 
 use strict;
 use Plugins::MallardHelper::Tailscale;
@@ -14,7 +16,8 @@ sub routes { ('tailscale' => sub { $_[1]->(200, Plugins::MallardHelper::Tailscal
 sub posts {
 	('tailscale/login' => sub { Plugins::MallardHelper::Tailscale::login($_[1]) },
 	 'tailscale/logout' => sub { Plugins::MallardHelper::Tailscale::logout($_[1]) },
-	 'tailscale/enable' => \&_enable)
+	 'tailscale/enable' => \&_enable,
+	 'tailscale/identity' => sub { Plugins::MallardHelper::Tailscale::importIdentity($_[0], $_[1]) })
 }
 
 sub _enable {
