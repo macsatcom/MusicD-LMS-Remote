@@ -129,7 +129,10 @@ class PhoneStreamService : Service() {
         val http = DefaultHttpDataSource.Factory().setConnectTimeoutMs(5_000).setReadTimeoutMs(8_000).setAllowCrossProtocolRedirects(true)
         val resolving = ResolvingDataSource.Factory(http) { spec ->
             val u = spec.uri.toString()
-            if (u.startsWith("/")) spec.withUri(Uri.parse((Store.client(this)?.address?.baseUrl ?: "") + u)) else spec
+            val base = Store.client(this)?.address?.baseUrl ?: ""
+            val out = if (u.startsWith("/")) spec.withUri(Uri.parse(base + u)) else spec
+            // Lyrion's password (Mallard in Lyrion behind it): to Mallard's own address only.
+            com.musicd.mallard.client.ServerLogin.headerFor(out.uri.toString(), base)?.let { out.withAdditionalHeaders(mapOf("Authorization" to it)) } ?: out
         }
         routed = DataSource.Factory { Relative(resolving.createDataSource()) }
         val cache = StreamCache.get(this)

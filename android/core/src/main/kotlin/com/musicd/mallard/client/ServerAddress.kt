@@ -20,6 +20,15 @@ data class ServerAddress(val host: String, val port: Int, val secure: Boolean = 
 
     companion object {
         const val DEFAULT_PORT = 3390
+        /** Lyrion's own web port, where its Mallard plugin answers the same API (item 70). */
+        const val LYRION_PORT = 9000
+
+        /** The ports a Wi-Fi search asks: the one typed, and — when it is either default — the other one too. */
+        fun searchPorts(typed: Int): List<Int> = when (typed) {
+            DEFAULT_PORT -> listOf(DEFAULT_PORT, LYRION_PORT)
+            LYRION_PORT -> listOf(LYRION_PORT, DEFAULT_PORT)
+            else -> listOf(typed)
+        }
 
         /**
          * Parse what was typed into the two boxes. [hostInput] may carry a

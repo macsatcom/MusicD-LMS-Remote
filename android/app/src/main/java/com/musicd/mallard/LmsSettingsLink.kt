@@ -99,6 +99,13 @@ internal fun LmsPage(path: String?, title: String, client: () -> ServerClient?, 
                         return true
                     }
                     override fun onPageStarted(view: WebView, u: String?, favicon: Bitmap?) { loading = true }
+                    // Lyrion's own sign-in prompt (it has a password): answered once with what Mallard keeps, else given up.
+                    private var asked = 0
+                    override fun onReceivedHttpAuthRequest(view: WebView, handler: android.webkit.HttpAuthHandler, host: String?, realm: String?) {
+                        val u = com.musicd.mallard.client.ServerLogin.user
+                        val p = com.musicd.mallard.client.ServerLogin.password
+                        if (u != null && p != null && asked++ < 1) handler.proceed(u, p) else handler.cancel()
+                    }
                     override fun onPageFinished(view: WebView, u: String?) { loading = false }
                 }
                 loadUrl(start)

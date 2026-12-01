@@ -87,6 +87,7 @@ internal object Away {
             val url = URL(home.baseUrl + "/api/status")
             val conn = (net?.openConnection(url) ?: url.openConnection()) as HttpURLConnection
             conn.connectTimeout = 1500; conn.readTimeout = 2500
+            com.musicd.mallard.client.ServerLogin.headerFor(url.toString(), home.baseUrl)?.let { conn.setRequestProperty("Authorization", it) }
             try {
                 if (conn.responseCode != 200) false
                 else { val h = Health.parse(JSONObject(conn.inputStream.bufferedReader().readText())); Store.setAwayLearned(c, h.tailscale); true }

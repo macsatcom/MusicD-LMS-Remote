@@ -161,6 +161,7 @@ internal class PhoneRelay(
                 conn = c
                 c.connectTimeout = 10_000; c.readTimeout = 45_000   // the server pings every 15 s
                 c.setRequestProperty("Accept", "text/event-stream")
+                com.musicd.mallard.client.ServerLogin.headerFor(c.url.toString(), base)?.let { c.setRequestProperty("Authorization", it) }
                 if (c.responseCode != 200) throw IllegalStateException("events: HTTP ${c.responseCode}")
                 BufferedReader(InputStreamReader(c.inputStream, Charsets.UTF_8)).use { r ->
                     while (running) {

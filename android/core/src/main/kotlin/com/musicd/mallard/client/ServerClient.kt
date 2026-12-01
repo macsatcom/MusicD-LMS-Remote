@@ -28,6 +28,8 @@ class ServerClient(
         val stale get() = status == 404 || status == 409
         /** A plugin menu's token that has expired (they last 30 minutes): open the menu again. */
         val expired get() = status == 410
+        /** Lyrion asks for its username and password (it has one: Settings → Security), or the ones given were wrong. */
+        val needsLogin get() = status == 401
     }
 
     // ---- the server itself -------------------------------------------------------------------------------------
