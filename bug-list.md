@@ -992,6 +992,20 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     plugin's own wall) does, and judges the decoded path as before; gate_test.go holds both (seen failing on the old).
     The plugin pins the new engine build (engine.txt: build 33c08fa, helper 1.4.64); the real-tailnet e2e (tsharness REAL=1)
     fetches it from the pre-release, checks it, and asks a player's settings by its encoded id through it.
+    THE PLUGIN PLAYS IT ALL (owner, 1 Dec: "it gets access to the Qobuz, TIDAL and or local music and plays it through
+    the plugin … LMS doesn't technically play it … sends the stream transcoded if set to transcode or bit perfect … direct
+    to the phone and caches ahead"). The phone played a track by id only when it held it whole, else Lyrion's bytes, and a
+    part-way start never had an id. Now: PhoneFiles::identify names every track Lyrion streams, with where it starts
+    (seekdata timeOffset → start_ms) and whether the plugin holds it whole in the phone's form (ready), and makes the
+    PLAYING one too; /phone/file sends a track not yet made AS IT IS MADE (PhoneFiles::stream: the Opus as opusenc writes
+    it, a Qobuz/TIDAL original as it downloads; read piecewise, Lyrion's output queue never past 512 KB; no length, so a
+    Range waits for the whole file); Mallard plays by id whenever there is one (core RelayCommand.byId), a part-way start
+    only into a whole file (held or ready), from start_ms, its reports counted from there; Lyrion's bytes only without an
+    id (radio), and still the fallback if a by-id track won't play. The relay still reads Lyrion's stream (STMd/DSCO,
+    gapless, the stall recovery). The Docker server's adds carry no `ready`, so Mallard keeps its old rule with it.
+    Tests: core PhonePlayerTest; the real-Lyrion e2e (phone-relay.js: a resume-by-restart and a seek name track 50 with
+    start_ms; phone-ahead-run.sh: a track not made is 200 at once with no length, the same bytes as the file it made,
+    then 206 for a Range; a missing one 502) — each seen failing on the old plugin.
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

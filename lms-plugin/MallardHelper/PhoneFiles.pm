@@ -8,6 +8,10 @@ package Plugins::MallardHelper::PhoneFiles;
 # the playing one made READY, again each time Lyrion moves on (newsong), so the phone's fetch finds them there.
 #   ahead($client, $count, $opus, $cb)  the next [count] tracks of the queue, by id ({ id }), in Lyrion's play order
 #   serve($id, $opus, $send)            the track to the phone: [send]->(code, file path | undef, content type, why)
+#   stream($id, $opus, $client, $resp)  the same, sent AS IT IS MADE (the Opus as the encoder writes it, a streaming track
+#                                       as it downloads): the phone plays every track from the plugin (owner, 1 Dec: "it's
+#                                       the plugin doing all of it"), not only the ones already made
+#   ready($id, $opus)                   whether it is made whole now
 # An id is a library track's own (a file Lyrion has) or "qobuz-<n>"/"tidal-<n>" for a streaming track SEEN in a phone's
 # queue (its stream asked of the service's own plugin as that phone's player would get it: `mallard stream`, Plugin.pm),
 # fetched here — the signed address never leaves Lyrion. Kept in <Lyrion's cache>/mallard-phone (src/ the streaming
@@ -29,6 +33,7 @@ my $log;
 my (%known, @knownOrder);   # stream id → { url, player }
 my %want;                   # player id → { count, opus, at, gen }
 my %ready;                  # "id:opus|orig" → [ waiting senders ] while being made
+my %grow;                   # "id:opus|orig" → { path, type }: the file being written while it is made (readable as it grows)
 my $dir;
 
 sub init {
@@ -49,6 +54,8 @@ sub streamOf {
 	return ();
 }
 sub isStreamId { (shift // '') =~ /^(?:qobuz|tidal)-\d+$/ ? 1 : 0 }
+# Whether streaming track [id] was seen in a phone's queue (only those can be fetched).
+sub known { my $id = shift // ''; isStreamId($id) && $known{$id} ? 1 : 0 }
 # A row that is a library FILE: its id, else undef (lib/phonefiles.js own).
 sub own {
 	my $row = shift;
@@ -91,22 +98,43 @@ sub _seen {
 	delete $known{ shift @knownOrder } while @knownOrder > KNOWN_MAX;
 }
 
-# Which track Lyrion is streaming to the relay player [client] (Relay.pm, at its strm s): its id (a file's, or a streaming
-# track's, remembered so the phone may fetch it), or undef — also for a start part-way (a seek: its bytes aren't the
-# file's). Read from Lyrion's own streaming song (the server, outside Lyrion, guessed it from `status`: the playing row
-# for a fresh start, else the next; that guess named nothing on a skip, the old track's time still in the status).
+# Which track Lyrion is streaming to the relay player [client] (Relay.pm, at its strm s): [cb]->(id, start ms, ready) —
+# its id (a file's, or a streaming track's, remembered so the phone may fetch it), where in it Lyrion starts (a seek, or
+# Lyrion's resume-by-restart: seekdata's timeOffset), and whether it is made whole in the form the phone keeps; undef
+# for no track, or a start Lyrion names only by a byte offset (no time to start the phone at). Read from Lyrion's own
+# streaming song. The phone plays it BY ITS ID from the plugin (stream), and the playing track is made here too, not
+# only the ones ahead.
 sub identify {
 	my ($client, $fresh, $cb) = @_;
 	my $song = eval { $client->streamingSong };
 	my $track = $song && eval { $song->currentTrack };
 	return $cb->(undef) unless $track;
 	my $seek = eval { $song->seekdata };
-	return $cb->(undef) if ref $seek eq 'HASH' && ($seek->{timeOffset} || $seek->{sourceStreamOffset});
+	my $startMs = 0;
+	if (ref $seek eq 'HASH' && ($seek->{timeOffset} || $seek->{sourceStreamOffset} || $seek->{restartOffset})) {
+		return $cb->(undef) unless $seek->{timeOffset} && $seek->{timeOffset} > 0;
+		$startMs = int(1000 * $seek->{timeOffset});
+	}
 	my $url = eval { $track->url } // '';
 	my $tid = eval { $track->id };
 	my $id = own({ id => $tid, url => $url, remote => eval { $track->remote } ? 1 : 0 });
 	if (!defined $id) { my ($sid, $surl) = streamOf($url); if ($sid) { _seen($sid, $surl, $client->id); $id = $sid } }
-	$cb->($id);
+	return $cb->(undef) unless defined $id;
+	my $w = $want{ $client->id };
+	my $opus = $w ? $w->{opus} : 1;
+	my $isReady = ready($id, $opus);
+	prepare($id, $opus, sub {}) if $w && !$isReady;   # the playing one too (the phone fetches it as it is made)
+	$cb->($id, $startMs, $isReady);
+}
+
+# Whether track [id] is made whole now in its form ([opus], else the original).
+sub ready {
+	my ($id, $opus) = @_;
+	return 0 unless defined $id && $dir;
+	return -s catfile($dir, 'opus', "$id.ogg") ? 1 : 0 if $opus;
+	if ($id =~ /^\d+$/) { my $t = eval { Slim::Schema->find('Track', $id) }; my $p = $t && !$t->remote ? Slim::Utils::Misc::pathFromFileURL($t->url) : undef; return $p && -f $p ? 1 : 0 }
+	for my $type (qw(flc mp3 mp4)) { return 1 if -s catfile($dir, 'src', "$id.$type") }
+	return 0;
 }
 
 sub ahead {
@@ -173,9 +201,10 @@ sub _original {
 		my $type = $r ? typeOfMime($r->{mime}) : undef;
 		return $cb->() unless $r && $r->{stream_url} && $r->{stream_url} =~ m{^https?://} && $type;
 		my $f = catfile($dir, 'src', "$id.$type");
+		$grow{"$id:orig"} = { path => "$f.part", type => mimeOf($type) };   # readable as it downloads (stream)
 		Slim::Networking::SimpleAsyncHTTP->new(
-			sub { if (-s "$f.part" && rename("$f.part", $f)) { _prune(); $cb->($f, $type) } else { unlink "$f.part"; $cb->() } },
-			sub { $log->warn("mallard phone: $id not fetched: $_[1]") if $log; unlink "$f.part"; $cb->() },
+			sub { delete $grow{"$id:orig"}; if (-s "$f.part" && rename("$f.part", $f)) { _prune(); $cb->($f, $type) } else { unlink "$f.part"; $cb->() } },
+			sub { delete $grow{"$id:orig"}; $log->warn("mallard phone: $id not fetched: $_[1]") if $log; unlink "$f.part"; $cb->() },
 			{ saveAs => "$f.part", timeout => 120 })->get($r->{stream_url});
 	}, 25);
 }
@@ -188,12 +217,13 @@ sub prepare {
 	if ($opus && -s $out) { utime(undef, undef, $out); return $done->($out, 'audio/ogg') }
 	if (my $waiting = $ready{$key}) { push @$waiting, $done; return }
 	my $waiting = $ready{$key} = [$done];
-	my $finish = sub { delete $ready{$key}; $_->(@_) for @$waiting };
+	my $finish = sub { delete $ready{$key}; delete $grow{$key}; $_->(@_) for @$waiting };
 	_original($id, sub {
 		my ($path, $type) = @_;
 		return $finish->() unless $path;
 		return $finish->($path, mimeOf($type)) unless $opus;
 		return $finish->() unless Plugins::MallardHelper::Opus::canMake($type);
+		$grow{$key} = { path => "$out.part", type => 'audio/ogg' };   # Opus.pm writes "<out>.part", renamed when whole
 		Plugins::MallardHelper::Opus::make($type, $path, $out, sub { if (shift) { _prune(); $finish->($out, 'audio/ogg') } else { $log->warn("mallard phone: no Opus for $id") if $log; $finish->() } });
 	});
 }
@@ -213,6 +243,64 @@ sub serve {
 		Slim::Utils::Timers::killTimers($key, $late);
 		$path ? $send->(200, $path, $type) : $send->(502, undef, undef, $opus ? "Couldn't make the track's Opus" : "Lyrion hasn't the track");
 	});
+}
+
+# Track [id] sent to the phone AS IT IS MADE ([httpClient], [response]: the route's own, Api.pm __raw): the made file
+# once whole, else the growing one — the Opus as the encoder writes it, a streaming original as it downloads — a piece at
+# a time as the phone takes it (never more than STREAM_QUEUE waiting in Lyrion's output), closed when it is all sent.
+# Its length isn't known while it grows, so a Range (a seek) is answered by serve once it is whole.
+use constant STREAM_QUEUE => 512 * 1024;
+use constant STREAM_PIECE => 256 * 1024;
+sub stream {
+	my ($id, $opus, $httpClient, $response) = @_;
+	my $key = "$id:" . ($opus ? 'opus' : 'orig');
+	my ($final, $sent, $headed, $began) = (undef, 0, 0, time());
+	prepare($id, $opus, sub { my ($path, $type) = @_; $final = [ $path // '', $type // '' ] });
+	my $tick; $tick = sub {
+		return undef $tick unless $httpClient->connected;
+		my ($path, $type) = $final && $final->[0] ? @$final : $grow{$key} ? @{ $grow{$key} }{qw(path type)} : ();
+		if (!$headed) {
+			if ($final && !$final->[0] || (!$path && time() - $began > WAIT_MAKE)) {
+				$response->code($final ? 502 : 503);
+				$response->content_type('application/json; charset=utf-8');
+				$response->header('Connection' => 'close');
+				my $b = '{"error":"' . ($final ? ($opus ? "Couldn't make the track's Opus" : "Lyrion hasn't the track") : 'The track is still being made: ask again') . '"}';
+				Plugins::MallardHelper::Api::reply($httpClient, $response, \$b);
+				return undef $tick;
+			}
+			return Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.2, $tick) unless $path;
+			$response->code(200);
+			$response->content_type($type);
+			$response->header('Cache-Control' => 'no-store, no-transform');
+			$response->header('X-Content-Type-Options' => 'nosniff');
+			$response->header('Connection' => 'close');
+			my $none = '';
+			Slim::Web::HTTP::addHTTPResponse($httpClient, $response, \$none, 1, 1);
+			$headed = 1;
+		}
+		my $queued = 0;
+		$queued += $_->{length} - $_->{offset} for @{ $Slim::Web::HTTP::outbuf{$httpClient} || [] };
+		my $got = 0;
+		if ($queued < STREAM_QUEUE) {
+			(my $whole = $path) =~ s/\.part$//;
+			my $from = -e $path ? $path : $whole;   # renamed under us once whole: the same bytes, at the same place
+			if (open(my $fh, '<', $from)) {
+				binmode $fh;
+				seek($fh, $sent, 0);
+				$got = read($fh, my $buf, STREAM_PIECE) || 0;
+				close $fh;
+				if ($got) { $sent += $got; Slim::Web::HTTP::addHTTPResponse($httpClient, $response, \$buf, 0, 1) }
+			}
+		}
+		if (!$got && $final && ($final->[0] eq '' || $sent >= (-s $final->[0] || 0))) {   # all of it sent (or the making failed: cut short)
+			my $none = '';
+			Slim::Web::HTTP::addHTTPResponse($httpClient, $response, \$none, 0, 0);
+			return undef $tick;
+		}
+		Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + ($got ? 0.01 : 0.1), $tick);
+	};
+	$tick->();
+	return 1;
 }
 
 # The kept files within MAX_BYTES, the least recently used first out.

@@ -11,7 +11,7 @@ package Plugins::MallardHelper::Relay;
 # then sent STMs, DSCO, STMd. A track queued behind one playing sends them as soon as it is fully read.
 # Every socket is non-blocking and registered "idle" (it runs while Lyrion is busy in a scan, as its own players' do);
 # the stream request goes in ONE write (Lyrion reads an HTTP request blocking, 10 s, when it comes in pieces).
-#   new({ mac, name, maxRate, dir, log, send(ev), stalled(), identify(fresh, cb(id|undef)) })
+#   new({ mac, name, maxRate, dir, log, send(ev), stalled(), identify(fresh, cb(id|undef, start ms, ready)) })
 #   ->start, ->stop, ->phoneEvent({ ev, seq, ms, playing, form }), ->item(seq, opus), ->whole(seq, opus, ms, cb(ok)),
 #   ->quiet (seconds since the phone was heard), ->nowPlaying, ->playing
 
@@ -193,10 +193,14 @@ sub _stream {
 		return if $told++;
 		Slim::Utils::Timers::killTimers($it, \&_late);
 		return unless $self->{items}{$n};
-		my $id = shift;
-		$self->_note("→ phone: add #$n, " . ($it->{start} ? 'a fresh start' : 'next') . ', ' . ($id ? "track $id by its id" : "as the player's bytes") . " ($it->{mime})");
+		my ($id, $startMs, $ready) = @_;
+		$startMs = $id ? int($startMs || 0) : 0;
+		$self->_note("→ phone: add #$n, " . ($it->{start} ? 'a fresh start' : 'next') . ', ' . ($id ? "track $id by its id" . ($startMs ? " from $startMs ms" : '') : "as the player's bytes") . " ($it->{mime})");
+		# start_ms: where in the track Lyrion starts it (a seek, or its resume-by-restart); ready: the plugin holds it whole
+		# now in the phone's form (a start part-way into one still being made plays the player's bytes: no length to seek in)
 		$self->{send}->({ cmd => 'add', seq => 0 + $n, mime => $it->{mime}, fresh => $it->{start} ? \1 : \0,
-			play => ($it->{autostart} == 1 || $it->{autostart} == 3) ? \1 : \0, gain_db => $it->{gainDb}, track_id => $id });
+			play => ($it->{autostart} == 1 || $it->{autostart} == 3) ? \1 : \0, gain_db => $it->{gainDb}, track_id => $id,
+			start_ms => 0 + $startMs, ready => $ready ? \1 : \0 });
 	};
 	return $add->(undef) unless $self->{identify};
 	Slim::Utils::Timers::setTimer($it, Time::HiRes::time() + 1.5, \&_late, $add);

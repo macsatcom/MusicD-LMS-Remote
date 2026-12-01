@@ -41,7 +41,14 @@ sub _ahead {
 sub _file {
 	my ($q, $done) = @_;
 	my $id = _q($q->{id}) // '';
-	Plugins::MallardHelper::PhoneFiles::serve($id, ((_q($q->{q}) // '') eq 'opus'), sub {
+	my $opus = (_q($q->{q}) // '') eq 'opus' ? 1 : 0;
+	# Not made yet and read from its start: sent AS IT IS MADE (the phone plays every track from the plugin, at once); a
+	# Range (a seek) waits for the whole file, whose length it needs.
+	my $range = $Plugins::MallardHelper::Api::REQUEST ? $Plugins::MallardHelper::Api::REQUEST->header('Range') : undef;
+	if (!$range && ($id =~ /^\d+$/ || Plugins::MallardHelper::PhoneFiles::known($id)) && !Plugins::MallardHelper::PhoneFiles::ready($id, $opus)) {
+		return $done->(200, { __raw => sub { Plugins::MallardHelper::PhoneFiles::stream($id, $opus, @_) } });
+	}
+	Plugins::MallardHelper::PhoneFiles::serve($id, $opus, sub {
 		my ($code, $path, $type, $why) = @_;
 		$path ? $done->($code, { __file => $path, type => $type }, { 'X-Content-Type-Options' => 'nosniff' }) : $done->($code, { error => $why });
 	});

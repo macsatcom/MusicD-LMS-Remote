@@ -50,6 +50,8 @@ internal class PhoneRelay(
     private val forms = HashMap<Int, String>()
     /** A track played by its id, as the player's own bytes instead: for when it won't play that way (taken up once). */
     private val fallback = HashMap<Int, MediaSource>()
+    /** Where in the track a by-id item was started (Lyrion's start part-way): its position counts from there, as Lyrion's. */
+    private val startAt = HashMap<Int, Long>()
 
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -84,7 +86,8 @@ internal class PhoneRelay(
             if (fb != null && i >= 0) {
                 // By its id it wouldn't play (the file, or its Opus, didn't come): the same track as the player's bytes.
                 note("track #$s didn't play by its id (${error.errorCodeName}: ${error.cause?.message}); playing the player's stream of it", true)
-                val at = player.currentPosition.coerceAtLeast(0)
+                // the player's bytes begin where Lyrion started the track: the place in them is the place in the track less that
+                val at = (player.currentPosition - (startAt.remove(s) ?: 0)).coerceAtLeast(0)
                 player.removeMediaItem(i); player.addMediaSource(i, fb); player.seekTo(i, at); player.prepare()
                 return
             }
@@ -129,8 +132,8 @@ internal class PhoneRelay(
     private fun startedNow() {
         val s = seq()
         if (s <= 0 || !started.add(s)) return
-        base[s] = player.currentPosition.coerceAtLeast(0)
-        fallback.keys.removeAll { it < s }; forms.keys.removeAll { it < s }
+        base[s] = startAt[s] ?: player.currentPosition.coerceAtLeast(0)
+        fallback.keys.removeAll { it < s }; forms.keys.removeAll { it < s }; startAt.keys.removeAll { it < s }
         report("started", s, 0, true, forms[s])
     }
 
@@ -185,12 +188,16 @@ internal class PhoneRelay(
         when (c.cmd) {
             "add" -> {
                 val asOpus = opus()
-                // A track the phone already holds whole (kept, or fetched ahead): from its cache, by its id. Any other: the
-                // bytes LMS is sending its player now (owner report: a track fetched by id from LMS's download stalled, and
-                // nothing played). Relative addresses: sent where the server is now (PhoneStreamService).
-                val byId = c.trackId?.takeIf { kept(CachePlan.key(it, asOpus)) }
+                // BY ITS ID (owner, 1 Dec: "it's the plugin doing all of it"): from the phone's cache when it holds it whole,
+                // else from Mallard in Lyrion as it is made — the player's bytes only with no id, or for a start part-way into
+                // a track not whole anywhere (core RelayCommand.byId; the Docker server's adds keep its by-id-when-held rule).
+                // Relative addresses: sent where the server is now (PhoneStreamService).
+                val held = c.trackId?.let { kept(CachePlan.key(it, asOpus)) } == true
+                val byId = c.byId(held)
                 note("add #${c.seq}: ${if (c.fresh) "fresh" else "next"}, ${if (c.play) "play" else "hold"}, " +
-                    (if (byId != null) "track $byId from the phone's cache" else "the player's bytes" + (c.trackId?.let { " (track $it, not cached yet)" } ?: "")) + (if (asOpus) " as Opus" else "") + ", ${c.mime}, gain ${c.gainDb} dB")
+                    (if (byId != null) "track $byId " + (if (held) "from the phone's cache" else "from Lyrion's plugin") + (if (c.startMs > 0) " from ${c.startMs} ms" else "")
+                    else "the player's bytes" + (c.trackId?.let { " (track $it" + (if (c.startMs > 0) ", from ${c.startMs} ms, not whole yet)" else ", not cached yet)") } ?: "")) +
+                    (if (asOpus) " as Opus" else "") + ", ${c.mime}, gain ${c.gainDb} dB")
                 val path = byId?.let { PhoneStream.filePath(it, asOpus) } ?: PhoneStream.trackPath(playerId, c.seq, asOpus)
                 val item = MediaItem.Builder().setUri(path).setMediaId(c.seq.toString())
                     .apply { val m = if (asOpus) "audio/ogg" else c.mime; if (m.isNotEmpty()) setMimeType(m) }.build()
@@ -198,8 +205,9 @@ internal class PhoneRelay(
                 if (byId != null) fallback[c.seq] = bytes.createMediaSource(item.buildUpon().setUri(PhoneStream.trackPath(playerId, c.seq, asOpus)).build())
                 gainDb[c.seq] = c.gainDb
                 forms[c.seq] = if (asOpus) "opus" else "orig"
+                if (byId != null && c.startMs > 0) startAt[c.seq] = c.startMs else startAt.remove(c.seq)
                 if (c.fresh) {
-                    player.setMediaSource(source)
+                    if (byId != null && c.startMs > 0) player.setMediaSource(source, c.startMs) else player.setMediaSource(source)
                     player.prepare()
                     player.playWhenReady = c.play
                 } else {

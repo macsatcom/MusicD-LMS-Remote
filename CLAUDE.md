@@ -430,6 +430,9 @@ tags, no automatic releases, no cluttered history.
   closes 75 s after the last write). The sandbox's test tracks last 2 s: use track 50 (45 s) for pause and seek.
   AN ANSWER GOES OUT THROUGH Api.pm reply (Lyrion's addHTTPResponse), NEVER HTTP::Daemon's send_response: Lyrion's sockets
   are non-blocking and one write meeting a full buffer loses the rest (a VPN cut app.js short; lib/lmshelper.test.js).
+  THE PHONE PLAYS EVERY TRACK FROM THE PLUGIN BY ITS ID (owner, 1 Dec): identify gives (id, start_ms, ready) and makes the
+  playing one; /phone/file sends a track AS IT IS MADE (PhoneFiles::stream); Mallard's RelayCommand.byId decides (a part-way
+  start only into a whole file); Lyrion's bytes only without an id, or as the fallback. The server's adds lack `ready`.
   A PAUSED TRACK RESUMES BY A RESTART when its next is already streamed (Lyrion's _JumpOrResume): a streamed FLAC then
   comes headerless from a byte offset — both relays put the header back (slimproto flacFixer; one frame believed only
   when another like it follows). A fixture's FLAC starts "fLaC", as Lyrion's whole tracks do.
