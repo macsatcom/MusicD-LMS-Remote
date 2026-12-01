@@ -444,6 +444,8 @@ tags, no automatic releases, no cluttered history.
   A CONSTANT used in a message is a string after it: send `0 + CONSTANT`.
   1.4.15 radio (`Radio.pm`: radioDecision + an ENGINE on a 3 s timer, only while no server mirrors; `ApiRadio.pm`). Don't Stop
   The Music is the pref `plugin.dontstopthemusic:provider` (lib/radio.js DSTM_PREF); there is no `dontstopthemusic`.
+  1.4.16 the Shelf (`Shelf.pm` = lib/shelf.js + shelf-routes factsOf/shelfAnswer + public/shelf-format.js, `ApiShelf.pm`).
+  A feature flag is read with `Settings::enabled` (1/0), never `features()->{id}` (\0, a reference: always true).
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

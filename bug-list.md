@@ -541,6 +541,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     always null on Lyrion 9.2) — so both filled the same queue. It now reads plugin.dontstopthemusic:provider ("0" off).
     And the Shortcut's "unheard" drew from every copy of an album, not one per album. On a real Lyrion both radios start
     an album, both stand down for Don't Stop The Music, and the 11 radio/play steps answer alike: *on dev (testing).*
+    Part 3i (helper 1.4.16): the Shelf's library from the plugin — the whole library in one answer, in the artist order,
+    each album's Formats tile and the tiles in order, genres commonest first, favourites marked, off (403) unless the Shelf
+    is switched on; a page that sends back its signature is told `same` (Shelf.pm ports lib/shelf.js, factsOf and
+    public/shelf-format.js; lib/shelf-routes.js shelfAnswer made pure for it). Labels come with the Labels work. FOUND ON
+    THE WAY (plugin): a feature switched OFF read as ON in Perl (the JSON false is a reference, and a reference is true);
+    Settings::enabled answers 1/0. Alike on a real Lyrion, off and on and by signature: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
