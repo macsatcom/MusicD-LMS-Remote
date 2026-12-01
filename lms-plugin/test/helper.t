@@ -77,7 +77,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.4.0' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.4.1' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -277,7 +277,7 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 	$r = MockRequest->new(_index => 1000, _quantity => 5, tags => 'e;drop table');
 	$dispatch{'mallard albums'}[3]->($r);
 	ok('a page asked for, and tags kept to letters', $asked[1] eq 'albums 1000 5 tags:edroptable sort:album');
-	*Slim::Schema::dbh = sub { die "no database\n" };
+	{ no warnings 'redefine'; *Slim::Schema::dbh = sub { die "no database\n" }; }
 	$r = MockRequest->new(_index => 0, _quantity => 5);
 	$dispatch{'mallard albums'}[3]->($r);
 	ok('the database unreadable: the rows still, facts 0 — never facts that say "none"', $r->{results}{facts} == 0 && !exists $r->{loops}{albums_loop}[0]{facts} && $r->{done} == 1);

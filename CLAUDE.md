@@ -406,6 +406,10 @@ tags, no automatic releases, no cluttered history.
   copy goes to data/plugin-sync/. `lms-settings.json` goes WITHOUT `KEEP` (LMS login, address, API keys) — never send a
   secret to the plugin: anyone on the LAN can ask Lyrion's JSON-RPC. A NEW STATE FILE goes in backup.js STATE AND
   pluginstore.js DOCS.
+  HOW LYRION SHOWS IT (item 71, owner): "Mallard" by "MusicD Projects", "A modern UI experience", linking to the website —
+  install.xml's <name> must stay the TOKEN `PLUGIN_MALLARDHELPER` (strings.txt): Lyrion shows a name with lower-case
+  letters as written. The module (`Plugins::MallardHelper`) is Lyrion's key for it: never rename it, or Lyrion sees a new
+  plugin. repo.xml (lib/lmshelper.js repoXml) says the same; lib/lmshelper.test.js holds the words.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

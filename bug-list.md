@@ -455,3 +455,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     or API keys; a new or emptied container takes them back and restarts once; changed in both, Lyrion's wins and this
     copy is kept aside in data/plugin-sync/ — nothing silently lost. Rescued covers and label logos move with Step 5:
     *on dev (testing).*
+71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
+    (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
+    experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
+    lower-case letters as written (Strings.pm getString) — it is now the token PLUGIN_MALLARDHELPER ("Mallard"). The
+    repository listing says the same. Lyrion still knows it as the same plugin (its key is the module's name), so 1.4.1
+    updates in place: *on dev (testing).*

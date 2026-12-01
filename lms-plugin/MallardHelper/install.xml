@@ -1,12 +1,12 @@
 <?xml version="1.0"?>
 <extension>
 	<id>179bf59f-c25e-4753-a100-b02006e1cdb1</id>
-	<name>MallardHelper</name>
+	<name>PLUGIN_MALLARDHELPER</name>
 	<module>Plugins::MallardHelper::Plugin</module>
-	<version>1.4.0</version>
+	<version>1.4.1</version>
 	<description>PLUGIN_MALLARDHELPER_DESC</description>
-	<creator>MusicD LMS Remote</creator>
-	<homepageURL>https://github.com/meltface-80/MusicD-LMS-Remote</homepageURL>
+	<creator>MusicD Projects</creator>
+	<homepageURL>https://meltface-80.github.io/MusicD-LMS-Remote/</homepageURL>
 	<defaultState>enabled</defaultState>
 	<category>misc</category>
 	<targetApplication>
