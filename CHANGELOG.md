@@ -53,6 +53,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Mallard helper 1.4.57 carries its own Opus encoder for every system Lyrion runs on (Linux on PC, Raspberry Pi and other ARM boards, Windows, macOS), so it makes the phone's Opus with nothing else to install.
 - Added - The Tailscale engine can be run by Lyrion's plugin: it says its control port in a file, stops itself when the plugin stops calling it, and lets in only your own devices and only the app's own pages. Each build is kept for the plugin to download on the `musicdnet-engine` pre-release.
 - Changed - The Tailscale engine's gate lets Lyrion's cover pictures from streaming services through (their address is written inside the path).
+- Added - Mallard helper 1.4.58 brings Lyrion away from home itself: switch Away from home on and the plugin downloads Tailscale for your system, checks it and runs it, and Lyrion joins your tailnet with no Tailscale on the machine. Only your own devices get in, and only to the app: never Lyrion's own pages, settings or file downloads. Mallard doesn't use it yet.
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).

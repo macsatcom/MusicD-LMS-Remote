@@ -438,6 +438,12 @@ tags, no automatic releases, no cluttered history.
   binary sha256, gz sha256, size per arch) and checks the pinned sha256 before running it. Run by the plugin: `-server
   -control-file -lease` (never stdin), and /serve WITH THE GATE (own=1, paths=, mark=): the engine's upstream is a listener
   of the plugin's own, never Lyrion's port 9000 — loopback passes every Lyrion check, so that would open its whole web UI.
+  1.4.58 (`Engine.pm` fetch + check, `Tailscale.pm` = lib/tailscale.js, `Listener.pm` the way in, `ApiTailscale.pm`): OFF until
+  switched on (pref tsEnabled), never while a server mirrors the store. TWO WALLS, both needed (the e2e took each down): the
+  engine's gate (own nodes, paths incl. "/imageproxy/*" judged raw, mark) and Listener::allowed + the mark check, which turns
+  anything else into /mallard/tailnet-refused before Lyrion reads it. `$Api::VIA` is the server's req.viaTailnet (phone hello's
+  `away`, the away zone list). engine.txt pins a published build; to move it, copy that build's manifest under "build <sha7>".
+  The real-tailnet e2e: scratchpad tsharness (Tailscale's testcontrol, AllNodesSameUser), MALLARD_TS_CONTROL_URL/ENGINE_BASE.
   Bin/<arch>/opusenc are that run's artifact, never a binary built in a sandbox or by hand.
   THE PORT (item 70, owner: no container, the plugin on every OS Lyrion runs on; plugin versions stay 1.4.x until it is
   done, then v1.5.0): the server's logic is PORTED to the plugin's Perl, module by module. Every pure module ported is a

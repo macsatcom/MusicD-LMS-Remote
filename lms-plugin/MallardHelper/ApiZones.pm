@@ -10,7 +10,7 @@ package Plugins::MallardHelper::ApiZones;
 # Every transport mode is sent as a CONCRETE value; a player that isn't there is 404 (the server let Lyrion refuse it).
 # The phones' own players (Phones.pm, lib/phone-routes.js): a phone player no phone uses is left out, and a Mallard that
 # names itself (X-Mallard-Device) finds its own player among the rooms, last, by the phone's name ("This phone" before
-# it has said one). Away from home (only this phone) comes with Step 79.
+# it has said one). Away from home (a request over the tailnet, Listener.pm) the list is that phone's player alone.
 
 use strict;
 use Plugins::MallardHelper::Album;
@@ -63,6 +63,12 @@ sub _ownHere {
 sub _zones {
 	my ($q, $done) = @_;
 	my $zones = Plugins::MallardHelper::Zones::zonesOut(players(), sub { statusOf(_client($_[0])) });
+	# away (over the tailnet): only this phone's player, by the phone's name (Mandarin's rule: away, only this phone plays)
+	if (my $mine = Plugins::MallardHelper::Phones::playerFor($Plugins::MallardHelper::Api::VIA)) {
+		my ($z) = grep { $_->{zone_id} eq $mine } @$zones;
+		my $name = Plugins::MallardHelper::Phones::nameOf($mine) // 'This phone';
+		return $done->(200, { zones => [ $z ? { %$z, display_name => $name } : { zone_id => $mine, display_name => $name, state => 'stopped', outputs => [ { output_id => $mine, display_name => $name } ] } ], away => \1 });
+	}
 	my $own = _ownHere();
 	my %used = map { $_->{player_id} => 1 } @{ Plugins::MallardHelper::Phones::list() };
 	my @out = grep { !Plugins::MallardHelper::Phones::isPhonePlayer($_->{zone_id}) || ($used{ $_->{zone_id} } && (!$own || $_->{zone_id} ne $own)) } @$zones;
@@ -86,7 +92,7 @@ sub _zoneState {
 		my $fmt = delete $np->{fmt};
 		$np->{format} = Plugins::MallardHelper::Albums::qualityLine({ fmt => $fmt, mode => (0 + ((_pref($client, 'replayGainMode') // 0) || 0)) });
 	}
-	my $own = _ownHere();   # its own player, to the phone it is: named after the phone there too
+	my $own = Plugins::MallardHelper::Phones::playerFor($Plugins::MallardHelper::Api::VIA) || _ownHere();   # its own player, to the phone it is: named after the phone there too
 	$zone->{display_name} = Plugins::MallardHelper::Phones::nameOf($own) // 'This phone' if $own && $own eq $id;
 	$done->(200, { zone => $zone });
 }

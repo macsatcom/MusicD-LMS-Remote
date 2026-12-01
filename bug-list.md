@@ -934,6 +934,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     and the plugin pins one build and each file's sha256. Part a, the engine: `-control-file` (Lyrion can't read its
     output), `-lease` (nor hold its stdin: it goes when the plugin stops calling), and a GATE in its own /serve (gate.go:
     only the owner's own nodes, only the app's paths, a per-start mark the plugin checks) — behind it is all of Lyrion.
+    Part b, the plugin (helper 1.4.58): switched on, it downloads its platform's engine (pinned in engine.txt, both checksums),
+    runs it with -control-file/-lease, joins, and serves port 3390 through the gate to a listener of its own that checks
+    the mark, the caller and the path again. /api/status names the address; a phone's hello over it is away and the zones
+    are that phone's alone. Real-tailnet e2e against Lyrion (a private tailnet: Tailscale's own test control server): the
+    app answers, Lyrion's pages, settings, JSON-RPC and file downloads are refused; with both walls down they all leaked.
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

@@ -51,8 +51,9 @@ sub _hello {
 	my ($q, $done) = @_;
 	my $dev = $q->{device_id} // ''; $dev =~ s/^\s+|\s+$//g;
 	return $done->(400, { error => 'device_id required' }) unless Plugins::MallardHelper::Phones::okDevice($dev);
-	my $out = Plugins::MallardHelper::Phones::hello({ deviceId => $dev, name => $q->{name}, maxRate => $q->{max_rate} });
-	$done->(200, { %$out, away => \0 });   # away from home (Tailscale) is Step 79
+	my $via = $Plugins::MallardHelper::Api::VIA;   # over the tailnet (Listener.pm): away from home
+	my $out = Plugins::MallardHelper::Phones::hello({ deviceId => $dev, name => $q->{name}, maxRate => $q->{max_rate}, ip => $via });
+	$done->(200, { %$out, away => $via ? \1 : \0 });
 }
 
 sub _bye { my ($q, $done) = @_; $done->(200, { ok => Plugins::MallardHelper::Phones::bye('' . ($q->{player_id} // '')) ? \1 : \0 }) }
