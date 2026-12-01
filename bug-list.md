@@ -747,7 +747,16 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     the 400 similar-artist entries — the same-millisecond ties now dropped by KEY on both sides, not by object order —,
     pruning). The fetching itself goes with the build (step 5), where it is driven end to end against stand-ins. Parity:
     the readers over shaped answers, the server's real file cache and the plugin's through 26 operations past the cap;
-    eleven breaks caught (two after strengthening: a hex score, a lifetime boundary): *in a pull request.*
+    eleven breaks caught (two after strengthening: a hex score, a lifetime boundary): *merged (#309).*
+    Part 5n (helper 1.4.42), SMART PICKS step 4 of 5, the sources and the cards' actions: SmartSources.pm =
+    lib/smartsources.js (the services a pick is looked for on; a pick found again on its own service; by id through the
+    helper's own `mallard search|play|library` first; into its library — Qobuz's album menu, TIDAL's tidal_action add —;
+    onto Listen Later by the library's album or the service's names) and ApiSmartPicks.pm with POST smart-picks/play, add
+    and later. The rules that say which row is the pick were closures in the server's module: now pure, exported (`match`,
+    rowNames, pickOf) and held to the Perl by the parity test (seven breaks caught). Alike on a real Lyrion against the
+    Qobuz and Listen Later stand-ins, 17 questions — play and queue with the player's queue after, add with Qobuz's
+    favourites after, Listen Later and Wish List, refusals (a break that queues as play caught once the queue started
+    non-empty). The day's picks, Tune and Why routes and the build are step 5: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
