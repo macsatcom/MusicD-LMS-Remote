@@ -442,6 +442,8 @@ tags, no automatic releases, no cluttered history.
   1.4.13 the Player pane, rescan, reindex (`ApiPlayers.pm`; routes with an id in the path: Api.pm @PATTERNS).
   1.4.14 settings (`Settings.pm` = lib/features.js rules, `ApiSettings.pm`), Dynamic Playlists (`LivePlaylists.pm`, `ApiLive.pm`).
   A CONSTANT used in a message is a string after it: send `0 + CONSTANT`.
+  1.4.15 radio (`Radio.pm`: radioDecision + an ENGINE on a 3 s timer, only while no server mirrors; `ApiRadio.pm`). Don't Stop
+  The Music is the pref `plugin.dontstopthemusic:provider` (lib/radio.js DSTM_PREF); there is no `dontstopthemusic`.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
