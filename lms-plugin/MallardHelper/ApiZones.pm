@@ -92,6 +92,7 @@ sub _zoneState {
 		my $fmt = delete $np->{fmt};
 		$np->{format} = Plugins::MallardHelper::Albums::qualityLine({ fmt => $fmt, mode => (0 + ((_pref($client, 'replayGainMode') // 0) || 0)) });
 	}
+	$zone->{dstm} = Plugins::MallardHelper::Radio::dstmPresent() ? \1 : \0;   # Mallard's radio button hidden while Lyrion's DSTM is on
 	my $own = Plugins::MallardHelper::Phones::playerFor($Plugins::MallardHelper::Api::VIA) || _ownHere();   # its own player, to the phone it is: named after the phone there too
 	$zone->{display_name} = Plugins::MallardHelper::Phones::nameOf($own) // 'This phone' if $own && $own eq $id;
 	$done->(200, { zone => $zone });

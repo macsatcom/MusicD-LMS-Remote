@@ -45,6 +45,10 @@ sub zones {
 
 sub isOn { my $id = shift; 0 + grep { $_ eq $id } @{ zones() } }
 
+# LYRION'S OWN DON'T STOP THE MUSIC IS ENABLED (owner, 1 Dec): it is the random-album picker then, so Mallard's own radio
+# is neither shown (both apps hide its switch: /api/radio and zone-state say `dstm`) nor run — two pickers would interleave.
+sub dstmPresent { (eval { Slim::Utils::PluginManager->isEnabled('Slim::Plugin::DontStopTheMusic::Plugin') }) ? 1 : 0 }
+
 sub init {
 	$log = shift;
 	require Plugins::MallardHelper::Album; require Plugins::MallardHelper::Index; require Plugins::MallardHelper::Store;
@@ -52,7 +56,7 @@ sub init {
 }
 
 sub _tick {
-	eval { runFor($_, 0) for @{ zones() } } unless Plugins::MallardHelper::Store::mirrored();
+	eval { runFor($_, 0) for @{ zones() } } unless Plugins::MallardHelper::Store::mirrored() || dstmPresent();
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + TICK, \&_tick);
 }
 

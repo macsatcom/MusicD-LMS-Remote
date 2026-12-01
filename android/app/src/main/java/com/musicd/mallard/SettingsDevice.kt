@@ -78,6 +78,7 @@ internal fun DevicePane(id: String, client: () -> ServerClient?, onBack: () -> U
     var failed by remember { mutableStateOf<String?>(null) }
     var reads by remember { mutableIntStateOf(0) }
     var radio by remember { mutableStateOf<Boolean?>(null) }
+    var dstm by remember { mutableStateOf(false) }   // Lyrion's Don't Stop The Music picks the albums: no Mallard radio row
     val phone = id.startsWith("02:6d:", ignoreCase = true)
     val thisPhone = id == PhoneZone.ownId(context)
     LaunchedEffect(reads) {
@@ -86,7 +87,7 @@ internal fun DevicePane(id: String, client: () -> ServerClient?, onBack: () -> U
             val c = client()
             if (c != null) withContext(Dispatchers.IO) {
                 runCatching { c.playerSettings(id) }.fold({ settings = it; failed = null }, { failed = Failure.said(it, "Lyrion didn't answer for this player") })
-                runCatching { c.getJson("/api/radio?zone=" + Uri.encode(id)) }.getOrNull()?.let { radio = it.optBoolean("enabled") }
+                runCatching { c.getJson("/api/radio?zone=" + Uri.encode(id)) }.getOrNull()?.let { radio = it.optBoolean("enabled"); dstm = it.optBoolean("dstm") }
             }
             delay(10_000)
         }
@@ -110,7 +111,7 @@ internal fun DevicePane(id: String, client: () -> ServerClient?, onBack: () -> U
             if (!phone && power != null) SetupRow(if (power) "On" else "Off", Modifier, null) {
                 Toggle(power, Modifier.clickable { act(if (power) "Switched off" else "Switched on") { it.power(id, !power) } })
             }
-            SetupRow("Random album radio", Modifier, Modifier.clickable { info(AudioDevices.RADIO_INFO) }) {
+            if (!dstm) SetupRow("Random album radio", Modifier, Modifier.clickable { info(AudioDevices.RADIO_INFO) }) {
                 Toggle(radio == true, Modifier.clickable(enabled = radio != null) {
                     val on = radio != true
                     radio = on

@@ -5373,7 +5373,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const radio = live && !!zone.radio;
     // The poll runs every 1.5s; without this guard every tick rewrote the same
     // attributes and classes, invalidating paint for no change.
-    const sig = [live, sh, rp, radio].join("|");
+    const sig = [live, sh, rp, radio, live && !!zone.dstm].join("|");
     if (sig === lastModeSig) return;
     lastModeSig = sig;
 
@@ -5396,7 +5396,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     if (npRadio) {
       npRadio.setAttribute("aria-pressed", radio ? "true" : "false");
       npRadio.classList.toggle("is-on", radio);
-      npRadio.disabled = !live;
+      npRadio.disabled = !live; npRadio.classList.toggle("hidden", !!(zone && zone.dstm));   // Lyrion's DSTM picks the albums: no Mallard radio
     }
   }
 

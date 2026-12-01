@@ -1,7 +1,8 @@
 package Plugins::MallardHelper::ApiRadio;
 
 # RANDOM ALBUM RADIO AND THE "PLAY SOMETHING" BUTTONS, SERVED BY LYRION (bug-list item 70, Step 3), in the server's shapes:
-#   GET  /mallard/api/radio?zone=              { enabled, zones }      POST { zone, enabled } (then a look at once)
+#   GET  /mallard/api/radio?zone=              { enabled, zones, dstm }   POST { zone, enabled } (then a look at once)
+#        dstm: Lyrion's Don't Stop The Music is enabled — the apps hide this radio's switch, and it doesn't run
 #   POST /mallard/api/play-unheard { zone }    an album not played in 6 months (else any), played now
 #   GET  /mallard/api/shortcut/play-random?zone=<name>   GET …/play-unheard?zone=<name>   (players by NAME: Shortcuts)
 # The radio's players are the store's "radio-zones": a change refused while a server mirrors the store.
@@ -23,7 +24,8 @@ sub _plays { my ($p) = Plugins::MallardHelper::Store::doc('plays'); ref $p eq 'A
 sub _get {
 	my ($q, $done) = @_;
 	my $id = _q($q->{zone});
-	$done->(200, { enabled => (defined $id && length $id && Plugins::MallardHelper::Radio::isOn($id) ? \1 : \0), zones => Plugins::MallardHelper::Radio::zones() });
+	$done->(200, { enabled => (defined $id && length $id && Plugins::MallardHelper::Radio::isOn($id) ? \1 : \0), zones => Plugins::MallardHelper::Radio::zones(),
+		dstm => (Plugins::MallardHelper::Radio::dstmPresent() ? \1 : \0) });
 }
 
 sub _set {
@@ -31,6 +33,7 @@ sub _set {
 	my $id = $q->{zone};
 	my $on = $q->{enabled} ? 1 : 0;
 	return $done->(400, { error => 'zone required' }) unless defined $id && !ref $id && length $id;
+	return $done->(409, { error => "Lyrion's Don't Stop The Music picks the albums here", dstm => \1 }) if $on && Plugins::MallardHelper::Radio::dstmPresent();
 	if (Plugins::MallardHelper::Store::mirrored()) { return $done->(409, { error => 'The Mallard server runs the radio while it runs: switch it there', server => \1 }) }
 	my ($d, $rev) = Plugins::MallardHelper::Store::doc('radio-zones');
 	my @zones = grep { $_ ne "$id" } @{ Plugins::MallardHelper::Radio::zones() };
