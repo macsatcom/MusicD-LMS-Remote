@@ -674,7 +674,18 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     make the same key, so both find the same covers without sharing files. NEEDED BEFORE THE CONTAINER IS RETIRED: the
     covers the server already saved (data/artwork) must be copied into Lyrion — they are not mirrored. Alike on a real
     Lyrion in two phases from the same start (15 checks: the sweep's covers and their bytes, a hand-chosen cover and its
-    bytes, a replacement, refused, non-picture and missing addresses, Remove edits): *in a pull request.*
+    bytes, a replacement, refused, non-picture and missing addresses, Remove edits): *on dev (testing).*
+    Part 5f (helper 1.4.34): record labels, read side (Labels.pm ports lib/labels.js's rules and its index; ApiLabels.pm
+    the label of the week, the Labels screen, a label's albums and the Labels setting; and the label each album is for
+    the search, the album page's About, the Shelf and the Library's label facet). The labels come from the store: the
+    server's labels cache is now MIRRORED (lib/pluginstore.js DOCS "labels-cache"), so the plugin shows the same labels
+    while a server runs and the labels found survive the move to Lyrion; the override and merges were already. As on
+    the server, the label lists exist only while Labels is on; an album's own label is read either way. isoWeekKey moved
+    from index.js into lib/homepicks.js (one copy to hold the plugin's to). FOUND AND FIXED (both sides): a label is
+    opened by the name it is LISTED under (both apps' tiles and search rows send it), and a merged label listed under its
+    new name — or asked for by a merged source's name — opened an EMPTY page; it now finds its albums. Finding labels
+    (Lyrion's Qobuz label, MusicBrainz, iTunes) comes next. Alike on a real Lyrion over seeded labels with an override,
+    a merge and a management credit (21 checks): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

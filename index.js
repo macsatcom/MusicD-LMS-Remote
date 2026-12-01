@@ -293,15 +293,8 @@ const albumArt = makeAlbumArt({
 // callers do `hash % n` to choose an index.
 const fnv1aHash = (str) => browse.fnv1aHash(str);   // lib/browse.js
 
-// ISO-week key (e.g. "2026-W28"), Monday–Sunday — stable seed for the label of
-// the week so the pick holds all week and rotates weekly.
-function isoWeekKey(d = new Date()) {
-  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); // ISO: Thursday sets the week-year
-  const yStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
-  const wk = Math.ceil(((t - yStart) / 86400000 + 1) / 7);
-  return t.getUTCFullYear() + "-W" + wk;
-}
+// ISO-week key (e.g. "2026-W28") for the label of the week: lib/homepicks.js.
+const isoWeekKey = (d) => require("./lib/homepicks").isoWeekKey(d);
 
 // Confident library match for a review's album/artist, or null (lib/reviewmatch.js).
 const matchLibraryAlbum = (album, artist) => require("./lib/reviewmatch").matchLibraryAlbum(index, album, artist);
