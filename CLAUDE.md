@@ -486,6 +486,10 @@ tags, no automatic releases, no cluttered history.
   1.4.33 saving covers (`ArtStore.pm`: <prefs>/plugin/mallard-artwork/, index.json, the background sweep; the edit's art_url).
   PERL: a `my` declared inside an expression isn't visible until the next statement (`open(my $fh…) ? <$fh> : …` fails to
   compile) — and minversion.pl only reads syntax: helper.t's load is what catches it.
+  1.4.34 labels, read side (`Labels.pm` = lib/labels.js rules + index, `ApiLabels.pm`). The server's labels cache is a mirrored
+  doc ("labels-cache"): while a server runs it finds the labels and the plugin reads them. A label opens by the name it is
+  LISTED under (its key, a merged source's target, or a label displayed under that name). PERL: a sub named like a
+  built-in (`index`) is never called by its bare name — the built-in wins.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

@@ -19,7 +19,7 @@ package Plugins::MallardHelper::Api;
 #   a streaming album in its service's library: ApiStreamingLib.pm; an artist's albums on the services, an album's versions: ApiDiscography.pm;
 #   covers (a redirect to Lyrion's own): ApiImages.pm; a Pitchfork review's album in the library: ApiReviews.pm;
 #   an artist's photos, biography and band members: ApiArtistInfo.pm; an album page's About: ApiExtras.pm;
-#   finding an album's cover (the editor's grid): ApiCovers.pm
+#   finding an album's cover (the editor's grid): ApiCovers.pm; record labels: ApiLabels.pm
 
 use strict;
 use JSON::XS::VersionOneAndTwo;
@@ -29,6 +29,8 @@ use Plugins::MallardHelper::Album;
 use Plugins::MallardHelper::ApiBrowse;
 use Plugins::MallardHelper::ApiCovers;
 use Plugins::MallardHelper::ApiFavourites;
+use Plugins::MallardHelper::ApiLabels;
+use Plugins::MallardHelper::Labels;
 use Plugins::MallardHelper::ApiLive;
 use Plugins::MallardHelper::ApiPlayers;
 use Plugins::MallardHelper::ApiPlaylists;
@@ -61,7 +63,7 @@ my (%GET, %POST, %DELETE, @PATTERNS);
 sub init {
 	$log = shift;
 	%GET = ('status' => \&_status, 'search' => \&_search, 'library/albums' => \&_albums, 'library/facets' => \&_facets, 'album' => \&_album,
-		Plugins::MallardHelper::ApiBrowse::routes(), Plugins::MallardHelper::ApiPlaylists::routes(), Plugins::MallardHelper::ApiZones::routes(), Plugins::MallardHelper::ApiSettings::routes(), Plugins::MallardHelper::ApiLive::routes(), Plugins::MallardHelper::ApiRadio::routes(), Plugins::MallardHelper::ApiShelf::routes(), Plugins::MallardHelper::ApiServices::routes(), Plugins::MallardHelper::ApiApps::routes(), Plugins::MallardHelper::ApiListenLater::routes(), Plugins::MallardHelper::AppSearch::routes(), Plugins::MallardHelper::ApiLbForYou::routes(), Plugins::MallardHelper::ApiQobuz::routes(), Plugins::MallardHelper::ApiStreamingLib::routes(), Plugins::MallardHelper::ApiDiscography::routes(), Plugins::MallardHelper::ApiReviews::routes(), Plugins::MallardHelper::ApiArtistInfo::routes(), Plugins::MallardHelper::ApiExtras::routes(), Plugins::MallardHelper::ApiCovers::routes());
+		Plugins::MallardHelper::ApiBrowse::routes(), Plugins::MallardHelper::ApiPlaylists::routes(), Plugins::MallardHelper::ApiZones::routes(), Plugins::MallardHelper::ApiSettings::routes(), Plugins::MallardHelper::ApiLive::routes(), Plugins::MallardHelper::ApiRadio::routes(), Plugins::MallardHelper::ApiShelf::routes(), Plugins::MallardHelper::ApiServices::routes(), Plugins::MallardHelper::ApiApps::routes(), Plugins::MallardHelper::ApiListenLater::routes(), Plugins::MallardHelper::AppSearch::routes(), Plugins::MallardHelper::ApiLbForYou::routes(), Plugins::MallardHelper::ApiQobuz::routes(), Plugins::MallardHelper::ApiStreamingLib::routes(), Plugins::MallardHelper::ApiDiscography::routes(), Plugins::MallardHelper::ApiReviews::routes(), Plugins::MallardHelper::ApiArtistInfo::routes(), Plugins::MallardHelper::ApiExtras::routes(), Plugins::MallardHelper::ApiCovers::routes(), Plugins::MallardHelper::ApiLabels::routes());
 	%POST = ('play' => \&_play, 'play-multi' => \&_playMulti, 'play-track' => \&_playTrack, 'play-tracks' => \&_playTracks, Plugins::MallardHelper::ApiPlaylists::posts(), Plugins::MallardHelper::ApiWrites::posts(), Plugins::MallardHelper::ApiZones::posts(), Plugins::MallardHelper::ApiFavourites::posts(), Plugins::MallardHelper::ApiPlayers::posts(), Plugins::MallardHelper::ApiSettings::posts(), Plugins::MallardHelper::ApiLive::posts(), Plugins::MallardHelper::ApiRadio::posts(), Plugins::MallardHelper::ApiShare::posts(), Plugins::MallardHelper::ApiApps::posts(), Plugins::MallardHelper::ApiListenLater::posts(), Plugins::MallardHelper::ApiQobuz::posts(), Plugins::MallardHelper::ApiStreamingLib::posts());
 	%DELETE = (Plugins::MallardHelper::ApiWrites::deletes());
 	@PATTERNS = (Plugins::MallardHelper::ApiWrites::patterns(), Plugins::MallardHelper::ApiPlayers::patterns(), Plugins::MallardHelper::ApiImages::patterns());   # [method, path regex, handler(q, done, captures…)]
@@ -140,7 +142,8 @@ sub _search {
 		my $ix = shift;
 		return $done->(200, { query => $term, results => [], albums => [], labels => [], artists => [], indexed => 0 + @{ $ix->{records} } }) unless length $term;
 		my $results = Plugins::MallardHelper::Search::searchAlbums(_shownIndex($ix), $term, $limit);
-		$done->(200, { query => $term, indexed => 0 + @{ $ix->{records} }, results => $results, albums => $results, labels => [],
+		$done->(200, { query => $term, indexed => 0 + @{ $ix->{records} }, results => $results, albums => $results,
+			labels => (Plugins::MallardHelper::ApiLabels::enabled() ? Plugins::MallardHelper::Labels::search(Plugins::MallardHelper::ApiLabels::labelIndex($ix), Plugins::MallardHelper::Search::normalize($term) // '') : []),
 			artists => [ map { { name => $_ } } @{ Plugins::MallardHelper::Search::searchArtists($ix, $term, 8) } ] });
 	});
 }
@@ -148,7 +151,7 @@ sub _search {
 sub _albums {
 	my ($q, $done) = @_;
 	Plugins::MallardHelper::Index::ready(sub {
-		my $view = Plugins::MallardHelper::Views::libraryView(shift, $q, _plays(), time() * 1000);
+		my $view = Plugins::MallardHelper::Views::libraryView(shift, $q, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName);
 		my $total = @$view;
 		my $offset = _int($q->{offset}, 0); $offset = 0 if $offset < 0; $offset = $total if $offset > $total;
 		my $count = _int($q->{count}, 60) || 60; $count = 1 if $count < 1; $count = 200 if $count > 200;
@@ -159,7 +162,7 @@ sub _albums {
 
 sub _facets {
 	my ($q, $done) = @_;
-	Plugins::MallardHelper::Index::ready(sub { $done->(200, Plugins::MallardHelper::Views::facets(shift, _plays(), time() * 1000)) });
+	Plugins::MallardHelper::Index::ready(sub { $done->(200, Plugins::MallardHelper::Views::facets(shift, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName)) });
 }
 
 # ---- an album's page and playing ---------------------------------------------------------------------------------------

@@ -31,11 +31,12 @@ sub _albums {
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift or return $done->(503, { error => 'The library is not read yet' });
 		my ($favs, $frev) = Plugins::MallardHelper::Store::doc('favourites');
-		my $key = Scalar::Util::refaddr($ix) . '|' . ($frev // 0);
+		my $key = Scalar::Util::refaddr($ix) . '|' . ($frev // 0) . '|' . Plugins::MallardHelper::ApiLabels::signature($ix);
 		if (!$answer || $answer->{key} ne $key) {
 			my %keys = map { ($_->{key} => 1) } @{ Plugins::MallardHelper::Favourites::rowsOf($favs) };
-			my $albums = Plugins::MallardHelper::Views::libraryView($ix, { sort => 'artist' }, [], time() * 1000);
-			my $shelf = Plugins::MallardHelper::Shelf::answer($albums, \%keys);
+			my $albums = Plugins::MallardHelper::Views::libraryView($ix, { sort => 'artist' }, [], time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName);
+			my $labelOf = Plugins::MallardHelper::ApiLabels::enabled() ? sub { Plugins::MallardHelper::ApiLabels::shownLabel($_[0]{title}, $_[0]{subtitle}) } : undef;
+			my $shelf = Plugins::MallardHelper::Shelf::answer($albums, \%keys, $labelOf);
 			$answer = { key => $key, sig => substr(Digest::SHA1::sha1_hex($SIG->encode($shelf)), 0, 16), shelf => $shelf };
 		}
 		my $sig = _q($q->{sig});

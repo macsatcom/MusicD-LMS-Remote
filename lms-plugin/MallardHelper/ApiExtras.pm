@@ -3,8 +3,8 @@ package Plugins::MallardHelper::ApiExtras;
 # AN ALBUM PAGE'S ABOUT, SERVED BY LYRION (bug-list item 70, Step 5): GET /mallard/api/album/extras?title=&artist= — a
 # port of the server's route: the year the library holds for it, the review from the Music & Artist Information plugin
 # (by its album id first, then its names; fifteen seconds; kept thirty days, a day when there is none), Pitchfork's score,
-# Best New Music flag and link (Pitchfork.pm: never its text), and whether the share card carries the review. The record
-# LABEL comes with the labels step: until then it is null here.
+# Best New Music flag and link (Pitchfork.pm: never its text), whether the share card carries the review, and its record
+# label as the Labels screen groups it (ApiLabels.pm).
 
 use strict;
 use utf8;
@@ -79,9 +79,10 @@ sub _route {
 		my $both = sub {
 			return if --$left;
 			my ($pf, $review) = @got{qw(pf review)};
-			my $album = defined $year || $pf || $review ? {
+			my $label = Plugins::MallardHelper::ApiLabels::shownLabel($title, $artist);   # the album's label as the Labels screen groups it
+			my $album = defined $label || defined $year || $pf || $review ? {
 				description => ($review ? $review->{text} : undef), descriptionSource => ($review ? $review->{attribution} : undef),
-				year => $year, label => undef, url => ($pf ? $pf->{url} : undef), source => ($pf ? 'Pitchfork' : undef),
+				year => $year, label => $label, url => ($pf ? $pf->{url} : undef), source => ($pf ? 'Pitchfork' : undef),
 				score => ($pf ? $pf->{score} : undef), isBestNewMusic => ($pf ? $pf->{isBestNewMusic} : \0) } : undef;
 			$done->(200, { year => $year, album => $album, artist => undef, card => { review => Plugins::MallardHelper::ApiSettings::_review() } });
 		};

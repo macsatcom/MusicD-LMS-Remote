@@ -107,21 +107,21 @@ sub buildShelf {
 	return { genres => $genres, labels => $labels, albums => \@out };
 }
 
-# The functions the Shelf is built with, over [index] (lib/shelf-routes.js's, labels to come with the label work).
+# The functions the Shelf is built with, over [index] (lib/shelf-routes.js's; [labelOf]: an album's label, while Labels is on).
 sub fns {
-	my ($favKeys) = @_;
+	my ($favKeys, $labelOf) = @_;
 	require Plugins::MallardHelper::Favourites;
 	my $fav = sub { my ($t, $a) = @_; my $k = Plugins::MallardHelper::Favourites::keyFor($t, $a); defined $k && $favKeys->{$k} };
 	return { genresOf => sub { $_[0]{genre} ? [ $_[0]{genre} ] : [] }, firstOf => sub { $_[0]{sortArtist} || $_[0]{subtitle} || '' },
-		yearOf => sub { my $y = $_[0]{year}; defined $y && $y =~ /^-?\d+(?:\.\d+)?$/ && $y > 0 ? 0 + $y : undef }, labelOf => sub { undef },
+		yearOf => sub { my $y = $_[0]{year}; defined $y && $y =~ /^-?\d+(?:\.\d+)?$/ && $y > 0 ? 0 + $y : undef }, labelOf => $labelOf || sub { undef },
 		formatOf => sub { $_[0]{quality} || undef }, factsOf => \&factsOf, typeOf => sub { $_[0]{kinds} || undef },
 		favOf => sub { my $al = shift; $fav->($al->{title}, $al->{subtitle}) || $fav->($al->{origTitle} || $al->{title}, $al->{origArtist} || $al->{subtitle}) } };
 }
 
 # The whole answer (lib/shelf-routes.js): each album's Formats tile (q), the tiles in order, and what the tabs' messages rest on.
 sub answer {
-	my ($albums, $favKeys) = @_;
-	my $shelf = buildShelf($albums, fns($favKeys));
+	my ($albums, $favKeys, $labelOf) = @_;
+	my $shelf = buildShelf($albums, fns($favKeys, $labelOf));
 	$_->{q} = keyOf($_->{fx}) for @{ $shelf->{albums} };
 	$shelf->{formats} = ordered([ map { $_->{fx} } @{ $shelf->{albums} } ]);
 	my ($withFormat, $withGenres, $favourites) = (0, 0, 0);
