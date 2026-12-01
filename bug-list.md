@@ -986,6 +986,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     (loopback into the plugin) drain fast enough never to show it; the sandbox showed it with a small tcp_wmem (old: 14 KB
     of app.js; new: all of it). Api.pm reply = Lyrion's addHTTPResponse (queued, sent as the socket takes it), used by
     WebApp.pm too; lib/lmshelper.test.js refuses send_response anywhere but Listener.pm's refusal. Helper 1.4.63.
+    AUDIO DEVICES → THE PHONE: HTTP 403 AWAY (owner, 1 Dec): the engine's gate (musicdnet gate.go plainPath) refused any
+    path whose raw form differed from the decoded one — and every app sends a player id's colons encoded (%3A), so every
+    /api/lms/player/<id>/… was refused over the tailnet. It now refuses only %2F, %5C, %2E and %00, as Listener.pm (the
+    plugin's own wall) does, and judges the decoded path as before; gate_test.go holds both (seen failing on the old).
+    The plugin pins the new engine build afterwards (engine.txt).
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

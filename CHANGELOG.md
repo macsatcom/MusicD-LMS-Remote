@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Away from home through Lyrion, a player's settings (Audio Devices → the phone) answered "HTTP 403": the Tailscale engine refused every address with a player's id in it. It now refuses only an encoded slash, backslash, dot or NUL.
 - Fixed - The web page served by Lyrion came up blank, and the Shelf said it couldn't reach Mallard, over a slower link such as a VPN: large answers were cut short. Mallard helper 1.4.63 sends them as Lyrion sends its own pages.
 - Fixed - Away from home, Play after Pause starts again where it stopped. Lyrion restarts a paused Qobuz or TIDAL track part-way, and sent the FLAC without its header, which the phone and the Opus maker couldn't read; the relay now puts the header back (Mallard helper 1.4.62, and the server's relay).
 - Fixed - After the move, the command to remove the old server names its container by its id: with host networking the old one named the computer instead, and removed nothing. It also says which data volume can go once you're happy.

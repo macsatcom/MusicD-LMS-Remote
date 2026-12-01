@@ -52,6 +52,14 @@ func TestGatePaths(t *testing.T) {
 		{"/api//x", "", false},
 		{"/api/x/../settings", "/api/x%2F..%2Fsettings", false}, // as Go hands it over: decoded, with the raw path
 		{"/api/a/b", "/api/a%2Fb", false},
+		{"/api/a\\b", "/api/a%5Cb", false},
+		{"/api/a/b", "/api/a%2fb", false},
+		{"/api/x/./y", "/api/x/%2E/y", false},
+		{"/api/x\x00", "/api/x%00", false},
+		// a player's id, its colons encoded as every app sends them (the owner's Audio Devices page, 1 Dec: 403 away)
+		{"/api/lms/player/02:6d:0c:68:02:9a/settings", "/api/lms/player/02%3A6d%3A0c%3A68%3A02%3A9a/settings", true},
+		{"/mallard/api/lms/player/02:6d:0c:68:02:9a/mode", "/mallard/api/lms/player/02%3a6d%3a0c%3a68%3a02%3a9a/mode", true},
+		{"/api/albums/Björk", "/api/albums/Bj%C3%B6rk", true},
 		{"/api/a\\..\\b", "", false},
 		{"/cometd", "", false},
 	}

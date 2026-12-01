@@ -56,8 +56,14 @@ func plainPath(p, raw string) bool {
 	if !strings.HasPrefix(p, "/") || strings.ContainsAny(p, "\\\x00") {
 		return false
 	}
-	if raw != "" && raw != p { // encoded characters in the path (an encoded slash, say): not plain
-		return false
+	// Encoded characters are judged as Listener.pm (the plugin's own wall) judges them: an encoded slash, backslash, dot or
+	// NUL could walk elsewhere once decoded behind the gate; any other (a player id's colons, %3A, as every app sends
+	// them; a name's letters) is only a character, and the decoded path is judged below.
+	if raw != "" && raw != p {
+		l := strings.ToLower(raw)
+		if strings.Contains(l, "%2f") || strings.Contains(l, "%5c") || strings.Contains(l, "%2e") || strings.Contains(l, "%00") {
+			return false
+		}
 	}
 	c := path.Clean(p)
 	return c == p || c+"/" == p
