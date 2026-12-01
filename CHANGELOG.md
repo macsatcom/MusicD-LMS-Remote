@@ -46,6 +46,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Mallard helper 1.4.54: Lyrion's settings pages fit the app's frames when the plugin serves the app, as they do through the server.
 - Added - Mallard finds Mallard in Lyrion too: the Wi-Fi search asks Lyrion's port (9000) as well as the server's (3390), and says which it found.
 - Added - Mallard signs in to Lyrion when Lyrion has a password: it asks for Lyrion's username and password once, and keeps them.
+- Added - Mallard: Lyrion's settings pages fit its viewer when Mallard runs in Lyrion, as they do through the server.
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).

@@ -106,7 +106,11 @@ internal fun LmsPage(path: String?, title: String, client: () -> ServerClient?, 
                         val p = com.musicd.mallard.client.ServerLogin.password
                         if (u != null && p != null && asked++ < 1) handler.proceed(u, p) else handler.cancel()
                     }
-                    override fun onPageFinished(view: WebView, u: String?) { loading = false }
+                    override fun onPageFinished(view: WebView, u: String?) {
+                        loading = false
+                        // Lyrion's page made to fit, as the web app's frames are (core LmsEmbed; Mallard in Lyrion has no proxy to do it).
+                        view.evaluateJavascript(com.musicd.mallard.client.LmsEmbed.FIX_JS, null)
+                    }
                 }
                 loadUrl(start)
                 web = this
