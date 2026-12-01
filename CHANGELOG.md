@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Mallard helper 1.4.8 answers your Favourites list itself (not used by the apps yet).
 - Added - Mallard helper 1.4.7 answers the Shelf's More by, the merged albums list and search status itself (not used by the apps yet).
 - Added - Mallard helper 1.4.6 answers Home's Recently played and Album of the Day itself (not used by the apps yet).
 - Fixed - Your favourites, Dynamic Playlists, Home picks, Smart Picks, radio settings, edits and merges are now kept in Lyrion too: the server sent them in a form Lyrion cut off at the first line, so it refused them.

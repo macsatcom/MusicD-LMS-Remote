@@ -494,6 +494,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     *on dev (testing).*
     Part 2f (helper 1.4.7): the Shelf's "More by", the merges screen and search status from the plugin (albumMore and
     mergesList moved into lib/browse.js, ported in Browse.pm): alike on a real Lyrion: *on dev (testing).*
+    Part 3a (helper 1.4.8, the first of the remaining API): the Favourites screen and the hearts' keys from the plugin —
+    Favourites.pm, keyFor's FOURTH copy (lib/favourites.js listOut, moved out of index.js, ported beside it), held to the
+    server's table of awkward names by the parity test: alike on a real Lyrion: *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
