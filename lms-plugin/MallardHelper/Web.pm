@@ -23,13 +23,27 @@ sub getJson {
 	_get($url, $headers, $timeout, sub { my ($body, $error) = @_; return $cb->(undef, $error) unless defined $body; my $data = eval { $json->decode($body) }; $data ? $cb->($data) : $cb->(undef, 'not JSON') });
 }
 
+# An image, to [cb]: ($bytes, $type) — its type image/*, not empty, at most [max] bytes — or (undef, $error).
+sub getImage {
+	my ($url, $headers, $timeout, $max, $cb) = @_;
+	_get($url, $headers, $timeout, sub {
+		my ($body, $error, $type) = @_;
+		return $cb->(undef, $error) unless defined $body;
+		$type = lc((split /;/, $type // '')[0] // ''); $type =~ s/^\s+|\s+\z//g;
+		return $cb->(undef, 'not an image: ' . ($type || 'unknown')) unless index($type, 'image/') == 0;
+		return $cb->(undef, 'empty image') unless length $body;
+		return $cb->(undef, 'image too large') if length($body) > $max;
+		$cb->($body, $type);
+	});
+}
+
 sub _get {
 	my ($url, $headers, $timeout, $cb) = @_;
 	my $answered = 0;
 	my $once = sub { return if $answered++; $cb->(@_) };
 	my $ok = eval {
 		Slim::Networking::SimpleAsyncHTTP->new(
-			sub { my $http = shift; $once->($http->content // '') },
+			sub { my $http = shift; $once->($http->content // '', undef, eval { $http->headers->content_type } // '') },
 			sub { my (undef, $error) = @_; $once->(undef, $error || 'no answer') },
 			{ timeout => $timeout || 15, cache => 0 },
 		)->get($url, %{ $headers || {} });

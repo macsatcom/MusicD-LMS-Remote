@@ -480,6 +480,9 @@ tags, no automatic releases, no cluttered history.
   Qobuz label, then MusicBrainz, then iTunes — Music & Artist Information has none.
   1.4.31 an album's About (`ApiExtras.pm`; `Pitchfork.pm` = lib/pitchfork.js reviewAddress/judgeReview; `Gate.pm` the rate
   gate). judgeReview is the ONE place a Pitchfork review's TEXT is read (whose review is it?) and it never leaves it, on either side.
+  1.4.32 finding a cover (`Covers.pm` = lib/albumart.js's pure rules, `ApiCovers.pm`; `UrlGuard.pm` = lib/urlguard.js + Lyrion's async
+  DNS: EVERY caller-chosen address the plugin fetches goes through it). Bytes answer as `$done->(200, \$bytes, { 'Content-Type' => … })`.
+  The parity harness stands Digest::SHA1 in from Digest::SHA where plain Perl lacks it (as helper.t); the plugin uses Lyrion's.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

@@ -10,6 +10,8 @@ my $calls = $json->decode(do { local $/; <STDIN> });
 # The answers are PRINTED as Lyrion prints them, with JSON::XS where it is installed: unlike JSON::PP it quotes a number
 # that was ever used as text (an `eq`, a hash key, an interpolation), the trap only a real Lyrion used to show.
 my $out = eval { require JSON::XS; JSON::XS->new->utf8->canonical->allow_nonref } || $json;
+# Digest::SHA1 is Lyrion's own (bootstrap.pm): where this Perl lacks it, the same digest from the core's Digest::SHA
+unless (eval { require Digest::SHA1; 1 }) { require Digest::SHA; $INC{'Digest/SHA1.pm'} = 1; no warnings 'once'; *Digest::SHA1::sha1_hex = \&Digest::SHA::sha1_hex }
 # the plugin's own modules by their package names, as Lyrion finds them in the plugin's folder
 unshift @INC, sub { my (undef, $f) = @_; return unless $f =~ m{^Plugins/MallardHelper/(.+)$}; open(my $fh, '<', "$FindBin::Bin/../MallardHelper/$1") or return; return $fh };
 my %loaded;
