@@ -478,6 +478,8 @@ tags, no automatic releases, no cluttered history.
   `Web.pm` getJson (Lyrion's SimpleAsyncHTTP, never blocking) and `MusicBrainz.pm` (THE plugin's one gate, 1.1 s, a timer queue;
   `MDR_MB_BASE` as the server's). Text lengths are JavaScript's UTF-16 units (`ArtistInfo::u16len`). LABELS (owner): Lyrion's
   Qobuz label, then MusicBrainz, then iTunes — Music & Artist Information has none.
+  1.4.31 an album's About (`ApiExtras.pm`; `Pitchfork.pm` = lib/pitchfork.js reviewAddress/judgeReview; `Gate.pm` the rate
+  gate). judgeReview is the ONE place a Pitchfork review's TEXT is read (whose review is it?) and it never leaves it, on either side.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

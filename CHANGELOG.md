@@ -14,6 +14,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - Mallard helper's search across your apps (Qobuz, TIDAL…) found nothing: it refused every search box.
 - Added - Mallard helper 1.4.29 serves album covers (Lyrion's own, at any size) and finds a Pitchfork review's album in your library (not used by the apps yet).
 - Added - Mallard helper 1.4.30 makes an artist's page: photos, biography and band members (not used by the apps yet).
+- Added - Mallard helper 1.4.31 makes an album page's About: the year, the review and the Pitchfork score (not used by the apps yet).
+- Fixed - Albums by artists with an accented name (Björk, Sigur Rós…) now find their Pitchfork score.
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).
