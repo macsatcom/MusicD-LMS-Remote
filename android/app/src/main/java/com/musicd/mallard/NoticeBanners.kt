@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.MallardRelease
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.UpdateWords
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -48,6 +49,8 @@ import kotlinx.coroutines.withContext
 internal object Notices {
     /** The server version on offer, and the one Later was tapped on (not offered again this run). */
     val latest = mutableStateOf<String?>(null)
+    /** The status it came with (the server's, or Mallard in Lyrion's: UpdateWords says which). */
+    var status: org.json.JSONObject? = null
     var dismissed: String? = null
     /** The Mallard build Later was tapped on. */
     var appDismissed: Int? = null
@@ -69,6 +72,7 @@ internal fun NoticeBanners(zoom: Double, client: () -> ServerClient?, onPage: (S
             val c = client()
             if (c != null) {
                 val j = withContext(Dispatchers.IO) { runCatching { c.updateStatus() }.getOrNull() }
+                if (j != null) Notices.status = j
                 if (j != null) latest = j.optString("latest", "").takeIf { j.optBoolean("available", false) && !j.optBoolean("isDowngrade", false) && it.isNotEmpty() }
             }
             delay(Notices.LOOK_MS)
@@ -83,8 +87,9 @@ internal fun NoticeBanners(zoom: Double, client: () -> ServerClient?, onPage: (S
         val shape = RoundedCornerShape(12.dp)
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp).clip(shape).background(paletteColor(Palette.ACCENT_SOFT))
             .border(1.dp, MaterialTheme.colorScheme.primary, shape).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Mallard server $v is available", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.W700, fontSize = 15.sp)
-            Text("Update the server from Settings → System.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            val (head, line) = UpdateWords.offer(Notices.status, v)
+            Text(head, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.W700, fontSize = 15.sp)
+            Text(line, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Settings", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.W700, fontSize = 14.sp,
                     modifier = Modifier.clickable { NativeShell.open(com.musicd.mallard.client.ShellRoute.settings("system")) }.padding(vertical = 4.dp))

@@ -6158,7 +6158,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   };
   const DISMISS_KEY = "rra-update-dismissed";
   let applying = false;
-  let pollTimer = null;
+  let pollTimer = null, via = "";   // via: "lyrion" when the plugin answers (its update restarts Lyrion)
 
   const dismissedVer = () => { try { return sessionStorage.getItem(DISMISS_KEY) || ""; } catch (e) { return ""; } };
   const setDismissed = (v) => { try { sessionStorage.setItem(DISMISS_KEY, v); } catch (e) {} };
@@ -6184,7 +6184,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     try {
       const r = await fetch("/api/update/status", { cache: "no-store" });
       if (!r.ok) return;
-      const s = await r.json();
+      const s = await r.json(); via = s.via || "";
       const ph = s.apply && s.apply.phase;
       if (ph === "downloading" || ph === "extracting" || ph === "restarting") {
         showProgress(ph); startPoll(s.latest); return;
@@ -6231,7 +6231,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     setTimeout(() => {
       if (pollTimer && applying) {
         clearInterval(pollTimer);
-        show("Update is taking a while \u2014 if the app doesn't come back on its own, restart the extension to finish.");
+        show("Update is taking a while \u2014 if the app doesn't come back on its own, restart " + (via === "lyrion" ? "Lyrion" : "the extension") + " to finish.");
       }
     }, 180000);
   }
@@ -6412,7 +6412,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       if (r.ok) {
         const s = await r.json();
         if (s && s.current) {
-          versionEl.textContent = "Mallard server v" + s.current;   // Mallard's words (core SettingsLists.version)
+          versionEl.textContent = (s.via === "lyrion" ? "Mallard in Lyrion v" : "Mallard server v") + s.current;   // Mallard's words (core SettingsLists.version)
           versionLoaded = true;
         }
       }

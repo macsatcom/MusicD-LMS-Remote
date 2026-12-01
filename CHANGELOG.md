@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Settings → System's update row, in Mallard and the web page, updates Mallard in Lyrion when that is what they use: it is called "Mallard in Lyrion", and says that Lyrion downloads the update and restarts by itself (the Docker server's row is as it was). Mallard helper 1.4.66.
 - Changed - Away from home, every track comes from Mallard in Lyrion by its id: the plugin fetches it (your file, Qobuz's or TIDAL's), makes it Opus or keeps it bit-perfect and sends it to the phone as it is made — the playing track too, not only the ones ahead — and a track Lyrion starts part-way (a seek, or Play after Pause) plays from that place. Lyrion's own stream is used only for what has no id, such as internet radio (Mallard helper 1.4.65, Mallard 0.5.0).
 - Fixed - Mallard helper 1.4.64 runs the Tailscale engine that lets a player's settings through away from home (Audio Devices → the phone no longer answers "HTTP 403").
 - Fixed - Away from home through Lyrion, a player's settings (Audio Devices → the phone) answered "HTTP 403": the Tailscale engine refused every address with a player's id in it. It now refuses only an encoded slash, backslash, dot or NUL.

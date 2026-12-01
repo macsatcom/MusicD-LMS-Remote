@@ -1006,6 +1006,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Tests: core PhonePlayerTest; the real-Lyrion e2e (phone-relay.js: a resume-by-restart and a seek name track 50 with
     start_ms; phone-ahead-run.sh: a track not made is 200 at once with no length, the same bytes as the file it made,
     then 206 for a Range; a missing one 502) — each seen failing on the old plugin.
+    THE UPDATE BUTTON (owner, 1 Dec: "if it can be used to update the plugin then we repurpose it"): the plugin already
+    answered /api/update/* with Lyrion's own update of it (ApiUpdate.pm: check, download, Lyrion restarts) — only the words
+    said "server". Core UpdateWords (title, note, applying, Home's offer) and public/update-words.js say "Mallard in Lyrion"
+    when /api/update/status says via "lyrion"; the server's own words unchanged (UpdateWordsTest, lib/updatewords.test.js;
+    in a browser against the sandbox's Lyrion the row reads "Mallard in Lyrion"). Helper 1.4.66 (web/ is public/).
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
