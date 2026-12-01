@@ -73,6 +73,29 @@ sub sources {
 	return { names => \%n, overrides => \%o, merges => \@m };
 }
 
+# The store's labels-merges after merging items [target, ...sources] (lib/labelmerges.js mergeInto over the server's Map):
+# (doc) or (undef, error). The source keys already merged keep their place, as a Map's set does.
+sub mergeDoc {
+	my ($doc, $items) = @_;
+	return (undef, 'Need at least 2 labels') unless ref $items eq 'ARRAY' && @$items >= 2;
+	my ($target, @from) = @$items;
+	return (undef, 'Invalid target') unless ref $target eq 'HASH' && _t($target->{key}) && _t($target->{display});
+	my $m = sources(undef, undef, $doc)->{merges};
+	my %at = map { ($m->[$_][0] => $_) } 0 .. $#$m;
+	for my $f (@from) {
+		next unless ref $f eq 'HASH' && _t($f->{key});
+		my $k = Plugins::MallardHelper::JS::str($f->{key});
+		next if $k eq Plugins::MallardHelper::JS::str($target->{key});
+		my $e = { targetKey => $target->{key}, targetDisplay => $target->{display}, sourceDisplay => _t($f->{display}) ? $f->{display} : $f->{key} };
+		if (exists $at{$k}) { $m->[ $at{$k} ][1] = $e } else { $at{$k} = 0 + @$m; push @$m, [ $k, $e ] }
+	}
+	return (_mergesDoc($m));
+}
+
+# The store's labels-merges without [key] (the server's unmerge).
+sub unmergeDoc { my ($doc, $key) = @_; my $k = Plugins::MallardHelper::JS::str($key); _mergesDoc([ grep { $_->[0] ne $k } @{ sources(undef, undef, $doc)->{merges} } ]) }
+sub _mergesDoc { { entries => [ map { +{ sourceKey => $_->[0], sourceDisplay => $_->[1]{sourceDisplay}, targetKey => $_->[1]{targetKey}, targetDisplay => $_->[1]{targetDisplay} } } @{ shift() } ] } }
+
 # An album's label: the override, else the one found; undef.
 sub forAlbum { my ($src, $title, $subtitle) = @_; my $k = albumKey($title, $subtitle); $src->{overrides}{$k} // $src->{names}{$k} }
 
@@ -151,6 +174,8 @@ sub weekCandidates { my ($ix, $min) = @_; $min //= 6; [ sort grep { @{ $ix->{map
 sub _build { my ($names, $override, $merges, $albums) = @_; my $src = sources($names, $override, $merges); my $ix = build($src, $albums);
 	{ list => list($ix, $src), alpha => [ map { albums($ix, $_, 'alpha', $src) } (map { $_->{title} } @{ list($ix, $src) }), (map { $_->[1]{sourceDisplay} } @{ $src->{merges} }) ], week => weekCandidates($ix, 2),
 	  search => [ map { search($ix, Plugins::MallardHelper::Search::normalize($_) // '') } qw(blue warp a r) ], for => [ map { forAlbum($src, @$_) } map { [ $_->{title}, $_->{subtitle} ] } @$albums ] } }
+
+sub _merge { my ($d, $e) = mergeDoc(@_); [$d, $e] }   # for the parity test: both answers
 
 sub _none { my $r = albums({ order => [], map => {} }, shift, undef); $r->{scanning} = \0; $r }
 

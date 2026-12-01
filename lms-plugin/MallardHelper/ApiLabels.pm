@@ -9,7 +9,9 @@ package Plugins::MallardHelper::ApiLabels;
 # come from the store's labels-cache (the labels found; a server mirrors its own), labels-override and labels-merges. As
 # on the server, the label LISTS exist only while Labels is on in Settings; an album's own label is read either way.
 # Finding them is LabelScan.pm's: GET labels-scan-status, labels-scan-log; POST labels/rescan, labels/rescan-force and
-# settings/labels { enabled } — refused while a server mirrors the store (it finds them then).
+# settings/labels { enabled } — refused while a server mirrors the store (it finds them then). Merging label tiles:
+# POST labels/merge { items: [target, ...sources] }, DELETE labels/merge/<sourceKey> (labels-merges; refused the same way).
+# Label logos are not ported (owner, 1 Dec: they came from Discogs, with a key).
 
 use strict;
 use Scalar::Util ();
@@ -23,7 +25,8 @@ my ($src, $srcKey, $built, $builtKey);
 
 sub routes { ('home/label-of-the-week' => \&_week, 'filters/labels' => \&_list, 'label-albums' => \&_albums, 'settings/labels' => \&_settings,
 	'labels-scan-status' => \&_status, 'labels-scan-log' => \&_log) }
-sub posts { ('labels/rescan' => sub { _rescan(0, @_) }, 'labels/rescan-force' => sub { _rescan(1, @_) }, 'settings/labels' => \&_setEnabled) }
+sub posts { ('labels/rescan' => sub { _rescan(0, @_) }, 'labels/rescan-force' => sub { _rescan(1, @_) }, 'settings/labels' => \&_setEnabled, 'labels/merge' => \&_merge) }
+sub patterns { (['DELETE', qr{^labels/merge/([^/]+)$}, \&_unmerge]) }
 
 sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
 
@@ -107,9 +110,9 @@ sub _status {
 
 # Off, or a server finds the labels while it runs: refused, as the server refuses a scan while Labels is off.
 sub _refused {
-	my $done = shift;
+	my ($done, $why) = @_;
 	return $done->(409, { error => 'Labels is off in Settings' }), 1 unless enabled();
-	return $done->(409, { error => 'The Mallard server finds the labels while it runs', server => \1 }), 1 if Plugins::MallardHelper::Store::mirrored();
+	return $done->(409, { error => $why || 'The Mallard server finds the labels while it runs', server => \1 }), 1 if Plugins::MallardHelper::Store::mirrored();
 	return 0;
 }
 
@@ -128,6 +131,26 @@ sub _setEnabled {
 	Plugins::MallardHelper::LabelScan::start() if enabled() && !$was;   # switched on: find them now, not at the next hourly check
 	$done->(200, { ok => \1, enabled => (enabled() ? \1 : \0) });
 }
+
+# Merging tiles, as the server's mergeLabels / unmerge: the store's labels-merges, then the scan log says so.
+sub _merges {
+	my ($done, $change, $say) = @_;
+	return if _refused($done, 'The Mallard server keeps your label merges while it runs: make this one there');
+	my ($doc, $rev) = Plugins::MallardHelper::Store::doc('labels-merges');
+	my ($new, $error) = $change->($doc);
+	return $done->(400, { ok => \0, error => $error }) unless $new;
+	return $done->(409, { error => 'Changed elsewhere: try again' }) unless defined Plugins::MallardHelper::Store::put('labels-merges', $new, $rev);
+	Plugins::MallardHelper::LabelScan::note($say);
+	$done->(200, { ok => \1 });
+}
+sub _merge {
+	my ($q, $done) = @_;
+	my $items = $q->{items};
+	my $n = ref $items eq 'ARRAY' ? @$items - 1 : 0;
+	my $to = ref $items eq 'ARRAY' && ref $items->[0] eq 'HASH' ? Plugins::MallardHelper::JS::str($items->[0]{display}) : '';
+	_merges($done, sub { Plugins::MallardHelper::Labels::mergeDoc(shift, $items) }, "[labels] merged $n label(s) into '$to'");
+}
+sub _unmerge { my ($q, $done, $key) = @_; _merges($done, sub { (Plugins::MallardHelper::Labels::unmergeDoc(shift, $key)) }, "[labels] unmerged key '$key'") }
 
 # The scan log, as text (an attachment when there is one).
 sub _log {
