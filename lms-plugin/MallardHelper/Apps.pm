@@ -65,7 +65,7 @@ sub buildAction {
 
 sub isBrowse { my $act = shift; $act && @{ $act->{cmd} } >= 2 && $act->{cmd}[-1] eq 'items' ? 1 : 0 }
 
-sub hasTaggedInput { my $act = shift; $act && grep { index(_s($_), TAGGED) >= 0 } values %{ $act->{params} } ? 1 : 0 }
+sub hasTaggedInput { my $act = shift; ($act && grep { index(_s($_), TAGGED) >= 0 } values %{ $act->{params} }) ? 1 : 0 }   # (the brackets: without them grep reads "values … ? 1 : 0" as its list)
 
 sub _int32 { my $v = Plugins::MallardHelper::JS::num(shift); return 0 unless defined $v && $v == $v && abs($v) != 9**9**9; my $i = int($v); $i = $i % 4294967296; $i -= 4294967296 if $i >= 2147483648; $i }
 

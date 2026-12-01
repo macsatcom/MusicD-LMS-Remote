@@ -622,7 +622,13 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     way: the server kept "no search here" for good when a Qobuz search ran while Qobuz was still starting, so every later
     search (and every add by name) found nothing until a restart — now only a found entry is kept, on both sides.
     Alike on a real Lyrion against the stand-in Qobuz (TIDAL absent: both say it didn't answer), 14 checks, and the
-    plugin's changes reach the account: *in a pull request.*
+    plugin's changes reach the account: *on dev (testing).*
+    Part 4i (helper 1.4.28): an artist's albums on the services and an album's versions (ApiDiscography.pm; Discography.pm
+    ports what the artist page adds, its heading, the credits, the editions and Mandarin's "another record" rule — the
+    server's lib/discography.js had them inside its routes, now plain functions both copies are checked by). FOUND: the
+    plugin's one search (1.4.23) never ran a search at all — a Perl precedence slip made every search box read as "doesn't
+    take a search". Fixed, and the parity test now checks it (it fails on the old line). Alike on a real Lyrion against the
+    stand-in Qobuz: the artist pages and versions (15 checks) and the one search (10): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

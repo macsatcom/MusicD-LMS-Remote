@@ -469,6 +469,8 @@ tags, no automatic releases, no cluttered history.
   1.4.26 Qobuz (`QobuzMenu.pm` = lib/qobuzmenu.js, the Qobuz menus' reading out of lib/lms.js; `ApiQobuz.pm` its routes).
   1.4.27 a streaming album in its library (`StreamingLib.pm` = lib/streaminglib.js identify + smartsources' Qobuz match,
   `ApiStreamingLib.pm`). A Qobuz search node is kept only once FOUND (both sides): Qobuz starting must not make it "none" for good.
+  1.4.28 an artist's albums and an album's versions (`Discography.pm` = lib/discography.js's pure functions, `ApiDiscography.pm`).
+  PERL PRECEDENCE AGAIN: `grep {…} LIST ? 1 : 0` takes the ternary INTO grep's list — bracket it: `(… && grep {…} LIST) ? 1 : 0`.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
