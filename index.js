@@ -3108,10 +3108,7 @@ function qobuzActionPut(play, add, favItemId) {
 const qobuzFavs = require("./lib/qobuzfavcache").makeQobuzFavs({ key: (t, a) => qobuzFavKey(t, a), log, helper: () => require("./lib/lmshelper").shared(),   // the helper plugin's, when LMS has it (item 59)
   source: () => { const p = state.players[0] && state.players[0].id; return state.connected && p && state.lms.qobuzFavoriteAlbums ? { lms: state.lms, player: p } : null; } });
 // Favourite album rows have no id, so match library albums by title+artist.
-function qobuzFavKey(title, artist) {
-  const norm = (s) => String(s || "").toLowerCase().replace(/\s*\(\d{4}\)\s*$/, "").replace(/[^a-z0-9]+/g, " ").trim();
-  return norm(require("./lib/qobuzlibrary").bareTitle(title)) + "|" + norm(artist);   // the plugin's " (Hi-Res)" etc. aside (item 54)
-}
+function qobuzFavKey(title, artist) { return require("./lib/qobuzmenu").favKey(title, artist); }   // the plugin's " (Hi-Res)" etc. aside (item 54); ported to the plugin
 async function qobuzFavorites(force) { return qobuzFavs.get(force); }
 // Absolute remote cover → the existing "url-…" image_key form so /api/image
 // serves it through LMS's imageproxy (same as online-library album art).

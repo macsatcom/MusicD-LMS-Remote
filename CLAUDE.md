@@ -466,6 +466,7 @@ tags, no automatic releases, no cluttered history.
   listenbrainzfresh, `MppHooks.pm` = lib/mpphooks.js); the engine calls them as the server's does.
   A plugin the sandbox's Lyrion lacks is tested through a STAND-IN: a sandbox-only plugin in lmsdev's InstalledPlugins
   serving menus shaped like the real one's (never a copy of it, and never in this repository).
+  1.4.26 Qobuz (`QobuzMenu.pm` = lib/qobuzmenu.js, the Qobuz menus' reading out of lib/lms.js; `ApiQobuz.pm` its routes).
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
