@@ -119,6 +119,34 @@ sub llAlbumFinder {
 	};
 }
 
+# The plugin's `add` words for a library album [rec] on [list] (by its LMS album id: a merge's first part), or undef.
+sub addWords {
+	my ($rec, $list) = @_;
+	my $id = ref $rec->{partIds} eq 'ARRAY' && @{ $rec->{partIds} } ? $rec->{partIds}[0] : $rec->{id};
+	return undef unless defined $id && _s($id) =~ /^[0-9]+\z/;
+	my @words = ('listenlater', 'add', 'source:library', 'albumid:' . _s($id));
+	my $artist = Plugins::MallardHelper::JS::trim(_s(_t($rec->{origArtist}) ? $rec->{origArtist} : _t($rec->{artist}) ? $rec->{artist} : ''));
+	my $album = Plugins::MallardHelper::JS::trim(_s(_t($rec->{origTitle}) ? $rec->{origTitle} : _t($rec->{title}) ? $rec->{title} : ''));
+	push @words, "artist:$artist" if length $artist;
+	push @words, "album:$album" if length $album;
+	push @words, 'year:' . _s($rec->{year}) if _t($rec->{year});
+	push @words, "list:$list";
+	return \@words;
+}
+
+# The `add` words for an album on a streaming service (a Smart Pick): its id when the service gave one, else names only.
+sub serviceWords {
+	my ($o, $list) = @_;
+	my ($source, $artist, $album) = (_s(_t($o->{source}) ? $o->{source} : ''), map { Plugins::MallardHelper::JS::trim(_s(_t($_) ? $_ : '')) } $o->{artist}, $o->{album});
+	return undef unless $source =~ /^[a-z]+\z/ && length $artist && length $album;
+	my @words = ('listenlater', 'add', "source:$source", "svc:$source");
+	push @words, 'albumid:' . _s($o->{albumid}) if _t($o->{albumid}) && _s($o->{albumid}) =~ /^[A-Za-z0-9_-]+\z/;
+	push @words, "artist:$artist", "album:$album";
+	push @words, 'year:' . _s($o->{year}) if _t($o->{year});
+	push @words, 'list:' . (defined $list && !ref $list && $list eq 'wishlist' ? 'wishlist' : 'later');
+	return \@words;
+}
+
 # --- Listening History ---
 
 sub twoLines {
