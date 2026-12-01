@@ -861,7 +861,16 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     stays away. Each file: its type, an ETag (304), no-cache, gzip. On a real Lyrion (35 checks + a browser): the app
     draws Home and opens an album, the Shelf and the wall load, no request fails, no page error; Lyrion's own home,
     JSON-RPC and settings untouched. Next (part b): Lyrion's settings pages framed with the server's look fixes (its
-    proxy injected them): *in a pull request.*
+    proxy injected them): *merged (#321).*
+    STEP 6, part b (helper 1.4.54): LYRION'S SETTINGS PAGES FIT THE APP'S FRAMES ON THE PLUGIN'S ORIGIN TOO. The server's
+    proxy injected the fixes into each page it passed on; served by the plugin, a frame shows Lyrion's own page on the
+    app's origin, so the app adds them itself on every frame load (public/lms-embed-fix.js: the viewport, the fix-up
+    CSS, and lms-embed.css except on Material's pages), every page clicked to inside the frame too; a page the proxy
+    already fixed is left alone. The fix-up CSS is ONE file now (public/lms-embed-fix.css), which the server's proxy
+    inlines and the app links. In Chromium against a real Lyrion: on the plugin's origin a settings page and a page
+    navigated to inside the frame are fixed once, dark, never wider than the frame; a page not Lyrion's is untouched; on
+    the server's origin its proxied page still fixed once (breaking the script was caught). Seen on the way (the server's
+    proxy, not changed): after /settings/server/basic.html the frame leaves the server's origin: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

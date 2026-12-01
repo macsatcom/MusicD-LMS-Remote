@@ -2288,21 +2288,7 @@ app.post("/api/lms/player/:id/sync", async (req, res) => {
 // Trust-wise this exposes nothing new: /api already offers full LMS control.
 // ---------------------------------------------------------------------------
 const LMS_PROXY_PREFIXES = ["/material", "/settings", "/Default", "/DarkLogic", "/html", "/plugins", "/cometd", "/jsonrpc.js", "/music", "/imageproxy"];
-const LMS_EMBED_CSS =
-  '<style id="musicd-embed-fix">\n' +
-  ':root {\n' +
-  '  --popup-background-color: var(--std-popup-background-color, #303030);\n' +
-  '  --list-hover-color: rgba(128,128,128,.25);\n' +
-  '  --menu-dlg-shadow: 0 4px 24px rgba(0,0,0,.6);\n' +
-  '}\n' +
-  '.custom-select-panel, .x-menu, .x-menu-list { background-color: var(--popup-background-color, #303030) !important; }\n' +
-  // Framed on a phone: vertical scrolling ONLY, and no white ever — a dark
-  // page background covers overscroll/short pages, and anything wider than
-  // the screen is clamped instead of panning sideways.
-  'html { background: #181818 !important; }\n' +
-  'html, body { max-width: 100% !important; overflow-x: hidden !important; min-height: 100% !important; }\n' +
-  'img, video, iframe, select, input { max-width: 100% !important; }\n' +
-  '</style>';
+const LMS_EMBED_CSS = '<style id="musicd-embed-fix">\n' + fs.readFileSync(path.join(__dirname, "public", "lms-embed-fix.css"), "utf8") + "</style>";   // one copy: the plugin's frames add the same file (public/lms-embed-fix.js)
 // Settings pages ship without a viewport meta (they expect a desktop browser
 // or Material's own frame) — without it a phone lays the page out at desktop
 // width and pans sideways. Injected only when the page doesn't set its own.

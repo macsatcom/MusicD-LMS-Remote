@@ -1,0 +1,14 @@
+/* Lyrion's settings pages framed in the app (one copy: the server's proxy inlines this file into each page it passes on,
+   index.js lmsProxy; served by the plugin, the page adds it to the frame itself, public/lms-embed-fix.js).
+   Material's settings pages get their theme variables from Material's own app when it frames them; standalone its
+   section chooser's menu was TRANSPARENT. */
+:root {
+  --popup-background-color: var(--std-popup-background-color, #303030);
+  --list-hover-color: rgba(128,128,128,.25);
+  --menu-dlg-shadow: 0 4px 24px rgba(0,0,0,.6);
+}
+.custom-select-panel, .x-menu, .x-menu-list { background-color: var(--popup-background-color, #303030) !important; }
+/* Framed on a phone: vertical scrolling only, and no white ever. */
+html { background: #181818 !important; }
+html, body { max-width: 100% !important; overflow-x: hidden !important; min-height: 100% !important; }
+img, video, iframe, select, input { max-width: 100% !important; }
