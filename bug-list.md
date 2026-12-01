@@ -460,6 +460,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     quality badges and Now playing's line, an owner's edit over a row), Layers.pm (merges with their rescan repair,
     versions and the main copy) — and lib/plugin-parity.test.js, which runs the JavaScript and the Perl over one table
     and fails on any difference. Tested against a REAL Lyrion 9.2 run from source in the sandbox: *on dev (testing).*
+    Part 2a: the Library wall's view and facets moved out of index.js into lib/libraryview.js (index.js 273 lines
+    shorter), unchanged — the server's answers to 22 wall and facet queries against a real Lyrion are byte-identical
+    before and after — so the plugin's port of it can be held to it: *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
