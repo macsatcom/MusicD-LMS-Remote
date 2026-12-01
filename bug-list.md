@@ -580,7 +580,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     plugin's answers with JSON::XS, as Lyrion does — and found Perl's shared zero (`scalar @empty`, `scalar grep`) printed
     as the TEXT "0" in every empty count the plugin sends (total, matched, indexed…), and an album's bit depth and rate
     printed as text: all numbers now. And `\s` with /a was ASCII-only where JavaScript's is Unicode's (a no-break space
-    before an edition): it matches now. Alike on a real Lyrion: every comparison and the 60 write steps: *in a pull request.*
+    before an edition): it matches now. Alike on a real Lyrion: every comparison and the 60 write steps: *on dev (testing).*
+    Part 4c (helper 1.4.21): the MPP's per-plugin hooks in the plugin's engine — Listen Later's sections as folders (known
+    by place) and its saved albums found in the library; Listening History's entry lists kept lists and its releases the
+    album grid; Pitchfork Reviews' rows cut to "Album" over "Artist · score" (the review text never leaves); ListenBrainz
+    Fresh Releases' releases as the album grid, its headers as folders, its tiles named by picture, an album found by its
+    MusicBrainz release id (MppLater.pm, MppReviews.pm, MppHooks.pm port the hook halves of lib/listenlater.js,
+    lib/listeninghistory.js, lib/pitchforkreviews.js, lib/listenbrainzfresh.js, lib/mpphooks.js). None of the four is
+    installed in the sandbox's Lyrion: the parity table holds them (every deliberate break caught), the engine's real-
+    Lyrion run is unchanged: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

@@ -1,0 +1,174 @@
+package Plugins::MallardHelper::MppLater;
+
+# THE MPP'S HOOKS FOR LISTEN LATER AND LISTENING HISTORY, IN THE PLUGIN (bug-list item 70, Step 3): ports of the hook
+# halves of lib/listenlater.js (its top menu's sections as FOLDERS, known by place; a saved album found in the library)
+# and lib/listeninghistory.js (entry lists stay lists, releases are the album grid; its own icon is never a cover).
+# lib/plugin-parity.test.js holds them to the server's. Change one, change both. Other plugins' own files are never
+# touched: only their menus are read.
+
+use strict;
+use utf8;
+use Plugins::MallardHelper::JS;
+
+use constant WHOLE => 500;
+my @FOLDER_ICONS = qw(later wishlist played);
+my $LL_ICON = qr{plugins/ListenLater/html/images/}i;
+my $LH_ICON = qr{plugins/ListeningHistory/html/images/}i;
+my $LH_PLUGIN_ICON = qr{plugins/ListeningHistory/html/images/ListeningHistoryIcon}i;
+my $WS = $Plugins::MallardHelper::JS::WS;
+
+sub _t { Plugins::MallardHelper::JS::truthy(@_) }
+sub _s { Plugins::MallardHelper::JS::str(@_) }
+sub _type { my $it = shift; ref $it eq 'HASH' && defined $it->{type} && !ref $it->{type} ? $it->{type} : '' }
+sub _text { my $it = shift; ref $it eq 'HASH' ? _s(_t($it->{text}) ? $it->{text} : _t($it->{name}) ? $it->{name} : '') : '' }
+sub _first { (split /\n/, shift, 2)[0] // '' }
+sub _pic { my $it = shift; ref $it eq 'HASH' ? _s(_t($it->{image}) ? $it->{image} : _t($it->{icon}) ? $it->{icon} : '') : '' }
+sub _bare { my $it = shift; my %o = %$it; delete @o{ 'image', 'icon', 'icon-id' }; \%o }
+sub _isItems { my $act = shift; $act && ref $act->{cmd} eq 'ARRAY' && $act->{cmd}[-1] eq 'items' && !_t($act->{menu}) }
+sub _section { my $n = Plugins::MallardHelper::JS::num(shift); defined $n && $n == int($n) && $n >= 0 ? $n : -1 }
+
+# --- Listen Later ---
+
+# "Artist – Album (Year)": the artist, and the title with its year off and on (a title of its own can end in a year).
+sub rowNames {
+	my $first = _first(_s(_t($_[0]) ? $_[0] : ''));
+	my $at = index($first, " \x{2013} ");
+	return undef if $at <= 0;
+	my $artist = Plugins::MallardHelper::JS::trim(substr($first, 0, $at));
+	my $whole = Plugins::MallardHelper::JS::trim(substr($first, $at + 3));
+	(my $bare = $whole) =~ s/$WS*\([0-9]{4}\)$WS*\z//;
+	return { artist => $artist, titles => (length $bare && $bare ne $whole ? [ $bare, $whole ] : [$whole]) };
+}
+
+sub _llHeader {
+	my $it = shift;
+	return 0 unless ref $it eq 'HASH';
+	my $type = _type($it);
+	return 0 unless $type eq 'text' || $type =~ /^header/;
+	my $a = ref $it->{actions} eq 'HASH' ? $it->{actions} : {};
+	return 0 if _t($a->{go}) || _t($a->{play});
+	return _first(_text($it)) =~ /\([0-9]+\)$WS*\z/ ? 1 : 0;
+}
+
+sub sectionsOf {
+	my ($items, $isHeader) = @_;
+	$isHeader ||= \&_llHeader;
+	my (@before, @sections);
+	for my $it (@{ $items || [] }) {
+		if ($isHeader->($it)) { push @sections, { head => $it, rows => [] } }
+		elsif (@sections) { push @{ $sections[-1]{rows} }, $it }
+		else { push @before, $it }
+	}
+	return { before => \@before, sections => \@sections };
+}
+
+sub llAsAlbum {
+	my $it = shift;
+	return $it unless ref $it eq 'HASH' && _type($it) eq 'playlist';
+	my $n = rowNames(_t($it->{text}) ? $it->{text} : $it->{name});
+	my $out = { %$it };
+	if ($n) { $out->{mpp_title} = $n->{titles}[0]; $out->{mpp_subtitle} = $n->{artist} }
+	$out = _bare($out) if _pic($it) =~ $LL_ICON;
+	return $out;
+}
+
+sub _loop { my $r = shift; ref $r eq 'HASH' && ref $r->{item_loop} eq 'ARRAY' ? $r->{item_loop} : [] }
+sub _win { my $r = shift; ref $r eq 'HASH' && ref $r->{window} eq 'HASH' ? $r->{window} : {} }
+
+# Listen Later's top menu: each header a folder; a folder is the top menu again with only its section kept.
+sub folders {
+	my ($tag, $act) = @_;
+	return undef unless $tag eq 'listenlater' && _isItems($act);
+	my $params = ref $act->{params} eq 'HASH' ? $act->{params} : {};
+	if (exists $params->{mpp_section}) {
+		my $n = _section($params->{mpp_section});
+		my %rest = %$params; delete $rest{mpp_section};
+		return { send => { %$act, params => \%rest }, start => 0, count => WHOLE, after => sub {
+			my $r = shift;
+			my $sec = $n >= 0 ? sectionsOf(_loop($r))->{sections}[$n] : undef;
+			(my $name = $sec ? _first(_text($sec->{head})) : '') =~ s/$WS*\([0-9]+\)$WS*\z//;
+			my @rows = map { llAsAlbum($_) } @{ $sec ? $sec->{rows} : [] };
+			return { %{ ref $r eq 'HASH' ? $r : {} }, item_loop => \@rows, count => 0 + @rows, offset => 0, mpp_layout => 'albums', window => { %{ _win($r) }, text => $name } };
+		} };
+	}
+	return undef if exists $params->{item_id};   # inside an album: as the plugin draws it
+	return { send => $act, start => 0, count => WHOLE, after => sub {
+		my $r = shift;
+		my $s = sectionsOf(_loop($r));
+		return $r unless @{ $s->{sections} };
+		my @own = map { _pic($_) =~ $LL_ICON ? { %$_, mpp_icon => 'settings' } : $_ } @{ $s->{before} };
+		my $i = -1;
+		my @loop = (@own, map { $i++; +{ text => (_t($_->{head}{text}) ? $_->{head}{text} : $_->{head}{name}), mpp_icon => ($FOLDER_ICONS[$i] || 'later'), type => 'link',
+			actions => { go => { cmd => $act->{cmd}, params => { %$params, mpp_section => $i } } } } } @{ $s->{sections} });
+		return { %$r, item_loop => \@loop, count => 0 + @loop, offset => 0 };
+	} };
+}
+
+sub _byExt { my ($records, @want) = @_; my %w = map { ($_ => 1) } @want; my ($r) = grep { _t($_->{extid}) && $w{ _s($_->{extid}) } } @{ $records->() }; $r }
+
+sub llAlbumFinder {
+	my ($records, $byName) = @_;
+	return sub {
+		my ($tag, $item) = @_;
+		return undef unless $tag eq 'listenlater' && _type($item) eq 'playlist';
+		my $ext = _t($item->{extid}) ? _s($item->{extid}) : '';
+		if ($ext =~ /:album:./) { my $r = _byExt($records, $ext); return $r if $r }
+		my $n = rowNames(_t($item->{text}) ? $item->{text} : $item->{name}) or return undef;
+		for my $t (@{ $n->{titles} }) { my $r = $byName->($t, $n->{artist}); return $r if $r }
+		return undef;
+	};
+}
+
+# --- Listening History ---
+
+sub twoLines {
+	my ($first, $second) = split /\n/, _s(_t($_[0]) ? $_[0] : ''), 3;
+	my ($title, $artist) = map { Plugins::MallardHelper::JS::trim($_ // '') } $first, $second;
+	return length $title && length $artist ? { title => $title, artist => $artist } : undef;
+}
+
+sub extids { my $ext = shift; $ext =~ /^(?:tidal|wimp):album:([^\n\r\x{2028}\x{2029}]+)\z/i ? ("tidal:album:$1", "wimp:album:$1") : ($ext) }
+
+sub lhAlbumFinder {
+	my ($records, $byName) = @_;
+	return sub {
+		my ($tag, $item) = @_;
+		return undef unless $tag eq 'listeninghistory' && (_type($item) eq 'playlist' || _type($item) eq 'link');
+		my $n = twoLines(_t($item->{text}) ? $item->{text} : $item->{name}) or return undef;   # a folder has one line
+		my $ext = _t($item->{extid}) ? _s($item->{extid}) : '';
+		if ($ext =~ /:album:./) { my $r = _byExt($records, extids($ext)); return $r if $r }
+		return $byName->($n->{title}, $n->{artist});
+	};
+}
+
+sub isReleases {
+	my @rows = grep { ref $_ eq 'HASH' && _type($_) ne 'text' } @{ shift() };
+	return 0 unless @rows;
+	return (grep { _type($_) eq 'link' && twoLines(_t($_->{text}) ? $_->{text} : $_->{name}) } @rows) / @rows >= 0.8 ? 1 : 0;
+}
+sub isEntries { (grep { _type($_) eq 'playlist' || _type($_) eq 'audio' } @{ shift() }) ? 1 : 0 }
+
+sub noOwnCover { my $it = shift; return $it unless ref $it eq 'HASH' && (_type($it) eq 'playlist' || _type($it) eq 'audio') && _pic($it) =~ $LH_PLUGIN_ICON; _bare($it) }
+
+sub lhAsAlbum {
+	my $it = shift;
+	my $n = twoLines(ref $it eq 'HASH' ? (_t($it->{text}) ? $it->{text} : $it->{name}) : undef) or return $it;
+	my $out = { %$it, mpp_title => $n->{title}, mpp_subtitle => $n->{artist} };
+	return _pic($it) =~ $LH_ICON ? _bare($out) : $out;
+}
+
+sub lists {
+	my ($tag, $act, $start, $count) = @_;
+	return undef unless $tag eq 'listeninghistory' && _isItems($act);
+	return undef unless ref $act->{params} eq 'HASH' && exists $act->{params}{item_id};   # the top menu: the engine draws it
+	return { send => $act, start => $start, count => $count, after => sub {
+		my $r = shift;
+		my $items = _loop($r);
+		my $base = ref $r eq 'HASH' ? $r : {};
+		return { %$base, item_loop => [ map { noOwnCover($_) } @$items ], mpp_layout => 'list' } if isEntries($items);
+		return { %$base, item_loop => [ map { lhAsAlbum($_) } @$items ], mpp_layout => 'albums' } if isReleases($items);
+		return $r;
+	} };
+}
+
+1;

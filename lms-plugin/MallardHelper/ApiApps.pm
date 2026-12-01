@@ -9,7 +9,7 @@ package Plugins::MallardHelper::ApiApps;
 # THE CLIENT HOLDS ONLY OPAQUE TOKENS: each row's actions are kept here, thirty minutes (under Lyrion's own menu cache);
 # a command is run only for an app tag Lyrion advertised (Apps.pm allowedCommand). The library album a streaming row is
 # comes from the plugin's index; the per-plugin hooks (Listen Later, Listening History, Pitchfork Reviews, ListenBrainz
-# Fresh Releases) come next.
+# Fresh Releases) are MppHooks.pm's.
 
 use strict;
 use Digest::MD5 ();
@@ -20,6 +20,7 @@ use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::Browse;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::MppHooks;
 
 use constant TOKEN_TTL => 30 * 60;
 use constant TOKEN_CAP => 20000;
@@ -126,9 +127,13 @@ sub run {
 			return $cb->(undef, 403, "That action isn't available");
 		}
 		my $tag = $act->{cmd}[0];
-		Plugins::MallardHelper::Ask::ask(_client($pid), Plugins::MallardHelper::Apps::commandWords($act, $start, $count), sub {
-			my ($r, $err) = @_;
-			return $cb->(undef, 503, UNAVAILABLE, undef, 1) unless $r;
+		# a plugin's own reshaping (the MPP's, per plugin: Listen Later's lists as folders): what to send, its answer redrawn
+		my $hook = Plugins::MallardHelper::MppHooks::reshape($tag, $act, $start, $count);
+		my $words = $hook ? Plugins::MallardHelper::Apps::commandWords($hook->{send}, $hook->{start}, $hook->{count}) : Plugins::MallardHelper::Apps::commandWords($act, $start, $count);
+		Plugins::MallardHelper::Ask::ask(_client($pid), $words, sub {
+			my ($raw, $err) = @_;
+			return $cb->(undef, 503, UNAVAILABLE, undef, 1) unless $raw;
+			my $r = $hook ? $hook->{after}->($raw) : $raw;
 			my $quiet = $Plugins::MallardHelper::Apps::REVIEW_TEXT_TAGS{$tag} ? 1 : 0;
 			if ((Plugins::MallardHelper::Apps::isBrowse($act) && !Plugins::MallardHelper::JS::truthy($act->{run})) || Plugins::MallardHelper::JS::truthy($act->{menu})) {
 				my $albumOf = _albumOf($tag);
@@ -141,12 +146,12 @@ sub run {
 	list($pid, 0, sub { $go->() });
 }
 
-# The library album a row is (the plugin's index, when it is built).
+# The library album a row is (the MPP's per-plugin finders over the plugin's index, when it is built).
 sub _albumOf {
 	my $tag = shift;
 	my $ix = Plugins::MallardHelper::Index::current() or return undef;
-	my $finder = Plugins::MallardHelper::AppAlbums::serviceAlbumFinder(sub { $ix->{records} }, sub { Plugins::MallardHelper::Browse::findRecordByName($ix, @_) });
-	return sub { $finder->($tag, shift) };
+	my $h = Plugins::MallardHelper::MppHooks::hooks(sub { $ix->{records} }, sub { Plugins::MallardHelper::Browse::findRecordByName($ix, @_) });
+	return sub { $h->{albumFor}->($tag, shift) };
 }
 
 # --- the routes ---

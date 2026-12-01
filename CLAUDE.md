@@ -460,6 +460,8 @@ tags, no automatic releases, no cluttered history.
   own), never Digest::SHA; no `use sort`. A COUNT IS `0 + @x`, NEVER `scalar @x`: Perl's shared zero is both number and
   text, and JSON::XS prints `scalar @empty` as "0". The parity harness prints with JSON::XS (CI installs it): a number
   that became text fails there now, not only on a real Lyrion.
+  1.4.21 the per-plugin hooks (`MppLater.pm` = listenlater/listeninghistory hook halves, `MppReviews.pm` = pitchforkreviews/
+  listenbrainzfresh, `MppHooks.pm` = lib/mpphooks.js); the engine calls them as the server's does.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
