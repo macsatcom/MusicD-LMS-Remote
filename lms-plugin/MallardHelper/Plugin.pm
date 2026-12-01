@@ -38,13 +38,14 @@ use Plugins::MallardHelper::Store;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Api;
 use Plugins::MallardHelper::WebApp;
+use Plugins::MallardHelper::PhoneFiles;
 use Plugins::MallardHelper::ArtStore;
 use Plugins::MallardHelper::LabelScan;
 use Plugins::MallardHelper::SmartBuild;
 use Plugins::MallardHelper::Plays;
 use Plugins::MallardHelper::Radio;
 
-use constant VERSION => '1.4.54';
+use constant VERSION => '1.4.55';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -67,6 +68,7 @@ sub initPlugin {
 	Plugins::MallardHelper::Index::init($log);
 	Plugins::MallardHelper::Api::init($log);
 	Plugins::MallardHelper::ApiDiagnostics::init();
+	Plugins::MallardHelper::PhoneFiles::init($log);   # the phones' tracks kept ahead (Step 78)
 	Plugins::MallardHelper::WebApp::init();   # after the API: its paths stay the API's
 	Plugins::MallardHelper::Radio::init($log);
 	Plugins::MallardHelper::ApiApps::init($log);

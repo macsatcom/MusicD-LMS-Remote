@@ -418,6 +418,11 @@ tags, no automatic releases, no cluttered history.
   Mallard is set (Opus, or the file itself bit-perfect) and ALWAYS STAYS Mallard's cache-ahead count of tracks past the
   playing one, ready for the phone to take into its cache — the same for bit-perfect. This must happen.
   LYRION HAS NO OPUS ENCODER (owner): the plugin BRINGS its own, for every platform Lyrion runs on.
+  opusenc is BUILT ONLY BY .github/workflows/opusenc.yml (tools/opusenc: Xiph's tarballs, SHA-pinned); the plugin's
+  1.4.55 STAYING AHEAD (`PhoneFiles.pm`, `ApiPhone.pm`, `Opus.pm`): /mallard/api/phone/ahead keeps the asked count of tracks past the
+  playing one made (Opus in <cachedir>/mallard-phone, 2 GB LRU, or the original), re-kept on every playlist move; phone/file
+  serves one (Range). Opus = Lyrion's own decoders + sox (rate -v 48000, float) | opusenc, as lib/relayplayer.js opusArgs.
+  Bin/<arch>/opusenc are that run's artifact, never a binary built in a sandbox or by hand.
   THE PORT (item 70, owner: no container, the plugin on every OS Lyrion runs on; plugin versions stay 1.4.x until it is
   done, then v1.5.0): the server's logic is PORTED to the plugin's Perl, module by module. Every pure module ported is a
   THIRD copy rule: `lib/plugin-parity.test.js` runs the JavaScript and the Perl (`lms-plugin/test/parity.pl`) over one

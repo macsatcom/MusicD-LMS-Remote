@@ -91,9 +91,16 @@ fun ServerClient.phoneNote(playerId: String, text: String) {
     post("/api/phone/report", JSONObject().put("player_id", playerId).put("ev", "note").put("text", text.take(400)), 10_000)
 }
 
-/** The next [count] tracks of this phone's queue after the one playing, by LMS id (for its cache ahead). */
-fun ServerClient.phoneAhead(playerId: String, count: Int): List<String> {
-    val a = getJson("/api/phone/ahead?player_id=" + java.net.URLEncoder.encode(playerId, "UTF-8") + "&count=" + count, 15_000).optJSONArray("tracks")
+/**
+ * The next [count] tracks of this phone's queue after the one playing, by LMS id (for its cache ahead). [opus]: the form
+ * the phone keeps them in — Mallard in Lyrion keeps that many READY in that form from then on (item 70, Step 78).
+ */
+fun ServerClient.phoneAhead(playerId: String, count: Int, opus: Boolean = false): List<String> {
+    val a = getJson(aheadPath(playerId, count, opus), 15_000).optJSONArray("tracks")
         ?: return emptyList()
     return (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("id")?.takeIf { id -> id.isNotEmpty() } }
 }
+
+/** The ahead request: the player, how many, and the form when it is Opus. */
+fun aheadPath(playerId: String, count: Int, opus: Boolean): String =
+    "/api/phone/ahead?player_id=" + java.net.URLEncoder.encode(playerId, "UTF-8") + "&count=" + count + if (opus) "&q=opus" else ""

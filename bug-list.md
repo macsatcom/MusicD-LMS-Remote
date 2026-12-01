@@ -904,7 +904,20 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     phone asked for (Opus as set, or the file itself, bit-perfect) — from Lyrion's own play order, for library files and
     Qobuz/TIDAL alike, and the phone fetches each into its cache before it is needed. Owner, 1 Dec: "the plugin will have
     to bring Opus support as LMS does not" — the plugin carries its own Opus encoder for each platform Lyrion runs on.
-    Design next.
+    Asked whether to rely on an encoder already installed instead, owner: "I want it in the plugin, that's the whole
+    idea." So: opusenc built by .github/workflows/opusenc.yml (never by hand) from Xiph's release tarballs, pinned in
+    tools/opusenc/SHA256SUMS, for every Lyrion platform; the copies the plugin carries are taken from that run's artifact.
+    Lyrion's own decoder + sox (rate -v 48000, float) + opusenc 256k measured the same as the server's ffmpeg Opus
+    (21.6 dB against a clean 48 kHz copy, sample-exact length) on a 30 s 24/96 test signal.
+    Part a, the encoder: opusenc.yml builds opusenc (with libogg, opus, opusfile, libopusenc) for Linux x86_64/aarch64/
+    armhf/arm/i386 (static, musl), Windows x64 and macOS (both CPUs), and smoke-tests each.
+    Part b, staying ahead (helper 1.4.55; `PhoneFiles.pm`, `ApiPhone.pm`, `Opus.pm`): /mallard/api/phone/ahead keeps the
+    asked count of tracks past the playing one ready — Opus (Lyrion's own decoders and sox, then opusenc) or the file
+    itself — re-kept on every playlist move (next, skip, add, reorder), and /mallard/api/phone/file serves one (Range).
+    Mallard asks for Opus when Opus is set. Real Lyrion e2e: flac/alac/aac/mp3/wav/aiff/ogg made Opus 48 kHz, two
+    channels, the right length; the count kept after a skip and after an add.
+    Part c, the phone as Lyrion's player from the plugin (the server's relay, ported): Slimproto.pm first (lib/slimproto.js's
+    frames, held to it by lib/plugin-parity-relay.test.js; it found the server's MAC check let "zz" through as 00).
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

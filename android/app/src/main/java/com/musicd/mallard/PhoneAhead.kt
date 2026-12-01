@@ -62,7 +62,7 @@ internal class PhoneAhead(
         val count = CachePlan.count(metered(), Store.cacheWifi(c), Store.cacheMobile(c))
         main.removeCallbacks(watch); watch.run()
         fetcher.execute {
-            val ids = runCatching { client()?.phoneAhead(playerId, count) ?: emptyList() }.getOrElse { AppLog.line("CACHE", "the queue ahead didn't come: ${it.message}"); return@execute }
+            val ids = runCatching { client()?.phoneAhead(playerId, count, asOpus) ?: emptyList() }.getOrElse { AppLog.line("CACHE", "the queue ahead didn't come: ${it.message}"); return@execute }
             val todo = CachePlan.toFetch(ids.map { CachePlan.key(it, asOpus) }, count) { StreamCache.complete(c, it) }
             var done = 0
             for (key in todo) {

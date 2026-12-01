@@ -47,6 +47,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Mallard finds Mallard in Lyrion too: the Wi-Fi search asks Lyrion's port (9000) as well as the server's (3390), and says which it found.
 - Added - Mallard signs in to Lyrion when Lyrion has a password: it asks for Lyrion's username and password once, and keeps them.
 - Added - Mallard: Lyrion's settings pages fit its viewer when Mallard runs in Lyrion, as they do through the server.
+- Added - Mallard helper 1.4.55 keeps the phone's next tracks ready itself, away from home: as many as Mallard's cache-ahead count past the one playing, from your library, Qobuz or TIDAL, as Opus 256k (made by the plugin's own encoder) or the file itself bit-perfect. Mallard asks for Opus when that is what it is set to.
+- Fixed - The phone's player refuses a malformed player address instead of reading it as zeros.
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).
