@@ -605,8 +605,8 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     shaped like ListenBrainz Fresh Releases' (the real one untouched, never copied) — server and plugin walked alike, and
     it FOUND: the plugin's engine looked albums up only if its index happened to be built already, so after a Lyrion
     restart a release the library holds opened the plugin's page instead of the library's. The engine now waits for the
-    index, as everything else does. Alike on a real Lyrion: the rows, its folders, releases and pages (11 checks): *in a
-    pull request.*
+    index, as everything else does. Alike on a real Lyrion: the rows, its folders, releases and pages (11 checks): *on
+    dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
@@ -618,3 +618,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     words were never read. Each version's files are now dated FROM THE VERSION (still the same bytes for the same
     version); 1.4.2 carries it. Reproduced on a real Lyrion 9.2 (old words with 1980 dates: stale; 1.4.2: "Mallard",
     "A modern UI experience"): *on dev (testing).*
+72. **Pitchfork review text in a review page's TITLE** (found 1 Dec by the plugin port's stand-in e2e, item 70): opening a
+    Pitchfork Reviews review, Lyrion titles the new page with the WHOLE label of the row that opened it — "Artist -
+    Album" over "Score 9.0/10 · date · genre - <the review's capsule>" — and the engine passed that title on whole: the
+    rows were withheld, the title wasn't. Review text must never reach a client (UK-law rule). For a REVIEW_TEXT_TAGS
+    plugin the engine now keeps a page title's first line only and never passes on its text window (`window.textarea`),
+    on the server (lib/apps.js) and in the plugin (Apps.pm, helper 1.4.25). lib/pitchforkreviews.test.js's detail page now
+    carries the title and text window Lyrion really sends (it failed on the old code), the parity table holds both sides
+    alike, and a stand-in Pitchfork Reviews on a real Lyrion, walked through the server and the plugin three levels deep,
+    finds no review text anywhere: *in a pull request.*

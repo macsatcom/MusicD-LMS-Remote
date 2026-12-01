@@ -8,6 +8,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Fixed - Random Album Radio now steps aside while Lyrion's own Don't Stop The Music is on for that player (it kept adding albums as well).
+- Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).
 - Added - Mallard helper 1.4.23 searches every app in Lyrion itself (not used by the apps yet).
 - Added - Mallard helper 1.4.22 saves albums to Listen Later and fills Home's Listen Later rows itself (not used by the apps yet).
