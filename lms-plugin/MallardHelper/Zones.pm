@@ -101,6 +101,42 @@ sub nowPlayingFallback {
 		service => (($t->{url} // '') =~ /^qobuz:/i ? 'qobuz' : undef) }, tracks => [] };
 }
 
+# A `syncgroups ?` answer: each group's member ids and names.
+sub syncGroupsOf {
+	my $r = shift;
+	return [ map { { members => [ grep { length } split /,/, ($_->{sync_members} // '') ], names => [ grep { length } split /,/, ($_->{sync_member_names} // '') ] } }
+		@{ ref $r->{syncgroups_loop} eq 'ARRAY' ? $r->{syncgroups_loop} : [] } ];
+}
+
+# A `dontstopthemusicsetting` menu: each provider and the one ticked ("0": none).
+sub dstmOf {
+	my $r = shift;
+	my (@options, $current);
+	$current = '0';
+	for my $it (@{ ref $r->{item_loop} eq 'ARRAY' ? $r->{item_loop} : [] }) {
+		my $cmd = ref $it eq 'HASH' && ref $it->{actions} eq 'HASH' && ref $it->{actions}{do} eq 'HASH' ? $it->{actions}{do}{cmd} : undef;
+		next unless ref $cmd eq 'ARRAY' && @$cmd >= 3;
+		my $key = '' . $cmd->[2];
+		push @options, { key => $key, text => (defined $it->{text} && length $it->{text} ? $it->{text} : $key) };
+		$current = $key if _one($it->{radio});
+	}
+	return { options => \@options, current => $current };
+}
+
+# A `playerpref <name> ?` answer's value (undef: none).
+sub prefOf { my ($r, $name) = @_; exists $r->{_p2} ? $r->{_p2} : exists $r->{_p3} ? $r->{_p3} : exists $r->{$name} ? $r->{$name} : undef }
+
+# What the Player pane draws in one answer (lib/zonesview.js playerSettingsOut).
+sub playerSettingsOut {
+	my ($id, $got, $players) = @_;
+	my %prefs = map { my $v = $got->{prefs}{$_}; my $c = $v; ($_ => (defined $c && $c ne '' ? $v : undef)) } keys %{ $got->{prefs} };   # a COPY compared (JSON::XS)
+	my ($player) = grep { $_->{id} eq $id } @$players;
+	my ($group) = grep { my $g = $_; grep { $_ eq $id } @{ $g->{members} } } @{ $got->{groups} };
+	return { id => $id, name => (defined $got->{name} ? $got->{name} : $player ? $player->{name} : ''), model => ($player ? $player->{model} : ''), power => $got->{power},
+		modes => $got->{modes}, prefs => \%prefs, dstm => $got->{dstm},
+		sync => { members => ($group ? [ grep { $_ ne $id } @{ $group->{members} } ] : []), others => [ map { { id => $_->{id}, name => $_->{name} } } grep { $_->{id} ne $id } @$players ] } };
+}
+
 # For the parity test.
 sub _zones { my ($players, $statuses) = @_; zonesOut($players, sub { $statuses->{ $_[0] } }) }
 sub _np { my ($records, $t) = @_; my $r = nowPlayingRecord($records, $t); $r ? $r->{offset} : undef }
