@@ -508,6 +508,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     On a real Lyrion, the same 16 changes made on the server and then on the plugin from the same start give the same
     answers, the same stored documents and the same Library wall after each. Saving a COVER from Lyrion waits for the
     artwork step (501 until then): *on dev (testing).*
+    Part 3d (helper 1.4.11): the players from the plugin — the zone list, a zone's state with Now playing's quality line,
+    the queue, Now playing's album, and every transport request (play/pause/next/previous/stop, seek, volume and mute,
+    play from here, remove from the queue, move to another room, pause all, mute all), each mode a concrete value
+    (lib/zonesview.js, moved out of index.js; Zones.pm ports it with lms.js's status reading). On a real Lyrion with a
+    connected player, 35 reads and requests (good and bad) answered alike, and the player's state after each the same.
+    "This phone" waits for the phone's own step: *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
