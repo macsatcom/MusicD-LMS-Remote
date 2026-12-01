@@ -235,10 +235,12 @@ tags, no automatic releases, no cluttered history.
 - **Mallard updates itself** (owner request, as Mandarin's app does):
   `AppUpdate.kt` reads `mallard.json` ({version, code, url, sha256, notes})
   from `releases/download/<tag>/`, offers it on Home (Mandarin's `up_icon`
-  banner, Update / Later) and in Settings → System, and Update opens the
-  APK's link in the BROWSER, which downloads and installs it. MALLARD NEVER
-  INSTALLS AN APK ITSELF: no `REQUEST_INSTALL_PACKAGES`, no download-then-
-  launch-the-installer. 0.2.0-t32 to t41 did, as Mandarin does, and Play
+  banner, Update Now / Not Now — Not Now hides it 24 h, core HomeToasts) and in Settings → System, and Update Now hands
+  the APK to ANDROID'S DOWNLOAD SERVICE (owner, 1 Dec, "method b": DownloadManager into Mallard's own downloads folder, ONE
+  copy, SHA-256 checked when done, installed from Android's "downloaded" notification; the browser only as fallback).
+  MALLARD NEVER INSTALLS AN APK ITSELF: no `REQUEST_INSTALL_PACKAGES`, no download-then-
+  launch-the-installer (Mandarin and Rouen do: in-app download, FileProvider, ACTION_VIEW — their install history
+  vouches for them). 0.2.0-t32 to t41 did, as Mandarin does, and Play
   Protect blocked every one as "Harmful app" — even signed with the owner's
   private key: a new sideloaded app with no install history that fetches and
   installs APKs is what its dropper model blocks (Mandarin's history vouches

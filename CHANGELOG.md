@@ -11,6 +11,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
   Qobuz or TIDAL row) is shown as a library album only when the ARTIST matches too. Listen Later's "DJ Plead – Please"
   was shown on Home's Wish List row as Pet Shop Boys' Please, the library's only album of that name. Mallard in Lyrion
   1.5.1.
+- Changed - Mallard's Update Now downloads the new version with Android's own download service, keeping one copy and checking it, and Android's "downloaded" notification installs it with one tap (the browser kept every download as another file).
 
 ## v1.0.90
 

@@ -1,9 +1,13 @@
 package com.musicd.mallard
 
 import android.app.Activity
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -12,22 +16,26 @@ import androidx.compose.runtime.mutableStateOf
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.MallardRelease
 import org.json.JSONObject
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.security.MessageDigest
 import java.net.URL
 import java.util.concurrent.Executors
 
 /**
  * Mallard keeps itself up to date: it reads the `mallard.json` CI publishes beside each APK (core's [MallardRelease]
- * says which releases, and what is newer), offers a newer build on Home and in Settings → System, and Update hands the
- * APK's link to the browser, which downloads it and installs it over the top (the same signing key every time, so
- * nothing is uninstalled and the app's settings stay).
+ * says which releases, and what is newer), offers a newer build on Home and in Settings → System, and Update Now hands
+ * the APK to ANDROID'S OWN DOWNLOAD SERVICE (owner, 1 Dec, "method b"): it downloads with its progress notification into
+ * Mallard's own downloads folder, ONE copy (the last download is removed first), its SHA-256 is checked against the
+ * manifest's, and Android's "downloaded" notification installs it with one tap, over the top (the same signing key every
+ * time, so nothing is uninstalled and the app's settings stay). The browser is the fallback when the service won't.
  *
  * THE APP NEVER INSTALLS AN APK ITSELF (no REQUEST_INSTALL_PACKAGES, no download-and-launch-the-installer). Mallard
- * 0.2.0-t32 to t41 did, as Mandarin's app does, and Google Play Protect blocked every one of them as a "Harmful app",
- * even signed with the owner's private key: a new, sideloaded app with no install history that fetches and installs
- * APKs is the pattern its dropper model blocks, where Mandarin's years of installs vouch for it. The browser has that
- * permission already, and the download is then the browser's, scanned as any download is.
+ * 0.2.0-t32 to t41 did, as Mandarin's and Rouen's apps do, and Google Play Protect blocked every one of them as a
+ * "Harmful app", even signed with the owner's private key: a new, sideloaded app with no install history that fetches
+ * and installs APKs is the pattern its dropper model blocks, where Mandarin's years of installs vouch for it. Opened from
+ * Android's own download notification, the install is the download service's, scanned as any download is.
  */
 object AppUpdate {
     private const val TAG = "AppUpdate"
@@ -66,17 +74,71 @@ object AppUpdate {
     /** [a] closed or destroyed (the phone turned while it downloaded): no dialog, no installer, from it. */
     private fun gone(a: Activity) = a.isFinishing || a.isDestroyed
 
-    /** Update: the newer build's APK opened in the browser, which downloads it and offers to install it. */
+    /** Update Now: the newer build downloaded by Android's download service, installed from its notification. */
     fun installNow(activity: Activity) {
         if (gone(activity)) return
         val r = latest.value
-        if (r != null && r.newerThan(BuildConfig.VERSION_CODE)) { openInBrowser(activity, r); return }
+        if (r != null && r.newerThan(BuildConfig.VERSION_CODE)) { download(activity, r); return }
         lookup(true) { ok ->
             if (gone(activity)) return@lookup
             val n = latest.value
-            if (n != null && n.newerThan(BuildConfig.VERSION_CODE)) openInBrowser(activity, n)
+            if (n != null && n.newerThan(BuildConfig.VERSION_CODE)) download(activity, n)
             else toast(activity, if (!ok) "Couldn't reach GitHub to look for an update" else "Mallard is up to date (v${BuildConfig.VERSION_NAME})")
         }
+    }
+
+    private const val PREFS = "app_update"
+    private const val KEY_ID = "download_id"
+    private const val APK_TYPE = "application/vnd.android.package-archive"
+
+    /** [r]'s APK through DownloadManager: one copy, checked when done; the browser if the service refuses. */
+    private fun download(activity: Activity, r: MallardRelease) {
+        val dm = activity.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager ?: return openInBrowser(activity, r)
+        val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.getLong(KEY_ID, -1L).takeIf { it >= 0 }?.let { runCatching { dm.remove(it) } }   // one copy: the last one goes, file and all
+        val dir = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+        dir?.listFiles { f -> f.name.startsWith("mallard") && f.name.endsWith(".apk") }?.forEach { it.delete() }   // and any left behind
+        val name = "mallard-${r.version}.apk"
+        val id = runCatching {
+            dm.enqueue(DownloadManager.Request(Uri.parse(r.url))
+                .setTitle("Mallard ${r.version}")
+                .setDescription("Tap when it has downloaded to install it")
+                .setMimeType(APK_TYPE)
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalFilesDir(activity, Environment.DIRECTORY_DOWNLOADS, name))
+        }.getOrElse { Log.w(TAG, "download service refused: ${it.message}"); return openInBrowser(activity, r) }
+        prefs.edit().putLong(KEY_ID, id).apply()
+        watch(activity.applicationContext, dm, id, r)
+        toast(activity, "Downloading Mallard ${r.version} — tap Android's notification when it's done to install it")
+    }
+
+    /** When [id] is done: a file whose SHA-256 isn't the manifest's is removed (never installed); a failure says so. */
+    private fun watch(app: Context, dm: DownloadManager, id: Long, r: MallardRelease) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                if (i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) != id) return
+                runCatching { app.unregisterReceiver(this) }
+                val (status, local) = dm.query(DownloadManager.Query().setFilterById(id)).use { cur ->
+                    if (!cur.moveToFirst()) return
+                    cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) to
+                        cur.getString(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
+                }
+                if (status != DownloadManager.STATUS_SUCCESSFUL) { toast(app, "Mallard ${r.version} didn't download — try Update Now again"); return }
+                if (r.sha256.isEmpty() || local == null) return
+                work.execute {
+                    val ok = runCatching { sha256(File(Uri.parse(local).path!!)) == r.sha256.lowercase() }.getOrDefault(false)
+                    if (!ok) main.post { runCatching { dm.remove(id) }; toast(app, "The download of Mallard ${r.version} didn't check out, so it was removed — try again") }
+                }
+            }
+        }
+        androidx.core.content.ContextCompat.registerReceiver(app, receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED)   // the download service's broadcast
+    }
+
+    private fun sha256(f: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        f.inputStream().use { input -> val buf = ByteArray(64 * 1024); while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) } }
+        return md.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun openInBrowser(activity: Activity, r: MallardRelease) {
