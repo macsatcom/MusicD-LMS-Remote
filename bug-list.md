@@ -528,6 +528,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     in Zones.pm). 21 reads and changes alike on a real Lyrion, the player's state after each the same. FOUND ON THE WAY
     (server): a pref posted with no value wrote the words "undefined" or "null" into the player's settings; now 400
     (both apps always send one): *on dev (testing).*
+    Part 3g (helper 1.4.14): the app's settings and Dynamic Playlists from the plugin — Home rows (repaired, a new row
+    appended switched on), the feature switches, the Shelf and share-card switches (the store's "settings", without the
+    login and keys); Dynamic Playlists listed, opened, played whole, made, saved over, deleted (lib/liveplaylists.js made
+    pure: makeRules/ordered/summaryOf; Settings.pm and LivePlaylists.pm port them and lib/features.js's rules). Alike on a
+    real Lyrion: the reads, and the same 19 changes on the server and on the plugin from one start: *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
