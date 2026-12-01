@@ -656,7 +656,16 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     letter (Björk → "bj-rk"), so those albums never found their Pitchfork score; accents now come off as Pitchfork's own
     addresses do (bjork-homogenic). The record label is null here until the labels step. Alike on a real Lyrion against
     stand-ins for Music & Artist Information and Pitchfork's pages (11 checks, the card's switch both ways, a review of
-    another artist refused on both, and no review text in any answer): *in a pull request.*
+    another artist refused on both, and no review text in any answer): *on dev (testing).*
+    Part 5d (helper 1.4.32): finding an album's cover — the editor's grid (ApiCovers.pm): Music & Artist Information's
+    covers, Cover Art Archive by the files' MusicBrainz id, a MusicBrainz release-group search, iTunes; and the grid's
+    picture preview. Covers.pm ports lib/albumart.js's matching rules (now plain functions there). UrlGuard.pm is the
+    plugin's SSRF guard (lib/urlguard.js's private-address rules; names resolved by Lyrion's own non-blocking resolver,
+    one IPv4 address where the server checks every address; Lyrion itself the one exemption, as the server's). Saving
+    a cover comes next. Alike on a real Lyrion against stand-ins for Music & Artist Information, MusicBrainz and iTunes
+    (20 checks: every source, a tribute band's release group and iTunes' "(Deluxe)" refused, the same picture bytes from
+    Lyrion itself, and private, cloud-metadata, unresolvable and non-picture addresses refused on both):
+    *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
