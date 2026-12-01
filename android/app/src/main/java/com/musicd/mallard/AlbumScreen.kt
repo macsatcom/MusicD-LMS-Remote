@@ -270,7 +270,8 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             else BoxWithConstraints(Modifier.fillMaxSize()) {
                 val listState = androidx.compose.foundation.lazy.rememberLazyListState()
                 val tabsScroll = androidx.compose.foundation.rememberScrollState()
-                val held = rememberHeldTabs(listState)
+                val topPx = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.roundToPx() }   // pad's top: the corner buttons' room
+                val held = rememberHeldTabs(listState, topPx)
                 LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = listState, contentPadding = pad) {
                     item { PhoneHead(a, cover, minOf(maxWidth * 0.67f, 300.dp), extras, onPage, badges = {
                         SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart))
@@ -283,7 +284,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         else -> trackItems(a, head = false)
                     }
                 }
-                HeldTabs(held, tab, versions?.size ?: 0, tabsScroll) { tab = it }
+                HeldTabs(held, topPx, 64.dp, tab, versions?.size ?: 0, tabsScroll) { tab = it }
             }
             // Back at the corner, over the glow.
             FilledIconButton(onClick = onBack, colors = disc, modifier = Modifier.parity("album.back", Contract.label("album.back")).padding(start = 12.dp, top = 12.dp).size(40.dp).align(Alignment.TopStart)) {

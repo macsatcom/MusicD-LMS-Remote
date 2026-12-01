@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Mallard's album page: as it scrolls, nothing slides under Back, Edit and Share any more (Play Now and Queue did); the page is cut off under them and the tabs are held just below them.
 - Added - The queue shows each track's number on its album, left of its title as on the album page, in both apps (issue #345; Mallard helper 1.4.73).
 - Fixed - Away from home, plugins' icons (Radio, Apps, TIDAL, Qobuz…) showed as blank squares: they are Lyrion's own files, which the tailnet doesn't let in. Mallard now asks the plugin for them (/api/icon: pictures only) (Mallard helper 1.4.72).
 - Fixed - A plugin's settings page fits the phone's width again (ListenBrainz Fresh Releases' ran off the right edge): indented boxes, long lines and wide tables are held to the screen.
