@@ -449,6 +449,8 @@ tags, no automatic releases, no cluttered history.
   1.4.17 shares (`Share.pm` = lib/share.js + lib/shareimport.js, `ApiShare.pm`). NEVER `use IO::Compress::*`: Lyrion bundles an
   old IO::Compress::Gzip::Constants that a system IO::Compress::Gzip refuses, and the plugin stops loading — gzip is
   written by hand over Compress::Raw::Zlib, as Slim::Utils::Compress does. Only the real-Lyrion e2e sees a load failure.
+  1.4.18 the services (`Services.pm` = lib/services.js decide/rootStatus + lib/onlinelib.js answer, `ApiServices.pm`): a
+  command Lyrion can't dispatch (the plugin isn't there) never runs and never calls back — read the request's status.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

@@ -1,0 +1,84 @@
+package Plugins::MallardHelper::Services;
+
+# THE STREAMING SERVICES, IN THE PLUGIN (bug-list item 70, Step 3): ports of lib/services.js (which services Lyrion has,
+# which are signed in: the root menu read, a probe that failed or came back empty while Lyrion settles keeps what was
+# last known) and of lib/onlinelib.js (the streaming albums in the library, and why there may be none, in the words both
+# apps show). lib/plugin-parity.test.js holds them to the server's. Change one, change both.
+
+use strict;
+use B ();
+
+our @SERVICE_TAGS = qw(qobuz tidal deezer spotty);
+our %SERVICE_LABEL = (qobuz => 'Qobuz', tidal => 'TIDAL', deezer => 'Deezer', spotty => 'Spotify');
+our @PREFS = ('plugin.state:OnlineLibrary', 'plugin.onlinelibrary:enable_PLUGIN_QOBUZ', 'plugin.onlinelibrary:enable_PLUGIN_TIDAL', 'plugin.qobuz:dontImportPurchases');
+
+sub _isNum { my $v = shift; my $f = B::svref_2object(\$v)->FLAGS; ($f & (B::SVf_IOK() | B::SVf_NOK())) && !($f & B::SVf_POK()) }
+# JavaScript's truthiness of a JSON value (the text "0" is true there).
+sub _truthy { my $v = shift; return 0 unless defined $v; return ($$v ? 1 : 0) if ref $v && ref $v ne 'HASH' && ref $v ne 'ARRAY'; return 1 if ref $v; return $v != 0 ? 1 : 0 if _isNum($v); return length $v ? 1 : 0 }
+
+# The probed tags: the known services, then any other app Lyrion names, each once.
+sub tagsOf { my $apps = shift; my %seen; [ grep { !$seen{$_}++ } @SERVICE_TAGS, map { $_->{tag} } @$apps ] }
+
+# A service's state from its root menu (once `can` didn't say no).
+sub rootStatus {
+	my ($tag, $r) = @_;
+	my $items = (ref $r eq 'HASH' && ref $r->{item_loop} eq 'ARRAY') ? $r->{item_loop} : [];
+	my @real = grep { ref $_ eq 'HASH' ? %$_ : _truthy($_) } @$items;
+	my $ta = ref $r eq 'HASH' && ref $r->{window} eq 'HASH' ? $r->{window}{textarea} : undef;
+	return { tag => $tag, installed => \1, usable => \0, notice => (_truthy($ta) ? '' . $ta : 'Not signed in'), empty => (_truthy($ta) ? \0 : \1) } unless @real;
+	return { tag => $tag, installed => \1, usable => \1, notice => undef };
+}
+
+# What a probe decides: { list, failed }. [names]: Lyrion's own names for apps (tag → name).
+sub decide {
+	my ($tags, $results, $before, $names, $settling) = @_;
+	my %was = map { ($_->{tag} => $_) } @$before;
+	my (@list, $failed);
+	for my $i (0 .. $#$tags) {
+		my ($tag, $st) = ($tags->[$i], $results->[$i]);
+		if ($st && (_truthy($st->{failed}) || (_truthy($st->{empty}) && $settling))) {
+			$failed = 1;
+			push @list, $was{$tag} if $was{$tag};   # what was last known of it, until a probe answers
+			next;
+		}
+		next unless $st && _truthy($st->{installed});
+		push @list, { tag => $tag, name => ($SERVICE_LABEL{$tag} || $names->{$tag} || $tag), installed => \1, usable => (_truthy($st->{usable}) ? \1 : \0), notice => ($st->{notice} || undef) };
+	}
+	return { list => \@list, failed => ($failed ? \1 : \0) };
+}
+
+# The sentence for one service, and whether it describes a problem the owner can fix.
+sub sayFor {
+	my ($name, $imported, $onlineOn, $importEnabled) = @_;
+	return { say => "$imported $name album" . ($imported == 1 ? '' : 's') . ' in your library.', problem => \0 } if $imported > 0;
+	return { problem => \1, say => "LMS\x{2019}s Online Music Library integration is off, so your $name favourites stay inside the $name plugin and never reach the library. Turn it on in LMS\x{2019}s settings (Online Music Library), then Import now." }
+		if defined $onlineOn && !$onlineOn;
+	return { problem => \1, say => "LMS has $name import switched off \x{2014} it does that by itself if it ever looked before your $name account was signed in. Turn $name back on in LMS\x{2019}s Online Music Library settings, then Import now." }
+		if defined $importEnabled && !$importEnabled;
+	return { problem => \0, say => "No $name albums in your library yet. LMS imports the albums you\x{2019}ve favourited in $name (not every album you\x{2019}ve played) \x{2014} Import now fetches them." };
+}
+
+# GET /api/library/online's answer. [prefs]: { olState, qobuz, tidal, purchases }, each text or undef when unset.
+sub onlineAnswer {
+	my ($records, $prefs, $list, $builtAt) = @_;
+	my %counts = (qobuz => 0, tidal => 0, local => 0);
+	$counts{ ($_->{source} // '') eq 'qobuz' ? 'qobuz' : ($_->{source} // '') eq 'tidal' ? 'tidal' : 'local' }++ for @$records;
+	my $installed = sub { my $tag = shift; my ($s) = grep { $_->{tag} eq $tag } @$list; $s ? (_truthy($s->{installed}) ? \1 : \0) : undef };
+	my $onlineOn = defined $prefs->{olState} ? ($prefs->{olState} eq 'enabled' ? 1 : 0) : undef;
+	my $service = sub {
+		my ($tag, $imported, $importOn) = @_;
+		my $importEnabled = defined $importOn ? ($importOn eq '1' ? 1 : 0) : undef;
+		my $label = $SERVICE_LABEL{$tag} || $tag;
+		return { tag => $tag, name => $label, installed => $installed->($tag), albums => $imported, import_enabled => (defined $importEnabled ? ($importEnabled ? \1 : \0) : undef),
+			%{ sayFor($label, $imported, $onlineOn, $importEnabled) } };
+	};
+	return {
+		online_library => (defined $onlineOn ? ($onlineOn ? \1 : \0) : undef),
+		services => [ grep { !(defined $_->{installed} && !${ $_->{installed} }) || $_->{albums} > 0 } $service->('qobuz', $counts{qobuz}, $prefs->{qobuz}), $service->('tidal', $counts{tidal}, $prefs->{tidal}) ],
+		import_purchases => (defined $prefs->{purchases} ? ($prefs->{purchases} ne '1' ? \1 : \0) : undef),
+		local_albums => $counts{local},
+		index_built_at => $builtAt,
+	};
+}
+
+1;
