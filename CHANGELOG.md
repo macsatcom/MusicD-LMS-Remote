@@ -20,6 +20,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Mallard helper 1.4.33 saves a cover you choose and finds covers for albums with none, kept inside Lyrion (not used by the apps yet).
 - Added - Mallard helper 1.4.34 shows record labels: the Labels screen, label of the week, label search and each album's label (not used by the apps yet).
 - Fixed - A merged record label opened to an empty page from the Labels screen or search; it now shows its albums.
+- Added - Mallard helper 1.4.35 finds record labels itself, from Lyrion's Qobuz information, MusicBrainz and iTunes (not used by the apps yet).
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).

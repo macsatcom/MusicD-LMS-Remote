@@ -685,7 +685,19 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     opened by the name it is LISTED under (both apps' tiles and search rows send it), and a merged label listed under its
     new name — or asked for by a merged source's name — opened an EMPTY page; it now finds its albums. Finding labels
     (Lyrion's Qobuz label, MusicBrainz, iTunes) comes next. Alike on a real Lyrion over seeded labels with an override,
-    a merge and a management credit (21 checks): *in a pull request.*
+    a merge and a management credit (21 checks): *merged (#302).*
+    Part 5g (helper 1.4.35): the plugin FINDS labels itself (owner, 1 Dec: "Lyrion + free lookups" — no accounts, no
+    keys; Discogs, TheAudioDB, the qobuz.com scrape, the file-tag pass and label logos are not ported). LabelScan.pm, for
+    each album with no label: Lyrion's own album info for a Qobuz album (the Qobuz plugin's "Music Label: …", asked again
+    once 2.5 s later), then MusicBrainz (the album's release by its id, else a release search, through the one gate),
+    then iTunes (refused → left out for the rest of the scan). Saved as found in labels-cache, the server's own shape;
+    an album every source missed rests 30 days. It runs only while Labels is on and NO server mirrors the store (then
+    the server owns labels-cache), stops while Lyrion scans, at most every 12 hours unless asked. Routes:
+    labels-scan-status, labels-scan-log, labels/rescan, labels/rescan-force, POST settings/labels. What each source's
+    answer says is lib/labelsources.js, now shared by lib/labels.js and lib/lmslabels.js, and LabelSources.pm, held
+    together by the parity test. On a real Lyrion with no server, stand-ins for MusicBrainz and iTunes (20 checks): three
+    labels found, a booking credit refused, the log, Rescan, a forced rescan, refused while a server mirrors. Lyrion's
+    Qobuz step is held by the parity table only (the sandbox library has no Qobuz album): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

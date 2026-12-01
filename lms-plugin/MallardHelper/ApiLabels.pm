@@ -8,7 +8,8 @@ package Plugins::MallardHelper::ApiLabels;
 # and the label each album is for the search, the album page's About, the Shelf and the Library's label facet. The labels
 # come from the store's labels-cache (the labels found; a server mirrors its own), labels-override and labels-merges. As
 # on the server, the label LISTS exist only while Labels is on in Settings; an album's own label is read either way.
-# Finding labels (Lyrion's Qobuz label, MusicBrainz, iTunes) is the next step: until then scanning is false here.
+# Finding them is LabelScan.pm's: GET labels-scan-status, labels-scan-log; POST labels/rescan, labels/rescan-force and
+# settings/labels { enabled } — refused while a server mirrors the store (it finds them then).
 
 use strict;
 use Scalar::Util ();
@@ -20,7 +21,9 @@ use Plugins::MallardHelper::Store;
 
 my ($src, $srcKey, $built, $builtKey);
 
-sub routes { ('home/label-of-the-week' => \&_week, 'filters/labels' => \&_list, 'label-albums' => \&_albums, 'settings/labels' => \&_settings) }
+sub routes { ('home/label-of-the-week' => \&_week, 'filters/labels' => \&_list, 'label-albums' => \&_albums, 'settings/labels' => \&_settings,
+	'labels-scan-status' => \&_status, 'labels-scan-log' => \&_log) }
+sub posts { ('labels/rescan' => sub { _rescan(0, @_) }, 'labels/rescan-force' => sub { _rescan(1, @_) }, 'settings/labels' => \&_setEnabled) }
 
 sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
 
@@ -78,8 +81,10 @@ sub _list {
 		my $ix = shift;
 		my $lx = labelIndex($ix);
 		my $list = Plugins::MallardHelper::Labels::list($lx, sources());
-		my $noDataYet = !@$list && !($ix && @{ $ix->{records} });   # nothing yet: still reading
-		$done->(200, { labels => $list, scanning => ($noDataYet ? \1 : \0), progress => 0, count => 0 + @{ $lx->{order} } });
+		Plugins::MallardHelper::LabelScan::maybe() if enabled();   # a scan when none has run, or the last is stale
+		my $st = Plugins::MallardHelper::LabelScan::status();
+		my $noDataYet = !@$list && (${ $st->{scanning} } || !($ix && @{ $ix->{records} }));   # nothing yet: still finding
+		$done->(200, { labels => $list, scanning => (${ $st->{scanning} } || $noDataYet ? \1 : \0), progress => $st->{progress}, count => 0 + @{ $lx->{order} } });
 	});
 }
 
@@ -92,7 +97,46 @@ sub _albums {
 
 sub _settings {
 	my ($q, $done) = @_;
-	Plugins::MallardHelper::Index::ready(sub { $done->(200, { enabled => (enabled() ? \1 : \0), count => 0 + @{ labelIndex(shift)->{order} }, scanning => \0 }) });
+	Plugins::MallardHelper::Index::ready(sub { $done->(200, { enabled => (enabled() ? \1 : \0), count => 0 + @{ labelIndex(shift)->{order} }, scanning => Plugins::MallardHelper::LabelScan::status()->{scanning} }) });
+}
+
+sub _status {
+	my ($q, $done) = @_;
+	Plugins::MallardHelper::Index::ready(sub { $done->(200, { %{ Plugins::MallardHelper::LabelScan::status() }, count => 0 + @{ labelIndex(shift)->{order} } }) });
+}
+
+# Off, or a server finds the labels while it runs: refused, as the server refuses a scan while Labels is off.
+sub _refused {
+	my $done = shift;
+	return $done->(409, { error => 'Labels is off in Settings' }), 1 unless enabled();
+	return $done->(409, { error => 'The Mallard server finds the labels while it runs', server => \1 }), 1 if Plugins::MallardHelper::Store::mirrored();
+	return 0;
+}
+
+sub _rescan {
+	my ($force, $q, $done) = @_;
+	return if _refused($done);
+	my $why = Plugins::MallardHelper::LabelScan::rescan($force);
+	$done->(200, length $why ? { ok => \0, reason => $why } : { ok => \1 });
+}
+
+sub _setEnabled {
+	my ($q, $done) = @_;
+	return $done->(400, { error => 'enabled required' }) unless exists $q->{enabled} && defined $q->{enabled};
+	my $was = enabled();
+	return unless Plugins::MallardHelper::ApiSettings::_save({ labels => (Plugins::MallardHelper::JS::truthy($q->{enabled}) ? \1 : \0) }, $done);
+	Plugins::MallardHelper::LabelScan::start() if enabled() && !$was;   # switched on: find them now, not at the next hourly check
+	$done->(200, { ok => \1, enabled => (enabled() ? \1 : \0) });
+}
+
+# The scan log, as text (an attachment when there is one).
+sub _log {
+	my ($q, $done) = @_;
+	my $f = Plugins::MallardHelper::LabelScan::logFile();
+	my $text;
+	if (-s $f && open(my $fh, '<:raw', $f)) { local $/; $text = <$fh>; close $fh }
+	return $done->(200, \"No scan log yet \xe2\x80\x94 run a scan first.\n", { 'Content-Type' => 'text/plain; charset=utf-8' }) unless defined $text;
+	$done->(200, \$text, { 'Content-Type' => 'text/plain; charset=utf-8', 'Content-Disposition' => 'attachment; filename="labels-scan.log"' });
 }
 
 1;

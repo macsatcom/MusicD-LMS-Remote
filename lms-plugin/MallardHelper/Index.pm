@@ -110,6 +110,7 @@ sub _finish {
 	my @w = splice @waiters;
 	$_->($index) for @w;
 	Plugins::MallardHelper::ArtStore::sweep($index->{records}) if $index && $built;   # covers for albums with none, in the background
+	Plugins::MallardHelper::LabelScan::start() if $index && $built;   # labels for albums with none (only while Labels is on and no server finds them)
 }
 
 1;
