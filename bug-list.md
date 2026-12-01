@@ -697,7 +697,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     answer says is lib/labelsources.js, now shared by lib/labels.js and lib/lmslabels.js, and LabelSources.pm, held
     together by the parity test. On a real Lyrion with no server, stand-ins for MusicBrainz and iTunes (20 checks): three
     labels found, a booking credit refused, the log, Rescan, a forced rescan, refused while a server mirrors. Lyrion's
-    Qobuz step is held by the parity table only (the sandbox library has no Qobuz album): *in a pull request.*
+    Qobuz step is held by the parity table only (the sandbox library has no Qobuz album): *merged (#303).*
+    Part 5h (helper 1.4.36): merging label tiles in the plugin — POST labels/merge { items: [target, ...sources] } and
+    DELETE labels/merge/<sourceKey>, writing labels-merges in the server's shape; refused while Labels is off, and while a
+    server mirrors the store (it keeps the merges then). The merge rule is lib/labelmerges.js (out of lib/labels.js) and
+    Labels.pm mergeDoc/unmergeDoc; the parity test runs the server's own mergeLabels/unmerge over its file against the
+    plugin over the store, step by step. FOUND AND FIXED (server): a merge whose target or a source was null answered 500;
+    now "Invalid target", and a null source is passed over. Label logos stay out (owner: they came from Discogs, with a
+    key). On a real Lyrion, the plugin alone (16 checks): merged under a new name, a source's name opens the merged label,
+    unmerge, the log, both refusals: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
