@@ -805,7 +805,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     test), held to the plugin's DisplayVideo.pm by the parity test (seven breaks caught, two after strengthening: a length
     where 2.5 times the track decides, a video missing a word of the track). Alike on a real Lyrion with a Dailymotion
     stand-in (7 questions: settings off and on, refused while off, nothing playing, three albums). The wall's PAGE is
-    still the server's: serving the web app, the wall and the Shelf from the plugin is Step 6: *in a pull request.*
+    still the server's: serving the web app, the wall and the Shelf from the plugin is Step 6: *merged (#315).*
+    Part 5t (helper 1.4.48): THE DIAGNOSTIC LOG in the plugin (ApiDiagnostics.pm, Scrub.pm = lib/scrub.js): GET/POST
+    diagnostics (the switch, off by default), POST diagnostics/app and /page (Mallard's lines and the web page's errors,
+    only while on, 512 KB and 600 lines a minute), GET diagnostics/log (a file: a header, the plugin's own log, Lyrion's
+    server.log and scanner.log read from its log folder, every line without keys, logins, emails, internet and Tailscale
+    addresses or the user's folder). While on the plugin keeps its own log (<prefs>/plugin/mallard-diagnostics.log, 8 MB
+    and one older): the apps' lines, each API request with its time, a snapshot every five minutes. Lyrion's own log
+    levels are never changed (they are the owner's, and Lyrion saves them). Parity over 24 lines; seven breaks caught, two
+    after strengthening (an already-hidden value, a word letter outside ASCII). On a real Lyrion: 25 checks: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

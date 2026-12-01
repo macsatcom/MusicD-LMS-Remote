@@ -36,6 +36,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - A damaged entry in the play history no longer stops new plays from being recorded.
 - Added - Mallard helper 1.4.46 makes, keeps and restores backups inside Lyrion, in the same format as the server's (not used by the apps yet).
 - Added - Mallard helper 1.4.47 gathers what the wall display shows for the playing album (not used by the apps yet).
+- Added - Mallard helper 1.4.48 keeps the diagnostic log and gives it as a file with Lyrion's own logs, everything private taken out (not used by the apps yet).
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).
