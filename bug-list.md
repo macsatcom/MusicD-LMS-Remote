@@ -709,7 +709,17 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Part 5i (helper 1.4.37): a new playlist and renaming one (POST playlists/create { name } → { id, created }, created
     false when the name was taken and Lyrion made nothing; POST playlists/rename { playlist_id, name }) — playlists are now
     whole in the plugin. Alike on a real Lyrion, server and plugin each under their own names (11 steps: made, the name
-    taken, three empty names, renamed, three refusals, the playlists after, an unknown playlist): *in a pull request.*
+    taken, three empty names, renamed, three refusals, the playlists after, an unknown playlist): *merged (#305).*
+    Part 5j (helper 1.4.38): Pitchfork's review listings (GET pitchfork/reviews?type=latest|best, kept six hours, never
+    an empty one; Latest from the RSS feed when its listing fails) and the outside search (GET search/external: six
+    Pitchfork reviews and six Qobuz albums, ten seconds each, Qobuz only while usable, its albums tokens for qobuz/play).
+    The server's listing code moved out of lib/pitchfork.js into lib/pitchforklist.js, its reading split from its
+    fetching; the plugin's copy is PitchforkList.pm (+ ApiPitchfork.pm), through Pitchfork.pm's one-a-second gate. The
+    order is now newest first and then by ADDRESS, compared as text on both sides (a page's cards come in no fixed order
+    in Perl). Score, Best New Music flag, cover and link only: no review text. Parity test over pages shaped like
+    Pitchfork's (eight breaks caught); alike on a real Lyrion against a Pitchfork stand-in and the Qobuz stand-in, 12
+    questions, and again with the Latest listing refused (the feed). Also the small ones: GET ping, music-mount and
+    shortcut/zones (alike on a real Lyrion): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

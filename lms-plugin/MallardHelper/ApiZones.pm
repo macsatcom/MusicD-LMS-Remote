@@ -1,6 +1,7 @@
 package Plugins::MallardHelper::ApiZones;
 
 # THE PLAYERS, SERVED BY LYRION (bug-list item 70, Step 3), in the server's shapes:
+#   GET  /mallard/api/shortcut/zones           every player, name and id (the iOS Shortcuts)
 #   GET  /mallard/api/zones                    every player, by name
 #   GET  /mallard/api/zone-state?zone=          its state, with Now playing's quality line (lib/quality-routes.js)
 #   GET  /mallard/api/queue?zone=               from the playing track on
@@ -19,7 +20,7 @@ use Plugins::MallardHelper::Zones;
 use constant STATUS_TAGS => 'aldjyKcorTIYXu';   # lib/lms.js playerStatus's own
 my %CONTROL = (play => ['play'], pause => ['pause', '1'], playpause => ['pause'], stop => ['stop'], previous => ['playlist', 'index', '-1'], next => ['playlist', 'index', '+1']);
 
-sub routes { ('zones' => \&_zones, 'zone-state' => \&_zoneState, 'queue' => \&_queue, 'album/now-playing' => \&_nowPlaying) }
+sub routes { ('shortcut/zones' => sub { $_[1]->(200, { zones => [ map { +{ name => $_->{name}, id => $_->{id} } } @{ players() } ] }) }, 'zones' => \&_zones, 'zone-state' => \&_zoneState, 'queue' => \&_queue, 'album/now-playing' => \&_nowPlaying) }
 sub posts { ('control' => \&_control, 'seek' => \&_seek, 'volume' => \&_volume, 'play-from-here' => \&_fromHere, 'queue/remove' => \&_remove,
 	'transfer-zone' => \&_transfer, 'pause-all' => \&_pauseAll, 'mute-all' => \&_muteAll) }
 
