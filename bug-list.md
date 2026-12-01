@@ -821,7 +821,13 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     kept in Lyrion (keys stay out of the plugin, and nothing in Mallard uses them: no label logos): the plugin says "not
     set" and refuses one. On a real Lyrion, the server's answers and the plugin's alike (31 checks: connection, settings
     page, outages, eight prefs read, writes each way, refusals, the depth through the mirror and refused while
-    mirrored), then the depth set by the plugin alone: *in a pull request.*
+    mirrored), then the depth set by the plugin alone: *merged (#317).*
+    Part 5v (helper 1.4.50): WHY THE STRETCH PICK DID OR DID NOT HAPPEN, in the plugin (SmartDebug.pm =
+    lib/smartpicks-debug.js): GET smart-picks/debug walks the build's own pipeline (seeds, hop 1, hop 2, each exclusion
+    named; ?resolve=1 also the services' lookups for the first five), writes nothing and holds today's own picks out of
+    "shown recently". On a real Lyrion with the MusicBrainz/ListenBrainz/Qobuz stand-ins, the server's answer and the
+    plugin's alike before a build and after one and a block (four questions; breaking the hold-out was caught):
+    *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

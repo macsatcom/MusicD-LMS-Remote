@@ -38,6 +38,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Mallard helper 1.4.47 gathers what the wall display shows for the playing album (not used by the apps yet).
 - Added - Mallard helper 1.4.48 keeps the diagnostic log and gives it as a file with Lyrion's own logs, everything private taken out (not used by the apps yet).
 - Added - Mallard helper 1.4.49 answers the apps' questions about Lyrion itself: its settings page, its preferences, the label folder depth (not used by the apps yet).
+- Added - Mallard helper 1.4.50 says why Smart Picks found, or didn't find, its far-out pick (not used by the apps yet).
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).
