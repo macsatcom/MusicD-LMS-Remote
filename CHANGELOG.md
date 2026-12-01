@@ -9,6 +9,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 - Fixed - Random Album Radio now steps aside while Lyrion's own Don't Stop The Music is on for that player (it kept adding albums as well).
 - Added - Mallard helper 1.4.26 browses Qobuz, plays from it and keeps its favourites itself (not used by the apps yet).
+- Added - Mallard helper 1.4.27 says whether a streaming album is in your Qobuz or TIDAL library, and adds or removes it (not used by the apps yet).
+- Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).
 - Added - Mallard helper 1.4.23 searches every app in Lyrion itself (not used by the apps yet).
