@@ -5,6 +5,8 @@ package Plugins::MallardHelper::ApiPlaylists;
 #   GET  /mallard/api/playlist/tracks?playlist_id=
 #   POST /mallard/api/playlist/play          { playlist_id, zone_or_output_id, kind }
 #   POST /mallard/api/playlist/play-track    { playlist_id, zone_or_output_id, index }: loaded, then that track
+#   POST /mallard/api/playlists/add          { playlist_id | name, offsets | offset + tracks }: appended one by one, by url
+#   POST /mallard/api/playlists/delete       { playlist_id }
 # Stored playlists (`playlists …`) are server-global: never a player there. `playlist_id` in playlistcontrol is a SOURCE
 # (that playlist's tracks loaded onto the player); the saved list is never touched by playing it.
 
@@ -13,12 +15,13 @@ use Plugins::MallardHelper::Album;
 use Plugins::MallardHelper::Browse;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Playlists;
+use Plugins::MallardHelper::Writes;
 
 use constant ART_FOR => 10 * 60;   # index.js PLAYLIST_ART_TTL_MS
 my %art;   # playlist id → { art, tracks, at }: never an empty playlist (the state between "created" and "filled")
 
 sub routes { ('playlists' => \&_list, 'playlist/tracks' => \&_tracks) }
-sub posts { ('playlist/play' => \&_play, 'playlist/play-track' => \&_playTrack) }
+sub posts { ('playlist/play' => \&_play, 'playlist/play-track' => \&_playTrack, 'playlists/add' => \&_add, 'playlists/delete' => \&_delete) }
 
 sub _one { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
 sub _ask { my $r = eval { Slim::Control::Request::executeRequest(@_) }; $r }
@@ -91,6 +94,56 @@ sub _playTrack {
 	my $target = $total && $i < $total ? 0 + $i : 0;
 	Slim::Control::Request::executeRequest($client, ['playlist', 'index', $target]) if $target > 0;
 	$done->(200, { ok => \1, index => $target, total => $total });
+}
+
+use constant NO_PLAYLIST_FOLDER => "This server has no Playlists folder set, so it can't save playlists. Set one in LMS Settings \x{2192} Basic Settings \x{2192} Playlists folder.";
+sub _ok { my $r = _ask(undef, [@_]); $r && !$r->isStatusError ? $r : undef }
+sub _folderSet { my $r = _ask(undef, ['pref', 'playlistdir', '?']); my $d = $r ? $r->getResult('_p2') : undef; defined $d && length $d }
+
+sub _delete {
+	my ($q, $done) = @_;
+	my $id = $q->{playlist_id};
+	return $done->(400, { error => 'playlist_id required' }) unless $id;
+	_ok('playlists', 'delete', "playlist_id:$id") or return $done->(500, { error => 'Lyrion could not delete that playlist (is it still there?)' });
+	delete $art{$id};
+	$done->(200, { ok => \1 });
+}
+
+sub _isNum { Plugins::MallardHelper::Writes::isNumber(@_) }
+
+sub _add {
+	my ($q, $done) = @_;
+	my $name = $q->{name} // ''; $name = '' if ref $name; $name =~ s/^\s+|\s+$//g;
+	return $done->(400, { error => 'playlist_id or name required' }) unless $q->{playlist_id} || length $name;
+	Plugins::MallardHelper::Index::ready(sub {
+		my $ix = shift;
+		my @picked;   # through tracksFor, as the album page lists them: a merge's discs in order
+		if (ref $q->{offsets} eq 'ARRAY' && @{ $q->{offsets} }) {
+			for my $off (@{ $q->{offsets} }) { my $rec = defined $off && !ref $off ? $ix->{byOffset}{$off} : undef or next; push @picked, @{ Plugins::MallardHelper::Album::tracksFor($rec) } }
+		}
+		elsif (_isNum($q->{offset}) && ref $q->{tracks} eq 'ARRAY' && @{ $q->{tracks} }) {
+			my $rec = $ix->{byOffset}{ $q->{offset} } or return $done->(404, { error => 'Unknown album offset' });
+			my $ts = Plugins::MallardHelper::Album::tracksFor($rec);
+			for my $i (@{ $q->{tracks} }) { push @picked, $ts->[$i] if defined $i && !ref $i && "$i" =~ /^-?\d+$/ && $i >= 0 && $ts->[$i] }
+		}
+		else { return $done->(400, { error => 'offsets, or offset + tracks, required' }) }
+		return $done->(409, { error => 'Nothing to add (library changed?)' }) unless @picked;
+		my ($id, $created) = ($q->{playlist_id}, 0);
+		unless ($id) {   # a name that is taken: Lyrion makes nothing and names the one there
+			my $r = _ok('playlists', 'new', "name:$name") or return $done->(500, { error => _folderSet() ? 'Lyrion could not make that playlist' : NO_PLAYLIST_FOLDER });
+			my $existing = $r->getResult('overwritten_playlist_id');
+			($id, $created) = defined $existing ? ($existing, 0) : ($r->getResult('playlist_id'), 1);
+			return $done->(500, { error => 'LMS did not return a playlist id' }) unless defined $id;
+		}
+		my ($added, $skipped) = (0, 0);
+		for my $t (@picked) {   # no bulk add: one by one, in order, by url (never title: that renames the library's track)
+			unless ($t->{url}) { $skipped++; next }
+			_ok('playlists', 'edit', 'cmd:add', "playlist_id:$id", "url:$t->{url}") ? $added++ : $skipped++;
+		}
+		return $done->(500, { error => 'Could not add any of those tracks' }) unless $added;
+		delete $art{$id};
+		$done->(200, { ok => \1, playlist_id => "$id", created => ($created ? \1 : \0), added => $added, skipped => $skipped });
+	});
 }
 
 1;

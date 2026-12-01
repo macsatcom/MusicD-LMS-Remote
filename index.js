@@ -1490,28 +1490,7 @@ app.delete("/api/albums/merge/:id", async (req, res) => {
 // OFFSET when the client supplied one — findRecordByName() goes through
 // search.normalize(), which folds a symbol-only title to nothing and would
 // answer null for exactly the albums v1.0.82 just rescued.
-function lmsFavUrlFor(album) {
-  let rec = null;
-  const off = Number(album && album.offset);
-  if (Number.isFinite(off)) rec = index.byOffset.get(off) || null;
-  if (!rec && album && album.title) rec = findRecordByName(album.title, album.artist);
-  if (rec) {
-    // origTitle/origArtist, never the display strings: an owner edit renames
-    // the row in OUR index only, while LMS still knows the album by its scanned
-    // name and matches the favourite on it.
-    return favouriteUrl({
-      favUrl: rec.favUrl,
-      extid:  rec.extid,
-      title:  rec.origTitle  || rec.title,
-      artist: rec.origArtist || rec.subtitle,
-    });
-  }
-  // Not in the library: a Qobuz catalogue album. Slim::Schema::Album::url
-  // returns the extid for an online album, so that is the form to use.
-  const extid = (album && album.extid) ||
-    (album && album.qobuz_id ? "qobuz:album:" + album.qobuz_id : null);
-  return extid || null;
-}
+const lmsFavUrlFor = (album) => makeFavourites.lmsUrlFor(index, album, findRecordByName, favouriteUrl);   // lib/favourites.js (the plugin ports it)
 
 /* Returns { ok, url, reason, error } — never throws, so a caller can always
  * answer the local result regardless.

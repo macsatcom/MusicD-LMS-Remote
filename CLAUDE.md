@@ -438,6 +438,7 @@ tags, no automatic releases, no cluttered history.
   `ApiWrites.pm`): refused (409, server:true) while a server mirrors. The parity test encodes with JSON::PP, which FORGIVES a
   number that was compared as text (`eq`); Lyrion's JSON::XS prints it QUOTED — compare a COPY. Only the real-Lyrion e2e sees it.
   1.4.11 the players (`Zones.pm` = lib/zonesview.js + lms.js playerRecord/statusState/nowPlayingTrack, `ApiZones.pm`).
+  1.4.12 the heart (`ApiFavourites.pm`; Favourites.pm addRow/removeRow/toggleRows/lmsUrlFor/favouriteUrl) and playlist writes.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
