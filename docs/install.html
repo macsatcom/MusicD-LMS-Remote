@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install the server · Mallard</title>
-<meta name="description" content="Install the Mallard server with Docker: one command, written for your setup.">
-<link rel="icon" href="mallard-mark.png">
+<title>Install · Mallard</title>
+<meta name="description" content="Install Mallard in Lyrion Music Server, and move from the old Mallard server.">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -13,146 +12,77 @@
 <header class="pagehead">
   <div class="wrap">
     <a class="back" href="index.html">← Contents</a>
-    <a class="brand" href="index.html"><img src="mallard-mark.png" alt=""><span>Mallard</span></a>
+    <a class="brand" href="index.html"><span>Mallard</span></a>
     <span class="spacer"></span>
     <a class="pill solid" href="downloads.html">Downloads</a>
   </div>
 </header>
 
 <main class="wrap page">
-<h1>Install the server</h1>
-  <p class="lead">The server runs in Docker and talks to Lyrion Music Server over the network (HTTP on Lyrion's web port,
-     9000 unless you changed it). It does not have to run on the same machine as Lyrion. Pick where it runs, fill in the
-     details, and copy the command.</p>
-      <div class="cfg">
-      <div class="cfg-body">
-        <div>
-          <div class="modes" id="modes">
-            <label class="mode sel" data-mode="same">
-              <input type="radio" name="mode" value="same" checked>
-              <div class="m-title">Same machine as LMS</div>
-              <div class="m-sub">Linux host running LMS. Uses host networking so LMS can be auto-discovered.</div>
-            </label>
-            <label class="mode" data-mode="separate">
-              <input type="radio" name="mode" value="separate">
-              <div class="m-title">Separate machine from LMS</div>
-              <div class="m-sub">Another server, NAS or Pi. Point it at your LMS with its IP address.</div>
-            </label>
-            <label class="mode" data-mode="macos">
-              <input type="radio" name="mode" value="macos">
-              <div class="m-title">macOS (Docker Desktop / OrbStack)</div>
-              <div class="m-sub">Host networking isn't available on macOS, so ports are published and the LMS address is set explicitly.</div>
-            </label>
-          </div>
-
-          <div class="fields" style="margin-top:18px">
-            <div class="field" id="f-lmshost">
-              <label for="lmshost">LMS server IP / hostname <span class="req" id="lmshost-req">*</span></label>
-              <input type="text" id="lmshost" value="192.168.1.50" spellcheck="false">
-              <div class="hint" id="lmshost-hint">The address of the machine running Lyrion Music Server.</div>
-            </div>
-            <div class="field" id="f-lmsport">
-              <label for="lmsport">LMS web port</label>
-              <input type="text" id="lmsport" value="9000" spellcheck="false">
-            </div>
-            <div class="field" id="f-appport">
-              <label for="appport">App port on this machine</label>
-              <input type="text" id="appport" value="3390" spellcheck="false">
-              <div class="hint">The port you'll open in your browser.</div>
-            </div>
-
-            <label class="toggle-row">
-              <input type="checkbox" id="mount">
-              <div>
-                <div class="t-title">Mount local music library (read-only)</div>
-                <div class="t-sub">Optional, and worth it if this machine can see your music files: Mallard keeps
-                  the next tracks on the phone from them (This phone), and the label scan reads <code>LABEL</code>
-                  tags straight from them. Mounted read-only; the app never writes to it.</div>
-              </div>
-            </label>
-            <div class="subfields hidden" id="mount-fields">
-              <div class="field">
-                <label for="musicpath">Path to your music on this machine</label>
-                <input type="text" id="musicpath" value="/path/to/your/music" spellcheck="false">
-              </div>
-            </div>
-
-            <label class="toggle-row">
-              <input type="checkbox" id="auth">
-              <div>
-                <div class="t-title">LMS has a username &amp; password</div>
-                <div class="t-sub">Only needed if you've enabled HTTP authentication in LMS.</div>
-              </div>
-            </label>
-            <div class="subfields hidden" id="auth-fields">
-              <div class="field">
-                <label for="lmsuser">LMS username</label>
-                <input type="text" id="lmsuser" value="" spellcheck="false">
-              </div>
-              <div class="field">
-                <label for="lmspass">LMS password</label>
-                <input type="text" id="lmspass" value="" spellcheck="false">
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="out">
-          <div class="note" id="mode-note"></div>
-          <div class="out-tabs">
-            <button id="tab-run" class="sel" type="button">docker run</button>
-            <button id="tab-compose" type="button">docker compose</button>
-          </div>
-          <div class="codebox">
-            <button class="copy-btn" id="copy" type="button">Copy</button>
-            <pre id="cmd"></pre>
-          </div>
-          <p class="after-note" id="after-note"></p>
-          <p class="after-note">Nothing to clone or build — the image is published to the GitHub
-             Container Registry (<code>ghcr.io/meltface-80/musicd-lms-remote</code>) with every
-             release, for x86-64, 64-bit ARM and 32-bit ARM. Needs Docker 20.10 or later. You can
-             also change the LMS host/port later from the in-app <b>Settings</b> screen instead of
-             the environment variables.</p>
-        </div>
-      </div>
-    </div>
-
-  <h2 id="open">Open it</h2>
+<h1>Install Mallard</h1>
+  <p class="lead">Mallard is a plugin for <a href="https://lyrion.org">Lyrion Music Server</a> 9 or later, on any system
+     Lyrion runs on — Linux (PC, Raspberry Pi and other ARM boards), Windows or macOS. Lyrion installs it, runs it and keeps
+     it up to date. Nothing else to install: no container, no Node, no Tailscale on the machine.</p>
+  <h2 id="lyrion">In Lyrion</h2>
   <ol class="steps">
-    <li><b>In a browser</b><span><code>http://&lt;this machine&gt;:3390</code> — the web app. On a phone, add it to the
-        home screen and it runs full screen, like an app (<a href="apps.html#web">how</a>).</span></li>
-    <li><b>On Android</b><span>Install <a href="downloads.html">Mallard for Android</a>; it finds the server on your network by
-        itself.</span></li>
-    <li><b>On a TV or tablet</b><span><code>http://&lt;this machine&gt;:3390/display</code> — the
-        <a href="apps.html#wall">wall display</a>.</span></li>
-    <li><b>Away from home</b><span>Sign the server and the Android app in to Tailscale (<a href="this-phone.html#tailscale">how</a>).</span></li>
-    <li><b>Mallard helper (optional)</b><span>In the app, Settings → LMS server → Plugins → Repositories adds Mallard's
-        repository in one tap; install Mallard helper from Available (<a href="plugins.html#helper">what it does</a>).</span></li>
+    <li><b>Add Mallard's repository</b><span>In Lyrion's web page open Settings → Plugins, scroll to
+        <b>Additional repositories</b>, paste this address and press Apply:
+        <code>https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml</code></span></li>
+    <li><b>Install Mallard</b><span>In the same list, tick <b>Mallard</b> (by MusicD Projects, “A modern UI experience”),
+        press Apply, and let Lyrion restart when it asks. Lyrion may first ask you to accept its warning about plugins
+        from other people.</span></li>
+    <li><b>Open it</b><span><code>http://&lt;your Lyrion&gt;:9000/mallard/</code> in any browser — the same address and
+        port as Lyrion's own page, with <code>/mallard/</code> after it. On an iPhone or iPad, Safari's Share →
+        <b>Add to Home Screen</b> installs it full screen.</span></li>
   </ol>
-  <h2 id="music">Your music folder (optional)</h2>
-  <p>If the machine running the server can see your music files, mount them read-only into the container — the configurator's
-     <b>Mount local music library</b> does it, or add this to <code>docker run</code>:</p>
-  <div class="codebox"><button class="copy-btn" type="button" data-copy>Copy</button><pre>-v /path/to/your/music:/music:ro</pre></div>
-  <p>The Android app then keeps the next tracks of your own music on the phone ahead of time (Qobuz and TIDAL tracks come through <a href="plugins.html#helper">Mallard helper</a> instead), read straight from the folder, and the
-     record-label scan reads each file's <code>LABEL</code> tag. Use the folder Lyrion scans. If it lives somewhere other
-     than <code>/music</code> inside the container, set <code>MUSIC_DIR</code> to match.</p>
-  <h2 id="updating">Updating</h2>
-  <p>Settings → System offers each new release in the app, one tap. Or pull the newest image and recreate the container
-     with the same command — with Compose, <code>docker compose up -d</code> fetches it by itself
-     (<code>pull_policy: always</code>). Everything the app keeps — settings, favourites, play history, caches, the
-     server's Tailscale identity — lives in the <code>musicd-lms-remote-data</code> volume and carries over. The Android app
-     offers its own updates on its Home screen and in Settings → System. Settings → System → Backup keeps a copy of
-     everything the server holds, to bring back if anything goes wrong.</p>
-  <nav class="pager"><a class="back" href="index.html">← Back to contents</a><a class="pill" href="apps.html">Next: On your phone, browser and TV →</a></nav>
+  <h2 id="android">On an Android phone</h2>
+  <ol class="steps">
+    <li><b>Install</b><span><a href="https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-latest/mallard.apk">Download
+        Mallard for Android</a> on the phone (a 64-bit phone, Android 8.0 or later) and open it; Android asks once to allow
+        installing from your browser.</span></li>
+    <li><b>Find Lyrion</b><span>The app looks for Mallard on your Wi-Fi by itself. If it doesn't appear, type Lyrion's
+        address (<code>192.168.1.20:9000</code>). A Lyrion with a password asks for its username and password once.</span></li>
+  </ol>
+  <h2 id="after">Then, if you like</h2>
+  <ul>
+    <li><b>Away from home</b>: Settings → Away from home → Built-in Tailscale. Lyrion fetches Tailscale for its own system,
+        checks it and runs it; sign in once and your phone plays from Lyrion anywhere (<a href="this-phone.html">This phone</a>).</li>
+    <li><b>Off until you switch them on</b>: the Shelf, the wall display, record labels and Smart Picks, in Settings.</li>
+    <li><b>Updates</b>: Lyrion offers each new version of Mallard in its plugin list, and Mallard's Settings → System →
+        Mallard in Lyrion updates it in one tap (Lyrion downloads it and restarts).</li>
+  </ul>
+
+  <h2 id="move">Moving from the Mallard server (Docker)</h2>
+  <p>Until v1.0.90 Mallard ran in its own Docker container beside Lyrion. Moving takes everything with you, and the apps
+     follow by themselves. Do it in this order:</p>
+  <ol class="steps">
+    <li><b>Add the repository and install Mallard in Lyrion</b><span>As above. In Mallard (or the web page), Settings →
+        System → Move to Lyrion has <b>Add to Lyrion</b>, which adds the repository for you; then install Mallard from
+        Lyrion's plugin list and let Lyrion restart.</span></li>
+    <li><b>Update the server to v1.0.90</b><span>Settings → System → Server → Update. This update doesn't update the server:
+        once Lyrion runs Mallard, it <b>moves</b> you — your settings, favourites, album edits and merges, Dynamic Playlists,
+        Home, Smart Picks, play history and rescued covers go into Lyrion as one backup, and the server's Tailscale
+        connection with them, so Lyrion is the same machine on your tailnet with no new sign-in. It checks every few
+        minutes, and moves by itself when Lyrion is ready.</span></li>
+    <li><b>Update Mallard on the phone</b><span>Mallard notices the move and switches to Lyrion by itself (its port, 9000),
+        finding it on your Wi-Fi if it needs to. The web page goes to <code>/mallard/</code> on Lyrion too.</span></li>
+    <li><b>Remove the old container</b><span>Home shows the command, with Copy: <code>docker rm -f &lt;its id&gt;</code> —
+        or delete it in Portainer, Unraid or Synology's Container Manager, and take it out of your docker-compose file.
+        Its data volume stays until you remove it (<code>docker volume rm &lt;name&gt;</code>), as a copy, in case.</span></li>
+  </ol>
+  <p>Lyrion's address and login, and the Discogs, FanArt and YouTube keys, stay behind: Lyrion has its own, and the
+     plugin doesn't use the others. If the move can't finish, the server says why in Settings → System and carries on as
+     before; it tries again later.</p>
+  <nav class="pager"><a class="back" href="index.html">← Back to contents</a><a class="pill" href="downloads.html">Next: Downloads →</a></nav>
 </main>
 
+
 <footer>
-  <p class="coffee"><a href="https://buymeacoffee.com/musicd_projects"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" loading="lazy"></a></p>
+  <p class="coffee"><a href="https://buymeacoffee.com/musicd_projects">☕ Buy me a coffee</a></p>
   <p>Mallard · MIT · © 2026 Music Duck · <a href="https://github.com/meltface-80/MusicD-LMS-Remote">Source on GitHub</a><br>
      Lyrion Music Server is a separate project. Qobuz, TIDAL and Tailscale are trademarks of their owners. This is an
      independent project, affiliated with none of them.</p>
 </footer>
 <script src="site.js"></script>
-<script src="install.js"></script>
 </body>
 </html>

@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How it works · Mallard</title>
-<meta name="description" content="Lyrion, the server, the apps and Tailscale, in brief.">
-<link rel="icon" href="mallard-mark.png">
+<meta name="description" content="How Mallard works inside Lyrion Music Server: the plugin, the apps, This phone and Tailscale.">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -13,7 +12,7 @@
 <header class="pagehead">
   <div class="wrap">
     <a class="back" href="index.html">← Contents</a>
-    <a class="brand" href="index.html"><img src="mallard-mark.png" alt=""><span>Mallard</span></a>
+    <a class="brand" href="index.html"><span>Mallard</span></a>
     <span class="spacer"></span>
     <a class="pill solid" href="downloads.html">Downloads</a>
   </div>
@@ -22,26 +21,29 @@
 <main class="wrap page">
 <h1>How it works</h1>
   <ul class="plain">
-    <li><b>Lyrion Music Server</b> holds your library and your players, scans your music and streams it. Nothing needs
-        installing in it: the server talks to it over the network, as Lyrion's own web pages do, and hears its changes at
-        once through Lyrion's own push channel. The optional <a href="plugins.html#helper">Mallard helper</a> plugin adds
-        what the network can't give: streaming favourites by id, and Qobuz and TIDAL tracks to keep ahead.</li>
-    <li><b>The server</b> (this project, in Docker) reads Lyrion's library once into an index of its own, kept between
-        restarts, and adds what Lyrion doesn't keep: play history, favourites, album edits, merges, rescued artwork, label
-        and Smart Picks data — all in its data volume, never in your files or in Lyrion, and backed up from Settings → System.</li>
-    <li><b>The web app, the wall display and the Android app</b> are its screens. They ask the server; the server asks Lyrion. Play,
-        queue and the transport go to whichever Lyrion player you choose.</li>
-    <li><b>This phone</b>: for each phone the server runs a Lyrion player of its own. Lyrion streams it each track, and the
-        server hands the phone the file, or its Opus, to play; the phone says what it is playing, and Lyrion sees an
-        ordinary player.</li>
-    <li><b>Tailscale</b> is built into the server and the Android app: away from home they find each other over your own private
-        network, and only your own devices get in.</li>
+    <li><b>Lyrion Music Server</b> holds your library and your players, scans your music and plays it. Mallard is one of its
+        plugins: Lyrion installs it, runs it and offers its updates.</li>
+    <li><b>The plugin</b> builds its own index of the library from Lyrion's database, rebuilt when a scan finishes, and adds
+        what Lyrion doesn't keep: play history, favourites, album edits, merges, rescued covers, labels and Smart Picks.
+        They live in Lyrion's preferences folder (<code>plugin/mallard.db</code>, with the covers and backups beside it) —
+        never in your music files — and back up from Settings → System. It serves the apps' API, the web app, the Shelf and
+        the wall display on Lyrion's own port.</li>
+    <li><b>The web app, the wall display and the Android app</b> are its screens. Play, queue and the transport go to
+        whichever Lyrion player you choose.</li>
+    <li><b>This phone</b>: each phone is one of Lyrion's players, run by the plugin, so Lyrion's queue and every remote see
+        it. The music itself comes from the plugin: it fetches each track — your file, or a Qobuz or TIDAL track through
+        their own plugins — makes it Opus or keeps it bit-perfect, as the phone is set, and sends it straight to the
+        phone, keeping the next tracks ready ahead.</li>
+    <li><b>Tailscale</b>, for away from home, is fetched by the plugin for Lyrion's own system when you switch it on, checked
+        and run beside Lyrion, and built into the Android app: they find each other over your own private network, and
+        only your own devices get in — and only to the app's own pages.</li>
   </ul>
   <nav class="pager"><a class="back" href="index.html">← Back to contents</a><a class="pill" href="logs.html">Next: Logs and reporting a problem →</a></nav>
 </main>
 
+
 <footer>
-  <p class="coffee"><a href="https://buymeacoffee.com/musicd_projects"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" loading="lazy"></a></p>
+  <p class="coffee"><a href="https://buymeacoffee.com/musicd_projects">☕ Buy me a coffee</a></p>
   <p>Mallard · MIT · © 2026 Music Duck · <a href="https://github.com/meltface-80/MusicD-LMS-Remote">Source on GitHub</a><br>
      Lyrion Music Server is a separate project. Qobuz, TIDAL and Tailscale are trademarks of their owners. This is an
      independent project, affiliated with none of them.</p>

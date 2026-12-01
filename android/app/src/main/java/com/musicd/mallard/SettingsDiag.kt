@@ -89,7 +89,7 @@ internal fun DiagnosticsBlock(client: () -> ServerClient?, info: (String) -> Uni
             }
         })
     }
-    SetupNote("One file: the server's log — with this phone's and the web app's lines while logging is on — Lyrion's own " +
+    SetupNote("One file: Mallard's log in Lyrion — with this phone's and the web app's lines while logging is on — Lyrion's own " +
         "server and scanner logs, and this phone's recent lines. Look through it before you send it.", Modifier)
 }
 

@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plugins, radio and streaming · Mallard</title>
 <meta name="description" content="Every Lyrion plugin in the app, installing plugins, and your Qobuz and TIDAL albums.">
-<link rel="icon" href="mallard-mark.png">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -13,7 +12,7 @@
 <header class="pagehead">
   <div class="wrap">
     <a class="back" href="index.html">← Contents</a>
-    <a class="brand" href="index.html"><img src="mallard-mark.png" alt=""><span>Mallard</span></a>
+    <a class="brand" href="index.html"><span>Mallard</span></a>
     <span class="spacer"></span>
     <a class="pill solid" href="downloads.html">Downloads</a>
   </div>
@@ -37,13 +36,12 @@
   <p>Settings → LMS server → Plugins lists what is installed and what can be: install, update or remove one, then restart
      Lyrion when asked. Third-party plugins need your agreement once, as in Lyrion's own page. Add a developer's repository
      there too, to try their plugins.</p>
-  <h2 id="helper">Mallard helper</h2>
-  <p>Mallard's own small Lyrion plugin, optional. It reads your Qobuz and TIDAL favourites straight from their plugins, by
-     each album's own id, and gives the server a Qobuz or TIDAL track's stream so the phone can keep it ahead. It only
-     reads: it changes nothing in Lyrion or its other plugins. Add it from Plugins → Repositories in the app (one tap), or
-     in Lyrion's Settings → Plugins → Additional repositories with
-     <code>https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml</code>, then install it from the list. Lyrion's
-     own plugin updater offers each new version.</p>
+  <h2 id="helper">Mallard is a plugin too</h2>
+  <p>Mallard itself is a Lyrion plugin, shown in Lyrion's list as <b>Mallard</b> by MusicD Projects. It reads your Qobuz
+     and TIDAL albums straight from their plugins, by each album's own id, and fetches their tracks for the phone — only
+     through those plugins' own code, read-only: it changes nothing in them. Its repository is
+     <code>https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml</code>; Lyrion's own plugin updater offers each
+     new version, and so does Settings → System → Mallard in Lyrion.</p>
   <h2 id="streaming">Your Qobuz and TIDAL albums in the Library</h2>
   <p>Albums you favourite in Qobuz or TIDAL appear in the Library beside your own files once Lyrion's <b>Online Music
      Library</b> has imported them, and the app notices Lyrion's imports by itself. Settings → LMS server says how many
@@ -54,7 +52,7 @@
 </main>
 
 <footer>
-  <p class="coffee"><a href="https://buymeacoffee.com/musicd_projects"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" loading="lazy"></a></p>
+  <p class="coffee"><a href="https://buymeacoffee.com/musicd_projects">☕ Buy me a coffee</a></p>
   <p>Mallard · MIT · © 2026 Music Duck · <a href="https://github.com/meltface-80/MusicD-LMS-Remote">Source on GitHub</a><br>
      Lyrion Music Server is a separate project. Qobuz, TIDAL and Tailscale are trademarks of their owners. This is an
      independent project, affiliated with none of them.</p>

@@ -31,19 +31,19 @@
     added: "Repository added — its plugins show under Available once LMS has read it",
     remove: "Remove this repository? Plugins installed from it stay installed.",
     // Mallard's own helper plugin (bug-list item 59; the server is its repository): Mallard's words (core PluginRepos)
-    helper: "Mallard helper", helperAdd: "Add Mallard’s repository", helperUpdate: "Update Mallard helper", helperServer: "Add this server’s repository",
+    helper: "Mallard", helperAdd: "Add Mallard’s repository", helperUpdate: "Update Mallard", helperServer: "Add this server’s repository",
     helperNote: "Mallard lives in Lyrion as a plugin: your library, Qobuz, TIDAL and the music sent to your phone away from home all come from it. Add Mallard’s repository, then install Mallard under Available.",
   };
   /** @type {{ repo: string|null, installed: boolean, version: string, running?: string|null, update?: boolean, offered?: string|null,
    *  behind?: boolean, added?: boolean, waiting?: boolean }|null} */ let helper = null;
   /** What the tab says of the helper, or null (core PluginRepos.helperSaid): the version LYRION runs (item 62), an update
    *  only when Lyrion offers one (item 68). */
-  const helperSaid = (h, repos) => !h.installed ? (h.repo && repos.includes(h.repo) ? "Mallard’s repository is added — install Mallard helper under Available." : null)
-    : h.waiting ? "The new Mallard helper is downloaded — restart Lyrion to use it."
-    : h.update ? `Lyrion has Mallard helper ${h.running || "installed"}; ${h.offered || "a newer one"} is ready to install.`
-    : h.behind && !h.added && h.repo ? `Lyrion has Mallard helper ${h.running}; this server has ${h.version}, which the repository Lyrion uses for it doesn’t offer yet. Add this server’s repository to get it.`
-    : h.behind ? `Lyrion has Mallard helper ${h.running}; this server has ${h.version}. Lyrion reads its repositories every five minutes — Update shows here once it offers it.`
-    : h.running ? `Mallard helper ${h.running} is installed and working.` : "Mallard helper is installed, but it didn’t say its version.";
+  const helperSaid = (h, repos) => !h.installed ? (h.repo && repos.includes(h.repo) ? "Mallard’s repository is added — install Mallard under Available." : null)
+    : h.waiting ? "The new Mallard is downloaded — restart Lyrion to use it."
+    : h.update ? `Lyrion has Mallard ${h.running || "installed"}; ${h.offered || "a newer one"} is ready to install.`
+    : h.behind && !h.added && h.repo ? `Lyrion has Mallard ${h.running}; this server has ${h.version}, which the repository Lyrion uses for it doesn’t offer yet. Add this server’s repository to get it.`
+    : h.behind ? `Lyrion has Mallard ${h.running}; this server has ${h.version}. Lyrion reads its repositories every five minutes — Update shows here once it offers it.`
+    : h.running ? `Mallard ${h.running} is installed and working.` : "Mallard is installed, but it didn’t say its version.";
   /** The helper row's button (core PluginRepos.helperDo): "add", "update", "server" (this server's repository) or null. */
   const helperDo = (h, repos) => !h.installed ? (h.repo && !repos.includes(h.repo) ? "add" : null)
     : h.waiting ? null : h.update ? "update" : h.behind && !h.added && h.repo ? "server" : null;

@@ -5,129 +5,78 @@ changed. Work merged into `dev` goes under `## Unreleased` until the owner says 
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
-## Unreleased
+## v1.0.90
 
-- Added - Home tells you when Lyrion has plugin updates (Mallard's own among them): Restart LMS downloads them and restarts Lyrion; Not Now hides the toast on that device for 24 hours. The Plugins page's own Restart LMS stays until Lyrion restarts. Both apps (Mallard helper 1.4.74).
-- Changed - Mallard's own update on Home says Update Now and Not Now; Not Now hides it for 24 hours (it came back each visit before). Settings → System's update still works at any time.
-- Changed - Mallard in Lyrion's diagnostic log keeps the live file and ten archives of 8 MB each (it kept one): a full live file becomes archive 1, each moves up one and the tenth goes.
-- Fixed - Mallard's album page: as it scrolls, nothing slides under Back, Edit and Share any more (Play Now and Queue did); the page is cut off under them and the tabs are held just below them.
-- Added - The queue shows each track's number on its album, left of its title as on the album page, in both apps (issue #345; Mallard helper 1.4.73).
-- Fixed - Away from home, plugins' icons (Radio, Apps, TIDAL, Qobuz…) showed as blank squares: they are Lyrion's own files, which the tailnet doesn't let in. Mallard now asks the plugin for them (/api/icon: pictures only) (Mallard helper 1.4.72).
-- Fixed - A plugin's settings page fits the phone's width again (ListenBrainz Fresh Releases' ran off the right edge): indented boxes, long lines and wide tables are held to the screen.
-- Changed - While Lyrion's own Don't Stop The Music is enabled, it is the one random-album picker: Mallard's Random album radio is hidden from every player's page in Audio Devices (both apps) and the web page's Now playing, and it no longer adds albums anywhere (Mallard helper 1.4.71).
-- Added - Mallard in Lyrion has a test channel, as Mallard's app does: every plugin change on dev is published, under its own version (1.4.70, 1.4.71 …), at one fixed address Lyrion follows — https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml. Add it in Plugins → Repositories and each new build is offered as an update.
-- Fixed - Two backups made in the same second are listed in the same order by the server and by Mallard in Lyrion (it depended on the order the disk listed them).
-- Fixed - Mallard said "Can't reach Mandarin" on the Shelf when Lyrion was slow to answer; it names itself (Mallard) everywhere now.
-- Changed - Plugins → Repositories describes the plugin as it is now (Mallard lives in Lyrion), not as the small favourites helper it began as (Mallard helper 1.4.70).
-- Fixed - Away from home, opening Lyrion's own settings (Server settings, a plugin's settings) says they open only at home, instead of a bare "forbidden": the tailnet lets in Mallard and nothing else of Lyrion's.
-- Changed - Away from home, Lyrion no longer streams a track the phone plays from Mallard in Lyrion: its player for the phone keeps the queue, and the plugin alone fetches the track (a Qobuz or TIDAL track was downloaded twice). Lyrion's stream is still used for what has no id, such as internet radio (Mallard helper 1.4.69).
-- Fixed - Label merges, Home's picks and the labels found are in every backup, so moving to Lyrion and restoring a backup keep them (they could be lost when the move ran early).
-- Fixed - When Lyrion stops or restarts, Mallard in Lyrion stops its Tailscale and lets the phones' players go at once (the engine ran on for up to 30 seconds).
-- Changed - Set logo on a label is offered only by the Mallard server: Mallard in Lyrion keeps no label logos, and the button did nothing there (Mallard helper 1.4.68).
-- Fixed - Mallard in Lyrion is quicker: screens no longer wait on work done again for every request. Its documents are read once and kept until they change, the update check is answered from what was last read, the Library's pages are kept as you scroll (and its random and genre orders are far cheaper), favourites, history, More by, album pages and Smart Picks find albums at once, genre counts are kept until the library changes, Smart Picks' cards show at once, covers come in a few sizes Lyrion keeps, and a rescan rebuilds the library in the background instead of in the first screen to ask (Mallard helper 1.4.67).
-- Changed - Settings → System's update row, in Mallard and the web page, updates Mallard in Lyrion when that is what they use: it is called "Mallard in Lyrion", and says that Lyrion downloads the update and restarts by itself (the Docker server's row is as it was). Mallard helper 1.4.66.
-- Changed - Away from home, every track comes from Mallard in Lyrion by its id: the plugin fetches it (your file, Qobuz's or TIDAL's), makes it Opus or keeps it bit-perfect and sends it to the phone as it is made — the playing track too, not only the ones ahead — and a track Lyrion starts part-way (a seek, or Play after Pause) plays from that place. Lyrion's own stream is used only for what has no id, such as internet radio (Mallard helper 1.4.65, Mallard 0.5.0).
-- Fixed - Mallard helper 1.4.64 runs the Tailscale engine that lets a player's settings through away from home (Audio Devices → the phone no longer answers "HTTP 403").
-- Fixed - Away from home through Lyrion, a player's settings (Audio Devices → the phone) answered "HTTP 403": the Tailscale engine refused every address with a player's id in it. It now refuses only an encoded slash, backslash, dot or NUL.
-- Fixed - The web page served by Lyrion came up blank, and the Shelf said it couldn't reach Mallard, over a slower link such as a VPN: large answers were cut short. Mallard helper 1.4.63 sends them as Lyrion sends its own pages.
-- Fixed - Away from home, Play after Pause starts again where it stopped. Lyrion restarts a paused Qobuz or TIDAL track part-way, and sent the FLAC without its header, which the phone and the Opus maker couldn't read; the relay now puts the header back (Mallard helper 1.4.62, and the server's relay).
-- Fixed - After the move, the command to remove the old server names its container by its id: with host networking the old one named the computer instead, and removed nothing. It also says which data volume can go once you're happy.
-- Fixed - The move's "Add to Lyrion" adds the website's repository on a release build, so Lyrion keeps hearing of plugin updates once the old server is gone; the retired server still answers for its own repository meanwhile.
-- Fixed - Random Album Radio now steps aside while Lyrion's own Don't Stop The Music is on for that player (it kept adding albums as well).
-- Added - Mallard helper 1.4.26 browses Qobuz, plays from it and keeps its favourites itself (not used by the apps yet).
-- Added - Mallard helper 1.4.27 says whether a streaming album is in your Qobuz or TIDAL library, and adds or removes it (not used by the apps yet).
-- Added - Mallard helper 1.4.28 finds an artist's albums on your streaming services and an album's other versions (not used by the apps yet).
-- Fixed - Mallard helper's search across your apps (Qobuz, TIDAL…) found nothing: it refused every search box.
-- Added - Mallard helper 1.4.29 serves album covers (Lyrion's own, at any size) and finds a Pitchfork review's album in your library (not used by the apps yet).
-- Added - Mallard helper 1.4.30 makes an artist's page: photos, biography and band members (not used by the apps yet).
-- Added - Mallard helper 1.4.31 makes an album page's About: the year, the review and the Pitchfork score (not used by the apps yet).
-- Fixed - Albums by artists with an accented name (Björk, Sigur Rós…) now find their Pitchfork score.
-- Added - Mallard helper 1.4.32 finds cover pictures for an album (not used by the apps yet).
-- Added - Mallard helper 1.4.33 saves a cover you choose and finds covers for albums with none, kept inside Lyrion (not used by the apps yet).
-- Added - Mallard helper 1.4.34 shows record labels: the Labels screen, label of the week, label search and each album's label (not used by the apps yet).
-- Fixed - A merged record label opened to an empty page from the Labels screen or search; it now shows its albums.
-- Added - Mallard helper 1.4.35 finds record labels itself, from Lyrion's Qobuz information, MusicBrainz and iTunes (not used by the apps yet).
-- Added - Mallard helper 1.4.36 merges and unmerges record labels (not used by the apps yet).
-- Fixed - Merging record labels with an empty choice gave a server error; it now says what is wrong.
-- Added - Mallard helper 1.4.37 makes and renames playlists (not used by the apps yet).
-- Added - Mallard helper 1.4.38 shows Pitchfork's latest and best reviews and searches Pitchfork and Qobuz (not used by the apps yet).
-- Added - Mallard helper 1.4.39 carries Smart Picks' way of choosing and its store, the first of five steps (not used by the apps yet).
-- Added - Mallard helper 1.4.40 carries Smart Picks' Tune and how it picks the artists to start from, the second of five steps (not used by the apps yet).
-- Changed - Smart Picks' "Why these picks" lists tuned genres and decades in name order.
-- Added - Mallard helper 1.4.41 reads what Smart Picks asks ListenBrainz and MusicBrainz, and keeps its cache, the third of five steps (not used by the apps yet).
-- Added - Mallard helper 1.4.42 plays, queues and saves a Smart Pick (its service's library, Listen Later), the fourth of five steps (not used by the apps yet).
-- Added - Mallard helper 1.4.43 makes the day's Smart Picks itself, with "Not for me" and its settings (not used by the apps yet).
-- Added - Mallard helper 1.4.44 carries Smart Picks' Tune, Why these picks and a pick's album page (not used by the apps yet).
-- Added - Mallard helper 1.4.45 keeps the record of what you play (not used by the apps yet).
-- Fixed - A damaged entry in the play history no longer stops new plays from being recorded.
-- Added - Mallard helper 1.4.46 makes, keeps and restores backups inside Lyrion, in the same format as the server's (not used by the apps yet).
-- Added - Mallard helper 1.4.47 gathers what the wall display shows for the playing album (not used by the apps yet).
-- Added - Mallard helper 1.4.48 keeps the diagnostic log and gives it as a file with Lyrion's own logs, everything private taken out (not used by the apps yet).
-- Added - Mallard helper 1.4.49 answers the apps' questions about Lyrion itself: its settings page, its preferences, the label folder depth (not used by the apps yet).
-- Added - Mallard helper 1.4.50 says why Smart Picks found, or didn't find, its far-out pick (not used by the apps yet).
-- Added - Mallard helper 1.4.51 lists, installs, updates and removes Lyrion's plugins itself, without touching any plugin it wasn't asked to (not used by the apps yet).
-- Added - Mallard helper 1.4.52 offers its own updates through Lyrion's plugin list, and shows the Qobuz plugin's raw menus while diagnostics are on (not used by the apps yet).
-- Fixed - Mallard helper no longer adds empty fields to the Qobuz rows it reads.
-- Added - Mallard helper 1.4.53 serves the web app, the wall display and the Shelf from Lyrion itself, at Lyrion's address /mallard/ (the server keeps serving them as before).
-- Added - Mallard helper 1.4.54: Lyrion's settings pages fit the app's frames when the plugin serves the app, as they do through the server.
-- Added - Mallard finds Mallard in Lyrion too: the Wi-Fi search asks Lyrion's port (9000) as well as the server's (3390), and says which it found.
-- Added - Mallard signs in to Lyrion when Lyrion has a password: it asks for Lyrion's username and password once, and keeps them.
-- Added - Mallard: Lyrion's settings pages fit its viewer when Mallard runs in Lyrion, as they do through the server.
-- Added - Mallard helper 1.4.55 keeps the phone's next tracks ready itself, away from home: as many as Mallard's cache-ahead count past the one playing, from your library, Qobuz or TIDAL, as Opus 256k (made by the plugin's own encoder) or the file itself bit-perfect. Mallard asks for Opus when that is what it is set to.
-- Fixed - The phone's player refuses a malformed player address instead of reading it as zeros.
-- Added - Mallard helper 1.4.56 makes each phone one of Lyrion's players itself ("This phone"), as the server did: Lyrion plays to it like any other player, and each track reaches the phone as the file itself (bit-perfect) or as Opus, with the phone's own volume. Not used by Mallard yet.
-- Added - Mallard helper 1.4.57 carries its own Opus encoder for every system Lyrion runs on (Linux on PC, Raspberry Pi and other ARM boards, Windows, macOS), so it makes the phone's Opus with nothing else to install.
-- Added - The Tailscale engine can be run by Lyrion's plugin: it says its control port in a file, stops itself when the plugin stops calling it, and lets in only your own devices and only the app's own pages. Each build is kept for the plugin to download on the `musicdnet-engine` pre-release.
-- Changed - The Tailscale engine's gate lets Lyrion's cover pictures from streaming services through (their address is written inside the path).
-- Added - Mallard helper 1.4.58 brings Lyrion away from home itself: switch Away from home on and the plugin downloads Tailscale for your system, checks it and runs it, and Lyrion joins your tailnet with no Tailscale on the machine. Only your own devices get in, and only to the app: never Lyrion's own pages, settings or file downloads. Mallard doesn't use it yet.
-- Added - Mallard helper 1.4.59 can take over the server's Tailscale connection when you move from the server to Lyrion: Lyrion becomes the same machine on your tailnet, at the same address, with no new sign-in.
-- Added - The server can move you to Lyrion: your settings, favourites, playlists, covers and Tailscale go into Mallard's plugin, then the server retires — it only says where Mallard went and how to remove it. A release does this by itself once Lyrion runs the plugin; a test build only when asked (POST /api/move).
-- Added - Mallard and the web page follow the move by themselves: told the server has moved into Lyrion, they switch to Mallard in Lyrion (found on the Wi-Fi if need be) and say how to remove the old server. Settings → System → Move to Lyrion shows what's left to do — add Mallard to Lyrion in one tap — and starts the move.
-- Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
-- Fixed - A Pitchfork review's page no longer carries the review's text in its title.
-- Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).
-- Added - Mallard helper 1.4.23 searches every app in Lyrion itself (not used by the apps yet).
-- Added - Mallard helper 1.4.22 saves albums to Listen Later and fills Home's Listen Later rows itself (not used by the apps yet).
-- Added - Mallard helper 1.4.21 draws Listen Later, Listening History, Pitchfork Reviews and ListenBrainz Fresh Releases as the apps' own screens itself (not used by the apps yet).
-- Changed - Mallard helper 1.4.20 runs on every Lyrion 9 install, including ones with a minimal Perl, and needs only Perl 5.10.
-- Fixed - Mallard helper sends empty counts as numbers, not text.
-- Added - Mallard helper 1.4.19 browses every Lyrion plugin's menus itself, as the apps draw them (not used by the apps yet).
-- Added - Mallard helper 1.4.18 says itself which streaming services Lyrion has and which are signed in, and explains the streaming albums in the library (not used by the apps yet).
-- Added - Mallard helper 1.4.17 makes, reads and saves playlist shares itself (not used by the apps yet).
-- Fixed - A shared playlist finds an album credited to several artists by the one artist the share names, and a share of a stored playlist carries each track's own track number.
-- Added - Mallard helper 1.4.16 serves the Shelf's whole library itself (not used by the apps yet).
-- Added - Mallard helper 1.4.15 runs Random Album Radio and the play-something buttons itself (not used by the apps yet; while the Mallard server runs, the server's radio does).
-- Added - Mallard helper 1.4.14 answers your Home rows, feature switches and Dynamic Playlists itself (not used by the apps yet).
-- Added - Mallard helper 1.4.13 answers the Player settings, rescan and reindex itself (not used by the apps yet).
-- Fixed - Favouriting a streaming album that isn't in your library could add the library's first album to Lyrion's own Favorites instead.
-- Added - Mallard helper 1.4.12 handles the heart (one album or several, mirrored into Lyrion's Favorites) and adding to or deleting playlists itself (not used by the apps yet).
-- Added - Mallard helper 1.4.11 answers Now playing, the queue and every transport control itself (not used by the apps yet).
-- Added - Mallard helper 1.4.10 can edit albums, merge and unmerge them and choose an album's main version itself (not used by the apps yet; while the Mallard server runs, the server keeps these).
-- Added - Mallard helper 1.4.9 lists, opens and plays your playlists itself (not used by the apps yet).
-- Added - Mallard helper 1.4.8 answers your Favourites list itself (not used by the apps yet).
-- Added - Mallard helper 1.4.7 answers the Shelf's More by, the merged albums list and search status itself (not used by the apps yet).
-- Added - Mallard helper 1.4.6 answers Home's Recently played and Album of the Day itself (not used by the apps yet).
-- Fixed - Your favourites, Dynamic Playlists, Home picks, Smart Picks, radio settings, edits and merges are now kept in Lyrion too: the server sent them in a form Lyrion cut off at the first line, so it refused them.
-- Added - Mallard helper 1.4.5 answers the library's browsing itself: artist pages, genres, decades, Not played lately and Random albums (not used by the apps yet).
-- Added - Mallard helper 1.4.4 opens an album's page and plays albums and tracks itself (not used by the apps yet).
-- Fixed - Mallard helper 1.4.3: your data with a letter outside plain English (an album by Björk, a title with "é") is kept in Lyrion too; 1.4.0 to 1.4.2 refused it.
-- Added - Mallard helper 1.4.3 keeps its own copy of the library, with your edits, merges and versions, and answers search and the Library wall itself (the next step towards Mallard without Docker; the apps don't use it yet).
-- Fixed - Lyrion kept showing the plugin's old name and description after the update; 1.4.2 shows "Mallard" and "A modern UI experience".
-- Changed - The Lyrion plugin is shown as "Mallard", by MusicD Projects: "A modern UI experience", linking to the website (1.4.1).
-- Added - Mallard helper 1.4.0 keeps your data in Lyrion: favourites, album edits, merges, versions, Dynamic Playlists, Home, settings, play history and Smart Picks are mirrored into the plugin, so a new or rebuilt server takes them back by itself (logins and API keys stay on the server).
-- Changed - Mallard helper 1.3.0: the server reads each album's added date, format and genre straight from Lyrion's database through the helper, instead of sweeping every track (the first step towards Mallard without Docker).
-- Fixed - A track played on the phone could stop part-way with "corrupted stream": the server could skip a stretch of a track it was still receiving or encoding.
-- Fixed - Android Auto's lists no longer come up empty on a busy mobile connection: they wait longer and keep what was shown last.
-- Fixed - Updating a Lyrion plugin from Mallard or the web page: Mallard helper's row offers Update only when Lyrion has one (or adds this server's repository when Lyrion's is behind), an update waits visibly for the restart instead of vanishing, and Restart waits for downloads to finish.
-- Fixed - On an iPad, the Shelf's zone selector and volume open over the album view (they opened underneath it, the button only turning brass).
-- Fixed - An album's Versions lists the same album on Qobuz and TIDAL as well as its other editions, in the web app and Mallard: a service's copy was hidden whenever your library had that album from anywhere, so Versions showed none.
-- Changed - With Mallard helper 1.2.0 in Lyrion (offered under Plugins), whether a Qobuz or TIDAL album is in your library, adding or removing it, and playing, queuing or adding a Smart Pick go by the album's own id through the services' own code: quicker and exact. Without it, as before.
-- Fixed - Mallard's Shelf shows your favourites under Favourites again (it said "No favourites yet" with favourites there).
-- Changed - One tile per album, in the web app and Mallard, as Mandarin: the same album in your files and imported from Qobuz or TIDAL, or in another edition, is one album in the Library and every list, shown by its main version (the best copy, or the one you choose), its tile saying "3 versions". The others are under the album's Versions, and ⋯ on one of them makes it the main version.
-- Fixed - An album's Versions lists Qobuz's and TIDAL's other editions (remasters, deluxe and special editions) as well as the library's, in the web app and Mallard: each service is searched for the artist and the title. As in Mandarin, the same title from another year with no edition words is another album, not a version, and each row says where it is from, its year and its quality.
-- Fixed - Settings → LMS server → Plugins → Repositories says the Mallard helper version Lyrion really runs, in the web app and Mallard: "installed and working", or that Lyrion has an older one and to update it (it used to show the server's own copy's number).
-- Fixed - The server's update notes, in the web app and Mallard (Settings → System), read as plain text: no "###", "**" or back-ticks, no sentence broken in the middle, and the whole of a release's notes rather than the first 600 characters cut mid-word.
-- Changed - Mallard's test builds are 0.5.0-tN (versionCode 5000+N), above the v0.4.0 release (4999).
+**Mallard now runs inside Lyrion.** Mallard is a Lyrion plugin (Mallard v1.5.0), and this is the last release of the
+Mallard server in Docker: updating it moves everything into Lyrion by itself.
+
+### Moving from the Docker server, in this order
+
+1. **Add Mallard's repository to Lyrion.** In Mallard or the web page, Settings → System → Move to Lyrion → **Add to
+   Lyrion**; or in Lyrion's Settings → Plugins → Additional repositories, add
+   `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml`.
+2. **Install Mallard in Lyrion.** Lyrion's Settings → Plugins: tick **Mallard** (MusicD Projects), Apply, and let Lyrion
+   restart.
+3. **Update the server** (Settings → System). This update doesn't update the server: once Lyrion runs Mallard it **moves
+   you** — settings, favourites, edits and merges, Dynamic Playlists, Home, Smart Picks, play history, covers and your
+   Tailscale connection go into Lyrion, and the server retires, saying only where Mallard went.
+4. **Update Mallard on the phone** (v0.5.0). It follows the move by itself, to Lyrion's port 9000; the web page goes to
+   `http://<your Lyrion>:9000/mallard/`.
+5. **Remove the old container** once you're happy: Home shows the command, `docker rm -f <its id>` (or delete it in
+   Portainer, Unraid or Synology's Container Manager, and take it out of your docker-compose file). Its data volume can
+   go afterwards.
+
+Lyrion's login and the Discogs, FanArt and YouTube keys stay behind: Lyrion has its own, and the plugin doesn't use the
+others.
+
+### What's new
+
+- **Mallard is a Lyrion plugin**: the web app at `http://<your Lyrion>:9000/mallard/`, the Shelf, the wall display and
+  every screen of the Android app, served by Lyrion itself. No Docker.
+- **Away from home from Lyrion**: switch it on and Mallard fetches Tailscale for Lyrion's own system, checks it and joins
+  your tailnet.
+- **This phone, played by Mallard**: Mallard fetches each track itself — your file, or Qobuz's or TIDAL's — makes it Opus
+  or keeps it bit-perfect, sends it straight to the phone as it is made, and keeps the next ones ready. It carries its
+  own Opus encoder for every system Lyrion runs on.
+- **The move**: the server's last update brings everything into Lyrion, and both apps follow.
+- **Updates on Home**: when Lyrion has plugin updates — Mallard's own among them — Home says so, with Restart LMS (it
+  installs them and restarts Lyrion) and Not Now (asked again in 24 hours). Mallard's own app update the same, with
+  Update Now and Not Now.
+- **Track numbers in the queue**, beside each title as on the album page.
+
+### What's changed
+
+- Settings → System's update row updates **Mallard in Lyrion** (Lyrion downloads it and restarts).
+- The diagnostic log keeps the live file and ten older ones of 8 MB each.
+- Lyrion lists the plugin as **Mallard**, by MusicD Projects, and offers its updates.
+- Record labels have no logos; Lyrion's Qobuz information, MusicBrainz and iTunes name them.
+- While Lyrion's own Don't Stop The Music is enabled, it is the one random-album picker: Mallard's Random album radio is
+  hidden from every player's page and adds nothing.
+- Away from home, Lyrion's own settings pages say they open at home (the tailnet lets in Mallard and nothing else).
+
+### What's fixed
+
+- Away from home, Play after Pause starts again where it stopped.
+- The phone's own settings (Audio Devices) open away from home.
+- The web page no longer comes up blank over a slower link, such as a VPN.
+- Large screens arrive whole on every connection: the Shelf, a big Library page, the diagnostic log.
+- Away from home, plugins' icons show (they were blank squares).
+- A plugin's settings page fits the phone's width.
+- The album page no longer slides its buttons under Back, Edit and Share as it scrolls.
+- Albums by artists with an accented name find their Pitchfork score.
+
+## Mallard v0.5.0
+
+- Added - Follows the move to Lyrion by itself, and shows how to remove the old server.
+- Added - Finds Mallard in Lyrion on the Wi-Fi (port 9000), and signs in to a Lyrion with a password.
+- Added - Home offers Lyrion's plugin updates (Restart LMS / Not Now) and Mallard's own (Update Now / Not Now); Not Now
+  asks again in 24 hours.
+- Added - Track numbers in the queue.
+- Changed - Away from home, every track comes from Mallard in Lyrion by its id, from the place Lyrion starts it.
+- Changed - Settings → System updates Mallard in Lyrion when that is what it uses.
+- Fixed - Play after Pause away from home; the phone's own settings away from home; plugins' icons away from home; a
+  plugin's settings page fits the screen; the Shelf says Mallard, not Mandarin; the album page's buttons no longer slide
+  under Back, Edit and Share.
 
 ## v1.0.89
 

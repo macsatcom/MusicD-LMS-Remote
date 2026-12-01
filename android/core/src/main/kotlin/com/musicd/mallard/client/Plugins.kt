@@ -95,24 +95,24 @@ object PluginRepos {
     const val ADDED = "Repository added — its plugins show under Available once LMS has read it"
     const val REMOVE = "Remove this repository? Plugins installed from it stay installed."
     // Mallard's own helper plugin (bug-list item 59; the server is its repository): the web page's words too (lms-plugins.js)
-    const val HELPER = "Mallard helper"
+    const val HELPER = "Mallard"
     /** Its name in LMS (lib/lmshelper.js NAME). */
     const val HELPER_NAME = "MallardHelper"
     const val HELPER_NOTE = "Mallard lives in Lyrion as a plugin: your library, Qobuz, TIDAL and the music sent to your phone away from home all come from it. Add Mallard's repository, then install Mallard under Available."
     const val HELPER_ADD = "Add Mallard's repository"
-    const val HELPER_UPDATE = "Update Mallard helper"
+    const val HELPER_UPDATE = "Update Mallard"
     const val HELPER_SERVER = "Add this server's repository"
     /** What the Repositories tab says of the helper (item 62: the version LYRION runs; item 68: an update only when Lyrion
      *  offers one, as its own page lists it), or null (only a button). The web page says the same (lms-plugins.js). */
     fun helperSaid(h: LmsHelper, repos: List<String>): String? = when {
-        !h.installed -> if (h.repo != null && h.repo in repos) "Mallard's repository is added — install Mallard helper under Available." else null
-        h.waiting -> "The new Mallard helper is downloaded — restart Lyrion to use it."
-        h.update -> "Lyrion has Mallard helper ${h.running ?: "installed"}; ${h.offered?.ifEmpty { null } ?: "a newer one"} is ready to install."
+        !h.installed -> if (h.repo != null && h.repo in repos) "Mallard's repository is added — install Mallard under Available." else null
+        h.waiting -> "The new Mallard is downloaded — restart Lyrion to use it."
+        h.update -> "Lyrion has Mallard ${h.running ?: "installed"}; ${h.offered?.ifEmpty { null } ?: "a newer one"} is ready to install."
         h.behind && !h.added && h.repo != null ->
-            "Lyrion has Mallard helper ${h.running}; this server has ${h.version}, which the repository Lyrion uses for it doesn't offer yet. Add this server's repository to get it."
-        h.behind -> "Lyrion has Mallard helper ${h.running}; this server has ${h.version}. Lyrion reads its repositories every five minutes — Update shows here once it offers it."
-        h.running != null -> "Mallard helper ${h.running} is installed and working."
-        else -> "Mallard helper is installed, but it didn't say its version."
+            "Lyrion has Mallard ${h.running}; this server has ${h.version}, which the repository Lyrion uses for it doesn't offer yet. Add this server's repository to get it."
+        h.behind -> "Lyrion has Mallard ${h.running}; this server has ${h.version}. Lyrion reads its repositories every five minutes — Update shows here once it offers it."
+        h.running != null -> "Mallard ${h.running} is installed and working."
+        else -> "Mallard is installed, but it didn't say its version."
     }
     /** The helper row's button: "add" (Mallard's repository), "update" (Lyrion offers one), "server" (this server's
      *  repository, which has the newer one), or null. */

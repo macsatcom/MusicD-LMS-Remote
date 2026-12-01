@@ -1,6 +1,6 @@
 {
   "name": "musicd-lms-remote",
-  "version": "1.0.89",
+  "version": "1.0.90",
   "description": "A music-discovery PWA and wall display for Lyrion Music Server (LMS) \u2014 the LMS port of MusicD Remote. Random-album browsing, whole-library instant search, Play / Queue, and a Material-skin-level settings surface.",
   "license": "MIT",
   "author": "Lewis Menzies (Music Duck / MusicD)",

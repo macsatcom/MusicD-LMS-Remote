@@ -1702,14 +1702,14 @@
             <span class="settings-label">Log</span>
             <a class="settings-update-btn" id="diag-download" href="/api/diagnostics/log" download>Download</a>
           </div>
-          <div class="settings-note">One file: this server's log, with Mallard's and this page's lines while logging is on, and Lyrion's own server and scanner logs. Look through it before you send it.</div>
+          <div class="settings-note">One file: Mallard's log in Lyrion, with the app's and this page's lines while logging is on, and Lyrion's own server and scanner logs. Look through it before you send it.</div>
         </div>
 
         <!-- Backup and restore (settings-backup.js, lib/backup.js; Mallard's Settings → System): bug-list item 41. -->
         <div class="settings-divider"></div>
         <div class="settings-block" id="backup-block">
           <div class="settings-row">
-            <span class="settings-label">Backup <button class="settings-info-btn" data-info="Everything this server keeps of its own: its settings (the Lyrion connection and your keys too), favourites, album edits and merges, Dynamic Playlists, label choices, play history, Smart Picks and rescued covers. One file each, kept in the server's data folder (outside the container); ten are kept, the oldest dropped. Restore puts one back, keeping a copy of how things were just before, then restarts the server. A backup can be downloaded to keep on your phone or computer, and brought back with Restore from a file. There is no passphrase: keep the file somewhere safe." aria-label="Info">ⓘ</button></span>
+            <span class="settings-label">Backup <button class="settings-info-btn" data-info="Everything Mallard keeps of its own: its settings, favourites, album edits and merges, Dynamic Playlists, label choices, play history, Smart Picks and rescued covers. One file each, kept with Lyrion's own settings (its prefs folder, under plugin/mallard-backups); ten are kept, the oldest dropped. Restore puts one back, keeping a copy of how things were just before; nothing restarts. A backup can be downloaded to keep on your phone or computer and brought back with Restore from a file. There is no passphrase: keep the file somewhere safe." aria-label="Info">ⓘ</button></span>
             <button class="settings-update-btn" id="backup-now" type="button">Back up now</button>
           </div>
           <div class="settings-row">

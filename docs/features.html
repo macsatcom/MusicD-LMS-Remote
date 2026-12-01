@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Features · Mallard</title>
 <meta name="description" content="What Mallard does: discovery, the Library, the Shelf, playlists, favourites, share cards and more.">
-<link rel="icon" href="mallard-mark.png">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -13,7 +12,7 @@
 <header class="pagehead">
   <div class="wrap">
     <a class="back" href="index.html">← Contents</a>
-    <a class="brand" href="index.html"><img src="mallard-mark.png" alt=""><span>Mallard</span></a>
+    <a class="brand" href="index.html"><span>Mallard</span></a>
     <span class="spacer"></span>
     <a class="pill solid" href="downloads.html">Downloads</a>
   </div>
@@ -21,14 +20,14 @@
 
 <main class="wrap page">
 <h1>Features</h1>
-  <p class="lead">Everything works from your existing Lyrion server over the network: your music files are never written
-     to, and nothing needs installing in Lyrion (the optional <a href='plugins.html#helper'>Mallard helper</a> adds more). The web app and the Android app have the same screens; Music on device and Android Auto are the Android app's.</p>
+  <p class="lead">Everything works inside your Lyrion server, as one of its plugins: your music files are never written
+     to. The web app and the Android app have the same screens; Music on device and Android Auto are the Android app's.</p>
   <h2 id="discover">Discovery</h2>
   <div class="grid">
     <div class="card"><h3><span class="em">🌅</span>A Home that changes every day</h3><p>The date and a greeting, then Random Album and the Album of the Day, Label of the Week, albums not played in six months, what you played recently, your Favourites, your Library in the order you browse it, and — with their Lyrion plugins — New Releases, ListenBrainz For You, Listen Later and Wish List. Choose and reorder the rows in Settings → Home Screen.</p></div>
     <div class="card"><h3><span class="em">🔎</span>Smart Picks</h3><p>Six albums a day by artists you don't own: five from the corner of music your library lives in, and one stretch two steps further out — each with the reason it was picked, found on Qobuz or TIDAL. Play one at once, open its album page, keep it in your library or in Listen Later — by hand or every day. Tune says how far they stray and what they start from; Why these picks shows the working. Off until you switch it on.</p></div>
-    <div class="card"><h3><span class="em">📻</span>Random album radio</h3><p>When a player's queue runs out, whole random albums from your library keep it going — not a shuffle of single tracks. It stands aside while Lyrion's own Don't Stop The Music is on.</p></div>
-    <div class="card"><h3><span class="em">🏷</span>Record labels</h3><p>Label of the Week, every label's releases, logos from Discogs and FanArt.tv, and labels merged when one name is spelled two ways. Off until you switch it on.</p></div>
+    <div class="card"><h3><span class="em">📻</span>Random album radio</h3><p>When a player's queue runs out, whole random albums from your library keep it going — not a shuffle of single tracks. While Lyrion's own Don't Stop The Music is enabled, that is your random-album picker: this one is hidden and does nothing.</p></div>
+    <div class="card"><h3><span class="em">🏷</span>Record labels</h3><p>Label of the Week, every label's releases — found from Lyrion's Qobuz information, MusicBrainz and iTunes — and labels merged when one name is spelled two ways. Off until you switch it on.</p></div>
   </div>
   <h2 id="library">The Library</h2>
   <div class="grid">
@@ -37,7 +36,7 @@
     <div class="card"><h3><span class="em">💿</span>Album pages</h3><p>The cover, Play Now, Queue and ⋯ (Play next, Listen Later, Add to playlist…), then Tracks — each with its full credit and length — and About: the label, Pitchfork's score, the review from Lyrion's Music &amp; Artist Information plugin and the artist's other albums. Versions lists the album's other editions, yours and Qobuz's or TIDAL's. A Qobuz or TIDAL album says whether it is in that service's library, and ⊕ adds it. On a sideways tablet, three columns.</p></div>
     <div class="card"><h3><span class="em">🎤</span>Artist pages</h3><p>The artist's photograph and biography, every album you have by them, then More on Qobuz and TIDAL — the ones you don't, with ＋ to add each; bands list their members and musicians their bands.</p></div>
     <div class="card"><h3><span class="em">🧩</span>Merge a box set</h3><p>When Lyrion lists a multi-disc set as separate albums, select them and Merge: one album everywhere, its discs in order. Unmerge from Merged albums in the menu.</p></div>
-    <div class="card"><h3><span class="em">✏️</span>Edit an album, rescue its artwork</h3><p>Change an album's title, artist, year or cover, kept in the app's own database: your files and Lyrion stay untouched. Albums with no cover get one found for them.</p></div>
+    <div class="card"><h3><span class="em">✏️</span>Edit an album, rescue its artwork</h3><p>Change an album's title, artist, year or cover, kept by Mallard itself: your files and Lyrion's library stay untouched. Albums with no cover get one found for them.</p></div>
     <div class="card"><h3><span class="em">🎚</span>Format on the artwork</h3><p>Every cover can carry its format — 24/96, 16/44.1, or the file type of a lossy one — with hi-res picked out in brass (Settings → Appearance).</p></div>
     <div class="card"><h3><span class="em">🔍</span>Search</h3><p>One search for everything: the whole library by album, artist or label, then every app Lyrion has — Qobuz, TIDAL and the rest — each in its own section as it answers.</p></div>
   </div>
@@ -48,7 +47,7 @@
   <h2 id="playing">Playing</h2>
   <div class="grid">
     <div class="card"><h3><span class="em">▶</span>Play, queue, play next</h3><p>Every album has Play Now and Queue, and ⋯ for Play next, after the current track. Long-press albums or tracks to select several and play, queue, favourite or add them to a playlist at once.</p></div>
-    <div class="card"><h3><span class="em">🔊</span>Audio Devices</h3><p>Every Lyrion player as a card with what it is doing, and each one's own page: switch it on or off, random album radio, rename it, and Lyrion's settings for it — crossfade, volume levelling, Don't Stop The Music, sync.</p></div>
+    <div class="card"><h3><span class="em">🔊</span>Audio Devices</h3><p>Every Lyrion player as a card with what it is doing, and each one's own page: switch it on or off, random album radio (without Don't Stop The Music), rename it, and Lyrion's settings for it — crossfade, volume levelling, Don't Stop The Music, sync.</p></div>
     <div class="card"><h3><span class="em">🎧</span>What's playing, and how</h3><p>Now playing shows the quality of the track in every room — FLAC 24/96, ALAC 16/44.1, MP3 320 kbps, DSD — and, when Lyrion's volume levelling is on, the gain it applies: ReplayGain −6.2 dB.</p></div>
     <div class="card"><h3><span class="em">🦆</span>This phone</h3><p>The Android app plays on the phone itself, as a Lyrion player of its own named after the phone, at home and away — <a href='this-phone.html'>This phone</a>.</p></div>
     <div class="card"><h3><span class="em">📝</span>Playlists</h3><p>Play the playlists saved in Lyrion, add albums or tracks to new or existing ones without disturbing what's playing, and delete one you made (it asks first: that one is permanent). Import a playlist sits at the Playlists screen's top right.</p></div>
@@ -58,7 +57,7 @@
   <div class="grid">
     <div class="card"><h3><span class="em">💚</span>Favourites</h3><p>Your own favourites, kept by the app — local or streaming albums — and mirrored into Lyrion's own Favorites; a row on Home whose title opens them all.</p></div>
     <div class="card"><h3><span class="em">🖼</span>Share cards</h3><p>Any album, or what's playing, as a picture to share: the cover, the review (unless you switch it off in Settings → Artwork &amp; metadata) and its score. The same card from the Android app and the web app.</p></div>
-    <div class="card"><h3><span class="em">💾</span>Backup and restore</h3><p>Everything the server keeps of its own — settings, favourites, edits and merges, Dynamic Playlists, play history, rescued covers — in one file, by hand or on a schedule, saved to your phone or computer and brought back (Settings → System).</p></div>
+    <div class="card"><h3><span class="em">💾</span>Backup and restore</h3><p>Everything Mallard keeps of its own — settings, favourites, edits and merges, Dynamic Playlists, play history, rescued covers — in one file, by hand or on a schedule, saved to your phone or computer and brought back (Settings → System).</p></div>
     <div class="card"><h3><span class="em">🎨</span>Themes</h3><p>Mallard's graphite and brass, and Dark, Light, Copper dark and Brass light, in Settings → Appearance.</p></div>
     <div class="card"><h3><span class="em">⚙</span>Lyrion's settings in the app</h3><p>Lyrion's own settings pages and every plugin's settings open in the app, and plugins install from it (<a href='plugins.html'>Plugins</a>).</p></div>
   </div>
@@ -66,7 +65,7 @@
 </main>
 
 <footer>
-  <p class="coffee"><a href="https://buymeacoffee.com/musicd_projects"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" loading="lazy"></a></p>
+  <p class="coffee"><a href="https://buymeacoffee.com/musicd_projects">☕ Buy me a coffee</a></p>
   <p>Mallard · MIT · © 2026 Music Duck · <a href="https://github.com/meltface-80/MusicD-LMS-Remote">Source on GitHub</a><br>
      Lyrion Music Server is a separate project. Qobuz, TIDAL and Tailscale are trademarks of their owners. This is an
      independent project, affiliated with none of them.</p>
