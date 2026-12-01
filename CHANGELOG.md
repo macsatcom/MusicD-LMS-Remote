@@ -5,6 +5,13 @@ changed. Work merged into `dev` goes under `## Unreleased` until the owner says 
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
+## Unreleased
+
+- Fixed: an album a plugin names (Listen Later, Listening History, Pitchfork Reviews, ListenBrainz Fresh Releases, a
+  Qobuz or TIDAL row) is shown as a library album only when the ARTIST matches too. Listen Later's "DJ Plead – Please"
+  was shown on Home's Wish List row as Pet Shop Boys' Please, the library's only album of that name. Mallard in Lyrion
+  1.5.1.
+
 ## v1.0.90
 
 **Mallard now runs inside Lyrion.** Mallard is a Lyrion plugin (Mallard v1.5.0), and this is the last release of the

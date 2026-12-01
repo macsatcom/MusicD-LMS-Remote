@@ -203,7 +203,7 @@ sub inLibrary {
 }
 
 # For the parity test: inLibrary over [records].
-sub _inLibrary { my ($records, $title, $line) = @_; require Plugins::MallardHelper::Browse; my $ix = Plugins::MallardHelper::Browse::_index($records); inLibrary($title, $line, sub { Plugins::MallardHelper::Browse::findRecordByName($ix, @_) }) }
+sub _inLibrary { my ($records, $title, $line) = @_; require Plugins::MallardHelper::Browse; my $ix = Plugins::MallardHelper::Browse::_index($records); inLibrary($title, $line, sub { Plugins::MallardHelper::Browse::findAlbumByName($ix, @_) }) }
 
 # The first of [records] whose title and artist make Qobuz favourite key [want], or undef: through a table built once per
 # list (a Smart Pick's card asked this of every album, for each pick, on every request).

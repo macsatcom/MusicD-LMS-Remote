@@ -323,7 +323,9 @@ tags, no automatic releases, no cluttered history.
 - **Listening History** (`lib/listeninghistory.js`; the per-plugin hooks are gathered in `lib/mpphooks.js`): an album
   row (`playlist`) or a release (`link`, "Album\nArtist" — XMLBrowser sends line1+"\n"+line2) finds the library album by
   `extid` (TIDAL's `tidal:` AND `wimp:`), else its names; entry lists stay LISTS (albums and tracks mix), releases are
-  the album grid; its plugin icon is never a cover. A row whose `go` says nextWindow refresh/parent RUNS and redraws
+  the album grid; its plugin icon is never a cover. EVERY MPP NAME MATCH GOES THROUGH `findAlbumByName` (lib/browse.js, Browse.pm): a row that names an artist is that
+  artist's album or none — `findRecordByName`'s "the one album with that title" is for Lyrion's own rows only (owner, 1 Dec:
+  Listen Later's "DJ Plead – Please" showed as Pet Shop Boys' Please). A row whose `go` says nextWindow refresh/parent RUNS and redraws
   (`RUN_THEN` in lib/apps.js — its sort row, Pitchfork Reviews' year sort), never opens an empty page. Its item ids are
   PLACES and shift with every new play: the apps re-read lists on each visit. Its Home shelf (`LHHome`) is Material's.
   Its `menu => 'radios'` does NOT put it under Radio: OPMLBased forces every `is_app` into the apps menu.

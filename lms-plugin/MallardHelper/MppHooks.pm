@@ -37,7 +37,7 @@ sub _albumFor {
 	my ($records, $tag, $items) = @_;
 	require Plugins::MallardHelper::Browse;
 	my $ix = Plugins::MallardHelper::Browse::_index($records);
-	my $h = hooks(sub { $records }, sub { Plugins::MallardHelper::Browse::findRecordByName($ix, @_) });
+	my $h = hooks(sub { $records }, sub { Plugins::MallardHelper::Browse::findAlbumByName($ix, @_) });
 	return [ map { my $r = $h->{albumFor}->($tag, $_); $r ? 0 + $r->{offset} : undef } @$items ];
 }
 

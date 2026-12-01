@@ -152,7 +152,7 @@ sub run {
 sub _albumOf {
 	my ($tag, $ix) = @_;
 	return undef unless $ix;
-	my $h = Plugins::MallardHelper::MppHooks::hooks(sub { $ix->{records} }, sub { Plugins::MallardHelper::Browse::findRecordByName($ix, @_) });
+	my $h = Plugins::MallardHelper::MppHooks::hooks(sub { $ix->{records} }, sub { Plugins::MallardHelper::Browse::findAlbumByName($ix, @_) });
 	return sub { $h->{albumFor}->($tag, shift) };
 }
 

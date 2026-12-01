@@ -225,7 +225,7 @@ sub _shape {
 	my $mint = sub { push @acts, shift; 't' . (0 + @acts) };
 	require Plugins::MallardHelper::Browse;
 	my $ix = $records ? Plugins::MallardHelper::Browse::_index($records) : undef;
-	my $finder = $records ? Plugins::MallardHelper::AppAlbums::serviceAlbumFinder(sub { $records }, sub { Plugins::MallardHelper::Browse::findRecordByName($ix, @_) }) : undef;
+	my $finder = $records ? Plugins::MallardHelper::AppAlbums::serviceAlbumFinder(sub { $records }, sub { Plugins::MallardHelper::Browse::findAlbumByName($ix, @_) }) : undef;
 	return { menu => shapeMenu($r, $mint, $quiet, $finder ? sub { $finder->('qobuz', shift) } : undef), acts => \@acts };
 }
 sub _words { my ($act, $start, $count) = @_; commandWords($act, $start, $count) }

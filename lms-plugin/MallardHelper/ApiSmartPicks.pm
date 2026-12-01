@@ -218,7 +218,7 @@ sub _album {
 		return $done->(200, { app => $row }) unless $hit->{service} eq 'qobuz';
 		Plugins::MallardHelper::Index::ready(sub {
 			my $ix = shift;
-			my $byName = sub { $ix ? Plugins::MallardHelper::Browse::findRecordByName($ix, @_) : undef };
+			my $byName = sub { $ix ? Plugins::MallardHelper::Browse::findAlbumByName($ix, @_) : undef };
 			$done->(200, { album => { kind => 'album', token => Plugins::MallardHelper::ApiQobuz::put($row->{play}, $row->{add}, $row->{favItemId}), title => $row->{title}, subtitle => $row->{artist},
 				source => 'qobuz', image_key => Plugins::MallardHelper::ApiQobuz::imageKey($row->{image}), can_queue => ($row->{add} ? \1 : \0), can_favorite => (defined $row->{favItemId} ? \1 : \0),
 				%{ Plugins::MallardHelper::QobuzMenu::inLibrary($row->{title}, $row->{artist}, $byName) } } });

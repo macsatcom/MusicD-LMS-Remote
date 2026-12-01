@@ -95,6 +95,24 @@ sub findRecordByName {
 	return @hits == 1 ? $hits[0] : undef;
 }
 
+# The library ALBUM a plugin's row or a streaming row names (lib/browse.js findAlbumByName): an artist the row names must
+# BE the album's (normalize or artistKey, the scanned artist too), never the one album that merely shares the title.
+sub findAlbumByName {
+	my ($index, $title, $artist) = @_;
+	my $nT = Plugins::MallardHelper::Search::normalize('' . ($title // ''));
+	return undef unless length $nT;
+	my @hits = @{ Plugins::MallardHelper::Search::byNTitle($index->{records})->{$nT} || [] };
+	return undef unless @hits;
+	my $art = '' . ($artist // ''); $art =~ s/^\s+|\s+$//g;
+	my $nA = Plugins::MallardHelper::Search::normalize($art);
+	my $kA = Plugins::MallardHelper::Search::artistKey($art);
+	return (@hits == 1 ? $hits[0] : undef) unless length $nA || length $kA;
+	my $key = sub { Plugins::MallardHelper::Search::artistKey('' . ($_[0] // '')) };
+	my ($hit) = grep { (length $nA && ($_->{nArtist} // '') eq $nA)
+		|| (length $kA && ($key->($_->{subtitle}) eq $kA || $key->($_->{origArtist}) eq $kA)) } @hits;
+	return $hit;
+}
+
 sub _trim { my $s = shift; $s =~ s/^\s+|\s+$//g; $s }
 
 # The play log's albums, newest first, each once, at most [limit], within [sinceMs] of [now] (lib/plays.js recentAlbums).
@@ -170,6 +188,7 @@ sub _artistAlbums { my ($recs, $artist, $ids) = @_; artistAlbums(_index($recs), 
 sub _artistSpellings { my ($recs, $artist) = @_; artistSpellings(_index($recs), $artist) }
 sub _decades { decades(_index(shift)) }
 sub _byName { my ($recs, $t, $a) = @_; my $r = findRecordByName(_index($recs), $t, $a); $r ? $r->{offset} : undef }
+sub _albumByName { my ($recs, $t, $a) = @_; my $r = findAlbumByName(_index($recs), $t, $a); $r ? $r->{offset} : undef }
 sub _history { my ($recs, $rows, $count, $now) = @_; [ map { $_->{offset} } @{ history(_index($recs), $rows, $count, $now) } ] }
 sub _unplayed { my ($recs, $titles) = @_; [ map { $_->{offset} } @{ unplayedPool(_index($recs), { map { ($_ => 1) } @$titles }) } ] }
 
