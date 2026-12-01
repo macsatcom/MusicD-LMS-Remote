@@ -29,7 +29,7 @@ sub status {
 	return { available => ($u ? \1 : \0), latest => ($u ? $u->{version} : $v), current => $v, notes => ($u && length $u->{desc} ? $u->{desc} : undef), url => undef,
 		isDowngrade => \0, checkedAt => int(Time::HiRes::time() * 1000),
 		error => ($page->{risk} ? "Lyrion's plugin warning hasn't been accepted: accept it in Settings \x{2192} Plugins" : undef),
-		apply => { %a }, viaLauncher => \0, channel => 'release', is_docker => \0 };
+		apply => { %a }, viaLauncher => \0, channel => 'release', is_docker => \0, via => 'lyrion' };   # via: no Docker banner in Lyrion
 }
 
 sub _status { my ($q, $done) = @_; Plugins::MallardHelper::LmsPlugins::page(undef, sub { $done->(200, status(shift)) }) }

@@ -7750,7 +7750,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   if (localStorage.getItem(DISMISS_KEY)) return;
   fetch("/api/update/status", { cache: "no-store" })
     .then((r) => r.json())
-    .then((s) => { if (!s.is_docker) banner.classList.remove("hidden"); })
+    .then((s) => { if (!s.is_docker && s.via !== "lyrion") banner.classList.remove("hidden"); })   // the plugin updates through Lyrion
     .catch(() => { /* migration banner is non-critical; stays hidden on error */ });
   if (dismiss) {
     dismiss.addEventListener("click", () => {

@@ -521,6 +521,10 @@ tags, no automatic releases, no cluttered history.
   1.4.52 Mallard's own update (`ApiUpdate.pm`: Lyrion's offer, Lyrion's download, applied at its restart) and the Qobuz dump
   (`QobuzDebug.pm`, diagnostics on). PERL: a hash SLICE given to a sub, a for, a map or even sprintf CREATES the missing
   keys — read someone else's hash with `map { $h->{$_} } qw(…)`, never `@$h{qw(…)}`.
+  STEP 6 (1.4.53, `WebApp.pm`): web/ IS public/ (a committed link; packed into the zip, lib/lmshelper.test.js holds it). Served at
+  the page's OWN root paths on Lyrion's port (/api/, assets, /shelf, /display; only names web/ holds — never "/" or
+  index.html, which are Lyrion's): the app is /mallard/, and the plugin's pages carry <meta name="mallard-home">, which
+  any link home must read (the server serves none). WebApp::init runs after Api's (first registered match wins).
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
@@ -1768,7 +1772,7 @@ tags, no automatic releases, no cluttered history.
   albums share goes to the one crediting the row's artist, else to neither).
   Rouen's own tests run on the port (`smartseeds/smarttune.test.js`) — keep them.
   A rebuild asked for mid-build is DONE when it ends, never dropped (`smartAgain`),
-  and a rebuild a Tune change asks for favourites nothing. Both apps draw Tune
+  and a rebuild a Tune change asks for favourites nothing and NEVER re-ranks today's artists (owner, 1 Dec: those already shown today stay out). Both apps draw Tune
   (web `smart-picks-tune.js`, Mallard `SmartTuneSheet.kt` + core `SmartTune.kt`), and Why these picks: the
   build keeps `whyOf` in smartCache (`why`, a month) for GET /api/smart-picks/why; web `smart-picks-why.js`,
   Mallard `WhySheet` + core `SmartWhy.kt` make the SAME words (SmartWhyTest holds them).

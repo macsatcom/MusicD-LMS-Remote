@@ -849,7 +849,19 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     server's saved covers into Lyrion needs no route of its own: a server backup restored in the plugin carries them
     (Part 5r). On a real Lyrion: the update's offer from a stand-in repository (Mallard 9.9.9, never applied: the
     sandbox's Mallard is a link into the repository) and its refusals (21 checks); the Qobuz dump alike the server's,
-    raw and read, for two searches, 404 while off (25 questions): *in a pull request.*
+    raw and read, for two searches, 404 while off (25 questions): *merged (#320).*
+    STEP 6, part a (helper 1.4.53): THE WEB APP, THE WALL AND THE SHELF SERVED BY LYRION (WebApp.pm). The plugin carries
+    public/ as web/ (a link in the repository, the files in the zip: 251 KB → 989 KB) and serves it on Lyrion's port at the
+    page's OWN root paths — /api/… (the same API as /mallard/api/…), /style.css, /icons/…, /fonts/…, /display, /shelf —
+    none of which Lyrion has, claimed only for names web/ holds; so the page is ONE copy for the server and the plugin, and
+    Mallard can point at Lyrion as at the server. Only home moves: Lyrion's "/" is its own UI, so the app is /mallard/,
+    and each page the plugin serves carries <meta name="mallard-home"> for its links home (shelf-ways, shelf-off, diag;
+    the server serves none: "/"). /api/status gains the server's fields (paired, core_id, core_name, zone_count,
+    channel) — the page waits for `paired`; the update status says via:"lyrion", so the old Docker-migration banner
+    stays away. Each file: its type, an ETag (304), no-cache, gzip. On a real Lyrion (35 checks + a browser): the app
+    draws Home and opens an album, the Shelf and the wall load, no request fails, no page error; Lyrion's own home,
+    JSON-RPC and settings untouched. Next (part b): Lyrion's settings pages framed with the server's look fixes (its
+    proxy injected them): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

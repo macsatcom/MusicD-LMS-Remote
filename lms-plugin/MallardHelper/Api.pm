@@ -3,7 +3,7 @@ package Plugins::MallardHelper::Api;
 # THE MALLARD API, SERVED BY LYRION (bug-list item 70, Step 3): /mallard/api/… answered by the plugin, in the server's
 # own shapes, so the apps can be pointed at Lyrion route by route. lib/plugin-api.e2e (the scratch harness) asks the
 # server and the plugin the same questions against one real Lyrion and compares the answers.
-#   GET /mallard/api/status            { app: "mallard", version, albums, ready }
+#   GET /mallard/api/status            { app: "mallard", version, albums, ready } + the server's paired, core_id, core_name, zone_count, channel
 #   GET /mallard/api/search?q=&limit=  as /api/search (labels come with the label work)
 #   GET /mallard/api/library/albums    as /api/library/albums (lib/libraryview.js)
 #   GET /mallard/api/library/facets    as /api/library/facets
@@ -83,6 +83,7 @@ sub init {
 	%DELETE = (Plugins::MallardHelper::ApiWrites::deletes());
 	@PATTERNS = (Plugins::MallardHelper::ApiWrites::patterns(), Plugins::MallardHelper::ApiPlayers::patterns(), Plugins::MallardHelper::ApiImages::patterns(), Plugins::MallardHelper::ApiLabels::patterns(), Plugins::MallardHelper::ApiBackups::patterns(), Plugins::MallardHelper::ApiLyrion::patterns());   # [method, path regex, handler(q, done, captures…)]
 	Slim::Web::Pages->addRawFunction(qr{^/mallard/api/}, \&_handle);   # matched against the whole path, its "/" included (Tie::RegexpHash)
+	Slim::Web::Pages->addRawFunction(qr{^/api/}, \&_handle);   # the page's own paths (Step 6): the same API at the server's /api/
 }
 
 # [data] as JSON, bytes when it is a reference to them (their Content-Type in [headers]), or no body when undef (a
@@ -115,7 +116,7 @@ sub _query {
 sub _handle {
 	my ($client, $response) = @_;
 	my $req = $response->request;
-	my ($path) = $req->uri->path =~ m{^/?mallard/api/(.*?)/?$};
+	my ($path) = $req->uri->path =~ m{^/?(?:mallard/)?api/(.*?)/?$};
 	my $method = $req->method;
 	my $table = $method eq 'GET' ? \%GET : $method eq 'POST' ? \%POST : $method eq 'DELETE' ? \%DELETE : {};
 	my $fn = $table->{ $path // '' };
@@ -150,7 +151,9 @@ sub _int { my ($v, $d) = @_; return defined $v && "$v" =~ /^\s*(-?\d+)/ ? $1 + 0
 sub _status {
 	my ($q, $done) = @_;
 	my $ix = Plugins::MallardHelper::Index::current();
-	$done->(200, { app => 'mallard', version => Plugins::MallardHelper::Plugin::VERSION(), ready => $ix ? \1 : \0, albums => $ix ? 0 + @{ $ix->{records} } : 0 });
+	my $ss = Plugins::MallardHelper::ApiLyrion::serverStatus();   # the server's fields too (Step 6: the page reads paired)
+	$done->(200, { app => 'mallard', version => Plugins::MallardHelper::Plugin::VERSION(), ready => $ix ? \1 : \0, albums => $ix ? 0 + @{ $ix->{records} } : 0,
+		tailscale => undef, channel => 'release', paired => \1, core_id => $ss->{uuid}, core_name => 'Lyrion Music Server ' . ($ss->{version} // ''), zone_count => 0 + @{ $ss->{players} } });
 }
 
 sub _search {

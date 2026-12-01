@@ -42,7 +42,7 @@ sub _json {
 	my ($p, $added, $ix) = @_;
 	my $ik = $p->{image_key};
 	my $out = { kind => $p->{kind}, artist => $p->{artist}, mbid => $p->{mbid}, album => $p->{album},
-		image => ($p->{image} || ($ik ? '/mallard/api/image/' . Plugins::MallardHelper::JS::encodeURIComponent($ik) . '?size=400' : undef)), reason => $p->{reason}, genre => $p->{genre},
+		image => ($p->{image} || ($ik ? '/api/image/' . Plugins::MallardHelper::JS::encodeURIComponent($ik) . '?size=400' : undef)), reason => $p->{reason}, genre => $p->{genre},
 		seeds => $p->{seeds} || [], service => $p->{service} || 'qobuz', source => Plugins::MallardHelper::SmartStore::pickSource($p, undef), url => $p->{url} || undef,
 		added => (defined $added ? ($added ? \1 : \0) : undef), offset => undef, id => undef, library_title => undef, library_subtitle => undef, image_key => $ik || undef };
 	my $want = Plugins::MallardHelper::JS::truthy($p->{album}) ? Plugins::MallardHelper::QobuzMenu::favKey($p->{album}, $p->{artist}) : undef;
