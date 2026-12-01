@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Mallard helper 1.4.6 answers Home's Recently played and Album of the Day itself (not used by the apps yet).
 - Fixed - Your favourites, Dynamic Playlists, Home picks, Smart Picks, radio settings, edits and merges are now kept in Lyrion too: the server sent them in a form Lyrion cut off at the first line, so it refused them.
 - Added - Mallard helper 1.4.5 answers the library's browsing itself: artist pages, genres, decades, Not played lately and Random albums (not used by the apps yet).
 - Added - Mallard helper 1.4.4 opens an album's page and plays albums and tracks itself (not used by the apps yet).

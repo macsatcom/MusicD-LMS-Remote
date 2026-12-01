@@ -290,11 +290,7 @@ const albumArt = makeAlbumArt({
 // FNV-1a string hash — a stable seed for deterministic daily/weekly picks
 // (album-of-the-day, label-of-the-week). Returns an unsigned 32-bit int;
 // callers do `hash % n` to choose an index.
-function fnv1aHash(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-}
+const fnv1aHash = (str) => browse.fnv1aHash(str);   // lib/browse.js
 
 // ISO-week key (e.g. "2026-W28"), Monday–Sunday — stable seed for the label of
 // the week so the pick holds all week and rotates weekly.
@@ -1372,17 +1368,7 @@ const PLAYLIST_ART_CONCURRENCY = 3;
 
 // Find a library record by album name (+ artist when we have one). Used where
 // LMS hands back a title but no id — playlist rows, share imports.
-function findRecordByName(title, artist) {
-  const nT = search.normalize(String(title || ""));
-  if (!nT) return null;
-  const nA = search.normalize(String(artist || ""));
-  const hits = index.records.filter(r => r.nTitle === nT);
-  if (!hits.length) return null;
-  if (nA) { const exact = hits.find(r => r.nArtist === nA); if (exact) return exact; }
-  // Exactly one album with that title is unambiguous; more than one without an
-  // artist to separate them is a coin toss, so don't guess.
-  return hits.length === 1 ? hits[0] : null;
-}
+const findRecordByName = (title, artist) => browse.findRecordByName(index, title, artist);   // lib/browse.js
 
 // Bumped by forgetPlaylistArt so a probe already in flight cannot write its
 // now-stale answer back after the invalidation.
@@ -2852,17 +2838,7 @@ app.get("/api/home/history", async (req, res) => {
   if (!Number.isFinite(count) || count <= 0 || count > 60) count = 24;
   try {
     await ensureIndex();
-    const rows = playsLog.recentAlbums(count * 2, 30 * 24 * 60 * 60 * 1000);
-    const albums = [];
-    for (const r of rows) {
-      if (albums.length >= count) break;
-      // A play can name an album that is no longer in the library (a rescan,
-      // or a catalogue album streamed but never imported). Skip it rather
-      // than painting a tile that opens nothing.
-      const hit = findRecordByName(r.title, r.artist), rec = hit && hit.versionOf !== undefined ? index.byOffset.get(hit.versionOf) : hit;   // its album's main (item 64)
-      if (!rec) continue;
-      albums.push(albumOut(rec));
-    }
+    const albums = browse.history(index, playsLog._load(), count, Date.now()).map(albumOut);
     res.json({ albums, total: albums.length });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });

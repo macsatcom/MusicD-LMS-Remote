@@ -83,11 +83,65 @@ sub draw {
 	return \@out;
 }
 
+# A library record by album name (+ artist): an exact title+artist match, else the ONE album with that title.
+sub findRecordByName {
+	my ($index, $title, $artist) = @_;
+	my $nT = Plugins::MallardHelper::Search::normalize('' . ($title // ''));
+	return undef unless length $nT;
+	my $nA = Plugins::MallardHelper::Search::normalize('' . ($artist // ''));
+	my @hits = grep { ($_->{nTitle} // '') eq $nT } @{ $index->{records} };
+	return undef unless @hits;
+	if (length $nA) { my ($exact) = grep { ($_->{nArtist} // '') eq $nA } @hits; return $exact if $exact }
+	return @hits == 1 ? $hits[0] : undef;
+}
+
+sub _trim { my $s = shift; $s =~ s/^\s+|\s+$//g; $s }
+
+# The play log's albums, newest first, each once, at most [limit], within [sinceMs] of [now] (lib/plays.js recentAlbums).
+sub recentAlbums {
+	my ($rows, $limit, $sinceMs, $now) = @_;
+	my $cutoff = $sinceMs && $sinceMs > 0 ? $now - $sinceMs : 0;
+	my $cap = $limit && $limit > 0 ? $limit : 30;
+	my (%seen, @out);
+	for my $r (sort { ($b->{ts} || 0) <=> ($a->{ts} || 0) } grep { ref $_ eq 'HASH' && defined $_->{album} && "$_->{album}" ne '' } @{ $rows || [] }) {
+		last if @out >= $cap;
+		next if $cutoff && !(defined $r->{ts} && $r->{ts} >= $cutoff);
+		my $title = _trim('' . $r->{album});
+		my $artist = _trim('' . ($r->{artist} // ''));
+		next unless length $title;
+		next if $seen{ lc($title) . '|' . lc($artist) }++;
+		push @out, { title => $title, artist => $artist, ts => $r->{ts} || 0 };
+	}
+	return \@out;
+}
+
+# Home's "Recently played": the last 30 days' albums still in the library, each its main version, at most [count].
+sub history {
+	my ($index, $rows, $count, $now) = @_;
+	my @out;
+	for my $r (@{ recentAlbums($rows, $count * 2, 30 * 24 * 60 * 60 * 1000, $now) }) {
+		last if @out >= $count;
+		my $hit = findRecordByName($index, $r->{title}, $r->{artist});
+		my $rec = $hit && defined $hit->{versionOf} ? $index->{byOffset}{ $hit->{versionOf} } : $hit;
+		push @out, $rec if $rec;
+	}
+	return \@out;
+}
+
+# FNV-1a over UTF-16 code units, unsigned 32-bit (the Album of the Day's pick from the date).
+sub fnv1aHash {
+	my $h = 2166136261;
+	for my $c (Plugins::MallardHelper::Views::_utf16(shift // '')) { $h = (($h ^ $c) * 16777619) & 0xFFFFFFFF }
+	return $h;
+}
+
 # For the parity test: an index from bare records.
 sub _index { my $recs = shift; { records => $recs, shown => [ grep { !defined $_->{versionOf} } @$recs ], byId => { map { ("$_->{id}" => $_) } @$recs }, byOffset => { map { ($_->{offset} => $_) } @$recs } } }
 sub _artistAlbums { my ($recs, $artist, $ids) = @_; artistAlbums(_index($recs), $artist, $ids) }
 sub _artistSpellings { my ($recs, $artist) = @_; artistSpellings(_index($recs), $artist) }
 sub _decades { decades(_index(shift)) }
+sub _byName { my ($recs, $t, $a) = @_; my $r = findRecordByName(_index($recs), $t, $a); $r ? $r->{offset} : undef }
+sub _history { my ($recs, $rows, $count, $now) = @_; [ map { $_->{offset} } @{ history(_index($recs), $rows, $count, $now) } ] }
 sub _unplayed { my ($recs, $titles) = @_; [ map { $_->{offset} } @{ unplayedPool(_index($recs), { map { ($_ => 1) } @$titles }) } ] }
 
 1;
