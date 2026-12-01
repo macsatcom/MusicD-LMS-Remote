@@ -646,7 +646,17 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     functions there; MusicBrainz.pm is the plugin's one rate gate, a second apart, on a timer; Web.pm is its JSON GET over
     Lyrion's own non-blocking HTTP). The server's band-member lookup now uses the same MusicBrainz address setting as its
     other lookups. Alike on a real Lyrion against sandbox stand-ins for Music & Artist Information and MusicBrainz
-    (8 checks), kept answers not asked again, and the plugin's MusicBrainz requests 1.1 s apart: *in a pull request.*
+    (8 checks), kept answers not asked again, and the plugin's MusicBrainz requests 1.1 s apart: *on dev (testing).*
+    Part 5c (helper 1.4.31): an album page's About (ApiExtras.pm) — the library's year, the review from Music & Artist
+    Information (by album id, then names; fifteen seconds), Pitchfork's score, Best New Music flag and link (Pitchfork.pm),
+    the share card's switch. COMPLIANCE: the Pitchfork lookup's check of WHOSE review a page is now lives in ONE function,
+    judgeReview, on both sides, and the review's text never leaves it — lib/pitchfork.js no longer returns it at all (it
+    used to return it and rely on the route to drop it). Gate.pm is the plugin's rate gate (MusicBrainz's and Pitchfork's
+    each); Web.pm reads a page's text too. FOUND AND FIXED (both sides): an accented artist's review address lost the
+    letter (Björk → "bj-rk"), so those albums never found their Pitchfork score; accents now come off as Pitchfork's own
+    addresses do (bjork-homogenic). The record label is null here until the labels step. Alike on a real Lyrion against
+    stand-ins for Music & Artist Information and Pitchfork's pages (11 checks, the card's switch both ways, a review of
+    another artist refused on both, and no review text in any answer): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

@@ -18,7 +18,7 @@ package Plugins::MallardHelper::Api;
 #   Home's ListenBrainz rows: ApiLbForYou.pm; Qobuz (its menus read and replayed): ApiQobuz.pm;
 #   a streaming album in its service's library: ApiStreamingLib.pm; an artist's albums on the services, an album's versions: ApiDiscography.pm;
 #   covers (a redirect to Lyrion's own): ApiImages.pm; a Pitchfork review's album in the library: ApiReviews.pm;
-#   an artist's photos, biography and band members: ApiArtistInfo.pm
+#   an artist's photos, biography and band members: ApiArtistInfo.pm; an album page's About: ApiExtras.pm
 
 use strict;
 use JSON::XS::VersionOneAndTwo;
@@ -39,6 +39,7 @@ use Plugins::MallardHelper::ApiLbForYou;
 use Plugins::MallardHelper::ApiQobuz;
 use Plugins::MallardHelper::ApiStreamingLib;
 use Plugins::MallardHelper::ApiDiscography;
+use Plugins::MallardHelper::ApiExtras;
 use Plugins::MallardHelper::ApiImages;
 use Plugins::MallardHelper::ApiReviews;
 use Plugins::MallardHelper::ApiServices;
@@ -58,7 +59,7 @@ my (%GET, %POST, %DELETE, @PATTERNS);
 sub init {
 	$log = shift;
 	%GET = ('status' => \&_status, 'search' => \&_search, 'library/albums' => \&_albums, 'library/facets' => \&_facets, 'album' => \&_album,
-		Plugins::MallardHelper::ApiBrowse::routes(), Plugins::MallardHelper::ApiPlaylists::routes(), Plugins::MallardHelper::ApiZones::routes(), Plugins::MallardHelper::ApiSettings::routes(), Plugins::MallardHelper::ApiLive::routes(), Plugins::MallardHelper::ApiRadio::routes(), Plugins::MallardHelper::ApiShelf::routes(), Plugins::MallardHelper::ApiServices::routes(), Plugins::MallardHelper::ApiApps::routes(), Plugins::MallardHelper::ApiListenLater::routes(), Plugins::MallardHelper::AppSearch::routes(), Plugins::MallardHelper::ApiLbForYou::routes(), Plugins::MallardHelper::ApiQobuz::routes(), Plugins::MallardHelper::ApiStreamingLib::routes(), Plugins::MallardHelper::ApiDiscography::routes(), Plugins::MallardHelper::ApiReviews::routes(), Plugins::MallardHelper::ApiArtistInfo::routes());
+		Plugins::MallardHelper::ApiBrowse::routes(), Plugins::MallardHelper::ApiPlaylists::routes(), Plugins::MallardHelper::ApiZones::routes(), Plugins::MallardHelper::ApiSettings::routes(), Plugins::MallardHelper::ApiLive::routes(), Plugins::MallardHelper::ApiRadio::routes(), Plugins::MallardHelper::ApiShelf::routes(), Plugins::MallardHelper::ApiServices::routes(), Plugins::MallardHelper::ApiApps::routes(), Plugins::MallardHelper::ApiListenLater::routes(), Plugins::MallardHelper::AppSearch::routes(), Plugins::MallardHelper::ApiLbForYou::routes(), Plugins::MallardHelper::ApiQobuz::routes(), Plugins::MallardHelper::ApiStreamingLib::routes(), Plugins::MallardHelper::ApiDiscography::routes(), Plugins::MallardHelper::ApiReviews::routes(), Plugins::MallardHelper::ApiArtistInfo::routes(), Plugins::MallardHelper::ApiExtras::routes());
 	%POST = ('play' => \&_play, 'play-multi' => \&_playMulti, 'play-track' => \&_playTrack, 'play-tracks' => \&_playTracks, Plugins::MallardHelper::ApiPlaylists::posts(), Plugins::MallardHelper::ApiWrites::posts(), Plugins::MallardHelper::ApiZones::posts(), Plugins::MallardHelper::ApiFavourites::posts(), Plugins::MallardHelper::ApiPlayers::posts(), Plugins::MallardHelper::ApiSettings::posts(), Plugins::MallardHelper::ApiLive::posts(), Plugins::MallardHelper::ApiRadio::posts(), Plugins::MallardHelper::ApiShare::posts(), Plugins::MallardHelper::ApiApps::posts(), Plugins::MallardHelper::ApiListenLater::posts(), Plugins::MallardHelper::ApiQobuz::posts(), Plugins::MallardHelper::ApiStreamingLib::posts());
 	%DELETE = (Plugins::MallardHelper::ApiWrites::deletes());
 	@PATTERNS = (Plugins::MallardHelper::ApiWrites::patterns(), Plugins::MallardHelper::ApiPlayers::patterns(), Plugins::MallardHelper::ApiImages::patterns());   # [method, path regex, handler(q, done, captures…)]
