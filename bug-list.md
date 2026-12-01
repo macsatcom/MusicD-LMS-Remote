@@ -598,7 +598,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     found through the engine (a search row on its top page, else one level down under a row named or pictured Search),
     kept twenty minutes, twelve seconds each, an answer that is folders peeked for its album folder by its rows
     (AppSearch.pm ports lib/appsearch.js and lib/search-routes.js). Pitchfork Reviews is never searched. Alike on a real
-    Lyrion (its one app has no search of its own: "none"; every refusal; 10 checks): *in a pull request.*
+    Lyrion (its one app has no search of its own: "none"; every refusal; 10 checks): *on dev (testing).*
+    Part 4f (helper 1.4.24): Home's ListenBrainz rows from the plugin — For You (its tile by the name its picture gives
+    it) and this week's New Releases (by its picture; All Releases standing in), walked through the engine, kept two
+    minutes (ApiLbForYou.pm ports lib/lbforyou.js). TESTED AGAINST A STAND-IN: a sandbox-only Lyrion plugin serving menus
+    shaped like ListenBrainz Fresh Releases' (the real one untouched, never copied) — server and plugin walked alike, and
+    it FOUND: the plugin's engine looked albums up only if its index happened to be built already, so after a Lyrion
+    restart a release the library holds opened the plugin's page instead of the library's. The engine now waits for the
+    index, as everything else does. Alike on a real Lyrion: the rows, its folders, releases and pages (11 checks): *in a
+    pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

@@ -136,8 +136,10 @@ sub run {
 			my $r = $hook ? $hook->{after}->($raw) : $raw;
 			my $quiet = $Plugins::MallardHelper::Apps::REVIEW_TEXT_TAGS{$tag} ? 1 : 0;
 			if ((Plugins::MallardHelper::Apps::isBrowse($act) && !Plugins::MallardHelper::JS::truthy($act->{run})) || Plugins::MallardHelper::JS::truthy($act->{menu})) {
-				my $albumOf = _albumOf($tag);
-				return $cb->({ menu => Plugins::MallardHelper::AppAlbums::withService(Plugins::MallardHelper::Apps::shapeMenu($r, \&mint, $quiet, $albumOf), $tag) });
+				# the library album a row is needs the index: waited for (built on first use), as the server's is always there
+				return Plugins::MallardHelper::Index::ready(sub {
+					$cb->({ menu => Plugins::MallardHelper::AppAlbums::withService(Plugins::MallardHelper::Apps::shapeMenu($r, \&mint, $quiet, _albumOf($tag, shift)), $tag) });
+				});
 			}
 			$cb->(Plugins::MallardHelper::Apps::actAnswer($r, $act, $quiet));
 		});
@@ -146,10 +148,10 @@ sub run {
 	list($pid, 0, sub { $go->() });
 }
 
-# The library album a row is (the MPP's per-plugin finders over the plugin's index, when it is built).
+# The library album a row is (the MPP's per-plugin finders over the plugin's index [ix]).
 sub _albumOf {
-	my $tag = shift;
-	my $ix = Plugins::MallardHelper::Index::current() or return undef;
+	my ($tag, $ix) = @_;
+	return undef unless $ix;
 	my $h = Plugins::MallardHelper::MppHooks::hooks(sub { $ix->{records} }, sub { Plugins::MallardHelper::Browse::findRecordByName($ix, @_) });
 	return sub { $h->{albumFor}->($tag, shift) };
 }

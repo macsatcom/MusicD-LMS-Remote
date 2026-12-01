@@ -463,6 +463,8 @@ tags, no automatic releases, no cluttered history.
   (The MPP's parity cases live in lib/plugin-parity-apps.test.js, the library's in lib/plugin-parity.test.js.)
   1.4.21 the per-plugin hooks (`MppLater.pm` = listenlater/listeninghistory hook halves, `MppReviews.pm` = pitchforkreviews/
   listenbrainzfresh, `MppHooks.pm` = lib/mpphooks.js); the engine calls them as the server's does.
+  A plugin the sandbox's Lyrion lacks is tested through a STAND-IN: a sandbox-only plugin in lmsdev's InstalledPlugins
+  serving menus shaped like the real one's (never a copy of it, and never in this repository).
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
