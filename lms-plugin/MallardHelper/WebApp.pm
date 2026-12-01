@@ -95,10 +95,8 @@ sub _handle {
 		$response->code($code);
 		$response->header($_ => $h{$_}) for sort keys %h;
 		$response->header('Connection' => 'close');
-		$response->content($req->method eq 'HEAD' ? '' : $body // '');
-		$response->header('Content-Length' => length($body // ''));
-		$client->send_response($response);
-		Slim::Web::HTTP::closeHTTPSocket($client);
+		my $b = $body // '';
+		Plugins::MallardHelper::Api::reply($client, $response, \$b);   # queued, as Lyrion's own pages (Api.pm reply); HEAD: no body
 	};
 	return $send->(405, '', 'Allow' => 'GET, HEAD') unless $req->method eq 'GET' || $req->method eq 'HEAD';
 	return $send->(301, '', 'Location' => HOME) if $path eq '/mallard';

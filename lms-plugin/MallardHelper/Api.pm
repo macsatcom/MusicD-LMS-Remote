@@ -108,9 +108,19 @@ sub _send {
 	$response->header('Cache-Control' => 'no-store');
 	$response->header('Connection' => 'close');
 	$response->header($_ => $headers->{$_}) for sort keys %{ $headers || {} };
-	$response->content(ref $data eq 'SCALAR' ? $$data : defined $data ? encode_json($data) : '');
-	$client->send_response($response);
-	Slim::Web::HTTP::closeHTTPSocket($client);
+	my $body = ref $data eq 'SCALAR' ? $$data : defined $data ? encode_json($data) : '';
+	reply($client, $response, \$body);
+}
+
+# An answer written as Lyrion writes its own pages: queued, and sent as the socket takes it (Connection: close then closes
+# it). NEVER HTTP::Daemon's send_response: Lyrion's sockets are non-blocking, so one write meeting a full send buffer stops
+# part-way and the rest was lost — over a slow link (a VPN) the web app's scripts and the Shelf's list came cut short.
+sub reply {
+	my ($client, $response, $bodyRef) = @_;
+	utf8::downgrade($$bodyRef, 1) or utf8::encode($$bodyRef);   # bytes, as HTTP::Message made them (wide text: UTF-8)
+	$response->header('Content-Length' => length $$bodyRef);
+	$response->content('');
+	Slim::Web::HTTP::addHTTPResponse($client, $response, $bodyRef, 1, 0);
 }
 
 # The query as the server's Express reads it: a repeated key is a list.

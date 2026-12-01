@@ -980,6 +980,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     offset — no "fLaC", maybe mid-frame. sox (the Opus) and the phone refuse it: every /phone/track 503. The relay now
     rebuilds the header from the first frame that another like it follows (both CRC-8 checked) and drops what came
     before (slimproto.js flacFixer / Slimproto.pm, held by lib/plugin-parity-relay.test.js; both relays). Helper 1.4.62.
+    THE WEB PAGE OVER A VPN (owner, 1 Dec: /mallard/ blank, the Shelf "Can't reach Mallard", players fine): the plugin
+    answered with HTTP::Daemon's send_response — ONE write on Lyrion's non-blocking socket; a full send buffer stopped it
+    part-way (shown: 48 KB of 425 KB, EAGAIN) and the socket was closed on the rest. The LAN and the phone's tailnet
+    (loopback into the plugin) drain fast enough never to show it; the sandbox showed it with a small tcp_wmem (old: 14 KB
+    of app.js; new: all of it). Api.pm reply = Lyrion's addHTTPResponse (queued, sent as the socket takes it), used by
+    WebApp.pm too; lib/lmshelper.test.js refuses send_response anywhere but Listener.pm's refusal. Helper 1.4.63.
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

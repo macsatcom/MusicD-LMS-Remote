@@ -428,6 +428,8 @@ tags, no automatic releases, no cluttered history.
   request in ONE write (Lyrion reads a request blocking). Which track a strm s is: Lyrion's own streamingSong (seekdata = part-way,
   no id). The event channel is SSE held open from a raw route (`__raw`; `addHTTPResponse(…, more 1)`, a ping every 15 s: Lyrion
   closes 75 s after the last write). The sandbox's test tracks last 2 s: use track 50 (45 s) for pause and seek.
+  AN ANSWER GOES OUT THROUGH Api.pm reply (Lyrion's addHTTPResponse), NEVER HTTP::Daemon's send_response: Lyrion's sockets
+  are non-blocking and one write meeting a full buffer loses the rest (a VPN cut app.js short; lib/lmshelper.test.js).
   A PAUSED TRACK RESUMES BY A RESTART when its next is already streamed (Lyrion's _JumpOrResume): a streamed FLAC then
   comes headerless from a byte offset — both relays put the header back (slimproto flacFixer; one frame believed only
   when another like it follows). A fixture's FLAC starts "fLaC", as Lyrion's whole tracks do.
