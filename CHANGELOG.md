@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - The queue shows each track's number on its album, left of its title as on the album page, in both apps (issue #345; Mallard helper 1.4.73).
 - Fixed - Away from home, plugins' icons (Radio, Apps, TIDAL, Qobuz…) showed as blank squares: they are Lyrion's own files, which the tailnet doesn't let in. Mallard now asks the plugin for them (/api/icon: pictures only) (Mallard helper 1.4.72).
 - Fixed - A plugin's settings page fits the phone's width again (ListenBrainz Fresh Releases' ran off the right edge): indented boxes, long lines and wide tables are held to the screen.
 - Changed - While Lyrion's own Don't Stop The Music is enabled, it is the one random-album picker: Mallard's Random album radio is hidden from every player's page in Audio Devices (both apps) and the web page's Now playing, and it no longer adds albums anywhere (Mallard helper 1.4.71).

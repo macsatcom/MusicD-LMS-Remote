@@ -82,7 +82,8 @@ sub queueOut {
 	my $from = defined $curIndex ? $curIndex : 0;
 	return { cur_index => $curIndex, items => [ map { { queue_item_id => $_->{index}, title => $_->{title} || '', subtitle => $_->{artist} || '',
 		image_key => $_->{coverId} || undef, length => $_->{duration} || undef, type => $_->{type} || undef, bitrate => $_->{bitrate} || undef,
-		samplerate => $_->{samplerate} || undef, samplesize => $_->{samplesize} || undef } } grep { !defined $_->{index} || $_->{index} >= $from } @$tracks ] };
+		samplerate => $_->{samplerate} || undef, samplesize => $_->{samplesize} || undef,
+		tracknum => $_->{trackNum} || undef } } grep { !defined $_->{index} || $_->{index} >= $from } @$tracks ] };
 }
 
 # Now playing's library album: same title, the artist found in the album's — never on an empty artist.

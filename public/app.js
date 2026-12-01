@@ -3043,7 +3043,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         tx.appendChild(tt); tx.appendChild(ts);
         const len = document.createElement("span"); len.className = "q-len";
         if (it.length) len.textContent = fmtDuration(it.length);
-        li.appendChild(art); li.appendChild(tx); li.appendChild(len);
+        li.appendChild(art); if (it.tracknum) li.appendChild(Object.assign(document.createElement("span"), { className: "q-num", textContent: String(it.tracknum) })); li.appendChild(tx); li.appendChild(len);   // its number on its album (#345)
 
         if (i !== 0) {
           const rm = document.createElement("button");
