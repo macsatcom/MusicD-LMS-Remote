@@ -7,22 +7,26 @@ package Plugins::MallardHelper::Api;
 #   GET /mallard/api/search?q=&limit=  as /api/search (labels come with the label work)
 #   GET /mallard/api/library/albums    as /api/library/albums (lib/libraryview.js)
 #   GET /mallard/api/library/facets    as /api/library/facets
+#   GET /mallard/api/album?offset=     as /api/album (Album.pm)
+#   POST /mallard/api/play, play-multi, play-track, play-tracks   as the server's: a player that isn't there is 404
 
 use strict;
 use JSON::XS::VersionOneAndTwo;
 use Slim::Web::HTTP;
 use Slim::Web::Pages;
+use Plugins::MallardHelper::Album;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Views;
 use Plugins::MallardHelper::Store;
 
 my $log;
-my %GET;
+my (%GET, %POST);
 
 sub init {
 	$log = shift;
-	%GET = ('status' => \&_status, 'search' => \&_search, 'library/albums' => \&_albums, 'library/facets' => \&_facets);
+	%GET = ('status' => \&_status, 'search' => \&_search, 'library/albums' => \&_albums, 'library/facets' => \&_facets, 'album' => \&_album);
+	%POST = ('play' => \&_play, 'play-multi' => \&_playMulti, 'play-track' => \&_playTrack, 'play-tracks' => \&_playTracks);
 	Slim::Web::Pages->addRawFunction(qr{^/mallard/api/}, \&_handle);   # matched against the whole path, its "/" included (Tie::RegexpHash)
 }
 
@@ -54,9 +58,13 @@ sub _handle {
 	my ($client, $response) = @_;
 	my $req = $response->request;
 	my ($path) = $req->uri->path =~ m{^/?mallard/api/(.*?)/?$};
-	my $fn = $req->method eq 'GET' ? $GET{ $path // '' } : undef;
+	my $fn = $req->method eq 'GET' ? $GET{ $path // '' } : $req->method eq 'POST' ? $POST{ $path // '' } : undef;
 	return _send($client, $response, 404, { error => 'No such route' }) unless $fn;
 	my $q = _query($req->uri);
+	if ($req->method eq 'POST') {   # the body, as Express's JSON parser gives it (an empty or broken one: {})
+		my $b = length($req->content // '') ? eval { decode_json($req->content) } : undef;
+		$q = ref $b eq 'HASH' ? $b : {};
+	}
 	eval { $fn->($q, sub { _send($client, $response, @_) }); 1 } or do {
 		$log->error("mallard api $path: $@") if $log;
 		_send($client, $response, 500, { error => 'The plugin failed: see Lyrion\'s log' });
@@ -101,6 +109,91 @@ sub _albums {
 sub _facets {
 	my ($q, $done) = @_;
 	Plugins::MallardHelper::Index::ready(sub { $done->(200, Plugins::MallardHelper::Views::facets(shift, _plays(), time() * 1000)) });
+}
+
+# ---- an album's page and playing ---------------------------------------------------------------------------------------
+sub _isNum { my $v = shift; defined $v && !ref $v && "$v" =~ /^-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i }
+sub _isIndex { my $v = shift; defined $v && !ref $v && "$v" =~ /^\d+$/ }
+
+sub _album {
+	my ($q, $done) = @_;
+	my $offset = _int($q->{offset}, -1);
+	return $done->(400, { error => 'Valid offset query parameter required' }) if $offset < 0;
+	Plugins::MallardHelper::Index::ready(sub {
+		my $ix = shift;
+		my $rec = $ix->{byOffset}{$offset} or return $done->(404, { error => 'Unknown album offset' });
+		$done->(200, Plugins::MallardHelper::Album::albumDetail($rec, Plugins::MallardHelper::Album::tracksFor($rec), Plugins::MallardHelper::Album::versions($ix, $rec)));
+	});
+}
+
+# What every play route checks first, in the server's order; [needs] adds its own checks. Calls [go]($ix, $client, $mode).
+sub _playing {
+	my ($q, $done, $needs, $go) = @_;
+	return if $needs->();
+	my $id = $q->{zone_or_output_id};
+	return $done->(400, { error => 'zone_or_output_id required' }) unless defined $id && !ref $id && length $id;
+	my $mode = $Plugins::MallardHelper::Album::KIND_TO_MODE{ $q->{kind} // '' };
+	return $done->(400, { error => $q->{track} // $q->{tracks} ? 'kind must be play_now, queue or play_next' : 'kind required' }) unless $mode;
+	my $client = Slim::Player::Client::getClient($id) or return $done->(404, { error => 'No such player' });
+	Plugins::MallardHelper::Index::ready(sub { $go->(shift, $client, $mode) });
+}
+
+sub _play {
+	my ($q, $done) = @_;
+	_playing($q, $done, sub { _isNum($q->{offset}) ? 0 : ($done->(400, { error => 'offset required' }), 1) }, sub {
+		my ($ix, $client, $mode) = @_;
+		my $rec = $ix->{byOffset}{ $q->{offset} } or return $done->(404, { error => 'Unknown album offset' });
+		Plugins::MallardHelper::Album::playRecord($client, $rec, $mode);
+		$done->(200, { ok => \1 });
+	});
+}
+
+sub _playMulti {
+	my ($q, $done) = @_;
+	my $offs = $q->{offsets};
+	_playing($q, $done, sub { ref $offs eq 'ARRAY' && @$offs ? 0 : ($done->(400, { error => 'offsets required' }), 1) }, sub {
+		my ($ix, $client, $mode) = @_;
+		my ($first, $queued, $failed) = (1, 0, 0);
+		for my $off (@$offs) {   # the first that RESOLVES plays as asked, the rest append; one that doesn't is counted
+			my $rec = _isNum($off) && $ix->{byOffset}{$off} or do { $failed++; next };
+			if (eval { Plugins::MallardHelper::Album::playRecord($client, $rec, $first ? $mode : 'queue'); 1 }) { $queued++; $first = 0 } else { $failed++ }
+		}
+		$done->(200, { ok => ($queued ? \1 : \0), queued => $queued, failed => $failed, total => scalar @$offs });
+	});
+}
+
+sub _playTrack {
+	my ($q, $done) = @_;
+	_playing($q, $done, sub {
+		return ($done->(400, { error => 'offset required' }), 1) unless _isNum($q->{offset});
+		return ($done->(400, { error => 'track index required' }), 1) unless _isIndex($q->{track});
+		0;
+	}, sub {
+		my ($ix, $client, $mode) = @_;
+		my $rec = $ix->{byOffset}{ $q->{offset} } or return $done->(404, { error => 'Unknown album offset' });
+		my $t = Plugins::MallardHelper::Album::tracksFor($rec)->[ $q->{track} ] or return $done->(409, { error => 'Track index out of range (library changed?)' });
+		Plugins::MallardHelper::Album::playTracks($client, [ $t->{id} ], $mode);
+		$done->(200, { ok => \1, action => $q->{kind}, track => $t->{title} });
+	});
+}
+
+sub _playTracks {
+	my ($q, $done) = @_;
+	my $idxs = $q->{tracks};
+	_playing($q, $done, sub {
+		return ($done->(400, { error => 'offset required' }), 1) unless _isNum($q->{offset});
+		return ($done->(400, { error => 'tracks required' }), 1) unless ref $idxs eq 'ARRAY' && @$idxs;
+		return ($done->(400, { error => 'track indices must be non-negative integers' }), 1) if grep { !_isIndex($_) } @$idxs;
+		0;
+	}, sub {
+		my ($ix, $client, $mode) = @_;
+		my $rec = $ix->{byOffset}{ $q->{offset} } or return $done->(404, { error => 'Unknown album offset' });
+		my $tracks = Plugins::MallardHelper::Album::tracksFor($rec);
+		my @ids = map { $_->{id} } grep { defined } map { $tracks->[$_] } @$idxs;   # in the order asked; gone ones skipped
+		return $done->(409, { error => 'Those tracks are no longer in this album (library changed?)' }) unless @ids;
+		Plugins::MallardHelper::Album::playTracks($client, \@ids, $mode);
+		$done->(200, { ok => \1, action => $q->{kind}, played => scalar @ids, missing => @$idxs - @ids });
+	});
 }
 
 1;

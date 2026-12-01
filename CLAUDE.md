@@ -424,6 +424,9 @@ tags, no automatic releases, no cluttered history.
   prints QUOTED — say `0 +` where the server sends a number; `\0` is a reference, always TRUE — store 1/0 and turn it into
   a JSON boolean only where the server sends one. Lyrion hands commands, and SQLite (sqlite_unicode) hands back, DECODED
   text: decode/encode it with `JSON::XS->new` (characters), never from_json/to_json/decode_json (UTF-8 bytes).
+  1.4.4 (`Album.pm`): `/mallard/api/album` and the play routes; `tracksFor` is the plugin's ONE track order, as tracksForRecord.
+  WHILE A SERVER MIRRORS THE STORE (`Store::mirrored`: it listed within 60 s) THE PLUGIN WRITES NO DOCUMENT the server keeps:
+  a write there is "changed in Lyrion", so the server takes Lyrion's copy and restarts. Use it in memory; the server writes.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

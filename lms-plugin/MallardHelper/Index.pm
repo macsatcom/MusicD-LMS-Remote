@@ -79,7 +79,8 @@ sub _finish {
 		Plugins::MallardHelper::Albums::applyEdit($_, \%edits) for @$rows;
 		my ($merges, $mrev) = Plugins::MallardHelper::Store::doc('album-merges');
 		my $r = Plugins::MallardHelper::Layers::applyMerges($rows, $merges || []);
-		if (@{ $r->[1] } && $merges && Plugins::MallardHelper::Layers::healParts($merges, $r->[1])) {
+		# the repair is used at once; it is KEPT only when no server mirrors the store (Store.pm mirrored: it repairs too)
+		if (@{ $r->[1] } && $merges && Plugins::MallardHelper::Layers::healParts($merges, $r->[1]) && !Plugins::MallardHelper::Store::mirrored()) {
 			Plugins::MallardHelper::Store::put('album-merges', $merges, $mrev) or $log && $log->warn('mallard index: a merge repair met a newer copy; next build');
 		}
 		my $ix = Plugins::MallardHelper::Search::loadRecords(Plugins::MallardHelper::Search::makeIndex(), $r->[0]);

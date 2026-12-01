@@ -921,7 +921,7 @@ app.get("/api/zones", (req, res) => {
 
 // ---- library reads ----
 
-const { albumOut } = require("./lib/libraryview");   // the tile the apps draw (moved for the plugin's port, item 70)
+const { albumOut, albumDetail } = require("./lib/libraryview");   // the tile the apps draw (moved for the plugin's port, item 70)
 
 // The random albums, one set a day for the carousel and the wall alike (lib/randomalbums.js)
 require("./lib/randomalbums").mountRandomAlbums(app, { connected: () => state.connected, notConnected, ensureIndex, index: () => index, albumOut, getGenres, lms: () => state.lms, picks: homePicks });
@@ -1087,27 +1087,7 @@ app.get("/api/album", async (req, res) => {
   const rec = index.byOffset.get(offset);
   if (!rec) return res.status(404).json({ error: "Unknown album offset" });
   try {
-    const tracks = await tracksForRecord(rec);
-    res.json({
-      album:  { offset: rec.offset, title: rec.title, subtitle: rec.subtitle, image_key: rec.image_key, year: rec.year,
-                merge_id: rec.mergeId || null, part_count: rec.partCount || null, main: rec.versionOf === undefined, versions: albumVersions.copies(index, rec).length,   // item 64
-                quality: rec.quality || null, hires: !!rec.hires, edited: !!rec.edited, source: rec.source || null },   // source: qobuz/tidal, its service's ⊕ (lib/streaminglib.js)
-      // track_id is the track's PLACE in this list (identity is offset + place;
-      // no LMS id ever leaves the server). length/tracknum/disc are for the
-      // native app (Mallard) and are omitted when LMS doesn't know them.
-      tracks: tracks.map((t, i) => {
-        const o = { track_id: i, title: t.title, subtitle: t.artist || "" };
-        if (Number.isFinite(t.duration) && t.duration > 0) o.length = t.duration;
-        if (Number.isFinite(t.trackNum)) o.tracknum = t.trackNum;
-        if (Number.isFinite(t.disc)) o.disc = t.disc;
-        return o;
-      }),
-      actions: [
-        { kind: "play_now",  title: "Play Now" },
-        { kind: "queue",     title: "Queue" },
-        { kind: "play_next", title: "Next" }
-      ]
-    });
+    res.json(albumDetail(rec, await tracksForRecord(rec), albumVersions.copies(index, rec).length));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

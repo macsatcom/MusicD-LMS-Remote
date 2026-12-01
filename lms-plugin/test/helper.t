@@ -84,7 +84,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.4.3' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.4.4' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -321,7 +321,9 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 	ok('the plugin\'s own put/doc: characters in, the same characters out', $put == 1 && $brev == 1 && $back->{entries}[0]{title} eq Encode::decode('UTF-8', 'Björk ♥'));
 	ok('…and what put wrote reads back through get as that JSON text', $call->('get', name => 'album-merges')->{results}{value} eq Encode::decode('UTF-8', '{"entries":[{"title":"Björk ♥"}]}'));
 	$call->('set', name => 'album-merges', rev => 1, value => '{}');
+	ok('no server has asked for the list: nobody mirrors, the plugin may keep its own writes', !Plugins::MallardHelper::Store::mirrored());
 	$r = $call->('list');
+	ok('a server asked for the list (its 15 s mirror): it mirrors — the plugin holds its writes, or the server would restart', Plugins::MallardHelper::Store::mirrored());
 	ok('list: each document, its revision and size', $r->{results}{count} == 3 && $r->{loops}{docs_loop}[0]{name} eq 'album-edits' && $r->{loops}{docs_loop}[2]{rev} == 2 && $r->{loops}{docs_loop}[2]{size} == 13);
 }
 
