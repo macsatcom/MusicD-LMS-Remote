@@ -6,7 +6,7 @@ package Plugins::MallardHelper::Writes;
 # the stored document and answer the new one. lib/plugin-parity.test.js holds them to the server's. Change one, change both.
 
 use strict;
-use B ();
+use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::Albums;
 use Plugins::MallardHelper::Layers;
 
@@ -16,9 +16,7 @@ use constant MAX_MERGES => 2000;
 sub isNumber {
 	my $v = shift;
 	return 0 if !defined $v || ref $v;
-	my $f = B::svref_2object(\$v)->FLAGS;
-	return 0 if $f & B::SVf_POK() && !($f & (B::SVf_IOK() | B::SVf_NOK()));
-	return ($f & (B::SVf_IOK() | B::SVf_NOK())) && $v == $v && $v != 9**9**9 && $v != -9**9**9 ? 1 : 0;
+	return Plugins::MallardHelper::JS::isNum($v) && $v == $v && $v != 9**9**9 && $v != -9**9**9 ? 1 : 0;
 }
 
 # An edit set over the stored entries ([key, entry] pairs): a field ABSENT is left alone, undef or "" clears it; an entry

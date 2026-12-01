@@ -298,7 +298,7 @@ sub _play {
 			my @words = ('playlist', $verb, 'listRef', \@urls);
 			push @words, undef, $start if $verb eq 'loadtracks' && defined $start && $start =~ /^\d+$/;
 			$client->execute(\@words);
-			$done->(sub { $_[0]->addResult('count', scalar @urls); $_[0]->addResult('index', $verb eq 'loadtracks' ? 0 : $before) });
+			$done->(sub { $_[0]->addResult('count', 0 + @urls); $_[0]->addResult('index', $verb eq 'loadtracks' ? 0 : $before) });
 		}, $done);
 		1;
 	};

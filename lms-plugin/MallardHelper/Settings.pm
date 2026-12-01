@@ -6,7 +6,7 @@ package Plugins::MallardHelper::Settings;
 # (lms-settings.json without the login, address or keys). lib/plugin-parity.test.js holds it to the server's.
 
 use strict;
-use B ();
+use Plugins::MallardHelper::JS;
 
 our @FEATURE_IDS = qw(labels smartPicks shelf diagnostics);
 our @HOME_ROW_IDS = qw(unplayed history favourites phone picks random library lotw genres later wishlist lbforyou lbnew);
@@ -22,7 +22,7 @@ sub repairHomeRows {
 	my (@out, %seen);
 	if (ref $stored eq 'ARRAY') {
 		for my $r (@$stored) {
-			my $id = ref $r eq 'HASH' && defined $r->{id} && !ref $r->{id} && B::svref_2object(\$r->{id})->FLAGS & B::SVf_POK() ? $r->{id} : undef;
+			my $id = ref $r eq 'HASH' && defined $r->{id} && !ref $r->{id} && !Plugins::MallardHelper::JS::isNum($r->{id}) ? $r->{id} : undef;   # a string id
 			next if !defined $id || !$valid{$id} || $seen{$id}++;
 			push @out, { id => $id, on => (_isFalse($r->{on}) ? \0 : \1) };
 		}

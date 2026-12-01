@@ -42,7 +42,7 @@ sub _setRows {
 sub _merged {
 	my ($d) = Plugins::MallardHelper::Store::doc('album-merges');
 	my $rows = ref $d eq 'ARRAY' ? $d : ref $d eq 'HASH' && ref $d->{entries} eq 'ARRAY' ? $d->{entries} : [];
-	return scalar grep { ref $_ eq 'HASH' && $_->{id} && ref $_->{parts} eq 'ARRAY' && @{ $_->{parts} } >= 2 } @$rows;
+	return 0 + grep { ref $_ eq 'HASH' && $_->{id} && ref $_->{parts} eq 'ARRAY' && @{ $_->{parts} } >= 2 } @$rows;
 }
 
 sub _features { $_[1]->(200, { features => Plugins::MallardHelper::Settings::features((_settings())[0]), merged => (_merged() ? \1 : \0) }) }

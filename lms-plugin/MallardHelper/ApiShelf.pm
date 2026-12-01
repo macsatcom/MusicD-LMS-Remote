@@ -7,7 +7,7 @@ package Plugins::MallardHelper::ApiShelf;
 # of what it sends), so a page asks the one it was given by; labels come with the Labels work (none until then).
 
 use strict;
-use Digest::SHA ();
+use Digest::SHA1 ();   # Lyrion's own (bootstrap), on every platform
 use JSON::XS ();
 use Scalar::Util ();
 use Plugins::MallardHelper::Favourites;
@@ -36,12 +36,12 @@ sub _albums {
 			my %keys = map { ($_->{key} => 1) } @{ Plugins::MallardHelper::Favourites::rowsOf($favs) };
 			my $albums = Plugins::MallardHelper::Views::libraryView($ix, { sort => 'artist' }, [], time() * 1000);
 			my $shelf = Plugins::MallardHelper::Shelf::answer($albums, \%keys);
-			$answer = { key => $key, sig => substr(Digest::SHA::sha1_hex($SIG->encode($shelf)), 0, 16), shelf => $shelf };
+			$answer = { key => $key, sig => substr(Digest::SHA1::sha1_hex($SIG->encode($shelf)), 0, 16), shelf => $shelf };
 		}
 		my $sig = _q($q->{sig});
 		return $done->(200, { same => \1, sig => $answer->{sig} }) if defined $sig && length $sig && "$sig" eq $answer->{sig};
 		# the kinds of release, Rouen's vocabulary (lib/albumkinds.js KINDS)
-		$done->(200, { total => scalar @{ $answer->{shelf}{albums} }, sig => $answer->{sig}, kinds => \@Plugins::MallardHelper::Shelf::KINDS, %{ $answer->{shelf} } });
+		$done->(200, { total => 0 + @{ $answer->{shelf}{albums} }, sig => $answer->{sig}, kinds => \@Plugins::MallardHelper::Shelf::KINDS, %{ $answer->{shelf} } });
 	});
 }
 

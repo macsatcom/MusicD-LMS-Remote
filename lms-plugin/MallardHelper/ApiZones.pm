@@ -46,7 +46,7 @@ sub _radioOn {
 	my $id = shift;
 	my ($d) = Plugins::MallardHelper::Store::doc('radio-zones');
 	my $list = ref $d eq 'ARRAY' ? $d : ref $d eq 'HASH' && ref $d->{zones} eq 'ARRAY' ? $d->{zones} : [];
-	return scalar grep { "$_" eq $id } @$list;
+	return 0 + grep { "$_" eq $id } @$list;
 }
 
 sub _zones {

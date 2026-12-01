@@ -43,7 +43,7 @@ sub zones {
 	return [ grep { length && !$seen{$_}++ } map { '' . $_ } @$list ];
 }
 
-sub isOn { my $id = shift; scalar grep { $_ eq $id } @{ zones() } }
+sub isOn { my $id = shift; 0 + grep { $_ eq $id } @{ zones() } }
 
 sub init {
 	$log = shift;

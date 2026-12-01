@@ -13,6 +13,8 @@ my (%dispatch, @timers, %enabled);
 BEGIN {
 	$INC{$_} = 1 for qw(Slim/Plugin/Base.pm Slim/Control/Request.pm Slim/Utils/Log.pm Slim/Utils/PluginManager.pm Slim/Utils/Timers.pm
 		Slim/Utils/Prefs.pm JSON/XS/VersionOneAndTwo.pm JSON/XS.pm Slim/Web/HTTP.pm Slim/Web/Pages.pm);
+	# Digest::SHA1 is Lyrion's own (bootstrap.pm): where this Perl lacks it, the same digest from the core's Digest::SHA
+	unless (eval { require Digest::SHA1; 1 }) { require Digest::SHA; $INC{'Digest/SHA1.pm'} = 1; no warnings 'once'; *Digest::SHA1::sha1_hex = \&Digest::SHA::sha1_hex }
 	# the plugin's own modules by their package names, from its folder, as Lyrion finds them
 	unshift @INC, sub { my (undef, $f) = @_; return unless $f =~ m{^Plugins/MallardHelper/(.+)$}; open(my $fh, '<', "$FindBin::Bin/../MallardHelper/$1") or return; return $fh };
 }
@@ -84,7 +86,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.4.19' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.4.20' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;

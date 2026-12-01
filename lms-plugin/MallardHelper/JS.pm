@@ -7,9 +7,13 @@ package Plugins::MallardHelper::JS;
 use strict;
 use B ();
 
-our $WS = qr/[\t\n\x{0B}\f\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]/;   # JavaScript's \s
+our $WSC = '\t\n\x{0B}\f\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}';   # JavaScript's \s, for inside a [class]
+our $WS = qr/[$WSC]/;   # JavaScript's \s
+our $W = 'A-Za-z0-9_';   # JavaScript's \w (ASCII), for inside a [class]: \b is (?<![$W]) before a word, (?![$W]) after
 
-sub isNum { my $v = shift; return 0 unless defined $v && !ref $v; my $f = B::svref_2object(\$v)->FLAGS; ($f & (B::SVf_IOK() | B::SVf_NOK())) && !($f & B::SVf_POK()) ? 1 : 0 }
+# A JSON number, not a string: Perl held it as a number, and it isn't ONLY text. (A number later printed as text keeps its
+# number flags, and on Perls before 5.36 gains the public text flag too: it is still a number. The plugin's ONE copy.)
+sub isNum { my $v = shift; return 0 unless defined $v && !ref $v; my $f = B::svref_2object(\$v)->FLAGS; ($f & (B::SVf_IOK() | B::SVf_NOK())) ? 1 : 0 }
 sub isBool { my $v = shift; ref $v && (ref $v eq 'JSON::PP::Boolean' || ref $v eq 'JSON::XS::Boolean' || ref $v eq 'Types::Serialiser::Boolean') ? 1 : 0 }
 sub trim { my $s = shift; $s =~ s/^$WS+//; $s =~ s/$WS+$//; $s }
 

@@ -84,8 +84,8 @@ sub stampFacts {
 		$rec->{quality} = $q;
 		$rec->{hires} = Plugins::MallardHelper::Albums::albumIsHiRes($fmt) ? 1 : 0;   # plain 1/0: a reference is always true
 		$rec->{fmtType} = $fmt->{type} ? lc $fmt->{type} : undef;
-		$rec->{fmtRate} = $fmt->{rate} || undef;
-		$rec->{fmtBits} = $fmt->{bits} || undef;
+		$rec->{fmtRate} = $fmt->{rate} ? 0 + $fmt->{rate} : undef;   # 0 +: the label above wrote them as text (JSON::XS would quote them)
+		$rec->{fmtBits} = $fmt->{bits} ? 0 + $fmt->{bits} : undef;
 	}
 	return $records;
 }

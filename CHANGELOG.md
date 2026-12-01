@@ -8,6 +8,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Fixed - Random Album Radio now steps aside while Lyrion's own Don't Stop The Music is on for that player (it kept adding albums as well).
+- Changed - Mallard helper 1.4.20 runs on every Lyrion 9 install, including ones with a minimal Perl, and needs only Perl 5.10.
+- Fixed - Mallard helper sends empty counts as numbers, not text.
 - Added - Mallard helper 1.4.19 browses every Lyrion plugin's menus itself, as the apps draw them (not used by the apps yet).
 - Added - Mallard helper 1.4.18 says itself which streaming services Lyrion has and which are signed in, and explains the streaming albums in the library (not used by the apps yet).
 - Added - Mallard helper 1.4.17 makes, reads and saves playlist shares itself (not used by the apps yet).

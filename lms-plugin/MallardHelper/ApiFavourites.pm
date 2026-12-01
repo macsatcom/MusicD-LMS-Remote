@@ -75,7 +75,7 @@ sub _toggle {
 		my $lms = syncToLms($ix, $album, $on);
 		$rows = Plugins::MallardHelper::Favourites::addRow($rows, { %$album, lms_url => $lms->{url} }, int(time() * 1000))->{rows} if $on && ${ $lms->{ok} } && $lms->{url};
 		_save($rows, $rev, $doc) or return $done->(409, { error => 'Your favourites changed at the same moment: try again' });
-		$done->(200, { ok => \1, favourite => ($on ? \1 : \0), total => scalar @$rows, lms => $lms->{ok}, lms_reason => $lms->{reason}, lms_error => $lms->{error} });
+		$done->(200, { ok => \1, favourite => ($on ? \1 : \0), total => 0 + @$rows, lms => $lms->{ok}, lms_reason => $lms->{reason}, lms_error => $lms->{error} });
 	});
 }
 
@@ -106,7 +106,7 @@ sub _multi {
 			else { $failed++ }
 		}
 		_save($rows, $rev, $doc) or return $done->(409, { error => 'Your favourites changed at the same moment: try again' });
-		$done->(200, { ok => \1, ($adding ? 'added' : 'removed') => $n, skipped => $skipped, total => scalar @$rows, lms_ok => $ok, lms_failed => $failed });
+		$done->(200, { ok => \1, ($adding ? 'added' : 'removed') => $n, skipped => $skipped, total => 0 + @$rows, lms_ok => $ok, lms_failed => $failed });
 	});
 }
 sub _addMulti { _multi(@_, 1) }

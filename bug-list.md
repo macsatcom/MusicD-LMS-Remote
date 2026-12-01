@@ -570,7 +570,17 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     advertised). Shared helpers: JS.pm (JavaScript's rules where Perl's differ) and Ask.pm (a command asked as the server
     asks one, answered once, eight seconds). The per-plugin hooks (Listen Later, Listening History, Pitchfork Reviews,
     ListenBrainz Fresh Releases) come next. Alike on a real Lyrion: its Sounds & Effects app walked, played, added and
-    each row's More, and the refusals (23 checks): *in a pull request.*
+    each row's More, and the refusals (23 checks): *on dev (testing).*
+    Part 4b (helper 1.4.20): the plugin on every Lyrion (an audit of what each platform's Perl carries: Windows,
+    macOS, Docker, .deb, RPM, piCorePlayer, the no-CPAN tarball). Lyrion 9.0 or newer (install.xml minVersion; 8.x's
+    32-bit Windows build packs too few modules); every module compiles on Perl 5.10, Lyrion's floor (no /a, no s///r:
+    lms-plugin/test/minversion.pl in CI); Unicode::Normalize and Unicode::Collate loaded guarded in ONE place (Fold.pm:
+    a minimal Perl without them still runs the plugin and says so in Lyrion's log; lms-plugin/test/fold.t), Lyrion's own
+    Digest::SHA1, no `use sort`, one number check (JS.pm isNum). FOUND ON THE WAY: the parity test now prints the
+    plugin's answers with JSON::XS, as Lyrion does — and found Perl's shared zero (`scalar @empty`, `scalar grep`) printed
+    as the TEXT "0" in every empty count the plugin sends (total, matched, indexed…), and an album's bit depth and rate
+    printed as text: all numbers now. And `\s` with /a was ASCII-only where JavaScript's is Unicode's (a no-break space
+    before an edition): it matches now. Alike on a real Lyrion: every comparison and the 60 write steps: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

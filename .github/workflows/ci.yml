@@ -43,8 +43,11 @@ jobs:
           node-version: 20
       - run: npm install --no-audit --no-fund
       # Mallard helper's library command runs REAL SQL in its test (lms-plugin/test/helper.t), against SQLite as Lyrion's is.
-      - name: Perl's SQLite driver, for the plugin's test
-        run: sudo apt-get install -y --no-install-recommends libdbd-sqlite3-perl
+      # JSON::XS: lib/plugin-parity.test.js prints the plugin's answers as Lyrion does (it quotes a number once used as text).
+      - name: Perl's SQLite driver, JSON::XS and Perl::MinimumVersion, for the plugin's tests
+        run: sudo apt-get install -y --no-install-recommends libdbd-sqlite3-perl libjson-xs-perl libperl-minimumversion-perl
+      - name: The plugin compiles on Perl 5.10, Lyrion's floor
+        run: perl lms-plugin/test/minversion.pl
       - name: Syntax check of the pages
         run: node --check public/app.js && node --check public/display.js
       - run: npm test
