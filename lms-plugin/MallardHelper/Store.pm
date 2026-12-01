@@ -26,6 +26,7 @@ use constant MAX  => 16 * 1024 * 1024;
 use constant NAME => qr/^[a-z0-9][a-z0-9._-]{0,63}$/;
 
 my ($log, $dbh);
+my %view;   # name → [rev, decoded]: view()'s shared copies, dropped on every write here
 my $listedAt = 0;   # when a server's mirror (lib/pluginstore.js, every 15 s) last asked for the list
 
 # JSON as CHARACTERS, both ways: Lyrion's JSON-RPC hands a command its params decoded, and SQLite (sqlite_unicode) gives
@@ -99,6 +100,7 @@ sub _set {
 	return _fail($request, 'value: required') unless defined $value;
 	return _fail($request, 'value: ' . MAX . ' bytes at most') if length($value) > MAX;
 	return _fail($request, 'value: not JSON') unless eval { $JSON->decode($value); 1 };   # a check only: the text is kept as it came
+	delete $view{$name};
 	my $db = db() or return _fail($request, "the plugin's database can't be opened");
 	my $now = time();
 	# one statement: written only over the revision it was read at, so two writers can't both win
@@ -129,6 +131,19 @@ sub doc {
 	return ($v, $r->[0]);
 }
 
+# Document [name] for READING ONLY, decoded once and shared (value, revision): the plugin's own readers on every request
+# (settings, plays, favourites, the labels' documents) were decoding it each time, on Lyrion's one thread — the Library's
+# label facet three documents per album. Dropped on every write here (put, _set: every write goes through them). NEVER
+# change what it returns: read a private copy with doc() to change and put.
+sub view {
+	my $name = shift;
+	my $c = $view{$name};
+	return ($c->[1], $c->[0]) if $c;
+	my ($v, $rev) = doc($name);
+	$view{$name} = [$rev, $v];
+	return ($v, $rev);
+}
+
 # Every document's revision, { name => rev } (what a change to any of them is seen by).
 sub revs {
 	my $db = db() or return {};
@@ -139,6 +154,7 @@ sub revs {
 # Document [name] written over revision [rev] (0: new); the new revision, or undef when a newer copy is there.
 sub put {
 	my ($name, $value, $rev) = @_;
+	delete $view{$name};
 	my $db = db() or return undef;
 	my $text = $JSON->encode($value);
 	my $n = eval {

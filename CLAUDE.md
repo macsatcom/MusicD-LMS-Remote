@@ -428,6 +428,9 @@ tags, no automatic releases, no cluttered history.
   request in ONE write (Lyrion reads a request blocking). Which track a strm s is: Lyrion's own streamingSong (seekdata = part-way,
   no id). The event channel is SSE held open from a raw route (`__raw`; `addHTTPResponse(…, more 1)`, a ping every 15 s: Lyrion
   closes 75 s after the last write). The sandbox's test tracks last 2 s: use track 50 (45 s) for pause and seek.
+  LYRION IS ONE THREAD: nothing a screen asks may redo whole-library work per request. Read a document for reading with
+  Store::view (shared, never changed; doc() to change and put); a lookup over the records goes through Search::tableOf
+  (once per index); a kept answer is keyed on what it is made of (the index, a document's revision, GEN counters).
   AN ANSWER GOES OUT THROUGH Api.pm reply (Lyrion's addHTTPResponse), NEVER HTTP::Daemon's send_response: Lyrion's sockets
   are non-blocking and one write meeting a full buffer loses the rest (a VPN cut app.js short; lib/lmshelper.test.js).
   THE PHONE PLAYS EVERY TRACK FROM THE PLUGIN BY ITS ID (owner, 1 Dec): identify gives (id, start_ms, ready) and makes the

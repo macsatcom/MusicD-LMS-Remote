@@ -9,6 +9,7 @@ use strict;
 use utf8;
 use Encode ();
 use Plugins::MallardHelper::Fold;
+use Plugins::MallardHelper::Search;
 
 use constant MAX_ENTRIES => 5000;
 
@@ -50,14 +51,12 @@ sub rowsOf {
 # The Favourites screen: newest first, each with its current offset (undef: not in the library) and the live art.
 sub listOut {
 	my ($rows, $records) = @_;
-	my %byKey;
-	if ($records) {
-		for my $rec (@$records) { my $k = keyFor($rec->{title}, $rec->{subtitle}); $byKey{$k} //= $rec if defined $k }
-	}
+	my $byKey = $records ? Plugins::MallardHelper::Search::tableOf('favKey', $records, sub {
+		my %m; for my $rec (@{ $_[0] }) { my $k = keyFor($rec->{title}, $rec->{subtitle}); $m{$k} //= $rec if defined $k } \%m }) : {};
 	my @sorted = sort { ($b->{at} || 0) <=> ($a->{at} || 0) } @$rows;
 	return { total => 0 + @sorted, albums => [ map {
 		my $r = $_;
-		my $live = $records ? $byKey{ $r->{key} } : undef;
+		my $live = $records ? $byKey->{ $r->{key} } : undef;
 		+{ key => $r->{key}, (exists $r->{title} ? (title => $r->{title}) : ()), subtitle => $r->{artist} || '', image_key => ($live && $live->{image_key}) || $r->{image_key} || undef,
 			source => $r->{source} || ($live && $live->{source}) || undef, qobuz_id => $r->{qobuz_id} || undef,
 			offset => $live ? 0 + $live->{offset} : undef, (exists $r->{at} ? (at => $r->{at}) : ()) };

@@ -7,6 +7,7 @@ package Plugins::MallardHelper::QobuzMenu;
 # server's. Change one, change both. The Qobuz plugin itself is never touched.
 
 use strict;
+use Plugins::MallardHelper::Search;
 use utf8;
 use Plugins::MallardHelper::Albums;
 use Plugins::MallardHelper::JS;
@@ -203,5 +204,14 @@ sub inLibrary {
 
 # For the parity test: inLibrary over [records].
 sub _inLibrary { my ($records, $title, $line) = @_; require Plugins::MallardHelper::Browse; my $ix = Plugins::MallardHelper::Browse::_index($records); inLibrary($title, $line, sub { Plugins::MallardHelper::Browse::findRecordByName($ix, @_) }) }
+
+# The first of [records] whose title and artist make Qobuz favourite key [want], or undef: through a table built once per
+# list (a Smart Pick's card asked this of every album, for each pick, on every request).
+sub recordByFavKey {
+	my ($records, $want) = @_;
+	return undef unless defined $want && $records;
+	my $t = Plugins::MallardHelper::Search::tableOf('qobuzFavKey', $records, sub { my %m; for (@{ $_[0] }) { my $k = favKey($_->{title}, $_->{subtitle}); $m{$k} //= $_ } \%m });
+	return $t->{$want};
+}
 
 1;

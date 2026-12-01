@@ -27,6 +27,11 @@ sub imageSize {
 }
 
 # A cover's path on Lyrion at [size] (clamped 32–2000; NaN as JavaScript prints it).
+# A size asked for, up to the next of a few fixed ones (the owner's sluggish screens, 1 Dec): the apps ask for whatever a
+# layout works out, and each new size was a new resize by Lyrion; at a few, Lyrion's own artwork cache answers most.
+my @BUCKETS = (100, 150, 200, 300, 400, 600, 800, 1200);
+sub bucket { my $n = shift; return $n unless defined $n; for (@BUCKETS) { return $_ if $n <= $_ } return $BUCKETS[-1] }
+
 sub coverPath {
 	my ($coverId, $size) = @_;
 	$size = 300 if @_ < 2;
@@ -49,7 +54,7 @@ sub _image {
 		return $done->(404, undef) unless defined $body;
 		return $done->(200, \$body, { 'Content-Type' => $type, 'Cache-Control' => 'public, max-age=604800, immutable' });
 	}
-	$done->(302, undef, { Location => coverPath($key, imageSize(_q($q->{size}))), 'Cache-Control' => 'public, max-age=604800, immutable' });
+	$done->(302, undef, { Location => coverPath($key, bucket(imageSize(_q($q->{size})))), 'Cache-Control' => 'public, max-age=604800, immutable' });
 }
 
 1;

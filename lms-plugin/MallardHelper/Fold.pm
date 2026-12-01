@@ -29,6 +29,10 @@ sub nfkd { _load(); my $s = shift; $nfkd ? $nfkd->($s) : $s }
 
 # JavaScript's localeCompare(a, b), and with { sensitivity: "base" }.
 sub cmpLocale { _load(); my ($a, $b) = @_; $order ? $order->cmp($a, $b) : (lc $a cmp lc $b || $a cmp $b) }
+# cmpLocale's order as one key per string (`cmp` on two keys is cmpLocale on the strings: Unicode::Collate's cmp is
+# its sort keys compared; without it, lower case then the string, "\0" between, sorts as lc cmp || cmp) — worked out once
+# per string, not inside a sort's every comparison.
+sub localeKey { _load(); my $s = shift // ''; $order ? $order->getSortKey($s) : lc($s) . "\0" . $s }
 sub cmpBase { _load(); my ($a, $b) = @_; $base ? $base->cmp($a, $b) : lc $a cmp lc $b }
 
 1;

@@ -48,7 +48,7 @@ sub _pref { my ($client, $name) = @_; my $r = _ask($client, ['playerpref', $name
 
 sub _radioOn {
 	my $id = shift;
-	my ($d) = Plugins::MallardHelper::Store::doc('radio-zones');
+	my ($d) = Plugins::MallardHelper::Store::view('radio-zones');
 	my $list = ref $d eq 'ARRAY' ? $d : ref $d eq 'HASH' && ref $d->{zones} eq 'ARRAY' ? $d->{zones} : [];
 	return 0 + grep { "$_" eq $id } @$list;
 }

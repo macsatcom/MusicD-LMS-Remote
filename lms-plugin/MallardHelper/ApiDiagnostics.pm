@@ -32,7 +32,7 @@ sub posts { ('diagnostics' => \&_set, 'diagnostics/app' => \&_app, 'diagnostics/
 sub init { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + SNAPSHOT, \&_tick) }
 sub _tick { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + SNAPSHOT, \&_tick); snapshot() if on() }
 
-sub on { my ($s) = Plugins::MallardHelper::Store::doc('settings'); Plugins::MallardHelper::Settings::enabled($s, 'diagnostics') }
+sub on { my ($s) = Plugins::MallardHelper::Store::view('settings'); Plugins::MallardHelper::Settings::enabled($s, 'diagnostics') }
 sub file { catfile(Slim::Utils::Prefs::dir(), 'plugin', 'mallard-diagnostics.log') }
 
 # A line in the plugin's own log, as lib/log.js writes one: "YYYY-MM-DD HH:MM:SS.mmm LEVEL [tag] text".

@@ -45,7 +45,7 @@ sub fileFor {
 	my $path = shift;
 	return 'index.html' if $path eq '/mallard/' || $path eq '/mallard/index.html';
 	return 'display.html' if $path eq '/display';
-	return Plugins::MallardHelper::Settings::enabled((Plugins::MallardHelper::Store::doc('settings'))[0], 'shelf') ? 'shelf.html' : 'shelf-off.html' if $path eq '/shelf';
+	return Plugins::MallardHelper::Settings::enabled((Plugins::MallardHelper::Store::view('settings'))[0], 'shelf') ? 'shelf.html' : 'shelf-off.html' if $path eq '/shelf';
 	(my $rel = $path) =~ s{^/(?:mallard/)?}{};
 	return undef if !length $rel || $rel =~ m{(?:^|/)\.} || $rel =~ m{\\};   # no "..", no hidden files
 	return $rel;

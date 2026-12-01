@@ -25,7 +25,6 @@ use Plugins::MallardHelper::Store;
 use Plugins::MallardHelper::Views;
 
 use constant SET_SIZE => 96;        # lib/randomalbums.js SET_SIZE
-use constant GENRES_FOR => 5 * 60;  # index.js GENRES_CACHE_MAX_AGE_MS
 
 my ($genres, $genresAt) = (undef, 0);
 my %held;   # picks made while a server mirrors the store (the plugin keeps nothing then): kind → { key, value }
@@ -43,7 +42,7 @@ sub _int { my $v = _one(shift); defined $v && "$v" =~ /^\s*([-+]?\d+)/ ? $1 + 0 
 sub _out { [ map { Plugins::MallardHelper::Views::albumOut($_) } @_ ] }
 sub _shown { my $i = shift; $i->{shown} || $i->{records} }
 sub _main { my ($ix, $rec) = @_; $rec && defined $rec->{versionOf} ? $ix->{byOffset}{ $rec->{versionOf} } : $rec }
-sub _plays { my ($p) = Plugins::MallardHelper::Store::doc('plays'); ref $p eq 'ARRAY' ? $p : [] }
+sub _plays { my ($p) = Plugins::MallardHelper::Store::view('plays'); ref $p eq 'ARRAY' ? $p : [] }
 sub _ask { my $r = eval { Slim::Control::Request::executeRequest(undef, [@_]) }; $r }
 
 sub _artistAlbums {
@@ -76,8 +75,14 @@ sub _stats {
 }
 
 # Lyrion's genres, { id, title, count }, biggest first (lib/lms.js genres; a tie keeps Lyrion's order).
+# Kept until the library changes (the index is rebuilt: a scan, an import) — a count per genre was asked of Lyrion again
+# every 5 minutes, one after another on its one thread — and an hour at most.
+my $genresIx = 0;
 sub genres {
-	return $genres if $genres && time() - $genresAt < GENRES_FOR;
+	my $ix = Plugins::MallardHelper::Index::current();
+	my $built = $ix ? $ix->{builtAt} || 0 : 0;
+	return $genres if $genres && $genresIx == $built && time() - $genresAt < 3600;
+	$genresIx = $built;
 	my $r = _ask('genres', 0, 999999, 'tags:s') or return [];
 	my @list = map {
 		my $c = _ask('albums', 0, 1, "genre_id:$_->{id}");
@@ -179,7 +184,7 @@ sub _more {
 
 sub _merges {
 	my ($q, $done) = @_;
-	my ($doc) = Plugins::MallardHelper::Store::doc('album-merges');
+	my ($doc) = Plugins::MallardHelper::Store::view('album-merges');
 	Plugins::MallardHelper::Index::ready(sub { my $ix = shift; $done->(200, Plugins::MallardHelper::Browse::mergesList($doc, $ix ? $ix->{records} : undef)) });
 }
 
@@ -190,7 +195,7 @@ sub _searchStatus {
 	$done->(200, { ready => ($n ? \1 : \0), building => (Plugins::MallardHelper::Index::building() ? \1 : \0), count => $n, progress => 0 + Plugins::MallardHelper::Index::progress() });
 }
 
-sub _favRows { my ($doc) = Plugins::MallardHelper::Store::doc('favourites'); Plugins::MallardHelper::Favourites::rowsOf($doc) }
+sub _favRows { my ($doc) = Plugins::MallardHelper::Store::view('favourites'); Plugins::MallardHelper::Favourites::rowsOf($doc) }
 
 sub _favourites {
 	my ($q, $done) = @_;

@@ -26,6 +26,7 @@ package Plugins::MallardHelper::Api;
 #   this phone's tracks kept ahead (Opus or bit-perfect): ApiPhone.pm
 
 use strict;
+use JSON::XS ();
 use JSON::XS::VersionOneAndTwo;
 use Time::HiRes ();
 use Slim::Web::HTTP;
@@ -167,7 +168,7 @@ sub _handle {
 	};
 }
 
-sub _plays { my ($p) = Plugins::MallardHelper::Store::doc('plays'); ref $p eq 'ARRAY' ? $p : [] }
+sub _plays { my ($p) = Plugins::MallardHelper::Store::view('plays'); ref $p eq 'ARRAY' ? $p : [] }
 sub _shownIndex { my $ix = shift; return { %$ix, records => $ix->{shown} || $ix->{records} } }
 sub _int { my ($v, $d) = @_; return defined $v && "$v" =~ /^\s*(-?\d+)/ ? $1 + 0 : $d }
 
@@ -193,10 +194,31 @@ sub _search {
 	});
 }
 
+# THE LIBRARY'S VIEWS ARE KEPT (the owner's sluggish screens, 1 Dec; the server's libraryViewCache): every page of the
+# Library's endless scroll filtered and sorted the whole library again, on Lyrion's one thread. A view is kept by its query
+# (not its page), the play log's revision, the labels' signature and the hour (the "added in the last" windows), for the
+# index it was made from — the kept ones are dropped when the index is rebuilt. 20 at most, the newest first.
+my ($memoIx, @memo);
+my $CANON = JSON::XS->new->canonical;
+sub _kept {
+	my ($ix, $what, $q, $build) = @_;
+	($memoIx, @memo) = ($ix) if !$memoIx || $memoIx != $ix;
+	my %c = %{ $q || {} }; delete $c{offset}; delete $c{count};
+	my (undef, $prev) = Plugins::MallardHelper::Store::view('plays');
+	my $key = join "\x1f", $what, $CANON->encode(\%c), $prev // 0, Plugins::MallardHelper::ApiLabels::signature($ix), int(time() / 3600);
+	my ($hit) = grep { $_->[0] eq $key } @memo;
+	if ($hit) { @memo = ($hit, grep { $_ != $hit } @memo); return $hit->[1] }
+	my $v = $build->();
+	unshift @memo, [ $key, $v ];
+	splice @memo, 20 if @memo > 20;
+	return $v;
+}
+
 sub _albums {
 	my ($q, $done) = @_;
 	Plugins::MallardHelper::Index::ready(sub {
-		my $view = Plugins::MallardHelper::Views::libraryView(shift, $q, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName);
+		my $ix = shift;
+		my $view = _kept($ix, 'view', $q, sub { Plugins::MallardHelper::Views::libraryView($ix, $q, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName) });
 		my $total = @$view;
 		my $offset = _int($q->{offset}, 0); $offset = 0 if $offset < 0; $offset = $total if $offset > $total;
 		my $count = _int($q->{count}, 60) || 60; $count = 1 if $count < 1; $count = 200 if $count > 200;
@@ -207,7 +229,7 @@ sub _albums {
 
 sub _facets {
 	my ($q, $done) = @_;
-	Plugins::MallardHelper::Index::ready(sub { $done->(200, Plugins::MallardHelper::Views::facets(shift, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName)) });
+	Plugins::MallardHelper::Index::ready(sub { my $ix = shift; $done->(200, _kept($ix, 'facets', {}, sub { Plugins::MallardHelper::Views::facets($ix, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName) })) });
 }
 
 # ---- an album's page and playing ---------------------------------------------------------------------------------------

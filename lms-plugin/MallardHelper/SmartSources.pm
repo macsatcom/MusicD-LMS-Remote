@@ -154,7 +154,7 @@ sub record {
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift or return $cb->(undef);
 		my $want = Plugins::MallardHelper::QobuzMenu::favKey($album, $artist);
-		my ($rec) = grep { Plugins::MallardHelper::QobuzMenu::favKey($_->{title}, $_->{subtitle}) eq $want } @{ $ix->{records} || [] };
+		my $rec = Plugins::MallardHelper::QobuzMenu::recordByFavKey($ix->{records} || [], $want);
 		$cb->($rec);
 	});
 }
@@ -222,7 +222,9 @@ sub autoAdd {
 }
 
 my %inLib;   # "tidal:<id>" → { at, on }: a TIDAL pick's "in its library", asked at most every 5 minutes
-sub forget { %inLib = () }
+# Whatever changes a pick's "in its library" moves GEN on (ApiSmartPicks keeps its answer only for the same one).
+our $GEN = 0;
+sub forget { %inLib = (); $GEN++ }
 
 # Whether each pick is in its service's library, to [cb]: [1|0|undef …] (undef: couldn't ask).
 sub added {
@@ -236,7 +238,7 @@ sub added {
 			unless (defined $i) { undef $next; return $cb->(\@out) }
 			my $p = $picks->[$i];
 			my $svc = $p->{service} || 'qobuz';
-			if ($svc eq 'qobuz') { $out[$i] = $keys ? ((grep { $_ eq Plugins::MallardHelper::QobuzMenu::favKey($p->{album} // '', $p->{artist} // '') } @$keys) ? 1 : 0) : undef; return $next->() }
+			if ($svc eq 'qobuz') { my $k = Plugins::MallardHelper::QobuzMenu::favKey($p->{album} // '', $p->{artist} // ''); $out[$i] = $keys ? ((grep { $_ eq $k } @$keys) ? 1 : 0) : undef; return $next->() }
 			my $id = albumIdOf($p->{url});
 			return ($out[$i] = undef, $next->())[1] unless $svc eq 'tidal' && defined $id && length($pid // '');
 			my $h = $inLib{"tidal:$id"};

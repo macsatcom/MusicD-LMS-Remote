@@ -87,7 +87,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.4.66' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.4.67' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -323,11 +323,25 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 	my ($back, $brev) = Plugins::MallardHelper::Store::doc('album-merges');
 	ok('the plugin\'s own put/doc: characters in, the same characters out', $put == 1 && $brev == 1 && $back->{entries}[0]{title} eq Encode::decode('UTF-8', 'Björk ♥'));
 	ok('…and what put wrote reads back through get as that JSON text', $call->('get', name => 'album-merges')->{results}{value} eq Encode::decode('UTF-8', '{"entries":[{"title":"Björk ♥"}]}'));
+	ok('cover sizes round up to a few (Lyrion\'s artwork cache answers the next ask of a near size)', defined &Plugins::MallardHelper::ApiImages::bucket
+		&& join(',', map { Plugins::MallardHelper::ApiImages::bucket($_) } 64, 100, 101, 300, 301, 640, 1200, 5000) eq '100,100,150,300,400,800,1200,1200');
+	# view(): the readers' shared copy, decoded once — and never stale, whichever way a write comes
+	my ($v1, $vr1) = Plugins::MallardHelper::Store::view('album-merges');
+	my ($v2) = Plugins::MallardHelper::Store::view('album-merges');
+	ok('view: the document, once decoded and then shared (the same copy, no second decode)', $vr1 == 1 && ref $v1 eq 'HASH' && $v1 == $v2);
 	$call->('set', name => 'album-merges', rev => 1, value => '{}');
+	my ($v3, $vr3) = Plugins::MallardHelper::Store::view('album-merges');
+	ok('…a write through `mallard store set` (a server\'s mirror) is seen at once', $vr3 == 2 && ref $v3 eq 'HASH' && !exists $v3->{entries});
+	Plugins::MallardHelper::Store::put('settings', { a => 1 }, 0);
+	my ($s1) = Plugins::MallardHelper::Store::view('settings');
+	my (undef, $srev) = Plugins::MallardHelper::Store::doc('settings');
+	Plugins::MallardHelper::Store::put('settings', { a => 2 }, $srev);
+	my ($s2) = Plugins::MallardHelper::Store::view('settings');
+	ok('…and one through put', $s1->{a} == 1 && $s2->{a} == 2);
 	ok('no server has asked for the list: nobody mirrors, the plugin may keep its own writes', !Plugins::MallardHelper::Store::mirrored());
 	$r = $call->('list');
 	ok('a server asked for the list (its 15 s mirror): it mirrors — the plugin holds its writes, or the server would restart', Plugins::MallardHelper::Store::mirrored());
-	ok('list: each document, its revision and size', $r->{results}{count} == 3 && $r->{loops}{docs_loop}[0]{name} eq 'album-edits' && $r->{loops}{docs_loop}[2]{rev} == 2 && $r->{loops}{docs_loop}[2]{size} == 13);
+	ok('list: each document, its revision and size', $r->{results}{count} == 4 && $r->{loops}{docs_loop}[0]{name} eq 'album-edits' && $r->{loops}{docs_loop}[2]{rev} == 2 && $r->{loops}{docs_loop}[2]{size} == 13);
 }
 
 print "\n$pass/" . ($pass + $fail) . " Mallard helper plugin tests passed.\n";

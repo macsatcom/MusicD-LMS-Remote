@@ -46,11 +46,12 @@ sub _json {
 		seeds => $p->{seeds} || [], service => $p->{service} || 'qobuz', source => Plugins::MallardHelper::SmartStore::pickSource($p, undef), url => $p->{url} || undef,
 		added => (defined $added ? ($added ? \1 : \0) : undef), offset => undef, id => undef, library_title => undef, library_subtitle => undef, image_key => $ik || undef };
 	my $want = Plugins::MallardHelper::JS::truthy($p->{album}) ? Plugins::MallardHelper::QobuzMenu::favKey($p->{album}, $p->{artist}) : undef;
-	my ($rec) = defined $want && $ix ? grep { Plugins::MallardHelper::QobuzMenu::favKey($_->{title}, $_->{subtitle}) eq $want } @{ $ix->{records} || [] } : ();
+	my $rec = defined $want && $ix ? Plugins::MallardHelper::QobuzMenu::recordByFavKey($ix->{records}, $want) : undef;
 	if ($rec) { @$out{qw(offset id library_title library_subtitle)} = (0 + $rec->{offset}, $rec->{id}, $rec->{title}, $rec->{subtitle}); $out->{image_key} = $rec->{image_key} || undef; $out->{source} = Plugins::MallardHelper::SmartStore::pickSource($p, $rec) }
 	return $out;
 }
 
+my ($lastAnswer, $asking);   # _picks' kept answer (below)
 sub _picks {
 	my ($q, $done) = @_;
 	my $day = Plugins::MallardHelper::SmartBuild::dayKey();
@@ -73,11 +74,25 @@ sub _picks {
 		});
 	};
 	return $answer->(0, []) unless length $pid;
-	Plugins::MallardHelper::SmartSources::services($pid, sub {
-		my $usable = @{ shift() } ? 1 : 0;
-		return $answer->($usable, []) unless $usable && @$rows;
-		Plugins::MallardHelper::SmartSources::added($rows, $pid, sub { $answer->($usable, shift) });
-	});
+	# THE CARDS AT ONCE (the owner's sluggish screens, 1 Dec: 7–10 s): whether a service is usable and each pick in its
+	# library are asked of Qobuz and TIDAL over the network; what was found for these same picks, this player and the same
+	# GEN (SmartSources: any add or remove moves it) answers now, and is asked again behind it once 2 minutes old.
+	my $sig = join "\x1f", $day, $pid, $Plugins::MallardHelper::SmartSources::GEN, map { ($_->{artist} // '') . '/' . ($_->{album} // '') . '/' . ($_->{service} // '') } @$rows;
+	my $ask = sub {
+		my $cb = shift;
+		Plugins::MallardHelper::SmartSources::services($pid, sub {
+			my $usable = @{ shift() } ? 1 : 0;
+			my $keep = sub { my $added = shift; $lastAnswer = { sig => $sig, at => time(), usable => $usable, added => $added }; $cb->($usable, $added) };
+			return $keep->([]) unless $usable && @$rows;
+			Plugins::MallardHelper::SmartSources::added($rows, $pid, $keep);
+		});
+	};
+	if ($lastAnswer && $lastAnswer->{sig} eq $sig) {
+		$answer->($lastAnswer->{usable}, $lastAnswer->{added});
+		if (time() - $lastAnswer->{at} > 120 && !$asking) { $asking = 1; $ask->(sub { $asking = 0 }) }
+		return;
+	}
+	$ask->($answer);
 }
 
 sub _rebuild { my ($q, $done) = @_; $done->(200, Plugins::MallardHelper::SmartBuild::rebuild(0)) }

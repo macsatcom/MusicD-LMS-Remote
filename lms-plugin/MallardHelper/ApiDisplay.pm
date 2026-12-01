@@ -23,7 +23,7 @@ sub routes { ('settings/display' => \&_get, 'display/content' => \&_content) }
 sub posts { ('settings/display' => \&_set) }
 
 sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
-sub _settings { my ($s) = Plugins::MallardHelper::Store::doc('settings'); ref $s eq 'HASH' ? $s : {} }
+sub _settings { my ($s) = Plugins::MallardHelper::Store::view('settings'); ref $s eq 'HASH' ? $s : {} }
 sub enabled { my $v = _settings()->{displayEnabled}; Plugins::MallardHelper::JS::isBool($v) && $$v ? 1 : 0 }
 sub seconds { my $c = _settings()->{displaySeconds}; my $s = defined $c && !ref $c && "$c" =~ /^\s*([+-]?[0-9]+)/ ? 0 + $1 : undef; defined $s && $s >= 5 && $s <= 60 ? $s : 10 }
 

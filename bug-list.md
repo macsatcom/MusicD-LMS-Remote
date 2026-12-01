@@ -1011,6 +1011,17 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     said "server". Core UpdateWords (title, note, applying, Home's offer) and public/update-words.js say "Mallard in Lyrion"
     when /api/update/status says via "lyrion"; the server's own words unchanged (UpdateWordsTest, lib/updatewords.test.js;
     in a browser against the sandbox's Lyrion the row reads "Mallard in Lyrion"). Helper 1.4.66 (web/ is public/).
+    SLUGGISH ON PORT 9000 (owner, 1 Dec: "very sluggish in performance and rendering of screens"; Mallard is already a
+    native Compose app — the time was the plugin's). Lyrion is ONE thread: the plugin did per request what the server kept
+    (its log: smart-picks 7–10 s, update/status up to 4 s, shelf 1 s, genres 330 ms, favourites/history 200–300 ms). Now:
+    Store::view (documents decoded once, dropped on every write); update/status kept 30 min (Check reads now); the Library's
+    views kept by query/plays/labels/hour for the index (Api.pm _kept); random/genre sorted by a key per album (Fold
+    localeKey); per-index tables (Search::tableOf) for favourites, history, More by, extras, Smart Picks, the MPP's extid
+    finds; the label facet off the record's own key; genres kept till the index changes; Smart Picks' cards at once (the
+    "in your library" asked behind; SmartSources::GEN); covers in fixed sizes (ApiImages::bucket); a scan rebuilds at once in
+    the background, and a library change from outside is answered from the old index while building. Synthetic 3,000
+    albums: genre sort 655→51 ms a page, random 333→23, More by 32→3, history 12→3. The plugin's answers to the real-
+    Lyrion comparison are byte-identical before and after; the parity suites pass. Helper 1.4.67.
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

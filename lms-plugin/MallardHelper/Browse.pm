@@ -89,7 +89,7 @@ sub findRecordByName {
 	my $nT = Plugins::MallardHelper::Search::normalize('' . ($title // ''));
 	return undef unless length $nT;
 	my $nA = Plugins::MallardHelper::Search::normalize('' . ($artist // ''));
-	my @hits = grep { ($_->{nTitle} // '') eq $nT } @{ $index->{records} };
+	my @hits = @{ Plugins::MallardHelper::Search::byNTitle($index->{records})->{$nT} || [] };
 	return undef unless @hits;
 	if (length $nA) { my ($exact) = grep { ($_->{nArtist} // '') eq $nA } @hits; return $exact if $exact }
 	return @hits == 1 ? $hits[0] : undef;
@@ -141,7 +141,7 @@ sub albumMore {
 	my $lead = Plugins::MallardHelper::Search::mainArtistNames($artist)->[0];
 	return { artist => $artist, by => [] } unless $lead;
 	my @by = grep { !(($_->{title} // '') eq $title && ($_->{subtitle} // '') eq $artist)
-		&& grep { $_->{k} eq $lead->{k} } @{ Plugins::MallardHelper::Search::mainArtistNames($_->{subtitle} || '') } } @$records;
+		&& grep { $_->{k} eq $lead->{k} } @{ $_->{mainArtists} || Plugins::MallardHelper::Search::mainArtistNames($_->{subtitle} || '') } } @$records;
 	@by = sort { ($b->{year} || 0) <=> ($a->{year} || 0) || Plugins::MallardHelper::Views::localeCmp('' . ($a->{title} // ''), '' . ($b->{title} // '')) } @by;
 	splice @by, 24 if @by > 24;
 	return { artist => $lead->{name}, by => [ map { { offset => 0 + $_->{offset}, title => $_->{title}, subtitle => $_->{subtitle}, image_key => $_->{image_key} || undef,

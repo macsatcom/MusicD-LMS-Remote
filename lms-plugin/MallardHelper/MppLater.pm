@@ -9,6 +9,7 @@ package Plugins::MallardHelper::MppLater;
 use strict;
 use utf8;
 use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::Search;
 
 use constant WHOLE => 500;
 my @FOLDER_ICONS = qw(later wishlist played);
@@ -104,7 +105,15 @@ sub folders {
 	} };
 }
 
-sub _byExt { my ($records, @want) = @_; my %w = map { ($_ => 1) } @want; my ($r) = grep { _t($_->{extid}) && $w{ _s($_->{extid}) } } @{ $records->() }; $r }
+# The first record with one of [want] as its extid (through a table built once per list: the first of each extid, as the
+# list's own order would find it).
+sub _byExt {
+	my ($records, @want) = @_;
+	my $t = Plugins::MallardHelper::Search::tableOf('extid', $records->(), sub {
+		my %m; my $i = 0; for (@{ $_[0] }) { $m{ _s($_->{extid}) } //= [ $_, $i ] if _t($_->{extid}); $i++ } \%m });
+	my ($first) = sort { $a->[1] <=> $b->[1] } grep { defined } map { $t->{$_} } @want;
+	return $first ? $first->[0] : undef;
+}
 
 sub llAlbumFinder {
 	my ($records, $byName) = @_;

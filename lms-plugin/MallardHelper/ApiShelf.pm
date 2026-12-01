@@ -26,11 +26,11 @@ sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
 
 sub _albums {
 	my ($q, $done) = @_;
-	my ($settings) = Plugins::MallardHelper::Store::doc('settings');
+	my ($settings) = Plugins::MallardHelper::Store::view('settings');
 	return $done->(403, { error => 'Shelf is off in Settings', off => \1 }) unless Plugins::MallardHelper::Settings::enabled($settings, 'shelf');
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift or return $done->(503, { error => 'The library is not read yet' });
-		my ($favs, $frev) = Plugins::MallardHelper::Store::doc('favourites');
+		my ($favs, $frev) = Plugins::MallardHelper::Store::view('favourites');
 		my $key = Scalar::Util::refaddr($ix) . '|' . ($frev // 0) . '|' . Plugins::MallardHelper::ApiLabels::signature($ix);
 		if (!$answer || $answer->{key} ne $key) {
 			my %keys = map { ($_->{key} => 1) } @{ Plugins::MallardHelper::Favourites::rowsOf($favs) };
@@ -41,8 +41,10 @@ sub _albums {
 		}
 		my $sig = _q($q->{sig});
 		return $done->(200, { same => \1, sig => $answer->{sig} }) if defined $sig && length $sig && "$sig" eq $answer->{sig};
-		# the kinds of release, Rouen's vocabulary (lib/albumkinds.js KINDS)
-		$done->(200, { total => 0 + @{ $answer->{shelf}{albums} }, sig => $answer->{sig}, kinds => \@Plugins::MallardHelper::Shelf::KINDS, %{ $answer->{shelf} } });
+		# the kinds of release, Rouen's vocabulary (lib/albumkinds.js KINDS). The whole library's answer is encoded ONCE per
+		# change and its bytes kept (encoding it is the slow half, on Lyrion's one thread): Api.pm's own encoder, as before.
+		$answer->{body} //= Plugins::MallardHelper::Api::encode_json({ total => 0 + @{ $answer->{shelf}{albums} }, sig => $answer->{sig}, kinds => \@Plugins::MallardHelper::Shelf::KINDS, %{ $answer->{shelf} } });
+		$done->(200, \$answer->{body}, { 'Content-Type' => 'application/json; charset=utf-8' });
 	});
 }
 

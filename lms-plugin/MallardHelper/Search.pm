@@ -172,6 +172,21 @@ sub scoreAlbum {
 }
 
 # The index: records, and the maps by Lyrion album id (every part of a merge too) and by offset.
+# A table over [records] (an index's list: every build makes a new one) built by [build] ONCE and kept while the list is
+# the same — lookups that went through the whole library on every request (the owner's sluggish screens, 1 Dec) find an
+# album at once. One per [name]; the list is held, so no later list can be taken for it.
+my %tables;
+sub tableOf {
+	my ($name, $records, $build) = @_;
+	my $t = $tables{$name};
+	return $t->[1] if $t && $t->[0] == $records;
+	my $v = $build->($records || []);
+	$tables{$name} = [ $records, $v ];
+	return $v;
+}
+# Records by their normalised title, each title's in the list's order.
+sub byNTitle { my $records = shift; tableOf('nTitle', $records, sub { my %m; push @{ $m{ $_->{nTitle} // '' } }, $_ for @{ $_[0] }; \%m }) }
+
 sub makeIndex { { records => [], builtAt => 0, byId => {}, byOffset => {} } }
 
 sub loadRecords {

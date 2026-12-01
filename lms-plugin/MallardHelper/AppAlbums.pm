@@ -7,6 +7,7 @@ package Plugins::MallardHelper::AppAlbums;
 
 use strict;
 use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::Search;
 
 sub glyphPath { my $p = shift; defined $p && !ref $p && !Plugins::MallardHelper::JS::isNum($p) && $p =~ m{^/} && $p !~ m{^/(?:music|imageproxy)/}i ? 1 : 0 }
 
@@ -54,7 +55,7 @@ sub serviceAlbumFinder {
 		my $url = ref $item->{presetParams} eq 'HASH' && Plugins::MallardHelper::JS::truthy($item->{presetParams}{favorites_url}) ? Plugins::MallardHelper::JS::str($item->{presetParams}{favorites_url}) : '';
 		if ($url =~ m{^(qobuz|tidal|deezer)://album[:/]([A-Za-z0-9]+)}i) {
 			my $ext = lc($1) . ":album:$2";
-			my ($r) = grep { ($_->{extid} // '') eq $ext } @{ $records->() };
+			my $r = Plugins::MallardHelper::Search::tableOf('extidRaw', $records->(), sub { my %m; $m{ $_->{extid} // '' } //= $_ for @{ $_[0] }; \%m })->{$ext};
 			return $r if $r;
 		}
 		my $n = serviceNames(Plugins::MallardHelper::JS::truthy($item->{text}) ? $item->{text} : $item->{name});

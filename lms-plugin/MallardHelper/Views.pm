@@ -130,6 +130,10 @@ sub libraryView {
 		random => sub { seededRank($_[0]{nTitle} . $_[0]{nArtist}, $seed) <=> seededRank($_[1]{nTitle} . $_[1]{nArtist}, $seed) },
 	);
 	my $cmp = $cmp{$sort};
+	# random and genre: their keys worked out ONCE per album (the rank's UTF-16 walk, the collation key), not inside every
+	# comparison of the sort (seconds of Lyrion's one thread a page on a big library); the same order
+	if ($sort eq 'random') { my %k = map { ($_ => seededRank($_->{nTitle} . $_->{nArtist}, $seed)) } @list; $cmp = sub { $k{ $_[0] } <=> $k{ $_[1] } } }
+	if ($sort eq 'genre') { my %k = map { ($_ => Plugins::MallardHelper::Fold::localeKey(lc($_->{genre} // ''))) } @list; $cmp = sub { $k{ $_[0] } cmp $k{ $_[1] } || $byTitle->(@_) } }
 	my @out;
 	if ($sort eq 'year' || $sort eq 'added') {
 		my $key = $sort eq 'year' ? 'year' : 'addedAt';

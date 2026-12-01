@@ -22,7 +22,7 @@ use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::QobuzMenu;
 
 use constant TTL => 30 * 60;
-use constant FAV_TTL => 60;
+use constant FAV_TTL => 600;   # every change made through Mallard calls forget(); one made in Qobuz's own app shows within 10 minutes
 my (%tokens, $n);
 my $favs = { at => 0, read => 0, keys => [], byKey => {}, ids => {} };   # keys: in the order read, as the server sends them
 
@@ -168,7 +168,7 @@ sub favourites {
 		});
 	});
 }
-sub forget { $favs->{at} = 0 }
+sub forget { $favs->{at} = 0; $Plugins::MallardHelper::SmartSources::GEN++ }   # Smart Picks' "in your library" with it
 
 # --- the gate: Qobuz there and signed in (the services' probe) ---
 

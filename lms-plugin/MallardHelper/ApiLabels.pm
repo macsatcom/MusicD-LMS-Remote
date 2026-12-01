@@ -32,15 +32,15 @@ sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
 
 # The three documents read once per revision.
 sub sources {
-	my ($names, $nr) = Plugins::MallardHelper::Store::doc('labels-cache');
-	my ($over, $or) = Plugins::MallardHelper::Store::doc('labels-override');
-	my ($merges, $mr) = Plugins::MallardHelper::Store::doc('labels-merges');
+	my ($names, $nr) = Plugins::MallardHelper::Store::view('labels-cache');
+	my ($over, $or) = Plugins::MallardHelper::Store::view('labels-override');
+	my ($merges, $mr) = Plugins::MallardHelper::Store::view('labels-merges');
 	my $key = join '|', map { $_ // 0 } $nr, $or, $mr;
 	($src, $srcKey) = (Plugins::MallardHelper::Labels::sources($names, $over, $merges), $key) unless $src && $srcKey eq $key;
 	return $src;
 }
 
-sub enabled { my ($settings) = Plugins::MallardHelper::Store::doc('settings'); Plugins::MallardHelper::Settings::enabled($settings, 'labels') }
+sub enabled { my ($settings) = Plugins::MallardHelper::Store::view('settings'); Plugins::MallardHelper::Settings::enabled($settings, 'labels') }
 
 # What the label answers are built from, for a cache key.
 sub signature { my $ix = shift; sources(); join '|', $srcKey, enabled(), ($ix ? Scalar::Util::refaddr($ix) : 0) }
@@ -59,7 +59,15 @@ sub labelIndex {
 sub labelFor { my ($title, $subtitle) = @_; Plugins::MallardHelper::Labels::forAlbum(sources(), $title, $subtitle) }
 sub shownLabel { my $l = labelFor(@_); defined $l && length $l ? Plugins::MallardHelper::Labels::canonicalName($l) : undef }
 # The Library's facet reads an album's label by its record.
-sub labelName { my $r = shift; my $n = labelFor($r->{title}, $r->{subtitle}); defined $n && length $n ? Plugins::MallardHelper::JS::str($n) : undef }
+# (Called once per album on every Library page and facet count: the album's key is the index's own normalised title and
+# artist — Labels::albumKey's very form — rather than normalising both again for every album on every request.)
+sub labelName {
+	my $r = shift;
+	my $src = sources();
+	my $k = defined $r->{nTitle} && defined $r->{nArtist} ? "$r->{nTitle}||$r->{nArtist}" : Plugins::MallardHelper::Labels::albumKey($r->{title}, $r->{subtitle});
+	my $n = $src->{overrides}{$k} // $src->{names}{$k};
+	defined $n && length $n ? Plugins::MallardHelper::JS::str($n) : undef;
+}
 
 sub _week {
 	my ($q, $done) = @_;

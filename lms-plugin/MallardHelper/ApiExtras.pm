@@ -72,7 +72,9 @@ sub _route {
 		my $ix = shift;
 		# the library's year: the title the same, the artist (when given) within its artist line
 		my ($nt, $na) = (_norm($title), _norm($artist));
-		my ($rec) = grep { _norm($_->{title}) eq $nt && (!length $na || index(_norm($_->{subtitle}), $na) >= 0) } @{ $ix ? $ix->{records} : [] };
+		# the library's records by their title, through the index's own table (each album's normalised title was worked
+		# out again for the whole library on every album page)
+		my ($rec) = grep { !length $na || index($_->{nArtist} // _norm($_->{subtitle}), $na) >= 0 } @{ $ix ? (Plugins::MallardHelper::Search::byNTitle($ix->{records})->{$nt} || []) : [] };
 		my $year = $rec && defined $rec->{year} ? 0 + $rec->{year} : undef;
 		my (%got, $left);
 		$left = 2;

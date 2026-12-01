@@ -39,6 +39,7 @@ sub _changed { Plugins::MallardHelper::ApiServices::forget() }   # the side menu
 sub _list { my ($q, $done) = @_; Plugins::MallardHelper::LmsPlugins::page(undef, sub { $done->(200, Plugins::MallardHelper::LmsPlugins::publicList(shift)) }) }
 
 sub _change {
+	Plugins::MallardHelper::ApiUpdate::forget();   # what Lyrion offers may change: the kept update status read again
 	my ($q, $done) = @_;
 	my ($name, $action) = @$q{qw(name action)};
 	return $done->(400, { error => 'name required' }) unless defined $name && !ref $name && $name =~ /^[A-Za-z0-9_.-]{1,80}\z/;
@@ -70,6 +71,7 @@ sub _change {
 }
 
 sub _accept {
+	Plugins::MallardHelper::ApiUpdate::forget();   # what Lyrion offers may change: the kept update status read again
 	my ($q, $done) = @_;
 	return $done->(400, { error => 'accept:true required' }) unless Plugins::MallardHelper::JS::isBool($q->{accept}) && ${ $q->{accept} };
 	Plugins::MallardHelper::LmsPlugins::acceptRisk() if Plugins::MallardHelper::LmsPlugins::risk();
@@ -77,6 +79,7 @@ sub _accept {
 }
 
 sub _repos {
+	Plugins::MallardHelper::ApiUpdate::forget();   # what Lyrion offers may change: the kept update status read again
 	my ($q, $done) = @_;
 	my $ok = sub { my $v = shift; defined $v && !ref $v && !Plugins::MallardHelper::JS::isBool($v) && length($v) > 0 && length($v) <= 500 };   # a string, 1-500
 	my ($add, $remove) = map { $ok->($_) ? Plugins::MallardHelper::JS::str($_) : undef } map { $q->{$_} } qw(add remove);
@@ -96,6 +99,7 @@ sub _repos {
 }
 
 sub _restart {
+	Plugins::MallardHelper::ApiUpdate::forget();   # what Lyrion offers may change: the kept update status read again
 	my ($q, $done) = @_;
 	my $due = Plugins::MallardHelper::LmsPlugins::restartDue();
 	$done->(200, { ok => \1 });   # first: the restart ends this connection

@@ -26,10 +26,18 @@ use constant CHECK  => 10;   # seconds between looks at whether the library move
 my ($log, $index, $sig, $checkedAt, $building, @waiters) = (undef, undef, '', 0, 0);
 my $progress = 0;   # how far the build is, 0..1 (/api/search-status)
 
+my $mustWait = 0;   # a write here changed what it is built from: the next answer waits for the build (they see their change)
+
 sub init {
 	$log = shift;
-	Slim::Control::Request::subscribe(sub { $checkedAt = 0 }, [['rescan'], ['done']]);
+	# a scan done: built AGAIN AT ONCE, in the background (not by the first screen that asks after it)
+	Slim::Control::Request::subscribe(sub {
+		$checkedAt = 0;
+		Slim::Utils::Timers::killTimers(undef, \&_soon);
+		Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 2, \&_soon);
+	}, [['rescan'], ['done']]);
 }
+sub _soon { ready(sub {}) }
 
 # What the index reflects: Lyrion's last scan, its album count, and the revisions of the documents laid over it.
 sub signature {
@@ -43,9 +51,9 @@ sub current { $index }
 sub building { $building }
 sub progress { $progress }
 # Something the index is built from was just written here: the next ready() looks at the signature at once.
-sub invalidate { $checkedAt = 0 }
+sub invalidate { $checkedAt = 0; $mustWait = 1 }
 # Built again, whatever the signature says (the apps' Reindex).
-sub rebuild { $sig = ''; $checkedAt = 0; ready(sub {}) }
+sub rebuild { $sig = ''; $checkedAt = 0; $mustWait = 1; ready(sub {}) }
 
 # [cb] called with the index once it is current (at once when it is).
 sub ready {
@@ -54,6 +62,10 @@ sub ready {
 	my $now = signature();
 	$checkedAt = time();
 	return $cb->($index) if $index && $now eq $sig;
+	# Lyrion's library changed under it (a scan, an online import): answered from the index there is while the new one is
+	# built (the owner's sluggish screens, 1 Dec: a whole build waited by whichever screen asked first); a change written
+	# here waits, so whoever made it sees it.
+	if ($index && !$mustWait) { build($now) unless $building; return $cb->($index) }
 	push @waiters, $cb;
 	build($now) unless $building;
 }
@@ -105,6 +117,7 @@ sub _finish {
 	if ($built) { $built->{builtAt} = int(Time::HiRes::time() * 1000); $index = $built; $sig = $want; $log->info('mallard index: ' . (0 + @{ $built->{records} }) . ' albums') if $log }
 	else { $log->error("mallard index: the build failed: $@") if $log }
 	$building = 0;
+	$mustWait = 0;
 	$progress = 1;
 	$checkedAt = time();
 	my @w = splice @waiters;
