@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Your favourites, Dynamic Playlists, Home picks, Smart Picks, radio settings, edits and merges are now kept in Lyrion too: the server sent them in a form Lyrion cut off at the first line, so it refused them.
+- Added - Mallard helper 1.4.5 answers the library's browsing itself: artist pages, genres, decades, Not played lately and Random albums (not used by the apps yet).
 - Added - Mallard helper 1.4.4 opens an album's page and plays albums and tracks itself (not used by the apps yet).
 - Fixed - Mallard helper 1.4.3: your data with a letter outside plain English (an album by Björk, a title with "é") is kept in Lyrion too; 1.4.0 to 1.4.2 refused it.
 - Added - Mallard helper 1.4.3 keeps its own copy of the library, with your edits, merges and versions, and answers search and the Library wall itself (the next step towards Mallard without Docker; the apps don't use it yet).
