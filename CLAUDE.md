@@ -410,6 +410,11 @@ tags, no automatic releases, no cluttered history.
   install.xml's <name> must stay the TOKEN `PLUGIN_MALLARDHELPER` (strings.txt): Lyrion shows a name with lower-case
   letters as written. The module (`Plugins::MallardHelper`) is Lyrion's key for it: never rename it, or Lyrion sees a new
   plugin. repo.xml (lib/lmshelper.js repoXml) says the same; lib/lmshelper.test.js holds the words.
+  THE PORT (item 70, owner: no container, the plugin on every OS Lyrion runs on; plugin versions stay 1.4.x until it is
+  done, then v1.5.0): the server's logic is PORTED to the plugin's Perl, module by module. Every pure module ported is a
+  THIRD copy rule: `lib/plugin-parity.test.js` runs the JavaScript and the Perl (`lms-plugin/test/parity.pl`) over one
+  table and must agree — change one, change both. JavaScript's \b/\w are ASCII: the Perl says /a. A real Lyrion 9.2 runs
+  from its source in the sandbox for end-to-end tests (`--user root`, our plugin linked into its InstalledPlugins).
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
