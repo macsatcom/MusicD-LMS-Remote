@@ -1437,34 +1437,12 @@ async function reindexAfterMergeChange() {
 
 app.get("/api/albums/merges", async (req, res) => {
   try {
-    const rows = albumMerges.list();
-    // Resolve each merge to its live album so the screen can show the cover and
-    // link to it; a merge whose albums have left the library still lists, so it
-    // can be undone rather than becoming unreachable.
-    let byKey = null;
-    if (state.connected) {
-      try {
-        await ensureIndex();
-        byKey = new Map();
-        for (const rec of index.records) if (rec.mergeId) byKey.set(rec.mergeId, rec);
-      } catch (e) { byKey = null; }
-    }
-    res.json({
-      total: rows.length,
-      merges: rows.map(m => {
-        const live = byKey && byKey.get(m.id);
-        return {
-          id: m.id, title: m.title, artist: m.artist, at: m.at,
-          parts: m.parts.map(p => ({ title: p.title, artist: p.artist })),
-          part_count: m.parts.length,
-          offset: live ? live.offset : null,
-          image_key: live ? live.image_key : null,
-          present: live ? (live.partCount || 0) : 0,
-        };
-      }),
-    });
+    let records = null;   // a merge whose albums have left the library still lists, so it can be undone
+    if (state.connected) { try { await ensureIndex(); records = index.records; } catch (e) { records = null; } }
+    res.json(browse.mergesList({ entries: albumMerges.list() }, records));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+
 
 // body { items: [{offset, title, subtitle}] } — items[0] is the primary and
 // supplies the merged album's title (minus any disc marker) and artist.

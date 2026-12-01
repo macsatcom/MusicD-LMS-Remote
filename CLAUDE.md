@@ -429,7 +429,8 @@ tags, no automatic releases, no cluttered history.
   a write there is "changed in Lyrion", so the server takes Lyrion's copy and restarts. Use it in memory; the server writes.
   A command's tagged value ends at the FIRST LINE BREAK (Request.pm `([^:]+):(.*)`): send JSON compact (lib/pluginstore.js
   local()). 1.4.5–1.4.6 (`Browse.pm` = lib/browse.js, `ApiBrowse.pm`): artist pages, stats, genres, decades, unplayed, random
-  walls, Recently played, Album of the Day (homepicks `stable` ported: home-picks in the store, held while a server mirrors).
+  walls, Recently played, Album of the Day (homepicks `stable` ported: home-picks in the store, held while a server mirrors),
+  More by, merges list, search status (1.4.7). A value JavaScript leaves UNDEFINED is left out in Perl too (`exists`), not null.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

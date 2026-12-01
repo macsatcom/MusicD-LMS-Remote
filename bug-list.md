@@ -492,6 +492,8 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     play log's recent albums and the day's hash moved into lib/browse.js; homepicks' "pick once per period" ported, kept
     in the store's home-picks or held while a server mirrors): alike on a real Lyrion, the day's album included:
     *on dev (testing).*
+    Part 2f (helper 1.4.7): the Shelf's "More by", the merges screen and search status from the plugin (albumMore and
+    mergesList moved into lib/browse.js, ported in Browse.pm): alike on a real Lyrion: *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
