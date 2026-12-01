@@ -477,7 +477,10 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     play-track, play-tracks (Album.pm: ports of the track rows, the page — moved out of index.js into
     lib/libraryview.js albumDetail for it — and tracksForRecord/playRecord, a merge's discs in order). On a real Lyrion
     with a connected player: every album page equal to the server's, and each of 16 play requests (good and bad) answered
-    alike and leaving the player's queue the same: *on dev (testing).*
+    alike and leaving the player's queue the same. And: while a Mallard server mirrors the store (it asked for the list
+    within a minute), the plugin keeps NONE of its own writes — to the server one is "changed in Lyrion", so it would
+    take Lyrion's copy and restart; a merge's rescan repair is used at once and kept by the server, which makes it too:
+    *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

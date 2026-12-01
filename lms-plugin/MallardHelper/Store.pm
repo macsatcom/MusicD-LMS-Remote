@@ -26,6 +26,7 @@ use constant MAX  => 16 * 1024 * 1024;
 use constant NAME => qr/^[a-z0-9][a-z0-9._-]{0,63}$/;
 
 my ($log, $dbh);
+my $listedAt = 0;   # when a server's mirror (lib/pluginstore.js, every 15 s) last asked for the list
 
 # JSON as CHARACTERS, both ways: Lyrion's JSON-RPC hands a command its params decoded, and SQLite (sqlite_unicode) gives
 # text back decoded. from_json/to_json are UTF-8 BYTE coders, which refused every document with a letter outside ASCII
@@ -60,6 +61,7 @@ sub _fail { my ($request, $why) = @_; $request->addResult('error', $why); $reque
 
 sub _list {
 	my $request = shift;
+	$listedAt = time();
 	my $db = db() or return _fail($request, "the plugin's database can't be opened");
 	my $rows = eval { $db->selectall_arrayref('SELECT name, rev, LENGTH(value), at FROM docs ORDER BY name') } or return _fail($request, "the plugin's database can't be read");
 	$request->addResult('count', scalar @$rows);
@@ -146,5 +148,10 @@ sub put {
 	return undef if !$n || $n eq '0E0';
 	return ($rev || 0) + 1;
 }
+
+# A Mallard server is mirroring the documents (it asked for the list within a minute). While one is, the plugin WRITES
+# NOTHING the server keeps too: a write here is "changed in Lyrion" to the server, which takes Lyrion's copy and restarts.
+# What the plugin would write (a merge's rescan repair) the server makes itself, and pushes.
+sub mirrored { time() - $listedAt < 60 }
 
 1;
