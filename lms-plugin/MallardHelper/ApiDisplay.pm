@@ -74,7 +74,7 @@ sub _content {
 	my $t = $st && ref $st->{track} eq 'HASH' ? $st->{track} : undef;
 	my $empty = { artistPhotos => [], review => undef, bio => undef, bios => [], video => undef, moreAlbums => { artist => undef, label => undef } };
 	return $done->(200, $empty) unless $t;
-	my ($track, $artist, $album) = map { Plugins::MallardHelper::JS::truthy($_) ? Plugins::MallardHelper::JS::str($_) : '' } @$t{qw(title artist album)};
+	my ($track, $artist, $album) = map { Plugins::MallardHelper::JS::truthy($_) ? Plugins::MallardHelper::JS::str($_) : '' } map { $t->{$_} } qw(title artist album);
 	my $parts = Plugins::MallardHelper::Search::splitArtistNames($artist);
 	my $primary = @$parts ? $parts->[0]{name} : $artist;
 	my $N = sub { my $v = Plugins::MallardHelper::Search::normalize(shift); defined $v ? $v : '' };

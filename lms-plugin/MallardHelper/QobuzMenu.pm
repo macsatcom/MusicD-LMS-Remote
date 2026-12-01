@@ -35,7 +35,7 @@ sub menuAction {
 	return { cmd => $a->{cmd}, params => \%params };
 }
 
-sub qLabel { my $it = shift; _s(_first(ref $it eq 'HASH' ? @$it{qw(text name title line1)} : ()) // '') }
+sub qLabel { my $it = shift; _s(_first(ref $it eq 'HASH' ? (map { $it->{$_} } qw(text name title line1)) : ()) // '') }
 
 sub qobuzTitleArtist {
 	my $it = shift;
@@ -106,7 +106,7 @@ sub albumsCategoryId {
 	return $cat ? qobuzItemId($r->{base}, $cat) : undef;
 }
 
-sub _image { my $it = shift; _first(@$it{qw(image icon artwork_url)}) }
+sub _image { my $it = shift; _first(map { $it->{$_} } qw(image icon artwork_url)) }   # map, never a slice: a slice passed to a sub CREATES the missing keys
 
 sub searchAlbums {
 	my $r = shift;

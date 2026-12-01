@@ -839,7 +839,17 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     request names, and never removes itself. lms/helper names the website's repository (the plugin has no zip of its own
     to serve). On a real Lyrion with a stand-in repository and test plugin (sandbox-only): 39 checks, the server's lists
     and the plugin's alike through install, restart, update, restart, remove, restart, a built-in switched off, every
-    refusal, the warning not accepted and accepted: *in a pull request.*
+    refusal, the warning not accepted and accepted: *merged (#319).*
+    Part 5x (helper 1.4.52): the last of Step 5's routes. MALLARD'S OWN UPDATE (ApiUpdate.pm): update/status|check|apply
+    in the updater's shape, the update being LYRION'S — the version a repository in its list offers for MallardHelper,
+    downloaded by Lyrion and applied when it restarts (no image pulled, nothing fetched by the plugin); check reads the
+    repositories again. THE QOBUZ PLUGIN'S RAW MENUS (QobuzDebug.pm = /api/qobuz/debug), only while diagnostics are on.
+    FOUND ON THE WAY: a hash slice handed to a function, a for, a map or even sprintf CREATES the missing keys in Perl —
+    QobuzMenu's readers were adding empty line1/name/title to the rows they read; now map { $h->{$_} }. Copying the
+    server's saved covers into Lyrion needs no route of its own: a server backup restored in the plugin carries them
+    (Part 5r). On a real Lyrion: the update's offer from a stand-in repository (Mallard 9.9.9, never applied: the
+    sandbox's Mallard is a link into the repository) and its refusals (21 checks); the Qobuz dump alike the server's,
+    raw and read, for two searches, 404 while off (25 questions): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

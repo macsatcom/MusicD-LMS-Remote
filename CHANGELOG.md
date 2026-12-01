@@ -40,6 +40,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Mallard helper 1.4.49 answers the apps' questions about Lyrion itself: its settings page, its preferences, the label folder depth (not used by the apps yet).
 - Added - Mallard helper 1.4.50 says why Smart Picks found, or didn't find, its far-out pick (not used by the apps yet).
 - Added - Mallard helper 1.4.51 lists, installs, updates and removes Lyrion's plugins itself, without touching any plugin it wasn't asked to (not used by the apps yet).
+- Added - Mallard helper 1.4.52 offers its own updates through Lyrion's plugin list, and shows the Qobuz plugin's raw menus while diagnostics are on (not used by the apps yet).
+- Fixed - Mallard helper no longer adds empty fields to the Qobuz rows it reads.
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).

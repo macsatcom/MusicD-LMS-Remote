@@ -26,7 +26,7 @@ sub step {
 	my ($prev, $st) = @_;
 	my $t = ref $st eq 'HASH' ? $st->{track} : undef;
 	return (undef, undef) unless ref $st eq 'HASH' && _t($st->{playing}) && ref $t eq 'HASH' && _t($t->{title});
-	my $key = join '|', map { Plugins::MallardHelper::JS::str(_or($_, '')) } @$t{qw(title artist album)};
+	my $key = join '|', map { Plugins::MallardHelper::JS::str(_or($_, '')) } map { $t->{$_} } qw(title artist album);
 	my $cur = ref $prev eq 'HASH' && defined $prev->{key} && $prev->{key} eq $key ? $prev
 		: { key => $key, recorded => 0, track => $t->{title}, artist => $t->{artist}, album => $t->{album}, duration => _or($st->{duration}, _or($t->{duration}, 0)) };
 	return ($cur, undef) if _t($cur->{recorded});

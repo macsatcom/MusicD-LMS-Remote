@@ -79,7 +79,7 @@ sub _accept {
 sub _repos {
 	my ($q, $done) = @_;
 	my $ok = sub { my $v = shift; defined $v && !ref $v && !Plugins::MallardHelper::JS::isBool($v) && length($v) > 0 && length($v) <= 500 };   # a string, 1-500
-	my ($add, $remove) = map { $ok->($_) ? Plugins::MallardHelper::JS::str($_) : undef } @$q{qw(add remove)};
+	my ($add, $remove) = map { $ok->($_) ? Plugins::MallardHelper::JS::str($_) : undef } map { $q->{$_} } qw(add remove);
 	return $done->(400, { error => 'add or remove (a repository address) required' }) unless defined $add || defined $remove;
 	return _risky($done) if Plugins::MallardHelper::LmsPlugins::risk();
 	my $u = Plugins::MallardHelper::JS::trim(defined $add ? $add : $remove);

@@ -518,6 +518,9 @@ tags, no automatic releases, no cluttered history.
   PLUGINS PAGE (as the server's read does) SCHEDULES THE REMOVAL of every installed plugin missing from its install list
   (plugin.extensions:plugin) and installs every update while auto-update is on: the plugin acts only on the plugin named.
   The sandbox's hand-installed plugins are on that list (lmsplugins-run.sh writes it), or a server read removes them.
+  1.4.52 Mallard's own update (`ApiUpdate.pm`: Lyrion's offer, Lyrion's download, applied at its restart) and the Qobuz dump
+  (`QobuzDebug.pm`, diagnostics on). PERL: a hash SLICE given to a sub, a for, a map or even sprintf CREATES the missing
+  keys — read someone else's hash with `map { $h->{$_} } qw(…)`, never `@$h{qw(…)}`.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
