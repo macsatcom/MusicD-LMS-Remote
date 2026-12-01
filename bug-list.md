@@ -614,7 +614,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Qobuz (sandbox only): its search box, favourites with an Albums folder, album pages whose "Add to / Remove from
     favorites" really toggles — the server and the plugin answer alike, 23 checks. NOTED, NOT FIXED (needs the real
     plugin's shape): the native browser's Search entry reads as "Qobuz needs re-authentication" when its page holds
-    only the search box. The external search (with Pitchfork's) comes with the Pitchfork port: *in a pull request.*
+    only the search box. The external search (with Pitchfork's) comes with the Pitchfork port: *on dev (testing).*
+    Part 4h (helper 1.4.27): a streaming album in its service's library — the ⊕/✓ on an album page, read and changed
+    (ApiStreamingLib.pm; StreamingLib.pm ports which album a page names and the Qobuz search's match). By its id first
+    (the helper's own `mallard library`), else TIDAL's collection or its info row, else Qobuz's favourites and its album
+    menu's own Add/Remove row, found by token, by favourite or by a search; a change is believed a minute. FOUND on the
+    way: the server kept "no search here" for good when a Qobuz search ran while Qobuz was still starting, so every later
+    search (and every add by name) found nothing until a restart — now only a found entry is kept, on both sides.
+    Alike on a real Lyrion against the stand-in Qobuz (TIDAL absent: both say it didn't answer), 14 checks, and the
+    plugin's changes reach the account: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

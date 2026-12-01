@@ -59,6 +59,36 @@ sub imageKey {
 sub _items { my ($client, $start, $count, $id, $cb) = @_; Plugins::MallardHelper::Ask::ask($client, ['qobuz', 'items', $start, $count, (defined $id ? ("item_id:$id") : ()), 'menu:1'], $cb) }
 sub run { my ($client, $act, $cb) = @_; Plugins::MallardHelper::Ask::ask($client, [ @{ $act->{cmd} }, @{ Plugins::MallardHelper::QobuzMenu::paramArgs($act->{params}) } ], $cb) }
 
+my $searchNode;   # the root's Search node, once found (never a failure: a search made while Qobuz starts must not stick)
+
+# A search's albums (lib/lms.js qobuzSearchAlbums): the Search node, its "New search" box run with [term], into the albums
+# category when the answer is categories; to [cb]: the rows, or [] when there is no search.
+sub searchAlbums {
+	my ($client, $term, $count, $cb) = @_;
+	$term = Plugins::MallardHelper::JS::trim(Plugins::MallardHelper::JS::str($term // ''));
+	return $cb->([]) unless $client && length $term;
+	my $node = sub {
+		my $then = shift;
+		return $then->($searchNode) if defined $searchNode;
+		_items($client, 0, 50, undef, sub { my $r = shift; $searchNode = $r ? Plugins::MallardHelper::QobuzMenu::searchNodeId($r) : undef; $then->($searchNode) });
+	};
+	$node->(sub {
+		my $id = shift;
+		return $cb->([]) unless defined $id;
+		_items($client, 0, $count, $id, sub {
+			my $r = shift or return $cb->([]);
+			my $after = sub {
+				my $r = shift or return $cb->([]);
+				my $cat = Plugins::MallardHelper::QobuzMenu::albumsCategoryId($r);
+				return $cb->(Plugins::MallardHelper::QobuzMenu::searchAlbums($r)) unless defined $cat;
+				_items($client, 0, $count, $cat, sub { my $r2 = shift; $cb->($r2 ? Plugins::MallardHelper::QobuzMenu::searchAlbums($r2) : []) });
+			};
+			my $run = Plugins::MallardHelper::QobuzMenu::searchRun($r, $term) or return $after->($r);
+			Plugins::MallardHelper::Ask::ask($client, [ @{ $run->{cmd} }, 0, $count, @{ Plugins::MallardHelper::QobuzMenu::paramArgs($run->{params}) }, 'menu:1' ], $after);
+		});
+	});
+}
+
 # Turn an album's favourite on or off ([want]) through its menu's own row, to [cb]: (state) or (undef, error).
 sub toggle {
 	my ($client, $itemId, $want, $cb) = @_;
