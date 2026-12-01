@@ -471,6 +471,9 @@ tags, no automatic releases, no cluttered history.
   `ApiStreamingLib.pm`). A Qobuz search node is kept only once FOUND (both sides): Qobuz starting must not make it "none" for good.
   1.4.28 an artist's albums and an album's versions (`Discography.pm` = lib/discography.js's pure functions, `ApiDiscography.pm`).
   PERL PRECEDENCE AGAIN: `grep {…} LIST ? 1 : 0` takes the ternary INTO grep's list — bracket it: `(… && grep {…} LIST) ? 1 : 0`.
+  1.4.29 covers (`ApiImages.pm` = lib/coverpath.js: a 302 to Lyrion's own /music/<id>/cover_SxS_o.jpg or /imageproxy/…, never bytes
+  through the plugin; Api.pm `_send` takes headers and an undef body) and the review card's match (`ApiReviews.pm` = lib/reviewmatch.js).
+  No `URI.pm` in a module the parity test loads: plain Perl hasn't it (Lyrion carries its own) — read a URL by hand.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
