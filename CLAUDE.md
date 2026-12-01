@@ -428,7 +428,8 @@ tags, no automatic releases, no cluttered history.
   WHILE A SERVER MIRRORS THE STORE (`Store::mirrored`: it listed within 60 s) THE PLUGIN WRITES NO DOCUMENT the server keeps:
   a write there is "changed in Lyrion", so the server takes Lyrion's copy and restarts. Use it in memory; the server writes.
   A command's tagged value ends at the FIRST LINE BREAK (Request.pm `([^:]+):(.*)`): send JSON compact (lib/pluginstore.js
-  local()). 1.4.5 (`Browse.pm` = lib/browse.js, `ApiBrowse.pm`): artist pages, stats, genres, decades, unplayed, random walls.
+  local()). 1.4.5–1.4.6 (`Browse.pm` = lib/browse.js, `ApiBrowse.pm`): artist pages, stats, genres, decades, unplayed, random
+  walls, Recently played, Album of the Day (homepicks `stable` ported: home-picks in the store, held while a server mirrors).
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

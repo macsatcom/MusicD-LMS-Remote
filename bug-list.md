@@ -488,6 +488,10 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     the first line break, and the server writes favourites, Home picks, Dynamic Playlists, radio, Smart Picks, edits and
     merges with line breaks — so the store refused every one ("not JSON") and only the untouched files reached Lyrion.
     The server now sends each as compact JSON and compares documents by content: *on dev (testing).*
+    Part 2e (helper 1.4.6): Home's "Recently played" and Album of the Day from the plugin (finding an album by name, the
+    play log's recent albums and the day's hash moved into lib/browse.js; homepicks' "pick once per period" ported, kept
+    in the store's home-picks or held while a server mirrors): alike on a real Lyrion, the day's album included:
+    *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

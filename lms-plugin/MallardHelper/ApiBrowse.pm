@@ -9,9 +9,12 @@ package Plugins::MallardHelper::ApiBrowse;
 #   GET /mallard/api/home/unplayed            albums not played in [months]
 #   GET /mallard/api/random-albums            lib/randomalbums.js: today's set (kept in the store's home-picks, as the
 #                                             server keeps it), or a genre's or a decade's draw
+#   GET /mallard/api/home/history             Home's "Recently played"
+#   GET /mallard/api/home/album-of-the-day    the day's album (kept in home-picks), none once it has been played today
 # Each route is called with the request's query and a done(code, data).
 
 use strict;
+use POSIX ();
 use Plugins::MallardHelper::Browse;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Search;
@@ -22,12 +25,12 @@ use constant SET_SIZE => 96;        # lib/randomalbums.js SET_SIZE
 use constant GENRES_FOR => 5 * 60;  # index.js GENRES_CACHE_MAX_AGE_MS
 
 my ($genres, $genresAt) = (undef, 0);
-my %held;   # today's random set while a server mirrors the store (the plugin keeps nothing then): { key, value }
+my %held;   # picks made while a server mirrors the store (the plugin keeps nothing then): kind → { key, value }
 
 sub routes {
 	return ('artist-albums' => \&_artistAlbums, 'library-stats' => \&_stats, 'filters/genres' => \&_genres, 'filters/decades' => \&_decades,
 		'filters/tags' => sub { $_[1]->(200, { tags => [] }) }, 'home/genre-groups' => sub { $_[1]->(200, { groups => [] }) },
-		'home/unplayed' => \&_unplayed, 'random-albums' => \&_random);
+		'home/unplayed' => \&_unplayed, 'random-albums' => \&_random, 'home/history' => \&_history, 'home/album-of-the-day' => \&_aotd);
 }
 
 sub _one { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
@@ -98,22 +101,69 @@ sub _unplayed {
 # The local date as lib/randomalbums.js dayKey makes it (Y-M-D, no padding).
 sub dayKey { my @t = localtime(); return ($t[5] + 1900) . '-' . ($t[4] + 1) . '-' . $t[3] }
 
-# Today's set of Lyrion album ids: kept under home-picks' "random" (lib/homepicks.js stable), drawn anew on [refresh] or
-# a new day. While a server mirrors the store the plugin keeps nothing (Store.pm mirrored): its draw is held here.
-sub todaysIds {
-	my ($pool, $refresh) = @_;
-	my $day = dayKey();
+# The pick of [kind] for [period], as lib/homepicks.js stable: the kept one while [valid] says it still is, else [choose]'s
+# (kept under home-picks; while a server mirrors the store, held here instead). undef when [choose] has none.
+sub stable {
+	my ($kind, $period, $valid, $choose) = @_;
 	my ($all, $rev) = Plugins::MallardHelper::Store::doc('home-picks');
 	$all = {} unless ref $all eq 'HASH';
 	my $mirrored = Plugins::MallardHelper::Store::mirrored();
-	my $cur = $mirrored && $held{key} ? \%held : $all->{random};
-	if ($refresh) { $cur = undef; %held = () }
-	return $cur->{value} if $cur && ($cur->{key} // '') eq $day && ref $cur->{value} eq 'ARRAY' && @{ $cur->{value} };
-	my $ids = [ map { '' . $pool->[$_]{id} } @{ Plugins::MallardHelper::Browse::draw(scalar @$pool, SET_SIZE) } ];
-	my $pick = { key => $day, value => $ids, at => int(time() * 1000) };
-	if ($mirrored) { %held = %$pick }
-	else { $all->{random} = $pick; Plugins::MallardHelper::Store::put('home-picks', $all, $rev) }
-	return $ids;
+	my $cur = $mirrored && $held{$kind} ? $held{$kind} : $all->{$kind};
+	return $cur->{value} if ref $cur eq 'HASH' && ($cur->{key} // '') eq $period && defined $cur->{value} && eval { $valid->($cur->{value}) };
+	my $picked = eval { $choose->() };
+	return undef unless defined $picked;
+	my $pick = { key => $period, value => $picked, at => int(time() * 1000) };
+	if ($mirrored) { $held{$kind} = $pick }
+	else { $all->{$kind} = $pick; Plugins::MallardHelper::Store::put('home-picks', $all, $rev) }
+	return $picked;
+}
+
+# Forget [kind]'s pick (lib/homepicks.js clear): the Random wall's Refresh.
+sub clear {
+	my $kind = shift;
+	delete $held{$kind};
+	return if Plugins::MallardHelper::Store::mirrored();
+	my ($all, $rev) = Plugins::MallardHelper::Store::doc('home-picks');
+	return unless ref $all eq 'HASH' && exists $all->{$kind};
+	delete $all->{$kind};
+	Plugins::MallardHelper::Store::put('home-picks', $all, $rev);
+}
+
+# Today's set of Lyrion album ids (lib/randomalbums.js todaysIds): drawn anew on [refresh] or a new day.
+sub todaysIds {
+	my ($pool, $refresh) = @_;
+	clear('random') if $refresh;
+	my $ids = stable('random', dayKey(), sub { ref $_[0] eq 'ARRAY' && @{ $_[0] } },
+		sub { [ map { '' . $pool->[$_]{id} } @{ Plugins::MallardHelper::Browse::draw(scalar @$pool, SET_SIZE) } ] });
+	return ref $ids eq 'ARRAY' ? $ids : [];
+}
+
+sub _history {
+	my ($q, $done) = @_;
+	my $count = _int($q->{count}); $count = 24 if !defined $count || $count <= 0 || $count > 60;
+	Plugins::MallardHelper::Index::ready(sub {
+		my $albums = _out(@{ Plugins::MallardHelper::Browse::history(shift, _plays(), $count, time() * 1000) });
+		$done->(200, { albums => $albums, total => scalar @$albums });
+	});
+}
+
+sub _aotd {
+	my ($q, $done) = @_;
+	Plugins::MallardHelper::Index::ready(sub {
+		my $ix = shift;
+		my $pool = _shown($ix);
+		return $done->(200, { album => undef }) unless @$pool;
+		my $day = dayKey();
+		my $id = stable('aotd', $day, sub { my $r = $ix->{byId}{"$_[0]"}; $r && !defined $r->{versionOf} },
+			sub { my $r = $pool->[ Plugins::MallardHelper::Browse::fnv1aHash($day) % @$pool ]; $r ? '' . $r->{id} : undef });
+		my $rec = defined $id ? $ix->{byId}{"$id"} : undef;
+		return $done->(200, { album => undef }) unless $rec;
+		my @t = localtime();
+		my $midnight = POSIX::mktime(0, 0, 0, $t[3], $t[4], $t[5]) * 1000;
+		my $title = lc($rec->{title} // ''); $title =~ s/^\s+|\s+$//g;
+		return $done->(200, { album => undef, played => \1 }) if Plugins::MallardHelper::Views::playedTitlesSince(_plays(), $midnight)->{$title};
+		$done->(200, { album => { offset => 0 + $rec->{offset}, title => $rec->{title} || '', subtitle => $rec->{subtitle} || '', image_key => $rec->{image_key} || undef } });
+	});
 }
 
 sub _random {
