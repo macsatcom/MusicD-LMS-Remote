@@ -1,0 +1,108 @@
+name: Tailscale engine for the plugin
+
+# Away from home from Lyrion (bug-list item 70, Step 79). The plugin can't carry the Tailscale engine for every
+# platform (about 9 MB each, zipped), so it DOWNLOADS ITS OWN PLATFORM'S when Away from home is switched on (owner
+# decision, 1 Dec) — from the rolling pre-release `musicdnet-engine`, where every build is kept under its own commit
+# (musicdnet-<sha7>-<arch>.gz), so the build a plugin version names never changes under it. The plugin names the build
+# and each file's sha256 (lms-plugin/MallardHelper/Engine.pm) and checks both before it runs anything.
+# The release is a PRE-release, never "latest", and its tag starts with "musicdnet-", never "v" (lib/updater.js reads
+# releases/latest and v* tags for the server). Builds run on every pull request touching the engine; only a push to dev
+# publishes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths: ["musicdnet/**", ".github/workflows/musicdnet-lyrion.yml"]
+  pull_request:
+    paths: ["musicdnet/**", ".github/workflows/musicdnet-lyrion.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.arch }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64-linux, goos: linux, goarch: amd64, run: "" }
+          - { arch: i386-linux, goos: linux, goarch: "386", run: "" }
+          - { arch: aarch64-linux, goos: linux, goarch: arm64, run: qemu-aarch64-static }
+          - { arch: armhf-linux, goos: linux, goarch: arm, goarm: "7", run: qemu-arm-static }
+          - { arch: arm-linux, goos: linux, goarch: arm, goarm: "6", run: qemu-arm-static }
+          - { arch: MSWin32-x64-multi-thread, goos: windows, goarch: amd64, exe: .exe, run: wine }
+          - { arch: darwin-x86_64, goos: darwin, goarch: amd64, run: none }
+          - { arch: darwin-arm64, goos: darwin, goarch: arm64, run: none }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: musicdnet/go.mod
+          cache-dependency-path: musicdnet/go.sum
+      - name: Build (no CGO, as the Docker image builds it)
+        working-directory: musicdnet
+        env: { CGO_ENABLED: "0", GOOS: "${{ matrix.goos }}", GOARCH: "${{ matrix.goarch }}", GOARM: "${{ matrix.goarm }}" }
+        run: |
+          mkdir -p ../out
+          go build -trimpath -ldflags="-s -w -X main.version=${GITHUB_SHA::7}" -o ../out/musicdnet${{ matrix.exe }} .
+          ls -la ../out
+      - name: Smoke test (as the plugin runs it — the control port from its file, /status, then gone when no call comes)
+        if: matrix.run != 'none'
+        env: { RUN: "${{ matrix.run }}", EXE: "${{ matrix.exe }}" }
+        run: |
+          case "$RUN" in
+            qemu*) sudo apt-get update -q >/dev/null && sudo apt-get install -y -q qemu-user-static >/dev/null ;;
+            wine) sudo apt-get update -q >/dev/null && sudo apt-get install -y -q wine wine64 >/dev/null; export WINEDEBUG=-all ;;
+          esac
+          D=$(mktemp -d)
+          MUSICDNET_SECRET=smoke $RUN out/musicdnet$EXE -server -dir "$D/state" -control-file "$D/control" -lease 6 < /dev/null > "$D/out" 2>&1 &
+          P=$!
+          for i in $(seq 1 60); do [ -s "$D/control" ] && break; sleep 1; done
+          PORT=$(tr -d '\r\n' < "$D/control"); echo "control port $PORT"
+          curl -sf -H 'X-Secret: smoke' "http://127.0.0.1:$PORT/status" | tee "$D/status"; echo
+          grep -q '"state":"Stopped"' "$D/status"
+          [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/status")" = 403 ]
+          for i in $(seq 1 40); do kill -0 $P 2>/dev/null || break; sleep 1; done
+          if kill -0 $P 2>/dev/null; then echo "still running past its lease"; exit 1; fi
+          echo "gone once no call came"
+      - name: Pack
+        env: { ARCH: "${{ matrix.arch }}", EXE: "${{ matrix.exe }}" }
+        run: |
+          gzip -9n -c "out/musicdnet$EXE" > "musicdnet-$ARCH.gz"
+          mkdir -p pack && mv "musicdnet-$ARCH.gz" pack/
+          # sha256 for a Perl with Digest::SHA, sha1 for one without (Lyrion bundles only Digest::SHA1)
+          echo "$(sha256sum < "out/musicdnet$EXE" | cut -d' ' -f1) $(sha256sum < "pack/musicdnet-$ARCH.gz" | cut -d' ' -f1) $(stat -c %s "pack/musicdnet-$ARCH.gz") $ARCH$EXE $(sha1sum < "out/musicdnet$EXE" | cut -d' ' -f1) $(sha1sum < "pack/musicdnet-$ARCH.gz" | cut -d' ' -f1)" > "pack/$ARCH.line"
+          cat "pack/$ARCH.line"
+      - uses: actions/upload-artifact@v4
+        with: { name: "musicdnet-${{ matrix.arch }}", path: pack }
+
+  publish:
+    needs: build
+    if: ${{ github.ref == 'refs/heads/dev' && github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: got, pattern: "musicdnet-*", merge-multiple: true }
+      - name: Publish this build on the rolling pre-release (never latest; every build kept under its commit)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          S=${GITHUB_SHA::7}
+          mkdir up
+          for f in got/*.gz; do a=$(basename "$f" .gz); cp "$f" "up/musicdnet-$S-${a#musicdnet-}.gz"; done
+          # the manifest, per platform: "<binary sha256> <gz sha256> <gz bytes> <arch>[.exe] <binary sha1> <gz sha1>"
+          cat got/*.line | sort -k4 > "up/musicdnet-$S.manifest"
+          cat "up/musicdnet-$S.manifest"
+          if ! gh release view musicdnet-engine > /dev/null 2>&1; then
+            gh release create musicdnet-engine --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Tailscale engine for the plugin" --notes "Mallard's Tailscale engine for Lyrion's plugin, one build per commit. Not an app release."
+          fi
+          gh release upload musicdnet-engine up/* --clobber
+          gh release edit musicdnet-engine --prerelease --latest=false \
+            --notes "Mallard's Tailscale engine for Lyrion's plugin (away from home). Newest build: $S. The plugin downloads only its own platform's file, named by the build it pins, and checks its sha256. Not an app release."

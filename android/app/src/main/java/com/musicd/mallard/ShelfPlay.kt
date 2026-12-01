@@ -41,7 +41,7 @@ internal class ShelfPlay(private val shelf: ShelfControl, private val client: ()
         scope.launch {
             val c = client() ?: return@launch
             val got = withContext(Dispatchers.IO) { runCatching { ShelfZone.list(c.getJson("/api/zones")) }.getOrNull() }
-            if (got == null) { if (zones.isEmpty()) shelf.say("Mandarin didn’t answer. Try again in a moment."); return@launch }
+            if (got == null) { if (zones.isEmpty()) shelf.say("Mallard didn’t answer. Try again in a moment."); return@launch }
             zones = got; zonesRead = true
             if (zone.isEmpty() || got.none { it.id == zone }) ShelfZone.pick(got, wanted ?: zone.ifEmpty { null })?.let { zone = it.id }
             then()
@@ -52,7 +52,7 @@ internal class ShelfPlay(private val shelf: ShelfControl, private val client: ()
     fun choose(id: String) { zone = id; NativeShell.roomChosen(id); if (queueOpen) readQueue() }
 
     private fun send(what: String, block: suspend (ServerClient) -> Unit) {
-        val c = client() ?: run { shelf.say("Mandarin didn’t answer. Try again."); return }
+        val c = client() ?: run { shelf.say("Mallard didn’t answer. Try again."); return }
         scope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { block(c) } }
             r.exceptionOrNull()?.let { e -> shelf.say((e as? ServerClient.ServerException)?.message?.takeIf { !it.startsWith("HTTP") } ?: what) }

@@ -8,6 +8,11 @@ package Plugins::MallardHelper::Plugin;
 #   mallard version                      -> version
 #   mallard favorites service:qobuz|tidal -> count, albums_loop [{ id, title, version, artist }]
 #                                           or error (no count) when the service could not say: never "none"
+#   mallard search | album | library, <player> mallard play — Qobuz and TIDAL by album id: ById.pm (1.2.0, item 65)
+#   mallard albums <start> <count> — the library's albums with their facts, from Lyrion's database: Library.pm (1.3.0, item 70)
+#   mallard store list | get | set — the household's own data, kept in the plugin's database: Store.pm (1.4.0, item 70)
+#   /mallard/api/… — the Mallard API served by Lyrion, over the plugin's own index: Api.pm, Index.pm (1.4.3, item 70)
+#   and an album's page and playing it: Album.pm (1.4.4); the library's browse routes: ApiBrowse.pm, Browse.pm (1.4.5)
 #   <player> mallard stream url:<qobuz://…|tidal://…>
 #                                        -> service, track_id, stream_url, mime, samplerate, samplesize, or error:
 #                                           the track's stream as the plugin itself would play it on that player (its
@@ -27,8 +32,23 @@ use Slim::Utils::Log;
 use Slim::Utils::PluginManager;
 use Slim::Utils::Prefs;
 use Slim::Utils::Timers;
+use Plugins::MallardHelper::ById;
+use Plugins::MallardHelper::Library;
+use Plugins::MallardHelper::Store;
+use Plugins::MallardHelper::Index;
+use Plugins::MallardHelper::Api;
+use Plugins::MallardHelper::WebApp;
+use Plugins::MallardHelper::PhoneFiles;
+use Plugins::MallardHelper::Phones;
+use Plugins::MallardHelper::Listener;
+use Plugins::MallardHelper::Tailscale;
+use Plugins::MallardHelper::ArtStore;
+use Plugins::MallardHelper::LabelScan;
+use Plugins::MallardHelper::SmartBuild;
+use Plugins::MallardHelper::Plays;
+use Plugins::MallardHelper::Radio;
 
-use constant VERSION => '1.1.0';
+use constant VERSION => '1.5.0';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -37,6 +57,14 @@ my $log = Slim::Utils::Log->addLogCategory({
 	description  => 'PLUGIN_MALLARDHELPER',
 });
 
+# Lyrion stopping or restarting (PluginManager shutdownPlugins): the Tailscale engine stopped NOW — not 30 s later by its
+# lease, when a quick restart may already have started another on the same node (item 70's audit) — and the phones'
+# players let go (their spools away; never resumed by the next start: powerOnResume PauseOff-NoneOn, Phones.pm).
+sub shutdownPlugin {
+	eval { Plugins::MallardHelper::Tailscale::stop() };
+	eval { Plugins::MallardHelper::Phones::stopAll() };
+}
+
 sub initPlugin {
 	my $class = shift;
 	$class->SUPER::initPlugin(@_);
@@ -44,6 +72,26 @@ sub initPlugin {
 	Slim::Control::Request::addDispatch(['mallard', 'version'],   [0, 1, 0, \&_version]);
 	Slim::Control::Request::addDispatch(['mallard', 'favorites'], [0, 1, 1, \&_favorites]);
 	Slim::Control::Request::addDispatch(['mallard', 'stream'],    [1, 1, 1, \&_stream]);
+	Plugins::MallardHelper::ById::init($log);
+	Plugins::MallardHelper::Library::init($log);
+	Plugins::MallardHelper::Store::init($log);
+	Plugins::MallardHelper::Fold::init($log);   # says in the log if this Perl lacks the Unicode modules
+	Plugins::MallardHelper::Index::init($log);
+	Plugins::MallardHelper::Api::init($log);
+	Plugins::MallardHelper::ApiDiagnostics::init();
+	Plugins::MallardHelper::PhoneFiles::init($log);   # the phones' tracks kept ahead (Step 78)
+	Plugins::MallardHelper::Phones::init($log);   # the phones as Lyrion's players (Step 78c)
+	Plugins::MallardHelper::Listener::init();   # the tailnet's one way in (Step 79)
+	Plugins::MallardHelper::Tailscale::init($log, \&Plugins::MallardHelper::Listener::port, \@Plugins::MallardHelper::Listener::PREFIXES);   # away from home, once switched on
+	Plugins::MallardHelper::WebApp::init();   # after the API: its paths stay the API's
+	Plugins::MallardHelper::Radio::init($log);
+	Plugins::MallardHelper::ApiApps::init($log);
+	Plugins::MallardHelper::ApiListenLater::init($log);
+	Plugins::MallardHelper::ArtStore::init($log);
+	Plugins::MallardHelper::LabelScan::init($log);
+	Plugins::MallardHelper::SmartBuild::init($log);
+	Plugins::MallardHelper::Plays::init($log);
+	Plugins::MallardHelper::Backup::init($log);
 }
 
 sub _version {
@@ -133,12 +181,15 @@ sub _tidal {
 	return $done->(undef, 'TIDAL is not enabled') unless _enabled('Plugins::TIDAL::Plugin', 'getAPIHandler');
 	my $api = eval { Plugins::TIDAL::Plugin::getAPIHandler($client) };
 	return $done->(undef, 'no TIDAL account') unless $api && $api->can('getFavorites');
+	# signed in first: a lost sign-in reads as an empty collection, which its plugin keeps a month — never "none"
 	my $ok = eval {
-		$api->getFavorites(sub {
-			my $items = shift;
-			return $done->(undef, 'TIDAL did not answer') unless ref $items eq 'ARRAY';
-			$done->(_albums($items));
-		}, 'albums', 1);
+		Plugins::MallardHelper::ById::_tidalSignedIn($api, sub {
+			$api->getFavorites(sub {
+				my $items = shift;
+				return $done->(undef, 'TIDAL did not answer') unless ref $items eq 'ARRAY';
+				$done->(_albums($items));
+			}, 'albums', 1);
+		}, $done);
 		1;
 	};
 	unless ($ok) {

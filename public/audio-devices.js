@@ -82,6 +82,7 @@
       `<svg class="settings-caret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div></div>`;
   }
 
+  /** [radio]: on/off, or "dstm" — Lyrion's Don't Stop The Music is enabled and picks the albums: no Mallard radio row. */
   function render(s, radio) {
     const body = $("ad-dev-body");
     if (!body || !s) return;
@@ -89,7 +90,7 @@
     const power = typeof s.power === "boolean" ? s.power : null;
     const parts = [];
     parts.push('<div class="settings-block">' + (!phone && power != null ? toggleRow(power ? "On" : "Off", "", power, "power") : "") +
-      toggleRow("Random album radio", RADIO_INFO, radio === true, "radio") + "</div>");
+      (radio === "dstm" ? "" : toggleRow("Random album radio", RADIO_INFO, radio === true, "radio")) + "</div>");
     parts.push('<div class="settings-divider"></div><div class="settings-block">' + title("Name") + (phone
       ? '<div class="settings-note">A phone\'s own player, named after the phone.</div>'
       : `<input type="text" class="settings-token-input ad-rename" data-ad="name" maxlength="60" value="${esc(s.name || "")}" aria-label="Name in Lyrion"><div class="settings-note">Press Enter to rename it in Lyrion.</div>`) + "</div>");
@@ -119,7 +120,8 @@
     try {
       const [sr, rr] = await Promise.all([fetch(`/api/lms/player/${enc(id)}/settings`, { cache: "no-store" }), fetch("/api/radio?zone=" + enc(id), { cache: "no-store" })]);
       const s = sr.ok ? await sr.json() : null;
-      const radio = rr.ok ? !!(await rr.json()).enabled : null;
+      const rj = rr.ok ? await rr.json() : null;
+      const radio = !rj ? null : rj.dstm ? "dstm" : !!rj.enabled;
       if (id !== current) return;
       if (!s) { if (!$("ad-dev-body").children.length) $("ad-dev-body").innerHTML = '<div class="settings-note">Lyrion didn\'t answer for this player.</div>'; return; }
       // The page's head: the player's name (Mallard's: "Device" when Lyrion gives none).

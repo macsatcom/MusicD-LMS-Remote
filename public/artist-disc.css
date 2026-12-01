@@ -29,3 +29,4 @@
 .backup-when { color: var(--text); font-size: 14px; }
 .backup-sub { color: var(--text-dim); font-size: 12px; }
 .backup-del { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--text-dim); cursor: pointer; }
+.album-versions-line { color: var(--text-faint, var(--text-dim)); font-size: 11px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* "N versions" under a tile (item 64) */

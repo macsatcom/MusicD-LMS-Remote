@@ -31,14 +31,23 @@
     added: "Repository added — its plugins show under Available once LMS has read it",
     remove: "Remove this repository? Plugins installed from it stay installed.",
     // Mallard's own helper plugin (bug-list item 59; the server is its repository): Mallard's words (core PluginRepos)
-    helper: "Mallard helper", helperAdd: "Add Mallard’s repository",
-    helperNote: "Mallard’s own small plugin for LMS: it reads your Qobuz and TIDAL favourites straight from their plugins, so an album’s ♥ is always right. Add Mallard’s repository, then install Mallard helper under Available.",
+    helper: "Mallard", helperAdd: "Add Mallard’s repository", helperUpdate: "Update Mallard", helperServer: "Add this server’s repository",
+    helperNote: "Mallard lives in Lyrion as a plugin: your library, Qobuz, TIDAL and the music sent to your phone away from home all come from it. Add Mallard’s repository, then install Mallard under Available.",
   };
-  /** @type {{ repo: string|null, installed: boolean, version: string, running?: string|null, update?: boolean }|null} */ let helper = null;
-  /** What the tab says of the helper, or null for its Add button (core PluginRepos.helperSaid): the version LYRION runs (item 62). */
-  const helperSaid = (h, repos) => !h.installed ? (h.repo && repos.includes(h.repo) ? "Mallard’s repository is added — install Mallard helper under Available." : null)
-    : h.update ? `Lyrion has Mallard helper ${h.running}; ${h.version} is available — update it under Installed, then restart Lyrion.`
-    : h.running ? `Mallard helper ${h.running} is installed and working.` : "Mallard helper is installed, but it didn’t say its version.";
+  /** @type {{ repo: string|null, installed: boolean, version: string, running?: string|null, update?: boolean, offered?: string|null,
+   *  behind?: boolean, added?: boolean, waiting?: boolean }|null} */ let helper = null;
+  /** What the tab says of the helper, or null (core PluginRepos.helperSaid): the version LYRION runs (item 62), an update
+   *  only when Lyrion offers one (item 68). */
+  const helperSaid = (h, repos) => !h.installed ? (h.repo && repos.includes(h.repo) ? "Mallard’s repository is added — install Mallard under Available." : null)
+    : h.waiting ? "The new Mallard is downloaded — restart Lyrion to use it."
+    : h.update ? `Lyrion has Mallard ${h.running || "installed"}; ${h.offered || "a newer one"} is ready to install.`
+    : h.behind && !h.added && h.repo ? `Lyrion has Mallard ${h.running}; this server has ${h.version}, which the repository Lyrion uses for it doesn’t offer yet. Add this server’s repository to get it.`
+    : h.behind ? `Lyrion has Mallard ${h.running}; this server has ${h.version}. Lyrion reads its repositories every five minutes — Update shows here once it offers it.`
+    : h.running ? `Mallard ${h.running} is installed and working.` : "Mallard is installed, but it didn’t say its version.";
+  /** The helper row's button (core PluginRepos.helperDo): "add", "update", "server" (this server's repository) or null. */
+  const helperDo = (h, repos) => !h.installed ? (h.repo && !repos.includes(h.repo) ? "add" : null)
+    : h.waiting ? null : h.update ? "update" : h.behind && !h.added && h.repo ? "server" : null;
+  const reloadHelper = () => call("/api/lms/helper").then((h) => { helper = h; if (tab === "repos") draw(); }).catch(() => {});
   const repoValid = (u) => /^https?:\/\/\S*\.xml/i.test(String(u || "").trim().replace(/\W*$/, ""));
   const DOING = { install: "Installing", update: "Updating", remove: "Removing", enable: "Enabling", disable: "Disabling" };
 
@@ -76,7 +85,7 @@
     say("Reading LMS’s plugins…");
     try { list = await call("/api/lms/plugins"); } catch (e) { list = null; say(e.message || "LMS didn’t answer"); return; }
     draw();
-    call("/api/lms/helper").then((h) => { helper = h; if (tab === "repos") draw(); }).catch(() => {});
+    reloadHelper();
   }
 
   /** LMS's own warning, in its words, before it shows a plugin: accepted here for a year, as on LMS's page. */
@@ -116,7 +125,7 @@
     const until = Date.now() + 120000;
     await new Promise((r) => setTimeout(r, 6000));
     while (Date.now() < until) {
-      try { list = await call("/api/lms/plugins"); restarting = false; draw(); toast("LMS restarted"); return; } catch (e) { /* not back yet */ }
+      try { list = await call("/api/lms/plugins"); restarting = false; draw(); toast("LMS restarted"); reloadHelper(); return; } catch (e) { /* not back yet */ }
       await new Promise((r) => setTimeout(r, 3000));
     }
     restarting = false; draw(); toast("LMS hasn’t come back yet — try again in a minute", "error");
@@ -135,8 +144,8 @@
     }
     if (filterEl) filterEl.hidden = tab === "repos";
     body.innerHTML = "";
+    if (list.restart || restarting) body.appendChild(restartBanner());   // on Repositories too: the helper's update waits for it (item 68)
     if (tab === "repos") { drawRepos(); return; }
-    if (list.restart || restarting) body.appendChild(restartBanner());
     const q = ((filterEl && filterEl.value) || "").trim().toLowerCase();
     const match = (p) => !q || `${p.title} ${p.desc} ${p.creator} ${p.name}`.toLowerCase().includes(q);
     if (tab === "installed") {
@@ -173,9 +182,14 @@
       const t = document.createElement("h4"); t.textContent = REPO.helper;
       const n = document.createElement("p"); n.className = "plugins-repo-note"; n.textContent = REPO.helperNote;
       box.append(t, n);
-      const said = helperSaid(helper, list.repos || []);
+      const said = helperSaid(helper, list.repos || []), act = helperDo(helper, list.repos || []);
       if (said) { const p = document.createElement("p"); p.className = "plugin-helper-said"; p.textContent = said; box.appendChild(p); }
-      else { const b = document.createElement("button"); b.type = "button"; b.className = "action-btn primary"; b.textContent = REPO.helperAdd; b.disabled = !!busy; b.addEventListener("click", () => repo({ add: helper.repo })); box.appendChild(b); }
+      if (act) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "action-btn primary"; b.disabled = !!busy;
+        b.textContent = act === "update" ? REPO.helperUpdate : act === "server" ? REPO.helperServer : REPO.helperAdd;
+        b.addEventListener("click", () => (act === "update" ? change({ name: "MallardHelper", title: REPO.helper }, "update") : repo({ add: helper.repo })));
+        box.appendChild(b);
+      }
       body.appendChild(box);
     }
     body.append(note, form);
@@ -197,6 +211,7 @@
     try {
       list = await call("/api/lms/plugins/repos", what);
       if (what.add != null) toast(REPO.added);
+      reloadHelper();   // the helper's row follows: this server's repository may be what offers its update (item 68)
     } catch (e) {
       if (e.risk) { busy = ""; return load(); }
       toast(e.message || "LMS didn’t take that", "error");
@@ -225,6 +240,7 @@
     t.appendChild(v);
     meta.appendChild(t);
     if (p.error) { const e = document.createElement("div"); e.className = "plugin-error"; e.textContent = p.error; meta.appendChild(e); }
+    if (p.waiting) { const w = document.createElement("div"); w.className = "plugin-helper-said"; w.textContent = p.waiting; meta.appendChild(w); }
     if (p.desc && p.desc !== p.error) { const d = document.createElement("div"); d.className = "plugin-desc"; d.textContent = p.desc; meta.appendChild(d); }
     const by = [p.creator, p.builtIn ? "Part of LMS" : ""].filter(Boolean).join(" · ");
     if (by) { const s = document.createElement("div"); s.className = "app-sub"; s.textContent = by; meta.appendChild(s); }
@@ -263,6 +279,7 @@
     try {
       list = await call("/api/lms/plugins", { name: p.name, action });
       toast(list.restart ? `${p.title}: done — restart LMS to apply it` : `${p.title}: done`);
+      reloadHelper();
     } catch (e) {
       if (e.risk) { busy = ""; return load(); }
       toast(e.message || "LMS didn’t take that", "error");

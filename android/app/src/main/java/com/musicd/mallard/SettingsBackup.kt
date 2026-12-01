@@ -49,13 +49,13 @@ import kotlinx.coroutines.withContext
 /*
  * Settings → System → Backup (owner, bug-list item 41; the server's lib/backup.js, the web's settings-backup.js): Back up
  * now; a schedule (on, its hour, its weekdays); the backups the server keeps (ten, newest first), each to save on this
- * phone, restore or delete; and Restore from a file on this phone. A restore asks first; the server restarts after it.
+ * phone, restore or delete; and Restore from a file on this phone. A restore asks first; nothing restarts after it.
  */
-private const val INFO = "Everything the server keeps of its own: its settings (the Lyrion connection and your keys too), favourites, " +
-    "album edits and merges, Dynamic Playlists, label choices, play history, Smart Picks and rescued covers. One file each, kept in the " +
-    "server's data folder (outside the container); ten are kept, the oldest dropped. Restore puts one back, keeping a copy of how things " +
-    "were just before, then restarts the server. A backup can be saved on this phone and brought back with Restore from a file. There is " +
-    "no passphrase: keep the file somewhere safe."
+private const val INFO = "Everything Mallard keeps of its own: its settings, favourites, album edits and merges, Dynamic Playlists, " +
+    "label choices, play history, Smart Picks and rescued covers. One file each, kept with Lyrion's own settings (its prefs folder, under " +
+    "plugin/mallard-backups); ten are kept, the oldest dropped. Restore puts one back, keeping a copy of how things were just before; nothing " +
+    "restarts. A backup can be saved on this phone and brought back with Restore from a file. There is no passphrase: keep the file " +
+    "somewhere safe."
 
 @Composable
 internal fun BackupBlock(client: () -> ServerClient?, info: (String) -> Unit) {

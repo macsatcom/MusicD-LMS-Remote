@@ -29,17 +29,19 @@
     // kiosk's start page, a bookmark) there is no remote behind this page, so it
     // loads one. The timer catches a back that goes nowhere.
     let backTimer = null;
+    // The remote's address: "/" on the server, Lyrion's /mallard/ when the plugin serves this page (its meta says so).
+    const HOME = (document.querySelector('meta[name="mallard-home"]') || {}).content || "/";
     function goRemote() {
       let fromRemote = false;
       try { fromRemote = sessionStorage.getItem("rra-display-from-remote") === "1"; }
       catch (e) { /* storage blocked — load the remote, which always works */ }
       if (fromRemote && window.history.length > 1) {
         clearTimeout(backTimer);
-        backTimer = setTimeout(() => location.assign("/"), 3000);
+        backTimer = setTimeout(() => location.assign(HOME), 3000);
         window.history.back();
         return;
       }
-      location.assign("/");
+      location.assign(HOME);
     }
     // Only a zone that was GIVEN goes along — by the remote, or picked here (the
     // chooser writes it into the address). A wall display opened without one

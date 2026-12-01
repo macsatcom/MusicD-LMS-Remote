@@ -45,6 +45,16 @@ object Store {
 
     fun lastPort(context: Context): Int = prefs(context).getInt(KEY_PORT, ServerAddress.DEFAULT_PORT)
 
+    /** Lyrion's username and password, when Lyrion has one (Mallard in Lyrion behind it, item 70); kept in the app's own prefs. */
+    fun loginUser(context: Context): String? = prefs(context).getString("login_user", null)
+    fun loginPassword(context: Context): String? = prefs(context).getString("login_password", null)
+    /** Kept, and put to use at once (core ServerLogin); an empty username is none. */
+    fun setLogin(context: Context, user: String?, password: String?) {
+        val u = user?.trim().orEmpty()
+        prefs(context).edit().apply { if (u.isEmpty()) { remove("login_user"); remove("login_password") } else { putString("login_user", u); putString("login_password", password.orEmpty()) } }.apply()
+        com.musicd.mallard.client.ServerLogin.set(u, password)
+    }
+
     /** The player the screens play in, as last chosen. */
     fun zone(context: Context): String? = prefs(context).getString(KEY_ZONE, null)
 

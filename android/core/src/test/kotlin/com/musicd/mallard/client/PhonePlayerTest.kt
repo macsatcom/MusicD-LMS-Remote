@@ -58,4 +58,25 @@ class PhonePlayerTest {
         assertNull(RelayCommand.parse("not json"))
         assertNull(RelayCommand.parse("""{"cmd":"volume","db":-6.02}"""))   // LMS's volume isn't the phone's
     }
+
+    @Test fun `Mallard in Lyrion plays every track by its id, a part-way start only into a whole file`() {
+        fun add(j: String) = RelayCommand.parse(j)!!
+        val fresh = add("""{"cmd":"add","seq":4,"fresh":true,"play":false,"track_id":"qobuz-3131931","start_ms":202784,"ready":false}""")
+        assertEquals(202784L, fresh.startMs)
+        assertEquals("qobuz-3131931", fresh.byId(held = true))   // the owner's pause: the phone holds it whole, so from its cache
+        assertNull(fresh.byId(held = false))                     // still being made, nowhere to seek: the player's bytes
+        assertEquals("qobuz-3131931", add("""{"cmd":"add","seq":4,"fresh":true,"track_id":"qobuz-3131931","start_ms":5000,"ready":true}""").byId(held = false))
+        val next = add("""{"cmd":"add","seq":5,"fresh":false,"track_id":"77","start_ms":0,"ready":false}""")
+        assertEquals("77", next.byId(held = false))               // not held yet: from the plugin as it is made
+        assertNull(add("""{"cmd":"add","seq":5,"fresh":false,"track_id":"77","start_ms":9000,"ready":true}""").byId(held = true))
+        assertNull(add("""{"cmd":"add","seq":6,"fresh":true,"track_id":null,"start_ms":0,"ready":false}""").byId(held = false))
+    }
+
+    @Test fun `the Docker server's adds keep its rule, by id only when held`() {
+        val a = RelayCommand.parse("""{"cmd":"add","seq":1,"fresh":true,"track_id":"42"}""")!!
+        assertEquals(false, a.plugin)
+        assertEquals(0L, a.startMs)
+        assertNull(a.byId(held = false))
+        assertEquals("42", a.byId(held = true))
+    }
 }

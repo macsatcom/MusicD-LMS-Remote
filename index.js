@@ -29,6 +29,7 @@ const { createLms, discover, favouriteUrl } = require("./lib/lms");
 const { assertPublicUrl } = require("./lib/urlguard");
 const search = require("./lib/search");
 const share  = require("./lib/share");
+const shareImport = require("./lib/shareimport");
 const { makePlaysLog } = require("./lib/plays");
 const makeLivePlaylists = require("./lib/liveplaylists");
 const makeHomePicks = require("./lib/homepicks");
@@ -124,37 +125,14 @@ const radio = makeRadio({ dataDir: DATA_DIR, log: log.child("radio") });
 // scrobble-stats tracking.
 const scrobbleState = new Map(); // playerId -> { key, recorded, track, artist, album, duration }
 
-function scrobbleTrackKey(t) {
-  return (t.title || "") + "|" + (t.artist || "") + "|" + (t.album || "");
-}
-
-// Called on every status poll (~2.5s) for every player. Records exactly one
-// play per track-listen, once it crosses the qualifying threshold: elapsed
-// >= 30s AND (elapsed >= 50% of duration OR elapsed >= 240s) — same threshold
-// the sibling app uses for its scrobble-stats feature.
+// Called on every status read for every player (the 2.5 s poll, Lyrion's pushes): lib/scrobble.js decides.
 function scrobbleUpdate(playerId, st) {
-  const t = st && st.track;
-  if (!st || !st.playing || !t || !t.title) {
-    scrobbleState.delete(playerId); // stopped/paused/idle — nothing to track
-    return;
-  }
-  const key = scrobbleTrackKey(t);
-  let prev = scrobbleState.get(playerId);
-  if (!prev || prev.key !== key) {
-    // New track (or first sighting) — start tracking it fresh.
-    prev = { key, recorded: false, track: t.title, artist: t.artist, album: t.album, duration: st.duration || t.duration || 0 };
-    scrobbleState.set(playerId, prev);
-  }
-  if (prev.recorded) return; // already logged this listen
-  const elapsed  = st.time || 0;
-  const duration = st.duration || prev.duration || 0;
-  if (elapsed >= 30 && (elapsed >= duration * 0.5 || elapsed >= 240)) {
-    prev.recorded = true;
-    playsLog.recordPlay({ album: prev.album, artist: prev.artist, track: prev.track, duration });
-  }
+  const { next, play } = require("./lib/scrobble").scrobbleStep(scrobbleState.get(playerId), st);
+  if (next) scrobbleState.set(playerId, next); else scrobbleState.delete(playerId);
+  if (play) playsLog.recordPlay(play);
 }
 
-const { fetchPitchfork, getPitchforkReviews, searchPitchforkReviews } = require("./lib/pitchfork");
+const { fetchPitchfork } = require("./lib/pitchfork"), { getPitchforkReviews, searchPitchforkReviews } = require("./lib/pitchforklist");
 const _persistedSettings = loadSettings();
 
 // Discogs / FanArt.tv / label-folder-depth — persisted settings, no connection
@@ -222,7 +200,7 @@ let indexProgress = 0;
 // ---------------------------------------------------------------------------
 const labels = require("./lib/labels").makeLabels({
   dataDir:             DATA_DIR,
-  getAlbums:           () => index.records,
+  getAlbums:           () => index.shown || index.records,   // one tile per album (item 64)
   normalize:           search.normalize,
   getDiscogsToken:     () => discogsToken,
   getFanartKey:        () => fanartKey,
@@ -275,7 +253,7 @@ const updater = makeUpdater({
 // Qobuz → iTunes) and stored as "art-…" image keys served by /api/image.
 // ---------------------------------------------------------------------------
 const makeAlbumEdits = require("./lib/albumedits");
-const albumEdits = makeAlbumEdits({ dataDir: DATA_DIR, debug: DEBUG });
+const albumEdits = makeAlbumEdits({ dataDir: DATA_DIR, debug: DEBUG }), albumVersions = require("./lib/albumversions").makeAlbumVersions({ dataDir: DATA_DIR, artistKey: (s) => search.artistKey(s), normalize: (s) => search.normalize(s), baseOf: (t) => require("./lib/discography").baseOf(t, require("./lib/qobuzlibrary").bareTitle), log: makeLogger("versions") });   // one tile per album (item 64)
 
 const { makeAlbumArt } = require("./lib/albumart");
 const albumArt = makeAlbumArt({
@@ -290,104 +268,21 @@ const albumArt = makeAlbumArt({
 // FNV-1a string hash — a stable seed for deterministic daily/weekly picks
 // (album-of-the-day, label-of-the-week). Returns an unsigned 32-bit int;
 // callers do `hash % n` to choose an index.
-function fnv1aHash(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-}
+const fnv1aHash = (str) => browse.fnv1aHash(str);   // lib/browse.js
 
-// ISO-week key (e.g. "2026-W28"), Monday–Sunday — stable seed for the label of
-// the week so the pick holds all week and rotates weekly.
-function isoWeekKey(d = new Date()) {
-  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); // ISO: Thursday sets the week-year
-  const yStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
-  const wk = Math.ceil(((t - yStart) / 86400000 + 1) / 7);
-  return t.getUTCFullYear() + "-W" + wk;
-}
+// ISO-week key (e.g. "2026-W28") for the label of the week: lib/homepicks.js.
+const isoWeekKey = (d) => require("./lib/homepicks").isoWeekKey(d);
 
-// Confident library match for a review's album/artist, or null. Uses the same
-// in-memory search as the search box, but only accepts the top hit when the
-// title matches closely (normalized equality or a prefix) so a "Play" button
-// never points at the wrong album.
-function matchLibraryAlbum(album, artist) {
-  if (!album || !index.records.length) return null;
-  const want = search.normalize(album);
-  if (!want) return null;
-  const hits = search.searchAlbums(index, (artist ? artist + " " : "") + album, 3);
-  for (const h of hits) {
-    const got = search.normalize(h.title);
-    if (!got) continue;
-    if (got === want || got.startsWith(want) || want.startsWith(got)) {
-      return { offset: h.offset, title: h.title, subtitle: h.subtitle, image_key: h.image_key };
-    }
-  }
-  return null;
-}
+// Confident library match for a review's album/artist, or null (lib/reviewmatch.js).
+const matchLibraryAlbum = (album, artist) => require("./lib/reviewmatch").matchLibraryAlbum(index, album, artist);
 
 // ---------------------------------------------------------------------------
 // Wall-display muted video clip, keyless sources only (owner, bug-list item 51: no YouTube, no API key):
 // Dailymotion, then iTunes previews. Cached per artist+track incl. negatives.
 const displayVideoCache = new Map();
-// A music video / live take should be in the same ballpark as the track:
-// full-album statics and hour-long concerts are out, as are sub-45s teasers.
-// Live versions run long, so the ceiling is generous.
-function videoDurationOk(videoSecs, trackSecs) {
-  if (videoSecs == null) return true;               // no data — don't reject
-  if (videoSecs < 45) return false;
-  if (!trackSecs) return videoSecs <= 15 * 60;      // no track length: cap at 15 min
-  return videoSecs <= Math.max(trackSecs * 2.5, trackSecs + 8 * 60);
-}
-// Dailymotion — its data API is public (NO key needed). The same
-// hygiene as the old YouTube scorer had: track tokens must appear in the title, art/
-// audio/reaction junk is rejected, the artist must be named in the title or
-// own the channel, embedding must be allowed, and the duration must be
-// plausible for the track.
-const DM_BAD_TITLE_RE = /\b(audio|lyric|lyrics|visuali[sz]er|cover|reaction|remix|sped|slowed|8d|karaoke|instrumental|full album|teaser|trailer|interview)\b/i;
-async function fetchDailymotionVideo(artistName, trackName, trackSecs) {
-  const q = `${artistName} ${trackName}`;
-  const url = "https://api.dailymotion.com/videos?search=" + encodeURIComponent(q) +
-    "&fields=id,title,duration,owner.screenname,allow_embed&limit=10&sort=relevance";
-  const json = await httpJson(url);
-  const artistK = search.artistKey(artistName);
-  const trackTokens = search.normalize(trackName).split(" ").filter(t => t.length > 2);
-  for (const v of ((json && json.list) || [])) {
-    if (!v || !v.id || v.allow_embed === false) continue;
-    const titleN = search.normalize(v.title || "");
-    const titleK = titleN.replace(/[^a-z0-9]+/g, "");
-    const ownerK = search.artistKey(v["owner.screenname"] || "");
-    if (DM_BAD_TITLE_RE.test(v.title || "")) continue;
-    if (trackTokens.some(t => titleN.indexOf(t) === -1)) continue;
-    if (!(artistK && (titleK.indexOf(artistK) !== -1 || ownerK.indexOf(artistK) !== -1))) continue;
-    if (!videoDurationOk(Number(v.duration) || null, trackSecs)) continue;
-    return { provider: "dailymotion", videoId: "dm:" + v.id,
-      embedUrl: "https://www.dailymotion.com/embed/video/" + encodeURIComponent(v.id) +
-        "?autoplay=1&mute=1&controls=0&queue-enable=false&api=postMessage" };
-  }
-  return null;
-}
-
-// iTunes Search API fallback — public, NO key. Returns real music-video
-// PREVIEWS (~30s .m4v) as direct media files, so no embed roulette: the
-// display loops the clip in a plain <video>. Better than album art, clearly
-// labelled a preview by its length.
-async function fetchITunesPreview(artistName, trackName) {
-  const q = `${artistName} ${trackName}`;
-  const url = "https://itunes.apple.com/search?term=" + encodeURIComponent(q) +
-    "&entity=musicVideo&limit=10";
-  const json = await httpJson(url);
-  const artistK = search.artistKey(artistName);
-  const trackN = search.normalize(trackName);
-  for (const r of ((json && json.results) || [])) {
-    if (!r || !r.previewUrl) continue;
-    const tn = search.normalize(r.trackName || "");
-    const ak = search.artistKey(r.artistName || "");
-    if (!(tn === trackN || tn.startsWith(trackN) || trackN.startsWith(tn))) continue;
-    if (!(artistK && ak && (ak === artistK || ak.indexOf(artistK) !== -1 || artistK.indexOf(ak) !== -1))) continue;
-    return { provider: "itunes", videoId: "it:" + (r.trackId || r.previewUrl), videoUrl: r.previewUrl };
-  }
-  return null;
-}
+const DV = require("./lib/displayvideo"), dvKeys = { artistKey: search.artistKey, normalize: search.normalize };   // the clip rules (held to the plugin's)
+const fetchDailymotionVideo = async (artistName, trackName, trackSecs) => DV.dailymotionPick(await httpJson(DV.dailymotionUrl(artistName, trackName)), artistName, trackName, trackSecs, dvKeys);
+const fetchITunesPreview = async (artistName, trackName) => DV.itunesPick(await httpJson(DV.itunesUrl(artistName, trackName)), artistName, trackName, dvKeys);
 
 // Source order: Dailymotion (no key; full videos) → iTunes previews (no key;
 // ~30s clips). Each step is best-effort. (YouTube is gone: owner, item 51.)
@@ -632,7 +527,7 @@ async function buildIndex() {
   // loadRecords, which mints the offsets and byId/byOffset maps from whatever
   // row set it is handed.
   rows = albumMerges.apply(rows);
-  search.loadRecords(index, rows);
+  search.loadRecords(index, rows); albumVersions.apply(index);   // one tile per album (lib/albumversions.js, item 64)
   // Remember which scan this index reflects, so a later rescan is noticed even
   // when it was started outside the app.
   indexScanStamp = (state.server && state.server.lastScan) != null ? String(state.server.lastScan) : null;
@@ -696,7 +591,7 @@ function writeAddedCache(sig, added, format) {
 // on the added-time sweep (one pass over the track table, not two).
 
 // The album badges' words and the format vocabulary live in lib/nowquality.js, beside Now playing's quality line.
-const { QUALITY_TYPE_LABELS, rateShort, albumQualityLabel, albumIsHiRes } = require("./lib/nowquality");
+const { albumQualityLabel, albumIsHiRes } = require("./lib/nowquality");
 
 function stampAlbumFormats(map) {
   let hit = 0;
@@ -740,14 +635,14 @@ async function applyAddedTimes(sig, albumCount) {
   // existed still supplies the added times while the sweep re-runs for the rest.
   if (cached) {
     stampAddedTimes(cached.added);
-    if (cached.format) { stampAlbumFormats(cached.format); return; }
+    if (cached.format) { stampAlbumFormats(cached.format); albumVersions.apply(index); index.builtAt = Date.now(); libraryViewCache.clear(); return; }   // the main version is the best copy: regroup
   }
   if (addedSweeping || !state.lms) return;
   addedSweeping = true;
   try {
-    const { added, format } = await state.lms.albumAddedTimes();
+    const { added, format } = await require("./lib/helperfacts").albumFacts(state.lms, { log: log.child("index") });   // Lyrion's database through Mallard helper, else the track sweep (item 70)
     const hit = stampAddedTimes(added);
-    const qhit = stampAlbumFormats(format);
+    const qhit = stampAlbumFormats(format); albumVersions.apply(index); index.builtAt = Date.now(); libraryViewCache.clear();
     writeAddedCache(sig, added, format);
     if (DEBUG) console.log("[index] added times for", hit, "and formats for", qhit,
                            "of", albumCount, "albums");
@@ -907,31 +802,16 @@ app.get("/api/status", (req, res) => {
 
 // Players are LMS "zones"; each player is its own single output.
 app.get("/api/zones", (req, res) => {
-  const list = state.players.map(p => {
-    const st = state.statuses.get(p.id);
-    return {
-      zone_id:      p.id,
-      display_name: p.name,
-      state:        st ? (st.mode === "play" ? "playing" : st.mode === "pause" ? "paused" : "stopped") : "stopped",
-      outputs:      [{ output_id: p.id, display_name: p.name }], model: p.model, power: p.power, connected: p.connected   // Audio Devices' cards
-    };
-  }).sort((a, b) => a.display_name.localeCompare(b.display_name));
-  res.json({ zones: list });
+  res.json({ zones: zonesView.zonesOut(state.players, (id) => state.statuses.get(id)) });   // lib/zonesview.js
 });
+
 
 // ---- library reads ----
 
-function albumOut(rec) {
-  const o = { offset: rec.offset, title: rec.title || "", subtitle: rec.subtitle || "", image_key: rec.image_key || null, source: rec.source || null, qobuz_id: search.qobuzIdFromExtid(rec.extid),
-    merge_id: rec.mergeId || null, part_count: rec.partCount || null };
-  // Omitted entirely when unknown, so the badge is never a guess. The client
-  // always receives it and hides it with one class — rendering it conditionally
-  // would leave every tile already on screen showing its old state until
-  // something rebuilt it, making the Appearance toggle look like it had done
-  // nothing until you navigated away and back.
-  if (rec.quality) { o.quality = rec.quality; if (rec.hires) o.hires = true; }
-  return o;
-}
+const { albumOut, albumDetail } = require("./lib/libraryview");   // the tile the apps draw (moved for the plugin's port, item 70)
+const browse = require("./lib/browse");   // what the browse answers decide (moved for the plugin's port, item 70)
+const playlistsView = require("./lib/playlistsview");   // the stored playlists' rows and mosaics (the plugin ports it)
+const zonesView = require("./lib/zonesview");   // the players' answers (the plugin ports it)
 
 // The random albums, one set a day for the carousel and the wall alike (lib/randomalbums.js)
 require("./lib/randomalbums").mountRandomAlbums(app, { connected: () => state.connected, notConnected, ensureIndex, index: () => index, albumOut, getGenres, lms: () => state.lms, picks: homePicks });
@@ -943,7 +823,7 @@ app.get("/api/search", (req, res) => {
   // Roon build's shape exactly. `albums` is kept as an alias for any older
   // caller. Labels come from the derived label index (empty until it seeds).
   if (!q) return res.json({ query: q, results: [], albums: [], labels: [], artists: [], indexed: index.records.length });
-  const results = search.searchAlbums(index, q, limit);
+  const results = search.searchAlbums({ ...index, records: index.shown || index.records }, q, limit);   // one tile per album (item 64)
   res.json({
     query:   q,
     indexed: index.records.length,
@@ -981,66 +861,32 @@ app.get("/api/artist-albums", async (req, res) => {
   const artist = (req.query.artist || "").trim();
   if (!artist) return res.status(400).json({ error: "artist required" });
   if (!index.records.length) return res.json({ artist, primary: [], featured: [] });
-  const key = search.artistKey(artist) || search.normalize(artist);
-  const norm = search.normalize(artist);
-
-  const isMain = (al) => (al.mainArtists || []).some(a => (a.k || a.n) === key);
-  const isCredited = (al) =>
-    (al.artistNames || []).some(a => (a.k || a.n) === key) ||
-    (norm && search.normalize(al.subtitle || "").includes(norm));
-
-  const primary = new Map(), featured = new Map();   // offset → record
-  for (const al of index.records) {
-    if (isMain(al)) primary.set(al.offset, al);
-    else if (isCredited(al)) featured.set(al.offset, al);
-  }
-
-  // LMS contributor augmentation — additive only; any failure (older server,
-  // mid-reconnect) leaves the string-pass result intact. LMS's own search is
-  // literal, so it must be run for EVERY stylized spelling of this identity
-  // present in the library ("Pink" won't find "P!nk"); the index knows them.
+  // LMS contributor augmentation — additive only; any failure (older server, mid-reconnect) leaves the string pass intact.
+  const lmsIds = [];
   if (state.connected) {
     try {
-      const spellings = new Set([artist]);
-      for (const al of index.records) {
-        for (const a of (al.artistNames || [])) {
-          if ((a.k || a.n) === key) spellings.add(a.name);
-          if (spellings.size >= 6) break;
-        }
-      }
+      const key = search.artistKey(artist) || search.normalize(artist);
       const seen = new Set();
-      const contributors = [];
-      for (const sp of spellings) {
+      for (const sp of browse.artistSpellings(index, artist)) {
         for (const c of await state.lms.searchArtists(sp, 20)) {
-          if (search.artistKey(c.name) === key && !seen.has(c.id)) { seen.add(c.id); contributors.push(c); }
-        }
-      }
-      for (const c of contributors) {
-        const { albums } = await state.lms.listAlbums({ start: 0, count: 500, artistId: c.id });
-        for (const row of albums) {
-          const rec = index.byId.get(String(row.id));
-          if (!rec || primary.has(rec.offset)) continue;
-          if (isMain(rec)) { featured.delete(rec.offset); primary.set(rec.offset, rec); }
-          else featured.set(rec.offset, rec);
+          if (search.artistKey(c.name) !== key || seen.has(c.id)) continue;
+          seen.add(c.id);
+          const { albums } = await state.lms.listAlbums({ start: 0, count: 500, artistId: c.id });
+          for (const row of albums) lmsIds.push(String(row.id));
         }
       }
     } catch (e) { if (DEBUG) console.error("[artist-albums] LMS contributor pass failed:", e.message); }
   }
-
-  const byTitle = (a, b) => (a.title || "").localeCompare(b.title || "");
-  res.json({
-    artist,
-    primary:  [...primary.values()].map(albumOut).sort(byTitle),
-    featured: [...featured.values()].map(albumOut).sort(byTitle)
-  });
+  res.json(browse.artistAlbums(index, artist, lmsIds, albumOut));
 });
+
 
 // The streaming albums in the library, and why there may be none (lib/onlinelib.js).
 require("./lib/onlinelib").route(app, { state, index, notConnected, services: () => services(false), label: (t) => SERVICE_LABEL[t] || t });
 
 app.get("/api/library-stats", (req, res) => {
   if (!state.connected) return notConnected(res);
-  res.json({ albums: index.records.length, building: index.records.length === 0 && !!indexBuilding });
+  res.json({ albums: (index.shown || index.records).length, building: index.records.length === 0 && !!indexBuilding });
 });
 
 // Genre list for the Home "Browse by genre" row, biggest-first (the frontend
@@ -1097,27 +943,7 @@ app.get("/api/album", async (req, res) => {
   const rec = index.byOffset.get(offset);
   if (!rec) return res.status(404).json({ error: "Unknown album offset" });
   try {
-    const tracks = await tracksForRecord(rec);
-    res.json({
-      album:  { offset: rec.offset, title: rec.title, subtitle: rec.subtitle, image_key: rec.image_key, year: rec.year,
-                merge_id: rec.mergeId || null, part_count: rec.partCount || null,
-                quality: rec.quality || null, hires: !!rec.hires, edited: !!rec.edited, source: rec.source || null },   // source: qobuz/tidal, its service's ⊕ (lib/streaminglib.js)
-      // track_id is the track's PLACE in this list (identity is offset + place;
-      // no LMS id ever leaves the server). length/tracknum/disc are for the
-      // native app (Mallard) and are omitted when LMS doesn't know them.
-      tracks: tracks.map((t, i) => {
-        const o = { track_id: i, title: t.title, subtitle: t.artist || "" };
-        if (Number.isFinite(t.duration) && t.duration > 0) o.length = t.duration;
-        if (Number.isFinite(t.trackNum)) o.tracknum = t.trackNum;
-        if (Number.isFinite(t.disc)) o.disc = t.disc;
-        return o;
-      }),
-      actions: [
-        { kind: "play_now",  title: "Play Now" },
-        { kind: "queue",     title: "Queue" },
-        { kind: "play_next", title: "Next" }
-      ]
-    });
+    res.json(albumDetail(rec, await tracksForRecord(rec), albumVersions.copies(index, rec).length));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -1243,7 +1069,7 @@ app.post("/api/album/edit", async (req, res) => {
     rec.year     = (edit && edit.year   != null) ? edit.year   : rec.year;
     if (edit && edit.art != null) rec.image_key = edit.art;
     rec.edited = !!edit || !!merged;
-    search.reindexRecord(index, rec);
+    search.reindexRecord(index, rec); albumVersions.apply(index); libraryViewCache.clear();   // a new name may group anew (item 64)
     // Owner edits are durable immediately (not just on the debounce timer).
     albumEdits.flushNow();
     albumArt.flushNow();
@@ -1273,13 +1099,13 @@ app.delete("/api/album/edit", async (req, res) => {
   // the background sweep rescued, else nothing.
   const stored = albumArt.storedFor(origTitle, origArtist);
   rec.image_key = rec.origImageKey || stored || null;
-  search.reindexRecord(index, rec);
+  search.reindexRecord(index, rec); albumVersions.apply(index); libraryViewCache.clear();
   res.json({ album: albumView(rec) });
 });
 
 // Artwork proxy: image_key is the LMS coverid.
 app.get("/api/image/:image_key", async (req, res) => {
-  const size = Math.max(64, Math.min(1200, parseInt(req.query.size || "400", 10)));
+  const size = require("./lib/coverpath").imageSize(req.query.size);
   const key = req.params.image_key + "@" + size;
   const cached = imgGet(key);
   if (cached) {
@@ -1435,17 +1261,7 @@ const PLAYLIST_ART_CONCURRENCY = 3;
 
 // Find a library record by album name (+ artist when we have one). Used where
 // LMS hands back a title but no id — playlist rows, share imports.
-function findRecordByName(title, artist) {
-  const nT = search.normalize(String(title || ""));
-  if (!nT) return null;
-  const nA = search.normalize(String(artist || ""));
-  const hits = index.records.filter(r => r.nTitle === nT);
-  if (!hits.length) return null;
-  if (nA) { const exact = hits.find(r => r.nArtist === nA); if (exact) return exact; }
-  // Exactly one album with that title is unambiguous; more than one without an
-  // artist to separate them is a coin toss, so don't guess.
-  return hits.length === 1 ? hits[0] : null;
-}
+const findRecordByName = (title, artist) => browse.findRecordByName(index, title, artist);   // lib/browse.js
 
 // Bumped by forgetPlaylistArt so a probe already in flight cannot write its
 // now-stale answer back after the invalidation.
@@ -1460,19 +1276,8 @@ async function playlistArtFor(id) {
   // tracks often come back with no cover id on this query, which left every
   // tile blank; the library holds a good image key for anything we own, and
   // matching is the same normalised title+artist used everywhere else.
-  const filled = [];
-  for (const a of (albums || [])) {
-    if (a.cover) { filled.push(a.cover); continue; }
-    const rec = a.album ? findRecordByName(a.album, a.artist) : null;
-    // Push null rather than skipping, so the list stays in probe order and the
-    // caller can tell "no cover for this album" from "no album here".
-    filled.push(rec && rec.image_key ? rec.image_key : null);
-  }
-  // `filled` is every distinct album in probe order with its cover resolved —
-  // take the first four that actually HAVE one, so a run of coverless albums
-  // doesn't cost the mosaic its slots.
-  const covers = filled.filter(Boolean).slice(0, 4);
-  const rec = { art: covers.length ? covers : art.slice(0, 4), tracks: total, at: Date.now() };
+  // each probed album's own cover, else the library's for it (lib/playlistsview.js mosaic)
+  const rec = { art: playlistsView.mosaic({ art, albums: albums || [] }, findRecordByName), tracks: total, at: Date.now() };
   // NEVER cache an empty playlist. Emptiness is the transient state — a
   // playlist between "created" and "its tracks appended" — and it is the one
   // state that makes the tile lie. It is also the cheapest thing to re-probe.
@@ -1514,34 +1319,12 @@ async function reindexAfterMergeChange() {
 
 app.get("/api/albums/merges", async (req, res) => {
   try {
-    const rows = albumMerges.list();
-    // Resolve each merge to its live album so the screen can show the cover and
-    // link to it; a merge whose albums have left the library still lists, so it
-    // can be undone rather than becoming unreachable.
-    let byKey = null;
-    if (state.connected) {
-      try {
-        await ensureIndex();
-        byKey = new Map();
-        for (const rec of index.records) if (rec.mergeId) byKey.set(rec.mergeId, rec);
-      } catch (e) { byKey = null; }
-    }
-    res.json({
-      total: rows.length,
-      merges: rows.map(m => {
-        const live = byKey && byKey.get(m.id);
-        return {
-          id: m.id, title: m.title, artist: m.artist, at: m.at,
-          parts: m.parts.map(p => ({ title: p.title, artist: p.artist })),
-          part_count: m.parts.length,
-          offset: live ? live.offset : null,
-          image_key: live ? live.image_key : null,
-          present: live ? (live.partCount || 0) : 0,
-        };
-      }),
-    });
+    let records = null;   // a merge whose albums have left the library still lists, so it can be undone
+    if (state.connected) { try { await ensureIndex(); records = index.records; } catch (e) { records = null; } }
+    res.json(browse.mergesList({ entries: albumMerges.list() }, records));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+
 
 // body { items: [{offset, title, subtitle}] } — items[0] is the primary and
 // supplies the merged album's title (minus any disc marker) and artist.
@@ -1553,41 +1336,7 @@ app.get("/api/albums/merges", async (req, res) => {
 // `origTitle`/`origArtist` — the album's real LMS name. An item that is itself
 // a merge expands into that merge's existing parts, so merging a set with one
 // more disc keeps the discs already absorbed.
-function resolveMergeItems(items) {
-  const out = [];
-  // If the FIRST item is already a merge, the set keeps the name the owner
-  // gave it rather than reverting to the primary disc's title.
-  let title = null, artist = null;
-  for (const it of items || []) {
-    const rec = it && Number.isFinite(it.offset) ? index.byOffset.get(it.offset) : null;
-    if (rec && rec.mergeId) {
-      const m = albumMerges.byId(rec.mergeId);
-      if (m && Array.isArray(m.parts) && m.parts.length) {
-        // Whichever selected item is the merge supplies the name — not only
-        // items[0]. Picking a loose disc first used to rename the whole set to
-        // that disc's title ("The Wall" becoming "The Wall (Disc 3)").
-        if (title == null) { title = m.title || null; artist = m.artist || null; }
-        for (const p of m.parts) {
-          out.push({ title: p.title, artist: p.artist, id: p.id || null,
-                     origTitle: p.origTitle || p.title, origArtist: p.origArtist || p.artist });
-        }
-        continue;
-      }
-    }
-    if (rec) {
-      out.push({ title: rec.title, artist: rec.subtitle,
-                 // The LMS album id is a second handle for rescan repair. For a
-                 // merged record take the primary part's id, not the record's.
-                 id: (rec.partIds && rec.partIds[0]) || rec.id || null,
-                 origTitle: rec.origTitle || rec.title, origArtist: rec.origArtist || rec.subtitle });
-      continue;
-    }
-    // No offset (or a stale one): fall back to what was sent. Still better than
-    // refusing the merge outright.
-    if (it && it.title) out.push({ title: it.title, artist: it.subtitle || it.artist || "" });
-  }
-  return { items: out, title, artist };
-}
+const resolveMergeItems = (items) => makeAlbumMerges.resolveItems(index, albumMerges.list(), items);   // lib/albummerges.js (the plugin ports it)
 
 app.post("/api/albums/merge", async (req, res) => {
   const items = (req.body || {}).items;
@@ -1640,28 +1389,7 @@ app.delete("/api/albums/merge/:id", async (req, res) => {
 // OFFSET when the client supplied one — findRecordByName() goes through
 // search.normalize(), which folds a symbol-only title to nothing and would
 // answer null for exactly the albums v1.0.82 just rescued.
-function lmsFavUrlFor(album) {
-  let rec = null;
-  const off = Number(album && album.offset);
-  if (Number.isFinite(off)) rec = index.byOffset.get(off) || null;
-  if (!rec && album && album.title) rec = findRecordByName(album.title, album.artist);
-  if (rec) {
-    // origTitle/origArtist, never the display strings: an owner edit renames
-    // the row in OUR index only, while LMS still knows the album by its scanned
-    // name and matches the favourite on it.
-    return favouriteUrl({
-      favUrl: rec.favUrl,
-      extid:  rec.extid,
-      title:  rec.origTitle  || rec.title,
-      artist: rec.origArtist || rec.subtitle,
-    });
-  }
-  // Not in the library: a Qobuz catalogue album. Slim::Schema::Album::url
-  // returns the extid for an online album, so that is the form to use.
-  const extid = (album && album.extid) ||
-    (album && album.qobuz_id ? "qobuz:album:" + album.qobuz_id : null);
-  return extid || null;
-}
+const lmsFavUrlFor = (album) => makeFavourites.lmsUrlFor(index, album, findRecordByName, favouriteUrl);   // lib/favourites.js (the plugin ports it)
 
 /* Returns { ok, url, reason, error } — never throws, so a caller can always
  * answer the local result regardless.
@@ -1692,38 +1420,12 @@ async function syncFavouriteToLms(album, on) {
 
 app.get("/api/favourites", async (req, res) => {
   try {
-    const rows = favourites.list();
-    let byKey = null;
-    if (state.connected) {
-      try {
-        await ensureIndex();
-        byKey = new Map();
-        for (const rec of index.records) {
-          const k = makeFavourites.keyFor(rec.title, rec.subtitle);
-          if (k && !byKey.has(k)) byKey.set(k, rec);
-        }
-      } catch (e) { byKey = null; }   // index unavailable — list without offsets
-    }
-    res.json({
-      total: rows.length,
-      albums: rows.map(r => {
-        const live = byKey && byKey.get(r.key);
-        return {
-          key: r.key,
-          title: r.title,
-          subtitle: r.artist || "",
-          // Prefer the live record's art: a rescued cover found since
-          // favouriting should show, rather than the key stored at the time.
-          image_key: (live && live.image_key) || r.image_key || null,
-          source: r.source || (live && live.source) || null,
-          qobuz_id: r.qobuz_id || null,
-          offset: live ? live.offset : null,   // null = not currently in the library
-          at: r.at,
-        };
-      }),
-    });
+    let records = null;   // index unavailable — listed without offsets
+    if (state.connected) { try { await ensureIndex(); records = index.records; } catch (e) { records = null; } }
+    res.json(makeFavourites.listOut(favourites.list(), records));   // lib/favourites.js (the plugin ports it)
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+
 
 // Just the keys, so a grid can mark which tiles are favourited without
 // shipping the whole collection.
@@ -1843,10 +1545,7 @@ app.get("/api/playlist/tracks", async (req, res) => {
     const r = await state.lms.playlistTracks(id);
     res.json({
       total: r.total,
-      tracks: r.tracks.map((t, i) => ({
-        index: i, title: t.title, subtitle: t.artist || "",
-        album: t.album || "", duration: t.duration, image_key: t.coverId || null,
-      })),
+      tracks: playlistsView.trackRows(r.tracks),
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -1981,17 +1680,10 @@ app.post("/api/playlists/add", async (req, res) => {
 // couldn't find.
 // ---------------------------------------------------------------------------
 
-// Gather a shareable track list from a stored LMS playlist.
+// Gather a shareable track list from a stored LMS playlist (lib/shareimport.js).
 async function shareTracksForPlaylist(playlistId) {
   const r = await state.lms.playlistTracks(playlistId);
-  return (r.tracks || []).map((t, i) => ({
-    title: t.title, artist: t.artist || "", album: t.album || "",
-    track_no: t.tracknum || (i + 1),
-    // JSPF durations are milliseconds; LMS gives seconds. The Roon build has no
-    // track length to put here at all, so filling it is strictly additive.
-    duration_ms: Number.isFinite(t.duration) ? Math.round(t.duration * 1000) : null,
-    year: t.year || null,
-  }));
+  return shareImport.playlistEntries(r.tracks || []);
 }
 
 app.post("/api/share/encode", async (req, res) => {
@@ -2023,39 +1715,6 @@ app.post("/api/share/encode", async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// Resolve a decoded share against the library. ALBUM-level only and entirely
-// in-memory: no LMS round-trips, so a big paste answers immediately. The track
-// itself is matched by title when the playlist is actually saved, because that
-// is the only point we need its URL.
-function resolveSharedEntry(entry) {
-  const title = share.shareText(entry && entry.title, share.TEXT_MAX);
-  if (!title) return null;
-  const album  = share.shareText(entry && entry.album, share.TEXT_MAX);
-  const artist = share.shareText(entry && entry.creator, share.TEXT_MAX);
-  if (!album) return null;    // nothing to open on this server
-  // findRecordByName refuses a coin toss: exactly one title match, or an exact
-  // artist match, or nothing. A wrong album here would put someone else's track
-  // in the playlist under the right name, which is worse than a reported miss.
-  let rec = findRecordByName(album, artist);
-  if (!rec && artist) {
-    // The credit may list several artists ("A & B") where the share names one.
-    const key = search.artistKey(artist);
-    const hits = index.records.filter(r => r.nTitle === search.normalize(album));
-    if (hits.length) {
-      const byCredit = hits.filter(r =>
-        search.splitArtistNames(r.subtitle || "").some(a => search.artistKey(a) === key));
-      if (byCredit.length === 1) rec = byCredit[0];
-    }
-  }
-  if (!rec) return null;
-  return {
-    offset: rec.offset, title,
-    artist, album_title: rec.title, album_subtitle: rec.subtitle,
-    image_key: rec.image_key || null,
-    track_no: share.shareInt(entry && entry.trackNum, 1, 999),
-  };
-}
-
 app.post("/api/share/import", async (req, res) => {
   if (!state.connected) return notConnected(res);
   const blob = (req.body || {}).blob;
@@ -2067,26 +1726,7 @@ app.post("/api/share/import", async (req, res) => {
   catch (e) { return res.status(400).json({ error: e.message }); }
   try {
     await ensureIndex();
-    const entries = doc.playlist.track.slice(0, share.TRACK_MAX);
-    const resolved = [], missing = [];
-    for (const e of entries) {
-      const hit = resolveSharedEntry(e);
-      if (hit) resolved.push(hit);
-      // Reported, never silently dropped: "38 of 45" is the honest outcome and
-      // the missing 7 are the interesting part.
-      else missing.push({
-        title:  share.shareText(e && e.title, 200),
-        artist: share.shareText(e && e.creator, 200),
-        album:  share.shareText(e && e.album, 200),
-      });
-    }
-    res.json({
-      ok: true,
-      name: share.shareText(doc.playlist.title, 200) || "Shared playlist",
-      total: doc.playlist.track.length,
-      truncated: doc.playlist.track.length > share.TRACK_MAX,
-      resolved, missing,
-    });
+    res.json(shareImport.importAnswer(index, doc));   // lib/shareimport.js
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -2102,24 +1742,15 @@ app.post("/api/share/save", async (req, res) => {
   if (!Array.isArray(items) || !items.length) return res.status(400).json({ error: "items required" });
   try {
     await ensureIndex();
-    // One LMS read per DISTINCT album, not per track — a shared album usually
-    // arrives as a run of consecutive tracks.
+    // One LMS read per DISTINCT album, not per track — a shared album usually arrives as a run of consecutive tracks.
+    const recOf = (o) => index.byOffset.get(o);
     const byAlbum = new Map();
-    const picked = [];
-    let skipped = 0;
-    for (const it of items.slice(0, 500)) {
-      const rec = index.byOffset.get(it && it.offset);
-      if (!rec) { skipped++; continue; }
-      if (!byAlbum.has(rec.offset)) {
-        try { byAlbum.set(rec.offset, await tracksForRecord(rec)); }
-        catch (e) { byAlbum.set(rec.offset, []); }
-      }
-      const ts = byAlbum.get(rec.offset);
-      const want = search.normalize(String(it.title || ""));
-      const hit = ts.find(t => search.normalize(t.title || "") === want);
-      if (hit && hit.url) picked.push({ title: hit.title, url: hit.url });
-      else skipped++;
+    for (const rec of shareImport.saveAlbums(items, recOf)) {
+      try { byAlbum.set(rec.offset, await tracksForRecord(rec)); } catch (e) { byAlbum.set(rec.offset, []); }
     }
+    const got = shareImport.pickTracks(items, recOf, (rec) => byAlbum.get(rec.offset) || []);
+    const picked = got.picked;
+    let skipped = got.skipped;
     if (!picked.length) return res.status(409).json({ error: "None of those tracks are still in the library" });
 
     const made = await state.lms.playlistCreate(wantName);
@@ -2306,33 +1937,8 @@ app.get("/api/zone-state", async (req, res) => {
   let st = state.statuses.get(zoneId);
   try { st = await playerStatusShared(zoneId); state.statuses.set(zoneId, st); }
   catch (e) { /* fall back to the cached status if a live fetch fails */ }
-  const t = (st && st.track) || null;
-  // A player set to "Output level is fixed at 100%" gets NO volume object —
-  // the UI then hides its volume controls entirely (Roon behaviour).
-  const fixedVol = await isFixedVolume(zoneId);
-  res.json({
-    zone: {
-      zone_id: player.id,
-      display_name: player.name,
-      state: st ? (st.mode === "play" ? "playing" : st.mode === "pause" ? "paused" : "stopped") : "stopped",
-      // Transport modes, so the Now Playing screen paints the real state and
-      // sends a concrete value rather than a blind toggle.
-      shuffle: st && Number.isFinite(st.shuffle) ? st.shuffle : 0,
-      repeat:  st && Number.isFinite(st.repeat)  ? st.repeat  : 0,
-      radio:   radio.isOn(player.id),
-      is_play_allowed: true, is_pause_allowed: true, is_next_allowed: true,
-      is_previous_allowed: true, is_seek_allowed: true,
-      outputs: [{
-        output_id: player.id, display_name: player.name,
-        is_muted: !!(st && st.muted),
-        volume: !fixedVol && st && st.volume != null ? { value: st.volume, min: 0, max: 100, step: 1, soft_limit: 100, type: "number" } : null
-      }],
-      now_playing: t ? {
-        line1: t.title || "", line2: t.artist || "", line3: t.album || "",
-        image_key: t.coverId || null, length: st.duration || null, seek_position: st.time || null, fmt: t.fmt || null   // → quality (lib/quality-routes.js)
-      } : null
-    }
-  });
+  // a player at "Output level is fixed at 100%" gets NO volume object: the apps hide its control (lib/zonesview.js)
+  res.json({ zone: zonesView.zoneStateOut(player, st, await isFixedVolume(zoneId), radio.isOn(player.id)) });
 });
 
 // The current album's tracks for the now-playing modal.
@@ -2344,17 +1950,10 @@ app.get("/api/album/now-playing", async (req, res) => {
     const st = await state.lms.playerStatus(zoneId);
     const t = st.track;
     if (!t) return res.json({ album: { title: "", subtitle: "", image_key: null }, tracks: [] });
-    const fallback = { album: { title: t.album || "", subtitle: t.artist || "", image_key: t.coverId || null, service: /^qobuz:/i.test(t.url || "") ? "qobuz" : null }, tracks: [] };   // service: Now playing opens its catalogue page
-    // Try to resolve the full album (by matching the index) for the track list.
-    // Require a non-empty artist match — otherwise normalize("") makes the
-    // artist test vacuously true and any same-titled album (e.g. "Greatest
-    // Hits") would match, showing the wrong track list. Empty artist (radio/
-    // remote streams) → keep the honest fallback.
-    const na = search.normalize(t.artist);
-    const nt = search.normalize(t.album);
-    const rec = na && nt
-      ? index.records.find(r => search.normalize(r.title) === nt && search.normalize(r.subtitle).includes(na))
-      : null;
+    const fallback = zonesView.nowPlayingFallback(t);   // service: Now playing opens its catalogue page
+    // the library album for the track list: its title, the artist found in the album's — never on an empty artist
+    // (radio, remote streams), which would match any same-titled album such as "Greatest Hits" (lib/zonesview.js)
+    const rec = zonesView.nowPlayingRecord(index.records, t);
     if (!rec) return res.json(fallback);
     const tracks = await state.lms.albumTracks(rec.id);
     res.json({
@@ -2375,18 +1974,7 @@ app.get("/api/queue", async (req, res) => {
   if (!zoneId) return res.status(400).json({ error: "zone required" });
   try {
     const { tracks, curIndex } = await state.lms.queue(zoneId);
-    const from = curIndex != null ? curIndex : 0;
-    const remaining = tracks.filter(t => t.index == null || t.index >= from);
-    res.json({
-      cur_index: curIndex,
-      items: remaining.map(t => ({
-        queue_item_id: t.index, title: t.title || "", subtitle: t.artist || "",
-        image_key: t.coverId || null, length: t.duration || null,
-        // Quality info for the summary line ("FLAC 16/44.1" etc.).
-        type: t.type || null, bitrate: t.bitrate || null,
-        samplerate: t.samplerate || null, samplesize: t.samplesize || null
-      }))
-    });
+    res.json(zonesView.queueOut(tracks, curIndex));   // from the playing track on; queue_item_id is Lyrion's own index
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -2412,11 +2000,8 @@ app.post("/api/play-unheard", async (req, res) => {
   // heard recently, so the Shortcut always plays something.
   const cutoff = Date.now() - 6 * 30 * 24 * 60 * 60 * 1000;
   const heard = playsLog.getPlayedTitlesSince(cutoff);
-  const unplayed = index.records.filter(rec => {
-    const t = (rec.title || "").toLowerCase().trim();
-    return !(t && heard.has(t));
-  });
-  const from = unplayed.length ? unplayed : index.records;
+  const unplayed = browse.unplayedPool(index, heard);   // one tile per album (item 64; lib/browse.js)
+  const from = unplayed.length ? unplayed : (index.shown || index.records);
   const rec = from[Math.floor(Math.random() * from.length)];
   try { await state.lms.playAlbum(zoneId, rec.id, "now"); res.json({ ok: true, album: { title: rec.title, subtitle: rec.subtitle } }); }
   catch (e) { res.status(500).json({ error: e.message }); }
@@ -2482,7 +2067,7 @@ async function runRadioFor(zoneId, allowPlay) {
   if (!st) return;
   // Defer to LMS's own queue filler — see lib/radio.js.
   let dstm = false;
-  try { dstm = !!(await state.lms.getPlayerPref(zoneId, "dontstopthemusic")); } catch (e) { /* assume off */ }
+  try { dstm = makeRadio.dstmIsOn(await state.lms.getPlayerPref(zoneId, makeRadio.DSTM_PREF)); } catch (e) { /* assume off */ }   // lib/radio.js
   const want = radio.decide(st, true, dstm);
   if (!want) return;
   if (want === "play" && !allowPlay && st.mode !== "stop") return;
@@ -2490,7 +2075,7 @@ async function runRadioFor(zoneId, allowPlay) {
   if (!index.records.length) return;
   radioBusy.add(zoneId);
   try {
-    const rec = index.records[Math.floor(Math.random() * index.records.length)];
+    const shown = index.shown || index.records, rec = shown[Math.floor(Math.random() * shown.length)];   // one tile per album (item 64)
     await playRecord(zoneId, rec, want === "play" ? "now" : "queue");
     log.info("radio:", want, "\u201c" + rec.title + "\u201d on", zoneId);
   } catch (e) {
@@ -2516,14 +2101,11 @@ async function shortcutPlay(req, res, pickUnheard) {
   if (!p) return res.status(404).json({ error: "Unknown zone", zones: state.players.map(x => x.name) });
   await ensureIndex();
   if (!index.records.length) return res.status(503).json({ error: "No albums available" });
-  let pool = index.records;
+  let pool = index.shown || index.records;   // one tile per album (item 64)
   if (pickUnheard) {
     const cutoff = Date.now() - 6 * 30 * 24 * 60 * 60 * 1000;
     const heard = playsLog.getPlayedTitlesSince(cutoff);
-    const unplayed = index.records.filter(rec => {
-      const t = (rec.title || "").toLowerCase().trim();
-      return !(t && heard.has(t));
-    });
+    const unplayed = browse.unplayedPool(index, heard);   // one per album, as the rest (item 64; lib/browse.js)
     if (unplayed.length) pool = unplayed;
   }
   const rec = pool[Math.floor(Math.random() * pool.length)];
@@ -2582,8 +2164,11 @@ app.get("/api/lms/player/:id/pref/:name", async (req, res) => {
 });
 app.post("/api/lms/player/:id/pref/:name", async (req, res) => {
   if (!state.connected) return notConnected(res);
+  const value = (req.body || {}).value;
+  // no value is not one: String() of it wrote "undefined" or "null" into the player's prefs
+  if (value === undefined || value === null) return res.status(400).json({ error: "value required" });
   try {
-    await state.lms.setPlayerPref(req.params.id, req.params.name, (req.body || {}).value);
+    await state.lms.setPlayerPref(req.params.id, req.params.name, value);
     // Volume-mode changes must reach the transport bar promptly.
     if (req.params.name === "digitalVolumeControl") fixedVolCache.delete(req.params.id);
     res.json({ ok: true });
@@ -2639,29 +2224,8 @@ app.get("/api/lms/player/:id/settings", async (req, res) => {
       ...PLAYER_SETTING_PREFS.map(p => state.lms.getPlayerPref(id, p).catch(() => null))
     ]);
     const prefs = {};
-    PLAYER_SETTING_PREFS.forEach((p, i) => {
-      const v = prefVals[i];
-      prefs[p] = (v === undefined || v === null || v === "") ? null : v;
-    });
-    const player = state.players.find(p => p.id === id) || null;
-    const myGroup = groups.find(g => g.members.includes(id)) || null;
-    res.json({
-      id,
-      name: name != null ? name : (player ? player.name : ""),
-      model: player ? player.model : "",
-      power,
-      modes,
-      prefs,
-      // Don't Stop The Music: providers with localized names + selection
-      // (empty options → plugin disabled → the UI hides the row).
-      dstm,
-      sync: {
-        // The other members of this player's group (empty = not synced).
-        members: myGroup ? myGroup.members.filter(m => m !== id) : [],
-        // Every other player, as sync candidates.
-        others: state.players.filter(p => p.id !== id).map(p => ({ id: p.id, name: p.name }))
-      }
-    });
+    PLAYER_SETTING_PREFS.forEach((p, i) => { prefs[p] = prefVals[i]; });
+    res.json(zonesView.playerSettingsOut(id, { name, power, modes, groups, dstm, prefs }, state.players));   // lib/zonesview.js
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.post("/api/lms/player/:id/name", async (req, res) => {
@@ -2724,21 +2288,7 @@ app.post("/api/lms/player/:id/sync", async (req, res) => {
 // Trust-wise this exposes nothing new: /api already offers full LMS control.
 // ---------------------------------------------------------------------------
 const LMS_PROXY_PREFIXES = ["/material", "/settings", "/Default", "/DarkLogic", "/html", "/plugins", "/cometd", "/jsonrpc.js", "/music", "/imageproxy"];
-const LMS_EMBED_CSS =
-  '<style id="musicd-embed-fix">\n' +
-  ':root {\n' +
-  '  --popup-background-color: var(--std-popup-background-color, #303030);\n' +
-  '  --list-hover-color: rgba(128,128,128,.25);\n' +
-  '  --menu-dlg-shadow: 0 4px 24px rgba(0,0,0,.6);\n' +
-  '}\n' +
-  '.custom-select-panel, .x-menu, .x-menu-list { background-color: var(--popup-background-color, #303030) !important; }\n' +
-  // Framed on a phone: vertical scrolling ONLY, and no white ever — a dark
-  // page background covers overscroll/short pages, and anything wider than
-  // the screen is clamped instead of panning sideways.
-  'html { background: #181818 !important; }\n' +
-  'html, body { max-width: 100% !important; overflow-x: hidden !important; min-height: 100% !important; }\n' +
-  'img, video, iframe, select, input { max-width: 100% !important; }\n' +
-  '</style>';
+const LMS_EMBED_CSS = '<style id="musicd-embed-fix">\n' + fs.readFileSync(path.join(__dirname, "public", "lms-embed-fix.css"), "utf8") + "</style>";   // one copy: the plugin's frames add the same file (public/lms-embed-fix.js)
 // Settings pages ship without a viewport meta (they expect a desktop browser
 // or Material's own frame) — without it a phone lays the page out at desktop
 // width and pans sideways. Injected only when the page doesn't set its own.
@@ -2813,7 +2363,7 @@ app.get("/api/artist-info", async (req, res) => {
 });
 
 // LMS's own settings: the page the apps frame, and its plugins (lib/lms-settings-routes.js).
-require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins"), changed: () => lmsChanged(), port: PORT }); const listenLaterPlugin = require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName, albumOut, apps: () => (state.connected ? apps() : null) }); require("./lib/lbforyou").mountLbForYou(app, { apps: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("lbforyou") }); require("./lib/streaminglib").mountStreamingLib(app, { tidal: { favourites: (pid) => require("./lib/lmshelper").shared().favourites("tidal", pid), forget: () => require("./lib/lmshelper").shared().forget("tidal") }, lms: () => (state.connected ? state.lms : null), player: () => (state.players[0] && state.players[0].id) || null, record: (o) => index && index.byOffset.get(o), notConnected, log: log.child("streaminglib"), qobuz: { favourites: qobuzFavorites, key: qobuzFavKey, byToken: (t) => { const e = qobuzActionStore.get(t); return e && Date.now() - e.at < QOBUZ_ACTION_TTL ? e : null; }, resolve: (pid, a, t) => smartSources.find(pid, a, t, "qobuz").then((h) => h && h.row), forget: () => { qobuzFavs.forget(); } } }); const appSearch = require("./lib/search-routes").mountAppSearch(app, { engine: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("search"), skip: require("./lib/apps").REVIEW_TEXT_TAGS }); require("./lib/smartpickalbum").mountSmartPickAlbum(app, { ready: (res) => smartReady(res), player: () => (state.players[0] && state.players[0].id) || null, find: (pid, a, t, s) => smartSources.find(pid, a, t, s), put: qobuzActionPut, imageKey: qobuzImageKey, inLibrary: (t, a) => require("./lib/qobuzlibrary").inLibrary(t, a, findRecordByName) }); { const D = require("./lib/discography"); D.mountDiscography(app, D.makeDiscography({ engine: () => (state.connected ? apps() : null), appSearch: () => appSearch, services: (pid) => smartSources.services(pid), artistKey: search.artistKey, normalize: search.normalize, bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: log.child("discography") }), { connected: (res) => (state.connected ? true : (notConnected(res), false)), player: appsPlayer, records: () => index.records, record: (o) => index && index.byOffset.get(o), albumOut, artistKey: search.artistKey, log: log.child("discography") }); } { const B = require("./lib/backup"); B.mountBackups(app, B.makeBackups({ dataDir: DATA_DIR, version: require("./package.json").version, log: log.child("backup") }), { load: loadSettings, save: saveSettings, raw: express.raw({ type: () => true, limit: "500mb" }), restart: () => process.exit(75), log: log.child("backup") }); }   // + Listen Later (its plugin), Home's ListenBrainz For You, a streaming album in its service's library, a Smart Pick's album page, an artist's albums on the services and an album's versions (lib/discography.js); backup and restore, kept in data/backups, by hand or on a schedule (lib/backup.js, item 41)
+require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins"), changed: () => lmsChanged(), port: PORT }); require("./lib/pluginstore").makePluginStore({ dataDir: DATA_DIR, lms: () => (state.connected ? state.lms : null), log: log.child("store"), restart: () => process.exit(75) }).start(); const listenLaterPlugin = require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName, albumOut, apps: () => (state.connected ? apps() : null) }); require("./lib/lbforyou").mountLbForYou(app, { apps: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("lbforyou") }); require("./lib/streaminglib").mountStreamingLib(app, { byId: { library: (...w) => require("./lib/lmshelper").shared().library(...w) }, tidal: { favourites: (pid) => require("./lib/lmshelper").shared().favourites("tidal", pid), forget: () => require("./lib/lmshelper").shared().forget("tidal") }, lms: () => (state.connected ? state.lms : null), player: () => (state.players[0] && state.players[0].id) || null, record: (o) => index && index.byOffset.get(o), notConnected, log: log.child("streaminglib"), qobuz: { favourites: qobuzFavorites, key: qobuzFavKey, byToken: (t) => { const e = qobuzActionStore.get(t); return e && Date.now() - e.at < QOBUZ_ACTION_TTL ? e : null; }, resolve: (pid, a, t) => smartSources.find(pid, a, t, "qobuz").then((h) => h && h.row), forget: () => { qobuzFavs.forget(); } } }); const appSearch = require("./lib/search-routes").mountAppSearch(app, { engine: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("search"), skip: require("./lib/apps").REVIEW_TEXT_TAGS }); require("./lib/smartpickalbum").mountSmartPickAlbum(app, { ready: (res) => smartReady(res), player: () => (state.players[0] && state.players[0].id) || null, find: (pid, a, t, s) => smartSources.find(pid, a, t, s), put: qobuzActionPut, imageKey: qobuzImageKey, inLibrary: (t, a) => require("./lib/qobuzlibrary").inLibrary(t, a, findRecordByName) }); { const D = require("./lib/discography"); D.mountDiscography(app, D.makeDiscography({ engine: () => (state.connected ? apps() : null), appSearch: () => appSearch, services: (pid) => smartSources.services(pid), artistKey: search.artistKey, normalize: search.normalize, bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: log.child("discography") }), { connected: (res) => (state.connected ? true : (notConnected(res), false)), player: appsPlayer, records: () => index.records, record: (o) => index && index.byOffset.get(o), albumOut, artistKey: search.artistKey, copies: (rec) => albumVersions.copies(index, rec), log: log.child("discography") }); require("./lib/albumversions").mountAlbumVersions(app, albumVersions, { connected: (res) => (state.connected ? true : (notConnected(res), false)), index: () => index, changed: () => { index.builtAt = Date.now(); libraryViewCache.clear(); } }); } { const B = require("./lib/backup"); B.mountBackups(app, B.makeBackups({ dataDir: DATA_DIR, version: require("./package.json").version, log: log.child("backup") }), { load: loadSettings, save: saveSettings, raw: express.raw({ type: () => true, limit: "500mb" }), restart: () => process.exit(75), log: log.child("backup") }); }   // + Listen Later (its plugin), Home's ListenBrainz For You, a streaming album in its service's library, a Smart Pick's album page, an artist's albums on the services and an album's versions (lib/discography.js); backup and restore, kept in data/backups, by hand or on a schedule (lib/backup.js, item 41); your data kept in Lyrion through Mallard helper (lib/pluginstore.js, item 70)
 
 // ---------------------------------------------------------------------------
 // Album metadata extras: release year + record label + Pitchfork score/
@@ -2915,17 +2465,7 @@ app.get("/api/home/history", async (req, res) => {
   if (!Number.isFinite(count) || count <= 0 || count > 60) count = 24;
   try {
     await ensureIndex();
-    const rows = playsLog.recentAlbums(count * 2, 30 * 24 * 60 * 60 * 1000);
-    const albums = [];
-    for (const r of rows) {
-      if (albums.length >= count) break;
-      // A play can name an album that is no longer in the library (a rescan,
-      // or a catalogue album streamed but never imported). Skip it rather
-      // than painting a tile that opens nothing.
-      const rec = findRecordByName(r.title, r.artist);
-      if (!rec) continue;
-      albums.push(albumOut(rec));
-    }
+    const albums = browse.history(index, playsLog._load(), count, Date.now()).map(albumOut);
     res.json({ albums, total: albums.length });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -2938,20 +2478,8 @@ app.get("/api/home/unplayed", async (req, res) => {
   if (!Number.isFinite(count) || count <= 0 || count > 96) count = 12;
   try {
     await ensureIndex();
-    const pool = index.records;
-    if (!pool.length) return res.json({ albums: [], total: 0, months });
-    const cutoff = Date.now() - months * 30 * 24 * 60 * 60 * 1000;
-    const heard = playsLog.getPlayedTitlesSince(cutoff);
-    const candidates = pool.filter(rec => {
-      const t = (rec.title || "").toLowerCase().trim();
-      return !(t && heard.has(t)); // played within the window — skip
-    });
-    if (!candidates.length) return res.json({ albums: [], total: 0, months });
-    const want = Math.min(count, candidates.length);
-    const picked = new Set();
-    while (picked.size < want) picked.add(Math.floor(Math.random() * candidates.length));
-    const albums = [...picked].map(i => albumOut(candidates[i]));
-    res.json({ albums, total: candidates.length, months });
+    const candidates = browse.unplayedPool(index, playsLog.getPlayedTitlesSince(Date.now() - months * 30 * 24 * 60 * 60 * 1000));
+    res.json({ albums: browse.draw(candidates.length, count).map((i) => albumOut(candidates[i])), total: candidates.length, months });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
@@ -2969,7 +2497,7 @@ app.get("/api/home/album-of-the-day", async (req, res) => {
   if (!state.connected) return notConnected(res);
   try {
     await ensureIndex();
-    const pool = index.records;
+    const pool = index.shown || index.records;   // one tile per album (item 64)
     if (!pool.length) return res.json({ album: null });
     // Deterministic index from the local date (YYYY-M-D, no zero padding — the
     // exact format the sibling app hashes, so picks stay in step).
@@ -2981,7 +2509,7 @@ app.get("/api/home/album-of-the-day", async (req, res) => {
     // same date. Re-picks only if the remembered album has actually gone.
     const pickedId = homePicks.stable(
       "aotd", dstr,
-      (id) => index.byId.has(String(id)),
+      (id) => { const r = index.byId.get(String(id)); return !!r && r.versionOf === undefined; },   // a main version (item 64)
       () => { const r = pool[fnv1aHash(dstr) % pool.length]; return r ? String(r.id) : null; }
     );
     const rec = pickedId != null ? index.byId.get(String(pickedId)) : null;
@@ -3140,149 +2668,16 @@ app.get("/api/filters/tags",         (req, res) => res.json({ tags: [] }));
 // the `y` tag). Shape matches the filter sheet's renderer: title + subtitle.
 app.get("/api/filters/decades", async (req, res) => {
   if (!state.connected) return notConnected(res);
-  try {
-    await ensureIndex();
-    const counts = new Map();   // 1990 → n
-    for (const rec of index.records) {
-      if (!rec.year || rec.year < 1000) continue;
-      const start = Math.floor(rec.year / 10) * 10;
-      counts.set(start, (counts.get(start) || 0) + 1);
-    }
-    const decades = [...counts.entries()]
-      .sort((a, b) => b[0] - a[0])   // newest first
-      .map(([start, n]) => ({ title: start + "s", subtitle: n + (n === 1 ? " album" : " albums") }));
-    res.json({ decades });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  try { await ensureIndex(); res.json({ decades: browse.decades(index) }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// ---------------------------------------------------------------------------
-// Library view — the ordered, paginated, faceted browse behind the Library
-// wall's Sort/Focus controls. Everything else in this app samples the library
-// randomly (/api/random-albums); this is the one deterministic view, so paging
-// must be stable: the same query always yields the same order, page after page.
-//
-// Semantics deliberately mirror the sibling Roon build so both apps behave
-// identically: values OR within a facet group, groups AND together; `dir`
-// means literally "reverse the comparator" for every sort; ties always break
-// on sortTitle so equal-ranked albums can't shuffle between pages.
-// ---------------------------------------------------------------------------
-const LIB_SORTS = new Set(["album", "artist", "year", "genre", "added", "plays", "lastplayed", "random"]);
-
-// Deterministic shuffle: paging must not reshuffle between requests, so the
-// order is a pure function of (album, seed) rather than Math.random(). No
-// permutation is stored anywhere — the same seed simply re-derives the order.
-function seededRank(str, seed) {
-  let h = seed >>> 0;
-  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-  return h;
-}
-
-// A sorted+filtered view is memoised per parameter combination (NOT per page),
-// so scrolling a long library re-slices one cached array instead of re-sorting
-// thousands of records for every page. `index.builtAt` is part of the key, so a
-// reindex invalidates every entry without an explicit clear.
-const libraryViewCache = new Map();
-const LIBRARY_VIEW_CACHE_MAX = 8;
-const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 
 // ---------------------------------------------------------------------------
-// Focus facets — ONE table drives both filtering and counting (v1.0.55).
-//
-// Filtering and counting used to be written twice: three bespoke `if` blocks in
-// libraryView() and three hand-built Maps in /api/library/facets. Adding a
-// facet meant editing both and hoping they agreed. Now a facet is one entry
-// here: an id, a label, and a function from an album record to the values it
-// holds. An album with NO value for a facet returns [] and matches only while
-// that facet is unselected.
-//
-// VALUES ARE STRINGS END TO END. The decade filter used to parseInt its values,
-// which would destroy the "!" exclusion prefix before the matcher ever saw it.
-// Live Playlists persist these same strings (lib/liveplaylists.js), so the wire
-// shape, the stored shape and the matcher all agree by construction.
-const LIB_ADDED_WINDOWS = [
-  { value: "7",   label: "Week",     days: 7 },
-  { value: "30",  label: "Month",    days: 30 },
-  { value: "90",  label: "3 months", days: 90 },
-  { value: "365", label: "Year",     days: 365 },
-];
-const SRC_LABEL = { local: "Local files", qobuz: "Qobuz", tidal: "TIDAL" };
-
-function libFacetDefs() {
-  return [
-    { id: "genre",  label: "Genre",
-      // LMS gives genre as a native album tag, so unlike the Roon build there
-      // is nothing to harvest — it is simply there.
-      values: (r) => (r.genre ? [String(r.genre)] : []), sort: "count" },
-    { id: "source", label: "Source",
-      // "local" is the ABSENCE of an online-library extid, so it needs a
-      // sentinel rather than being left empty.
-      values: (r) => [String(r.source || "local")],
-      order: ["local", "qobuz", "tidal"], labels: (v) => SRC_LABEL[v] || v },
-    { id: "decade", label: "Decade",
-      // The value is the START YEAR as a string ("1990"), not "1990s". An
-      // album with no year is UNKNOWN and matches no decade.
-      values: (r) => (r.year != null && r.year >= 1000 ? [String(Math.floor(r.year / 10) * 10)] : []),
-      sort: "numeric-desc", labels: (v) => v + "s" },
-    { id: "label",  label: "Record label",
-      // Derived by the background label scan, so coverage is partial — the
-      // sheet says so rather than showing a list that doesn't add up.
-      values: (r) => { const n = labelNameForRecord(r); return n ? [n] : []; }, sort: "count" },
-    // Format / Sample rate / Bit depth all come off the SAME sweep as the
-    // added times (lib/lms.js albumAddedTimes, tags o/r/T/I on the titles
-    // rows), so they cost no extra LMS traffic. An album LMS gave no format
-    // for simply drops out, exactly like an undated album and the decade.
-    // There is deliberately no Channels facet: the titles sweep carries no
-    // channel count, and asking per track would be a query per track.
-    { id: "format", label: "Format",
-      values: (r) => (r.fmtType ? [String(r.fmtType)] : []),
-      sort: "count", labels: (v) => QUALITY_TYPE_LABELS[v] || v.toUpperCase() },
-    { id: "rate",   label: "Sample rate",
-      values: (r) => (r.fmtRate ? [String(r.fmtRate)] : []),
-      sort: "numeric-desc", labels: (v) => rateShort(Number(v)) + " kHz" },
-    { id: "bits",   label: "Bit depth",
-      values: (r) => (r.fmtBits ? [String(r.fmtBits)] : []),
-      sort: "numeric-desc", labels: (v) => v + "-bit" },
-    { id: "letter", label: "Starts with",
-      // Free: sortTitle already files "The Beatles" under B.
-      values: (r) => {
-        const c = String(r.sortTitle || "").charAt(0).toUpperCase();
-        return c ? [/[A-Z]/.test(c) ? c : "#"] : [];
-      }, sort: "alpha" },
-    { id: "added",  label: "Added in the last",
-      // Windows NEST: an album returns every window that contains it, so
-      // picking "3 months" can't exclude what arrived this week.
-      values: (r) => {
-        if (r.addedAt == null) return [];
-        // addedAt comes from LMS tag D, which is epoch SECONDS. Comparing it
-        // straight against Date.now() (milliseconds) made every album look
-        // ~55 years old, so no window ever matched.
-        const ms = r.addedAt < 1e11 ? r.addedAt * 1000 : r.addedAt;
-        const age = Date.now() - ms;
-        return LIB_ADDED_WINDOWS.filter(w => age >= 0 && age <= w.days * 86400000).map(w => w.value);
-      },
-      order: LIB_ADDED_WINDOWS.map(w => w.value),
-      labels: (v) => (LIB_ADDED_WINDOWS.find(w => w.value === v) || {}).label || v },
-  ];
-}
-
-// Does an album's values satisfy a selection? OR within a facet, and an
-// explicit "!value" EXCLUDES. Excludes always win; a selection made only of
-// excludes needs no positive hit to match.
-function facetMatch(selected, values) {
-  if (!selected || !selected.length) return true;
-  let wanted = false, sawInclude = false;
-  for (const sel of selected) {
-    if (sel.charAt(0) === "!") { if (values.includes(sel.slice(1))) return false; }
-    else { sawInclude = true; if (values.includes(sel)) wanted = true; }
-  }
-  return sawInclude ? wanted : true;
-}
-
-// The label a record resolves to, if the background label scan has reached it.
-// labels.albumKey() is title+SUBTITLE, so the lookup object must use `subtitle`
-// — passing `artist` silently resolves nothing.
-// Memoised per index build: this runs once per record per facet pass, and the
-// lookup normalises two strings each time.
+// The Library wall's ordered, faceted browse: lib/libraryview.js (moved out so the plugin's port is held to it, item 70).
+// ---------------------------------------------------------------------------
+const { LIB_SORTS, seededRank } = require("./lib/libraryview");
+// The label a record resolves to, if the background label scan has reached it (labels.albumKey() is title+SUBTITLE).
+// Memoised per index build: this runs once per record per facet pass.
 let labelNameCache = { builtAt: -1, map: new Map() };
 function labelNameForRecord(r) {
   if (labelNameCache.builtAt !== index.builtAt) {
@@ -3299,161 +2694,10 @@ function labelNameForRecord(r) {
   labelNameCache.map.set(r.offset, out);
   return out;
 }
-
-function libraryView(q) {
-  const sort  = LIB_SORTS.has(String(q.sort || "")) ? String(q.sort) : "album";
-  const desc  = String(q.dir || "asc") === "desc";
-  const seed  = parseInt(q.seed, 10) || 1;
-  // Values stay STRINGS — parsing them here would destroy an "!" exclusion.
-  const asList = (v) => (v === undefined ? [] : (Array.isArray(v) ? v : [v])).map(String).filter(Boolean);
-  const defs = libFacetDefs();
-  const picked = defs.map(d => ({ def: d, sel: asList(q[d.id]) })).filter(x => x.sel.length);
-  const played = String(q.played || "any");
-  // Name filter: "starts with", on the album title OR the artist. Matched on
-  // sortTitle/sortArtist so "The Beatles" is found under B, the same rule A-Z
-  // ordering uses — a filter that disagreed with the order it filters would be
-  // its own bug. Trimmed and folded here so the cache signature is canonical.
-  const prefix = search.sortKey(String(q.prefix || "").trim());
-
-  const sig = [index.builtAt, sort, desc, seed, played, "p:" + prefix,
-               ...defs.map(d => d.id + ":" + asList(q[d.id]).join(","))].join("|");
-  const hit = libraryViewCache.get(sig);
-  if (hit) return hit;
-
-  let list = index.records;
-  // Sequential filters = AND across facets; facetMatch is OR within one.
-  for (const { def, sel } of picked) list = list.filter(r => facetMatch(sel, def.values(r)));
-  if (prefix) {
-    list = list.filter(r => String(r.sortTitle || "").startsWith(prefix) ||
-                            String(r.sortArtist || "").startsWith(prefix));
-  }
-  if (played !== "any") {
-    // Titles played within the window (or ever, for "never"). Matching is by
-    // title — see lib/plays.js for why, and the caveat that carries.
-    const months = parseInt(played, 10);
-    const seen = played === "never"
-      ? playsLog.getPlayedTitlesSince(0)
-      : playsLog.getPlayedTitlesSince(Date.now() - (Number.isFinite(months) && months > 0 ? months : 6) * MONTH_MS);
-    list = list.filter(r => !seen.has(String(r.title || "").toLowerCase().trim()));
-  }
-
-  const stats = (sort === "plays" || sort === "lastplayed") ? playsLog.getPlayStats() : null;
-  const statOf = (r) => stats.get(String(r.title || "").toLowerCase().trim());
-  const byTitle = (a, b) => a.sortTitle.localeCompare(b.sortTitle);
-  const cmp = {
-    album:  (a, b) => byTitle(a, b) || a.sortArtist.localeCompare(b.sortArtist),
-    artist: (a, b) => a.sortArtist.localeCompare(b.sortArtist) || byTitle(a, b),
-    genre:  (a, b) => String(a.genre || "").toLowerCase().localeCompare(String(b.genre || "").toLowerCase()) || byTitle(a, b),
-    year:   (a, b) => (a.year - b.year) || byTitle(a, b),
-    added:  (a, b) => (a.addedAt - b.addedAt) || byTitle(a, b),
-    plays:      (a, b) => ((statOf(a) || {}).count  || 0) - ((statOf(b) || {}).count  || 0) || byTitle(a, b),
-    lastplayed: (a, b) => ((statOf(a) || {}).lastTs || 0) - ((statOf(b) || {}).lastTs || 0) || byTitle(a, b),
-    random: (a, b) => seededRank(a.nTitle + a.nArtist, seed) - seededRank(b.nTitle + b.nArtist, seed),
-  }[sort];
-
-  let out;
-  if (sort === "year" || sort === "added") {
-    // An album whose year LMS never supplied is UNKNOWN, not year zero. Hold
-    // those out of the ordering entirely and append them, so flipping to
-    // newest-first can't float every undated album to the top of the library.
-    const known = [], unknown = [];
-    const missing = sort === "year" ? (r) => r.year == null : (r) => r.addedAt == null;
-    for (const r of list) (missing(r) ? unknown : known).push(r);
-    known.sort(cmp);
-    if (desc) known.reverse();
-    unknown.sort(byTitle);
-    out = known.concat(unknown);
-  } else {
-    out = list.slice().sort(cmp);
-    if (desc) out.reverse();
-  }
-
-  if (libraryViewCache.size >= LIBRARY_VIEW_CACHE_MAX) {
-    libraryViewCache.delete(libraryViewCache.keys().next().value);   // FIFO evict
-  }
-  libraryViewCache.set(sig, out);
-  return out;
-}
-
-app.get("/api/library/albums", async (req, res) => {
-  if (!state.connected) return notConnected(res);
-  try {
-    await ensureIndex();
-    const view   = libraryView(req.query);
-    const total  = view.length;
-    // Clamp to `total`, not total-1: asking past the end is legal and returns
-    // an empty page, which is how the client's infinite scroll detects the end.
-    const offset = Math.max(0, Math.min(total, parseInt(req.query.offset || "0", 10) || 0));
-    const count  = Math.max(1, Math.min(200, parseInt(req.query.count || "60", 10) || 60));
-    res.json({ albums: view.slice(offset, offset + count).map(albumOut), offset, total });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// Facet lists for the Focus sheet. Counts are of the WHOLE library, never
-// scoped to the currently-active filters — the chips are a map of what exists,
-// so they must not shift underfoot as you tick them.
-app.get("/api/library/facets", async (req, res) => {
-  if (!state.connected) return notConnected(res);
-  try {
-    await ensureIndex();
-    const defs = libFacetDefs();
-    // ONE pass over the library building one Map per facet, from the SAME
-    // value functions libraryView filters with — counting and selecting can no
-    // longer disagree, which is what the two hand-written copies allowed.
-    const counts = defs.map(() => new Map());
-    const covered = defs.map(() => 0);
-    for (const r of index.records) {
-      defs.forEach((d, i) => {
-        const vals = d.values(r);
-        if (vals.length) covered[i]++;
-        for (const v of vals) counts[i].set(v, (counts[i].get(v) || 0) + 1);
-      });
-    }
-    const CHIP_MAX = 40;
-    const facets = defs.map((d, i) => {
-      let rows = [...counts[i].entries()].map(([value, count]) => ({
-        value, label: d.labels ? d.labels(value) : value, count,
-      }));
-      if (d.order) {
-        const rank = new Map(d.order.map((v, n) => [v, n]));
-        rows.sort((a, b) => (rank.has(a.value) ? rank.get(a.value) : 999) -
-                            (rank.has(b.value) ? rank.get(b.value) : 999));
-      } else if (d.sort === "numeric-desc") {
-        rows.sort((a, b) => Number(b.value) - Number(a.value));
-      } else if (d.sort === "alpha") {
-        rows.sort((a, b) => String(a.value).localeCompare(String(b.value)));
-      } else {
-        rows.sort((a, b) => b.count - a.count || String(a.value).localeCompare(String(b.value)));
-      }
-      const total_values = rows.length;
-      // Truncate the long tails (genres, labels) — the client synthesises a
-      // chip for anything selected that falls outside this slice, so a saved
-      // filter is never silently unclearable.
-      if (rows.length > CHIP_MAX) rows = rows.slice(0, CHIP_MAX);
-      return { id: d.id, label: d.label, total_values, values: rows,
-               // How many albums hold ANY value here. LMS doesn't always carry
-               // a year, a genre or a resolved label, so the sheet can say
-               // "N of M albums" rather than showing a list that doesn't add up.
-               covered: covered[i] };
-    });
-    res.json({
-      total: index.records.length,
-      facets,
-      // Whether any play history exists at all — the client hides the
-      // Listening facet entirely rather than offering filters that match all.
-      hasPlays: playsLog.getPlayedTitlesSince(0).size > 0,
-      // A PWA client can be a service-worker version behind the server, so the
-      // pre-v1.0.55 keys stay — but as a PROJECTION of the same facet table,
-      // never a second hand-built count that could drift from it.
-      dated:   (facets.find(f => f.id === "decade") || {}).covered || 0,
-      genred:  (facets.find(f => f.id === "genre")  || {}).covered || 0,
-      decades: (facets.find(f => f.id === "decade") || { values: [] }).values
-                 .map(v => ({ value: Number(v.value), label: v.label, count: v.count })),
-      sources: (facets.find(f => f.id === "source") || { values: [] }).values,
-      genres:  (facets.find(f => f.id === "genre")  || { values: [] }).values,
-    });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+const libView = require("./lib/libraryview").makeLibraryView({ index: () => index, plays: () => playsLog, labelName: labelNameForRecord });
+const libraryView = (/** @type {any} */ q) => libView.libraryView(q);
+const libraryViewCache = { clear: () => libView.clear() };
+require("./lib/libraryview").mountLibraryView(app, libView, { connected: () => state.connected, notConnected, ensureIndex, albumOut });
 
 // ---------------------------------------------------------------------------
 // Live Playlists — saved Library views, re-evaluated on every open.
@@ -3482,38 +2726,15 @@ const livePlaylists = makeLivePlaylists({
 // would make those two numbers the same and the message meaningless. Shuffling
 // before the slice is also the right way round: a random playlist of 100 should
 // be 100 drawn from the whole match, not the first 100 by title then jumbled.
-function livePlaylistAlbums(rec) {
-  const view = libraryView(rec.view);
-  if ((rec.order || "album") !== "random") return view;
-  // Seeded off the view's own seed, never Math.random(): the listing is paged,
-  // so a fresh shuffle per request would repeat some albums and skip others as
-  // the user scrolls.
-  const seed = (rec.view && rec.view.seed) || 1;
-  return view.slice().sort((a, b) =>
-    seededRank(a.nTitle + a.nArtist, seed) - seededRank(b.nTitle + b.nArtist, seed));
-}
+const livePlaylistAlbums = (rec) => makeLivePlaylists.ordered(libraryView(rec.view), rec, seededRank);   // lib/liveplaylists.js (the plugin ports it)
 
 // Up to four covers for a playlist's mosaic tile, plus how many albums it
 // currently resolves to. Both are computed live — that IS the feature.
 function livePlaylistSummary(rec) {
   let albums = [];
-  // A rule that somehow can't be evaluated must not take the whole list down
-  // — the row just loses its count and mosaic.
+  // A rule that somehow can't be evaluated must not take the whole list down — the row just loses its count and mosaic.
   try { albums = livePlaylistAlbums(rec); } catch (e) { albums = []; }
-  // Up to four DISTINCT covers, walked in the playlist's own order so the
-  // mosaic shows what Play Now would actually start with. Distinct because a
-  // rule that resolves to one artist would otherwise show one sleeve x4.
-  const art = [];
-  for (const a of albums) {
-    if (a.image_key && !art.includes(a.image_key)) art.push(a.image_key);
-    if (art.length === 4) break;
-  }
-  // `total` is what this playlist DELIVERS; `matched` is what the rule found.
-  // Reporting only the second made every capped playlist read as a failure to
-  // play the whole thing.
-  return { id: rec.id, name: rec.name, view: rec.view,
-           limit: rec.limit, order: rec.order,
-           total: Math.min(albums.length, rec.limit), matched: albums.length, art };
+  return makeLivePlaylists.summaryOf(rec, albums);   // lib/liveplaylists.js
 }
 
 app.get("/api/live-playlists", async (req, res) => {
@@ -3612,7 +2833,7 @@ app.post("/api/settings/display", (req, res) => {
 app.get("/display", (req, res) => res.sendFile(path.join(__dirname, "public", "display.html")));
 // The Shelf (lib/shelf-routes.js): its page, the whole library it flicks through, and its switch (off by default).
 require("./lib/shelf-routes").mountShelf(app, { publicDir: path.join(__dirname, "public"), features, connected: () => state.connected,
-  ensureIndex, builtAt: () => index.builtAt || 0, libraryView, formatOf: (al) => al.quality || null, records: () => index.records, mainArtists: search.mainArtistNames,
+  ensureIndex, builtAt: () => index.builtAt || 0, libraryView, formatOf: (al) => al.quality || null, records: () => index.shown || index.records, mainArtists: search.mainArtistNames,
   favOf: (al) => favourites.has(al.title, al.subtitle) || favourites.has(al.origTitle || al.title, al.origArtist || al.subtitle),
   labelOf: (al) => { const l = features.enabled("labels") ? labels.labelForAlbum({ title: al.title, subtitle: al.subtitle }) : null; return l ? labels.canonicalName(l) : null; } });
 
@@ -3683,7 +2904,7 @@ app.get("/api/display/content", async (req, res) => {
     const artistK = search.artistKey(primaryArtist);
     const moreArtist = [];
     if (artistK) {
-      for (const al of index.records) {
+      for (const al of (index.shown || index.records)) {
         if (moreArtist.length >= 12) break;
         if (search.normalize(al.title) === npTitleN) continue;
         if ((al.artistNames || []).some(a => (a.k || a.n) === artistK)) {
@@ -3698,7 +2919,7 @@ app.get("/api/display/content", async (req, res) => {
     const targetKey = labelName ? labels.groupKey(labelName) : null;
     if (targetKey) {
       const picks = [];
-      for (const al of index.records) {
+      for (const al of (index.shown || index.records)) {
         if (picks.length >= 12) break;
         if (search.normalize(al.title) === npTitleN) continue;
         const alLabel = labels.labelForAlbum(al);
@@ -3771,10 +2992,7 @@ function qobuzActionPut(play, add, favItemId) {
 const qobuzFavs = require("./lib/qobuzfavcache").makeQobuzFavs({ key: (t, a) => qobuzFavKey(t, a), log, helper: () => require("./lib/lmshelper").shared(),   // the helper plugin's, when LMS has it (item 59)
   source: () => { const p = state.players[0] && state.players[0].id; return state.connected && p && state.lms.qobuzFavoriteAlbums ? { lms: state.lms, player: p } : null; } });
 // Favourite album rows have no id, so match library albums by title+artist.
-function qobuzFavKey(title, artist) {
-  const norm = (s) => String(s || "").toLowerCase().replace(/\s*\(\d{4}\)\s*$/, "").replace(/[^a-z0-9]+/g, " ").trim();
-  return norm(require("./lib/qobuzlibrary").bareTitle(title)) + "|" + norm(artist);   // the plugin's " (Hi-Res)" etc. aside (item 54)
-}
+function qobuzFavKey(title, artist) { return require("./lib/qobuzmenu").favKey(title, artist); }   // the plugin's " (Hi-Res)" etc. aside (item 54); ported to the plugin
 async function qobuzFavorites(force) { return qobuzFavs.get(force); }
 // Absolute remote cover → the existing "url-…" image_key form so /api/image
 // serves it through LMS's imageproxy (same as online-library album art).
@@ -3810,7 +3028,7 @@ const services = serviceStore.services, serviceUsable = serviceStore.usable;
 const lmsPush = require("./lib/lmspush").makeLmsPush({ target: () => (state.lms ? state.lms.cfg : null), log: log.child("push"), onChange: () => { refreshConnection().catch(() => {}); }, onPlugins: () => lmsChanged(),   // Lyrion's pushes (lib/lmspush.js, item 59): a status as the poll applies it; the poll's check now on a scan, library change or player come or gone; a plugin's state → its services
   onPlayer: (id, st) => { state.statuses.set(id, st); scrobbleUpdate(id, st); if (radio.isOn(id)) runRadioFor(id, false).catch(() => {}); } }); lmsPush.start();
 /** Lyrion came back or its plugins changed: which services and apps it has, asked again now (item 57). */
-function lmsChanged() { serviceStore.invalidate(); if (appsEngine) appsEngine.reset(); require("./lib/lmshelper").shared().reset(); }   // + whether LMS has the helper plugin (item 59)
+function lmsChanged() { serviceStore.invalidate(); if (appsEngine) appsEngine.reset(); require("./lib/lmshelper").shared().reset(); require("./lib/pluginstore").resetAll(); }   // + whether LMS has the helper plugin (item 59)
 
 // Every /api/qobuz/* route goes through this, so an absent or logged-out plugin
 // answers "unavailable" instead of a raw socket-error 500 the UI can't read.
@@ -4026,7 +3244,7 @@ const qobuzRowArtist = (s) => String(s || "").replace(/\s*\(\d{4}\)\s*$/, "").tr
 
 // Where a pick is heard, kept and saved: Qobuz first, then TIDAL and any other service, each through its own search
 // (lib/smartsources.js, bug-list items 31 and 34).
-const smartSources = require("./lib/smartsources").makeSmartSources({ artistKey: search.artistKey, normalize: search.normalize,
+const smartSources = require("./lib/smartsources").makeSmartSources({ helper: () => require("./lib/lmshelper").shared(), artistKey: search.artistKey, normalize: search.normalize,
   bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: spLog, lms: () => state.lms, engine: () => (state.connected ? apps() : null),
   appSearch: () => appSearch, player: appsPlayer, record: (album, artist) => smartLibraryRecord(album, artist),
   later: { installed: () => listenLaterPlugin.installed(), serviceWords: require("./lib/listenlater").serviceWords, libraryWords: require("./lib/listenlater").addWords },
@@ -4669,11 +3887,8 @@ app.get("/api/pitchfork/reviews", async (req, res) => {
 // album if it's in the library. COMPLIANCE (UK law): the written review is
 // never served — `review` is always null; the client links to pitchfork.com.
 app.get("/api/pitchfork/review", (req, res) => {
-  let u;
-  try { u = new URL(String(req.query.url || "")); } catch (e) { return res.status(400).json({ error: "Invalid url" }); }
-  if (u.hostname !== "pitchfork.com" || !u.pathname.startsWith("/reviews/albums/")) {
-    return res.status(400).json({ error: "Not a Pitchfork album-review URL" });
-  }
+  const problem = require("./lib/reviewmatch").reviewUrlProblem(req.query.url);
+  if (problem) return res.status(400).json({ error: problem });
   res.json({ review: null, match: matchLibraryAlbum(String(req.query.album || ""), String(req.query.artist || "")) });
 });
 

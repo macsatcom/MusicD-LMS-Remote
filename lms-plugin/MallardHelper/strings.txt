@@ -1,5 +1,5 @@
 PLUGIN_MALLARDHELPER
-	EN	Mallard helper
+	EN	Mallard
 
 PLUGIN_MALLARDHELPER_DESC
-	EN	What the Mallard server and app need from Lyrion that its JSON-RPC does not give: the Qobuz and TIDAL plugins' own favourites, read through their own code. Read-only: it changes nothing.
+	EN	A modern UI experience

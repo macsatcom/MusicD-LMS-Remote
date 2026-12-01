@@ -38,6 +38,10 @@ class ConnectActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var found: LinearLayout
     private lateinit var connect: Button
+    // Lyrion's username and password (Mallard in Lyrion behind Lyrion's own password), shown when Lyrion asks for them.
+    private lateinit var login: LinearLayout
+    private lateinit var userBox: EditText
+    private lateinit var passBox: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,8 +67,8 @@ class ConnectActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
         })
         col.addView(TextView(this).apply {
-            text = "Connect to your Mallard server (port 3390 unless you changed it). " +
-                "Leave the address empty and this phone will look for it on your Wi-Fi."
+            text = "Connect to Mallard: in Lyrion (Lyrion's own port, 9000 unless you changed it), or the Mallard server " +
+                "(port 3390). Leave the address empty and this phone will look for both on your Wi-Fi."
             setTextColor(0xFFBFC7CE.toInt())
             textSize = 15f
             setPadding(0, px(8), 0, 0)
@@ -94,6 +98,28 @@ class ConnectActivity : Activity() {
             }
         }
         col.addView(hostBox)
+
+        login = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (Store.loginUser(this@ConnectActivity) != null) View.VISIBLE else View.GONE
+        }
+        login.addView(label("Lyrion's username"))
+        userBox = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 18f
+            setText(Store.loginUser(this@ConnectActivity).orEmpty())
+        }
+        login.addView(userBox)
+        login.addView(label("Lyrion's password"))
+        passBox = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 18f
+            setText(Store.loginPassword(this@ConnectActivity).orEmpty())
+        }
+        login.addView(passBox)
+        col.addView(login)
 
         connect = Button(this).apply {
             text = "Connect"
@@ -140,6 +166,9 @@ class ConnectActivity : Activity() {
             return
         }
         found.removeAllViews()
+        // What is in the login boxes goes with every try (none while they are hidden: Lyrion without a password).
+        if (login.visibility == View.VISIBLE) com.musicd.mallard.client.ServerLogin.set(userBox.text.toString(), passBox.text.toString())
+        else com.musicd.mallard.client.ServerLogin.set(null, null)
         val hostText = hostBox.text.toString().trim()
         if (hostText.isNotEmpty()) {
             val address = try {
@@ -162,14 +191,25 @@ class ConnectActivity : Activity() {
                 if (isFinishing) return@post
                 result.onSuccess { h ->
                     Store.setServer(this, address)
-                    setBusy(false, "Connected — ${h.rooms} players" + (if (h.lms.isNotEmpty()) " on ${h.lms}." else "."))
+                    if (login.visibility == View.VISIBLE) Store.setLogin(this, userBox.text.toString(), passBox.text.toString()) else Store.setLogin(this, null, null)
+                    setBusy(false, "Connected to " + (if (h.inLyrion) "Mallard in Lyrion" else "the Mallard server") +
+                        " — ${h.rooms} players" + (if (h.lms.isNotEmpty()) " on ${h.lms}." else "."))
                     startActivity(Intent(this, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK))
                     finish()
                 }.onFailure { e ->
-                    setBusy(false, "Couldn't reach the Mallard server at $address.\n\n" +
+                    if ((e as? ServerClient.ServerException)?.needsLogin == true) {
+                        val again = login.visibility == View.VISIBLE
+                        login.visibility = View.VISIBLE
+                        setBusy(false, if (again) "Lyrion didn't take that username and password. Check them (Lyrion → Settings → Security) and connect again."
+                            else "Lyrion asks for its username and password (it has one: Lyrion → Settings → Security). Type them above and connect again.")
+                        (if (userBox.text.isEmpty()) userBox else passBox).requestFocus()
+                        return@post
+                    }
+                    setBusy(false, "Couldn't reach Mallard at $address.\n\n" +
                         (e.message ?: e.javaClass.simpleName) +
-                        "\n\nCheck the address and port, that the server is running, and that this phone is on the same network.")
+                        "\n\nCheck the address and port (Lyrion's, with its Mallard plugin, or the Mallard server's), that it is " +
+                        "running, and that this phone is on the same network.")
                 }
             }
         }
@@ -181,29 +221,33 @@ class ConnectActivity : Activity() {
             status.text = "This phone isn't on a local network. Join your Wi-Fi, or type the server's address."
             return
         }
-        setBusy(true, "Looking for the Mallard server on port $port…")
+        // Lyrion's port and the server's both, when either default was asked (item 70: Mallard lives in Lyrion now).
+        val ports = ServerAddress.searchPorts(port)
+        val portsSaid = ports.joinToString(" and ")
+        setBusy(true, "Looking for Mallard on port $portsSaid…")
         work.execute {
             val hosts = mine.take(2).flatMap { runCatching { Finder.candidates(it) }.getOrDefault(emptyList()) }.distinct()
-            val hits = Finder.find(hosts, onFound = { h -> main.post { addFound(ServerAddress(h, port)) } }) { h ->
-                runCatching { ServerClient(ServerAddress(h, port), 900).health(); true }.getOrDefault(false)
+            val where = java.util.concurrent.ConcurrentHashMap<String, Boolean>()   // "host:port" → in Lyrion
+            val hits = Finder.find(Finder.targets(hosts, ports), onFound = { t -> main.post { addFound(ServerAddress.parse(t, ""), where[t] == true) } }) { t ->
+                runCatching { where[t] = ServerClient(ServerAddress.parse(t, ""), 900).health().inLyrion; true }.getOrDefault(false)
             }
             main.post {
                 if (isFinishing) return@post
                 when (hits.size) {
-                    0 -> setBusy(false, "No Mallard server answered on port $port. Type its address instead.")
-                    1 -> tryConnect(ServerAddress(hits[0], port))
-                    else -> setBusy(false, "Found ${hits.size} servers — pick one.")
+                    0 -> setBusy(false, "Nothing answered as Mallard on port $portsSaid. Type its address instead (and if Lyrion has a password, type its address: it asks for it then).")
+                    1 -> tryConnect(ServerAddress.parse(hits[0], ""))
+                    else -> setBusy(false, "Found Mallard in ${hits.size} places — pick one.")
                 }
             }
         }
     }
 
-    private fun addFound(address: ServerAddress) {
+    private fun addFound(address: ServerAddress, inLyrion: Boolean) {
         if (isFinishing) return
         for (i in 0 until found.childCount) if ((found.getChildAt(i).tag as? String) == address.toString()) return
         found.addView(Button(this).apply {
             tag = address.toString()
-            text = address.toString()
+            text = "$address — " + (if (inLyrion) "Mallard in Lyrion" else "Mallard server")
             gravity = Gravity.CENTER
             setOnClickListener { tryConnect(address) }
         })

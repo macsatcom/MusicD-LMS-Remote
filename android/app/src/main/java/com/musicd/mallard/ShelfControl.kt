@@ -103,9 +103,9 @@ internal class ShelfControl(private val context: Context, private val client: ()
                 if (e?.status == 403) { waiting = "Shelf is switched off in Settings → Setup → Shelf."; note = Triple("Shelf is off", waiting, false); return@launch }
                 if (lib != null) return@launch   // a true library, only older: the next look asks again
                 val building = e?.status == 503
-                waiting = if (building) "Reading your library…" else "Mandarin didn’t answer. Trying again…"
-                note = if (building) Triple("Reading your library", "Mandarin is still scanning your music folders. The shelf fills as soon as it has found some albums.", false)
-                else Triple("Can’t reach Mandarin", "Mandarin didn’t answer. The shelf keeps trying.", false)
+                waiting = if (building) "Reading your library…" else "Mallard didn’t answer. Trying again…"
+                note = if (building) Triple("Reading your library", "Mallard is still reading your library. The shelf fills as soon as it has found some albums.", false)
+                else Triple("Can’t reach Mallard", "Mallard didn’t answer. The shelf keeps trying.", false)
                 delay(retryMs); retryMs = minOf(60_000L, retryMs * 2); load()
                 return@launch
             }

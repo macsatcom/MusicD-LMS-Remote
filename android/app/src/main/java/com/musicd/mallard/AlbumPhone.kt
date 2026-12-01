@@ -144,39 +144,42 @@ internal fun LazyListScope.phoneTabs(tab: String, versions: Int, scroll: ScrollS
 
 private const val TABS_KEY = "album.tabs"
 
-/** Where the line under the tabs is, in pixels from the list's top, while they are held there; null while they are in
-    their place, scrolled down to or not yet reached. */
+/** Where the page is cut off, in pixels from the list's top: under the corner buttons' room ([topPx], the list's top
+    padding) once the page has moved, so nothing scrolls up under Back, Edit and Share (owner, 1 Dec: Play Now and Queue
+    slid under them); under the tabs, held just below that room, once they reach it. Null while the page hasn't moved. */
 @Composable
-internal fun rememberHeldTabs(list: LazyListState): State<Int?> {
+internal fun rememberHeldTabs(list: LazyListState, topPx: Int): State<Int?> {
     val seen = remember(list) { intArrayOf(-1, 0) }   // the tabs' place in the list and their height, as last laid out
-    return remember(list) {
+    return remember(list, topPx) {
         derivedStateOf {
             val info = list.layoutInfo
             val t = info.visibleItemsInfo.firstOrNull { it.key == TABS_KEY }
             if (t != null) { seen[0] = t.index; seen[1] = t.size }
             when {
-                t != null -> t.size.takeIf { t.offset <= info.viewportStartOffset && list.canScrollBackward }
-                seen[0] >= 0 && list.firstVisibleItemIndex > seen[0] -> seen[1]
-                else -> null
+                !list.canScrollBackward -> null
+                t != null -> topPx + (if (t.offset <= 0) t.size else 0)   // offsets count from under the top padding
+                seen[0] >= 0 && list.firstVisibleItemIndex > seen[0] -> topPx + seen[1]
+                else -> topPx
             }
         }
     }
 }
 
-/** The page cut off at the line under the tabs while they are held (item 375): what scrolls up past it isn't drawn, so
-    the tracks never show through the tabs, and above the line, the whole width, is the page's own background and the
+/** The page cut off at [line] (item 375): what scrolls up past it isn't drawn, so nothing passes under the corner
+    buttons or shows through the held tabs, and above the line, the whole width, is the page's own background and the
     cover's glow, not a bar painted over them. */
 internal fun Modifier.clipUnderTabs(line: State<Int?>): Modifier = drawWithContent {
     val l = line.value
     if (l == null) drawContent() else clipRect(top = l.toFloat()) { this@drawWithContent.drawContent() }
 }
 
-/** The tabs held at the top of the page, over the line it is cut off at: the same row as in its place, scrolled sideways
-    as it is, there only while held. */
+/** The tabs held just under the corner buttons' room ([top]), over the line the page is cut off at: the same row as in
+    its place, scrolled sideways as it is, there only while held (the line below that room). */
 @Composable
-internal fun HeldTabs(line: State<Int?>, tab: String, versions: Int, scroll: ScrollState, onTab: (String) -> Unit) {
-    if (line.value == null) return
-    Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) { AlbumTabRow(tab, versions, scroll, onTab) }
+internal fun HeldTabs(line: State<Int?>, topPx: Int, top: androidx.compose.ui.unit.Dp, tab: String, versions: Int, scroll: ScrollState, onTab: (String) -> Unit) {
+    val l = line.value ?: return
+    if (l <= topPx) return
+    Box(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = top)) { AlbumTabRow(tab, versions, scroll, onTab) }
 }
 
 /** The tabs' row: its words tracked out, the one open in the text's colour over a brass bar; Versions with how many.

@@ -17,7 +17,9 @@ private fun JSONArray?.objs(): List<JSONObject> = if (this == null) emptyList() 
 data class LmsPlugin(
     val name: String, val title: String, val version: String, val desc: String, val error: String?, val creator: String,
     val homepage: String?, val settings: String?, val repo: String?, val imageKey: String?, val imagePath: String?,
-    val state: String, val builtIn: Boolean, val update: Boolean, val can: List<String>
+    val state: String, val builtIn: Boolean, val update: Boolean, val can: List<String>,
+    /** The server's words when a downloaded update or install waits for LMS's restart (LMS lists it nowhere till then). */
+    val waiting: String? = null
 ) {
     /** Whether [q] (already lower-cased and trimmed) finds it: in its title, description, author or name. */
     fun matches(q: String): Boolean = q.isEmpty() || "$title $desc $creator $name".lowercase().contains(q)
@@ -29,7 +31,7 @@ data class LmsPlugin(
                 j.optString("name"), j.text("title") ?: j.optString("name"), j.optString("version"), j.optString("desc"), j.text("error"),
                 j.optString("creator"), j.text("homepage"), j.text("settings"), j.text("repo"), j.text("image_key"), j.text("image_path"),
                 j.optString("state"), j.optBoolean("builtIn"), j.optBoolean("update"),
-                if (can == null) emptyList() else (0 until can.length()).map { can.optString(it) }.filter { it in ACTIONS })
+                if (can == null) emptyList() else (0 until can.length()).map { can.optString(it) }.filter { it in ACTIONS }, j.text("waiting"))
         }
 
         /** The actions the server may name, and their buttons' words. */
@@ -93,25 +95,42 @@ object PluginRepos {
     const val ADDED = "Repository added — its plugins show under Available once LMS has read it"
     const val REMOVE = "Remove this repository? Plugins installed from it stay installed."
     // Mallard's own helper plugin (bug-list item 59; the server is its repository): the web page's words too (lms-plugins.js)
-    const val HELPER = "Mallard helper"
-    const val HELPER_NOTE = "Mallard's own small plugin for LMS: it reads your Qobuz and TIDAL favourites straight from their plugins, so an album's ♥ is always right. Add Mallard's repository, then install Mallard helper under Available."
+    const val HELPER = "Mallard"
+    /** Its name in LMS (lib/lmshelper.js NAME). */
+    const val HELPER_NAME = "MallardHelper"
+    const val HELPER_NOTE = "Mallard lives in Lyrion as a plugin: your library, Qobuz, TIDAL and the music sent to your phone away from home all come from it. Add Mallard's repository, then install Mallard under Available."
     const val HELPER_ADD = "Add Mallard's repository"
-    /** What the Repositories tab says of the helper: the version LYRION runs (item 62), older than offered, its repository added
-     *  (install it), or neither (null: the Add button). */
+    const val HELPER_UPDATE = "Update Mallard"
+    const val HELPER_SERVER = "Add this server's repository"
+    /** What the Repositories tab says of the helper (item 62: the version LYRION runs; item 68: an update only when Lyrion
+     *  offers one, as its own page lists it), or null (only a button). The web page says the same (lms-plugins.js). */
     fun helperSaid(h: LmsHelper, repos: List<String>): String? = when {
-        h.installed && h.update -> "Lyrion has Mallard helper ${h.running}; ${h.version} is available — update it under Installed, then restart Lyrion."
-        h.installed && h.running != null -> "Mallard helper ${h.running} is installed and working."
-        h.installed -> "Mallard helper is installed, but it didn't say its version."
-        h.repo != null && h.repo in repos -> "Mallard's repository is added — install Mallard helper under Available."
+        !h.installed -> if (h.repo != null && h.repo in repos) "Mallard's repository is added — install Mallard under Available." else null
+        h.waiting -> "The new Mallard is downloaded — restart Lyrion to use it."
+        h.update -> "Lyrion has Mallard ${h.running ?: "installed"}; ${h.offered?.ifEmpty { null } ?: "a newer one"} is ready to install."
+        h.behind && !h.added && h.repo != null ->
+            "Lyrion has Mallard ${h.running}; this server has ${h.version}, which the repository Lyrion uses for it doesn't offer yet. Add this server's repository to get it."
+        h.behind -> "Lyrion has Mallard ${h.running}; this server has ${h.version}. Lyrion reads its repositories every five minutes — Update shows here once it offers it."
+        h.running != null -> "Mallard ${h.running} is installed and working."
+        else -> "Mallard is installed, but it didn't say its version."
+    }
+    /** The helper row's button: "add" (Mallard's repository), "update" (Lyrion offers one), "server" (this server's
+     *  repository, which has the newer one), or null. */
+    fun helperDo(h: LmsHelper, repos: List<String>): String? = when {
+        !h.installed -> if (h.repo != null && h.repo !in repos) "add" else null
+        h.waiting -> null
+        h.update -> "update"
+        h.behind && !h.added && h.repo != null -> "server"
         else -> null
     }
 }
 
 /** Mallard's helper plugin as the server says (/api/lms/helper): its repository's address as LMS can reach it, whether LMS has it. */
-data class LmsHelper(val repo: String?, val installed: Boolean, val version: String, val running: String? = null, val update: Boolean = false) {
+data class LmsHelper(val repo: String?, val installed: Boolean, val version: String, val running: String? = null, val update: Boolean = false,
+    val offered: String? = null, val behind: Boolean = false, val added: Boolean = false, val waiting: Boolean = false) {
     companion object {
-        fun parse(j: JSONObject) = LmsHelper(if (j.isNull("repo")) null else j.optString("repo").ifEmpty { null }, j.optBoolean("installed"), j.optString("version"),
-            if (j.isNull("running")) null else j.optString("running").ifEmpty { null }, j.optBoolean("update"))
+        fun parse(j: JSONObject) = LmsHelper(j.text("repo"), j.optBoolean("installed"), j.optString("version"), j.text("running"), j.optBoolean("update"),
+            if (!j.has("offered") || j.isNull("offered")) null else j.optString("offered"), j.optBoolean("behind"), j.optBoolean("added"), j.optBoolean("waiting"))
     }
 }
 
@@ -124,15 +143,16 @@ fun ServerClient.plugins(): PluginList = PluginList.parse(getJson("/api/lms/plug
 /** LMS's third-party warning accepted (for a year, as on LMS's page) — only ever on the person's own tap. */
 fun ServerClient.acceptPluginRisk(): PluginList = PluginList.parse(post("/api/lms/plugins/accept-risk", JSONObject().put("accept", true), 30_000))
 
-/** One thing done to one plugin, by name; LMS waits for a download before it answers, so this can take half a minute. */
+/** One thing done to one plugin, by name; LMS reads its repositories and waits for a download before it answers, so this can take a
+ *  minute and more (item 68: given up at one minute, an update that went through read as a failure). */
 fun ServerClient.changePlugin(name: String, action: String): PluginList =
-    PluginList.parse(post("/api/lms/plugins", JSONObject().put("name", name).put("action", action), 60_000))
+    PluginList.parse(post("/api/lms/plugins", JSONObject().put("name", name).put("action", action), 120_000))
 
 /** A repository address added to LMS's list (LMS reads its .xml; the answer comes a moment later, with its plugins). */
-fun ServerClient.addPluginRepo(url: String): PluginList = PluginList.parse(post("/api/lms/plugins/repos", JSONObject().put("add", url), 60_000))
+fun ServerClient.addPluginRepo(url: String): PluginList = PluginList.parse(post("/api/lms/plugins/repos", JSONObject().put("add", url), 120_000))
 
 /** A repository address taken off LMS's list. */
-fun ServerClient.removePluginRepo(url: String): PluginList = PluginList.parse(post("/api/lms/plugins/repos", JSONObject().put("remove", url), 60_000))
+fun ServerClient.removePluginRepo(url: String): PluginList = PluginList.parse(post("/api/lms/plugins/repos", JSONObject().put("remove", url), 120_000))
 
 /** LMS restarted, to apply plugin changes. */
-fun ServerClient.restartLms() { post("/api/lms/restart", JSONObject(), 20_000) }
+fun ServerClient.restartLms() { post("/api/lms/restart", JSONObject(), 75_000) }

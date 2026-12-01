@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.UpdateWords
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,6 +33,7 @@ internal fun SystemPane(client: () -> ServerClient?, onBack: () -> Unit, info: (
         PaneHead("System", onBack)
         ServerAddressRow(client)   // this phone's server (it was Settings → Mallard's own pane; owner: one fewer row)
         Block { ServerUpdateRow(client) }
+        Block { MoveRow(client) }   // the move to Lyrion (Step 80; SettingsMove.kt), while this phone uses the server
         Block { AppUpdateRow() }
         SettingsDivider()
         Block { DiagnosticsBlock(client, info) }   // the diagnostic log (SettingsDiag.kt)
@@ -51,16 +53,16 @@ private fun ServerUpdateRow(client: () -> ServerClient?) {
         status = withContext(Dispatchers.IO) { runCatching { c.updateStatus() }.getOrNull() }
     }
     val s = status
-    val current = s?.optString("current").orEmpty()
     val dev = s?.optString("channel") == "dev"
-    val available = s?.optBoolean("available") == true && s.optBoolean("isDowngrade") != true
-    SetupRow("Server", Modifier, null) {
+    val available = UpdateWords.available(s)
+    // the server's update, or in Lyrion the plugin's own (Lyrion downloads it and restarts): core UpdateWords
+    SetupRow(UpdateWords.title(s), Modifier, null) {
         if (available) SetupButton(if (busy) "…" else "Update to " + s!!.optString("latest"), busy, Modifier.clickable(enabled = !busy) {
             val c = client() ?: return@clickable
             busy = true
             scope.launch {
                 val r = withContext(Dispatchers.IO) { runCatching { c.post("/api/update/apply", JSONObject(), 30_000) } }
-                setupToast(context, r.fold({ "Updating — the server restarts by itself in a minute" }, { Failure.said(it, "Couldn't start the update") }))
+                setupToast(context, r.fold({ UpdateWords.applying(s) }, { Failure.said(it, "Couldn't start the update") }))
                 busy = false
             }
         })
@@ -74,11 +76,7 @@ private fun ServerUpdateRow(client: () -> ServerClient?) {
             }
         })
     }
-    SetupNote(when {
-        current.isEmpty() -> "…"
-        dev -> "Mallard server v$current · a test build"
-        else -> "Mallard server v$current" + if (available) " · v${s!!.optString("latest")} is available" else " · up to date"
-    }, Modifier)
+    SetupNote(UpdateWords.note(s), Modifier)
     s?.optString("notes")?.takeIf { (available || dev) && it.isNotEmpty() && !s.isNull("notes") }?.let { SetupNote(it.take(2000), Modifier.padding(top = 8.dp)) }
 }
 

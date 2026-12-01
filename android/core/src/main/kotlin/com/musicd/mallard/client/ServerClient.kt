@@ -28,6 +28,8 @@ class ServerClient(
         val stale get() = status == 404 || status == 409
         /** A plugin menu's token that has expired (they last 30 minutes): open the menu again. */
         val expired get() = status == 410
+        /** Lyrion asks for its username and password (it has one: Settings → Security), or the ones given were wrong. */
+        val needsLogin get() = status == 401
     }
 
     // ---- the server itself -------------------------------------------------------------------------------------
@@ -256,6 +258,11 @@ class ServerClient(
 
     /** The server's version and whether a newer one is out. */
     fun updateStatus(): JSONObject = getJson("/api/update/status")
+
+    /** THE MOVE to Lyrion (Step 80): whether Lyrion can take it, and starting it; a retired server's removal steps. */
+    fun moveStatus(): Moved.Status = Moved.status(getJson("/api/move"))
+    fun moveNow(): JSONObject = post("/api/move", JSONObject(), 20_000)
+    fun movedRemoval(): Moved.Removal? = Moved.removal(getJson("/api/moved"))
 
     /** One of the server's settings as it has it ([name]: "smart-picks", "display", "home-rows", "labels", "features"). */
     fun setting(name: String): JSONObject = getJson("/api/settings/$name")

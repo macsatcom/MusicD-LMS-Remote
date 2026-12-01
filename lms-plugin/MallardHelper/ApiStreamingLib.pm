@@ -1,0 +1,142 @@
+package Plugins::MallardHelper::ApiStreamingLib;
+
+# A STREAMING ALBUM IN ITS SERVICE'S LIBRARY, SERVED BY LYRION (bug-list item 70, Step 3): a port of lib/streaminglib.js —
+#   GET  /mallard/api/streaming/library?offset=|url=|token=|service=&title=&artist=   { service, name, in_library, can_change }
+#   POST /mallard/api/streaming/library { …the same, add }                            changes it, then says it again
+# By its id first (`mallard library`, ById.pm: the services' own code); else TIDAL through its collection (this plugin's
+# `mallard favorites`) or `tidal_info`'s row, whose go's second word IS the state; Qobuz through its favourites list and
+# its album menu's own Add/Remove row. A change made here is believed a minute over the service's own word (TIDAL's
+# read-back lags). The album the page names: StreamingLib.pm (the pure half, held to the server's by the parity test).
+
+use strict;
+use Plugins::MallardHelper::ApiQobuz;
+use Plugins::MallardHelper::Ask;
+use Plugins::MallardHelper::Index;
+use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::QobuzMenu;
+use Plugins::MallardHelper::StreamingLib;
+
+use constant HOLD => 60;
+my (%held, $tidal);   # "service:id|key" → { on, at }; TIDAL's collection { at, ids }
+
+sub routes { ('streaming/library' => sub { _answer(undef, @_) }) }
+sub posts  { ('streaming/library' => sub { my ($b, $done) = @_; _answer(Plugins::MallardHelper::JS::truthy(ref $b eq 'HASH' ? $b->{add} : undef) ? 1 : 0, $b, $done) }) }
+
+sub _player { my ($c) = Slim::Player::Client::clients(); $c }
+sub _heldKey { my $a = shift; "$a->{service}:" . (defined $a->{id} ? $a->{id} : Plugins::MallardHelper::QobuzMenu::favKey($a->{title}, $a->{artist})) }
+
+# By its id, the service's own answer ([set]: change it first), to [cb]: (in, 1), or () when it can't say.
+sub _byId {
+	my ($a, $client, $set, $cb) = @_;
+	return $cb->() unless defined $a->{id};
+	Plugins::MallardHelper::Ask::ask($client, ['mallard', 'library', "service:$a->{service}", "id:$a->{id}", (defined $set ? ('set:' . ($set ? 1 : 0)) : ())], sub {
+		my $r = shift;
+		return $cb->() unless $r && !defined $r->{error} && defined $r->{in_library};
+		$cb->((Plugins::MallardHelper::JS::num($r->{in_library}) // 0) == 1 ? 1 : 0, 1);
+	});
+}
+
+# TIDAL's collection's album ids (a minute), to [cb]: a set, or undef when it can't say.
+sub _tidalIds {
+	my ($client, $cb) = @_;
+	return $cb->($tidal->{ids}) if $tidal && time() - $tidal->{at} < 60;
+	Plugins::MallardHelper::Ask::ask($client, ['mallard', 'favorites', 'service:tidal'], sub {
+		my $r = shift;
+		return $cb->(undef) unless $r && defined $r->{count};
+		$tidal = { at => time(), ids => { map { (Plugins::MallardHelper::JS::str($_->{id}) => 1) } @{ $r->{albums_loop} || [] } } };
+		$cb->($tidal->{ids});
+	});
+}
+
+# Whether [a] is in its service's library, to [cb]: 1, 0, or undef (not known); a failure as (undef, error).
+sub inLibrary {
+	my ($a, $client, $cb) = @_;
+	my $h = $held{ _heldKey($a) };
+	return $cb->($h->{on}) if $h && time() - $h->{at} < HOLD;
+	_byId($a, $client, undef, sub {
+		my ($in, $said) = @_;
+		return $cb->($in) if $said;
+		if ($a->{service} eq 'tidal') {
+			return _tidalIds($client, sub {
+				my $ids = shift;
+				return $cb->($ids->{ $a->{id} } ? 1 : 0) if $ids;
+				Plugins::MallardHelper::Ask::ask($client, ['tidal_info', 'items', 0, 10, 'type:album', "id:$a->{id}", 'menu:1'], sub {
+					my ($r, $err) = @_;
+					return $cb->(undef, $err) unless $r;
+					my ($row) = grep { ref $_ eq 'HASH' && ref $_->{actions} eq 'HASH' && ref $_->{actions}{go} eq 'HASH' && ref $_->{actions}{go}{cmd} eq 'ARRAY'
+						&& ($_->{actions}{go}{cmd}[0] // '') eq 'tidal_action' } @{ $r->{item_loop} || [] };
+					my $word = $row ? Plugins::MallardHelper::JS::str($row->{actions}{go}{cmd}[1]) : '';
+					$cb->($word eq 'remove' ? 1 : $word eq 'add' ? 0 : undef);
+				});
+			});
+		}
+		return $cb->(undef) unless length $a->{title};
+		Plugins::MallardHelper::ApiQobuz::favourites(0, sub {
+			my $f = shift;
+			return $cb->(undef) unless $f->{read};   # never read whole yet: not known, never "not in it" (item 58)
+			$cb->(((defined $a->{id} && $f->{ids}{ $a->{id} }) || exists $f->{byKey}{ Plugins::MallardHelper::QobuzMenu::favKey($a->{title}, $a->{artist}) }) ? 1 : 0);
+		});
+	});
+}
+
+# Put [a] in its library or take it out ([add]), to [cb]: () done, or (status, error).
+sub change {
+	my ($a, $client, $add, $cb) = @_;
+	my $done = sub { $held{ _heldKey($a) } = { on => $add ? 1 : 0, at => time() }; $cb->() };
+	my $forget = sub { if ($a->{service} eq 'tidal') { $tidal = undef; Plugins::MallardHelper::SmartSources::forget() } else { Plugins::MallardHelper::ApiQobuz::forget() } };
+	_byId($a, $client, $add, sub {
+		my (undef, $said) = @_;
+		if ($said) { $forget->(); return $done->() }   # its read-back can lag (TIDAL's): held a minute
+		if ($a->{service} eq 'tidal') {
+			return Plugins::MallardHelper::Ask::ask($client, ['tidal_action', $add ? 'add' : 'remove', 'type:album', "id:$a->{id}"], sub {
+				my ($r, $err) = @_;
+				return $cb->(503, $err) unless $r;
+				$forget->(); $done->();
+			});
+		}
+		my $toggle = sub {
+			my $node = shift;
+			return $cb->(404, "Qobuz didn't find that album") unless defined $node;
+			Plugins::MallardHelper::ApiQobuz::toggle($client, $node, $add, sub { my ($ok, $err) = @_; return $cb->(503, $err) unless defined $ok; $forget->(); $done->() });
+		};
+		my $search = sub {
+			return $toggle->(undef) unless length $a->{title} && length $a->{artist};
+			Plugins::MallardHelper::ApiQobuz::searchAlbums($client, $a->{artist}, 20, sub {
+				my $row = Plugins::MallardHelper::StreamingLib::qobuzMatch(shift, $a->{artist}, $a->{title});
+				$toggle->($row ? $row->{favItemId} : undef);
+			});
+		};
+		my $e = defined $a->{token} ? Plugins::MallardHelper::ApiQobuz::entry($a->{token}) : undef;
+		return $toggle->($e->{favItemId}) if $e && defined $e->{favItemId};
+		return $search->() if $add;
+		Plugins::MallardHelper::ApiQobuz::favourites(1, sub {
+			my $f = $_[0]{byKey}{ Plugins::MallardHelper::QobuzMenu::favKey($a->{title}, $a->{artist}) };
+			$f && defined $f->{itemId} ? $toggle->($f->{itemId}) : $search->();
+		});
+	});
+}
+
+sub _answer {
+	my ($add, $q, $done) = @_;
+	my %q = map { my $v = $q->{$_}; ($_ => ref $v eq 'ARRAY' ? $v->[0] : $v) } keys %{ ref $q eq 'HASH' ? $q : {} };
+	Plugins::MallardHelper::Index::ready(sub {
+		my $ix = shift;
+		my $a = Plugins::MallardHelper::StreamingLib::identify(\%q, sub { $ix && $ix->{byOffset}{ $_[0] } });
+		return $done->(200, { service => undef, in_library => undef, can_change => \0 }) unless $a;
+		my %base = (service => $a->{service}, name => $Plugins::MallardHelper::StreamingLib::NAMES{ $a->{service} });
+		my $client = _player() or return $done->(200, { %base, in_library => undef, can_change => \0, error => 'No player connected' });
+		my $fail = sub { my ($status, $err) = @_;
+			$done->($status && $status < 500 ? $status : 503, { %base, error => $status && $status < 500 ? $err : "$base{name} didn\x{2019}t answer", in_library => undef }) };
+		my $say = sub {
+			inLibrary($a, $client, sub {
+				my ($in, $err) = @_;
+				return $fail->(503, $err) if !defined $in && defined $err;
+				$done->(200, { %base, in_library => (defined $in ? ($in ? \1 : \0) : undef), can_change => \1, (defined $add ? (ok => \1) : ()) });
+			});
+		};
+		return $say->() unless defined $add;
+		change($a, $client, $add, sub { my ($status, $err) = @_; defined $status ? $fail->($status, $err) : $say->() });
+	});
+}
+
+1;

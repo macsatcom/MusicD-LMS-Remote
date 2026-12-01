@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Logs and reporting a problem · Mallard</title>
 <meta name="description" content="Where Mallard's logs are, and what to send so a problem can be fixed.">
-<link rel="icon" href="mallard-mark.png">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -13,7 +12,7 @@
 <header class="pagehead">
   <div class="wrap">
     <a class="back" href="index.html">← Contents</a>
-    <a class="brand" href="index.html"><img src="mallard-mark.png" alt=""><span>Mallard</span></a>
+    <a class="brand" href="index.html"><span>Mallard</span></a>
     <span class="spacer"></span>
     <a class="pill solid" href="downloads.html">Downloads</a>
   </div>
@@ -27,27 +26,22 @@
   <p>Off unless you switch it on. If something isn't working:</p>
   <ol class="steps">
     <li><b>Switch it on</b> — Settings → System → Diagnostic logging, in the Android app or the web app (it is one switch, for
-        the server and both apps).</li>
-    <li><b>Use the app until the problem happens.</b> While it is on, the server logs in detail and writes a snapshot of
-        what it holds every five minutes; the Android app sends it what it does — screens, taps, every request with its time,
+        Mallard in Lyrion and both apps).</li>
+    <li><b>Use the app until the problem happens.</b> While it is on, Mallard logs in detail in a file of its own (never
+        changing Lyrion's own log levels); the Android app sends it what it does — screens, taps, every request with its time,
         playback, errors and crashes — under the phone's name, and the web app its errors.</li>
     <li><b>Download it</b> — Settings → System → Log → Download. The Android app saves it to the phone's
         <code>Downloads/Mallard</code> folder (Android 8 and 9 ask where); the web app downloads it in the browser.</li>
     <li><b>Switch it off again</b> once you have it.</li>
   </ol>
-  <p>It is one text file: a header (the versions, Lyrion, your players, and when Lyrion last stopped answering), the
-     server's own log, <b>Lyrion's own <code>server.log</code> and <code>scanner.log</code></b>, and from the Android app the
+  <p>It is one text file: a header (the versions, Lyrion, your players), Mallard's own log, <b>Lyrion's own <code>server.log</code> and <code>scanner.log</code></b>, and from the Android app the
      phone's own recent lines. Passwords, keys, email addresses, and internet and Tailscale addresses are left out of
      every line; your home network's addresses, room names and what was playing are kept, because they are what a
      problem is found by. Read it before you send it.</p>
-  <h2 id="server">The server's log, from Docker</h2>
-  <div class="codebox"><button class="copy-btn" type="button" data-copy>Copy</button><pre>docker logs --since 30m musicd-lms-remote</pre></div>
-  <p>The same lines are kept in a rotating file in the data volume, <code>logs/musicd.log</code>; set
-     <code>LOG_LEVEL=debug</code> on the container for more detail without the switch.</p>
-  <h2 id="lyrion">When Lyrion stops answering</h2>
-  <p>The server notes every time Lyrion stops answering and comes back — how long it was gone, and what the server was
-     asking it at that moment. It is in the diagnostic log's header, and at
-     <code>http://&lt;server&gt;:3390/api/lms/outages</code>.</p>
+  <h2 id="lyrion">In Lyrion's own logs</h2>
+  <p>Mallard writes to Lyrion's <code>server.log</code> like any plugin (Lyrion's Settings → Advanced → Logging, category
+     <code>plugin.mallardhelper</code>), and, while the diagnostic log is on, to <code>mallard-diagnostics.log</code> in
+     Lyrion's preferences folder, under <code>plugin</code>.</p>
   <h2 id="send">What to include</h2>
   <ul class="plain">
     <li>What you did and what you expected, and when (the time helps find the lines).</li>
@@ -57,7 +51,7 @@
 </main>
 
 <footer>
-  <p class="coffee"><a href="https://buymeacoffee.com/musicd_projects"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" loading="lazy"></a></p>
+  <p class="coffee"><a href="https://buymeacoffee.com/musicd_projects">☕ Buy me a coffee</a></p>
   <p>Mallard · MIT · © 2026 Music Duck · <a href="https://github.com/meltface-80/MusicD-LMS-Remote">Source on GitHub</a><br>
      Lyrion Music Server is a separate project. Qobuz, TIDAL and Tailscale are trademarks of their owners. This is an
      independent project, affiliated with none of them.</p>

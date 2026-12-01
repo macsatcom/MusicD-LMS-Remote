@@ -5,12 +5,78 @@ changed. Work merged into `dev` goes under `## Unreleased` until the owner says 
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
-## Unreleased
+## v1.0.90
 
-- Fixed - An album's Versions lists Qobuz's and TIDAL's other editions (remasters, deluxe and special editions) as well as the library's, in the web app and Mallard: each service is searched for the artist and the title. As in Mandarin, the same title from another year with no edition words is another album, not a version, and each row says where it is from, its year and its quality.
-- Fixed - Settings → LMS server → Plugins → Repositories says the Mallard helper version Lyrion really runs, in the web app and Mallard: "installed and working", or that Lyrion has an older one and to update it (it used to show the server's own copy's number).
-- Fixed - The server's update notes, in the web app and Mallard (Settings → System), read as plain text: no "###", "**" or back-ticks, no sentence broken in the middle, and the whole of a release's notes rather than the first 600 characters cut mid-word.
-- Changed - Mallard's test builds are 0.5.0-tN (versionCode 5000+N), above the v0.4.0 release (4999).
+**Mallard now runs inside Lyrion.** Mallard is a Lyrion plugin (Mallard v1.5.0), and this is the last release of the
+Mallard server in Docker: updating it moves everything into Lyrion by itself.
+
+### Moving from the Docker server, in this order
+
+1. **Add Mallard's repository to Lyrion.** In Mallard or the web page, Settings → System → Move to Lyrion → **Add to
+   Lyrion**; or in Lyrion's Settings → Plugins → Additional repositories, add
+   `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml`.
+2. **Install Mallard in Lyrion.** Lyrion's Settings → Plugins: tick **Mallard** (MusicD Projects), Apply, and let Lyrion
+   restart.
+3. **Update the server** (Settings → System). This update doesn't update the server: once Lyrion runs Mallard it **moves
+   you** — settings, favourites, edits and merges, Dynamic Playlists, Home, Smart Picks, play history, covers and your
+   Tailscale connection go into Lyrion, and the server retires, saying only where Mallard went.
+4. **Update Mallard on the phone** (v0.5.0). It follows the move by itself, to Lyrion's port 9000; the web page goes to
+   `http://<your Lyrion>:9000/mallard/`.
+5. **Remove the old container** once you're happy: Home shows the command, `docker rm -f <its id>` (or delete it in
+   Portainer, Unraid or Synology's Container Manager, and take it out of your docker-compose file). Its data volume can
+   go afterwards.
+
+Lyrion's login and the Discogs, FanArt and YouTube keys stay behind: Lyrion has its own, and the plugin doesn't use the
+others.
+
+### What's new
+
+- **Mallard is a Lyrion plugin**: the web app at `http://<your Lyrion>:9000/mallard/`, the Shelf, the wall display and
+  every screen of the Android app, served by Lyrion itself. No Docker.
+- **Away from home from Lyrion**: switch it on and Mallard fetches Tailscale for Lyrion's own system, checks it and joins
+  your tailnet.
+- **This phone, played by Mallard**: Mallard fetches each track itself — your file, or Qobuz's or TIDAL's — makes it Opus
+  or keeps it bit-perfect, sends it straight to the phone as it is made, and keeps the next ones ready. It carries its
+  own Opus encoder for every system Lyrion runs on.
+- **The move**: the server's last update brings everything into Lyrion, and both apps follow.
+- **Updates on Home**: when Lyrion has plugin updates — Mallard's own among them — Home says so, with Restart LMS (it
+  installs them and restarts Lyrion) and Not Now (asked again in 24 hours). Mallard's own app update the same, with
+  Update Now and Not Now.
+- **Track numbers in the queue**, beside each title as on the album page.
+
+### What's changed
+
+- Settings → System's update row updates **Mallard in Lyrion** (Lyrion downloads it and restarts).
+- The diagnostic log keeps the live file and ten older ones of 8 MB each.
+- Lyrion lists the plugin as **Mallard**, by MusicD Projects, and offers its updates.
+- Record labels have no logos; Lyrion's Qobuz information, MusicBrainz and iTunes name them.
+- While Lyrion's own Don't Stop The Music is enabled, it is the one random-album picker: Mallard's Random album radio is
+  hidden from every player's page and adds nothing.
+- Away from home, Lyrion's own settings pages say they open at home (the tailnet lets in Mallard and nothing else).
+
+### What's fixed
+
+- Away from home, Play after Pause starts again where it stopped.
+- The phone's own settings (Audio Devices) open away from home.
+- The web page no longer comes up blank over a slower link, such as a VPN.
+- Large screens arrive whole on every connection: the Shelf, a big Library page, the diagnostic log.
+- Away from home, plugins' icons show (they were blank squares).
+- A plugin's settings page fits the phone's width.
+- The album page no longer slides its buttons under Back, Edit and Share as it scrolls.
+- Albums by artists with an accented name find their Pitchfork score.
+
+## Mallard v0.5.0
+
+- Added - Follows the move to Lyrion by itself, and shows how to remove the old server.
+- Added - Finds Mallard in Lyrion on the Wi-Fi (port 9000), and signs in to a Lyrion with a password.
+- Added - Home offers Lyrion's plugin updates (Restart LMS / Not Now) and Mallard's own (Update Now / Not Now); Not Now
+  asks again in 24 hours.
+- Added - Track numbers in the queue.
+- Changed - Away from home, every track comes from Mallard in Lyrion by its id, from the place Lyrion starts it.
+- Changed - Settings → System updates Mallard in Lyrion when that is what it uses.
+- Fixed - Play after Pause away from home; the phone's own settings away from home; plugins' icons away from home; a
+  plugin's settings page fits the screen; the Shelf says Mallard, not Mandarin; the album page's buttons no longer slide
+  under Back, Edit and Share.
 
 ## v1.0.89
 

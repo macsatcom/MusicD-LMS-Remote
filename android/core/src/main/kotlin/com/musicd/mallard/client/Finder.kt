@@ -27,6 +27,9 @@ object Finder {
             .map { "$base.$it" }
     }
 
+    /** Each of [hosts] on each of [ports] ("host:port"), host by host in the order given, each host's ports in theirs. */
+    fun targets(hosts: List<String>, ports: List<Int>): List<String> = hosts.flatMap { h -> ports.map { "$h:$it" } }
+
     /**
      * Probe [hosts] with [probe] (true = a MusicD LMS Remote answered there) and
      * return the ones that did, in the order given. [onFound] fires as each is

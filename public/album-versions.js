@@ -6,7 +6,8 @@
  * /api/album/versions). Each row says its edition (or its year) and its source; one a service has and the library
  * hasn't wears ＋ (into that service's library, item 30), one added from a service − (out of it again); the library's own
  * files neither. A tap opens that version. A third tab on a phone (album-page.js setTab), under More in three columns;
- * read when first shown, for a library album only.
+ * read when first shown, for a library album only. ONE TILE PER ALBUM (item 64, lib/albumversions.js): the Library shows
+ * each album's MAIN version; its row says Main, and ⋯ on another copy makes it the main one.
  */
 (() => {
   "use strict";
@@ -62,7 +63,7 @@
       if (key) { const img = document.createElement("img"); img.loading = "lazy"; img.alt = ""; img.src = "/api/image/" + encodeURIComponent(key) + "?size=120"; art.appendChild(img); }
       const words = document.createElement("div"); words.className = "album-version-words";
       const t = document.createElement("div"); t.className = "album-version-title"; t.textContent = v.label;
-      const s = document.createElement("div"); s.className = "album-version-sub"; s.textContent = [FROM[v.source] || v.source, a.year, a.quality].filter(Boolean).join(" · ") + (v.current ? " · Viewing" : "");
+      const s = document.createElement("div"); s.className = "album-version-sub"; s.textContent = [FROM[v.source] || v.source, a.year, a.quality].filter(Boolean).join(" · ") + (v.main ? " · Main" : "") + (v.current ? " · Viewing" : "");
       words.append(t, s); row.append(art, words);
       const c = control(v); if (c) row.appendChild(c);
       const open = () => { if (v.current) return; if (v.kind === "service") { if (w.__openAppAlbum) w.__openAppAlbum(v.row); } else w.__openAlbum(v.album, { filter: null }); };
@@ -85,6 +86,21 @@
     } catch (e) { if (cur === mine) { mine.read = false; wait.textContent = "Couldn’t look for versions: " + /** @type {Error} */ (e).message; } }
   }
   w.__albumVersionsOpen = read;
+
+  // ⋯ on a copy that isn't its album's main version: make it the one the Library shows (item 64; chained after
+  // listen-later.js's rows, which load first)
+  const before = w.__albumMenuExtras;
+  w.__albumMenuExtras = (/** @type {any} */ album) => (before ? before(album) : []).concat(album && Number.isInteger(album.offset) && album.main === false ? [{
+    label: "Make this the main version", onClick: async () => {
+      try {
+        const res = await fetch("/api/album/main", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offset: album.offset }) });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(j.error || "Couldn’t change that");
+        album.main = true; if (cur) cur.read = false;
+        toast("This is now the main version — the Library shows it");
+      } catch (e) { toast(/** @type {Error} */ (e).message, true); }
+    },
+  }] : []);
 
   // three columns: under More, read as the album opens
   const wide = w.matchMedia ? w.matchMedia("(min-aspect-ratio: 9/10) and (min-width: 700px) and (min-height: 600px)") : null;

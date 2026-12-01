@@ -87,17 +87,19 @@ internal fun PluginsPane(client: () -> ServerClient?, onBack: () -> Unit) {
     }
     LaunchedEffect(Unit) { load() }
 
-    fun change(p: LmsPlugin, action: String) {
+    fun changeNamed(name: String, title: String, action: String) {
         val c = client() ?: return
-        busy = p.name
-        toast("${LmsPlugin.doing(action)} ${p.title}…")
+        busy = name
+        toast("${LmsPlugin.doing(action)} $title…")
         scope.launch {
-            withContext(Dispatchers.IO) { runCatching { c.changePlugin(p.name, action) } }.fold(
-                { list = it; toast(if (it.restart) "${p.title}: done — restart LMS to apply it" else "${p.title}: done") },
+            withContext(Dispatchers.IO) { runCatching { c.changePlugin(name, action) } }.fold(
+                { list = it; toast(if (it.restart) "$title: done — restart LMS to apply it" else "$title: done") },
                 { toast(Failure.said(it, "LMS didn't take that")); load() })   // a refusal over LMS's warning: read again, which shows it
+            withContext(Dispatchers.IO) { runCatching { c.lmsHelper() } }.onSuccess { helper = it }   // the helper's row follows (item 68)
             busy = ""
         }
     }
+    fun change(p: LmsPlugin, action: String) = changeNamed(p.name, p.title, action)
     fun ask(p: LmsPlugin, action: String) {
         val question = when (action) {
             "remove" -> "Remove ${p.title} from LMS?"
@@ -117,7 +119,11 @@ internal fun PluginsPane(client: () -> ServerClient?, onBack: () -> Unit) {
             val until = System.currentTimeMillis() + 120_000
             while (System.currentTimeMillis() < until) {
                 val back = withContext(Dispatchers.IO) { runCatching { c.plugins() } }.getOrNull()
-                if (back != null) { list = back; restarting = false; toast("LMS restarted"); return@launch }
+                if (back != null) {
+                    list = back; restarting = false; toast("LMS restarted")
+                    withContext(Dispatchers.IO) { runCatching { c.lmsHelper() } }.onSuccess { helper = it }
+                    return@launch
+                }
                 delay(3_000)
             }
             restarting = false
@@ -132,6 +138,7 @@ internal fun PluginsPane(client: () -> ServerClient?, onBack: () -> Unit) {
             withContext(Dispatchers.IO) { runCatching { if (add != null) c.addPluginRepo(add) else c.removePluginRepo(remove!!) } }.fold(
                 { list = it; if (add != null) toast(PluginRepos.ADDED) },
                 { toast(Failure.said(it, "LMS didn't take that")) })
+            withContext(Dispatchers.IO) { runCatching { c.lmsHelper() } }.onSuccess { helper = it }   // its update may come from this repository (item 68)
             busy = ""
         }
     }
@@ -156,8 +163,12 @@ internal fun PluginsPane(client: () -> ServerClient?, onBack: () -> Unit) {
                     TabPill("Available", tab == "available", Modifier.weight(1f)) { tab = "available" }
                     TabPill(PluginRepos.TAB, tab == "repos", Modifier.weight(1f)) { tab = "repos" }
                 }
-                if (tab == "repos") ReposTab(l.repos, busy == "repos", { u -> repo(u, null) }, { u -> asking = PluginRepos.REMOVE to { repo(null, u) } }, helper)
-                else {
+                if (tab == "repos") {
+                    // the helper's update waits for the restart too (item 68): its button here as well
+                    if (l.restart || restarting) RestartBlock(restarting) { asking = "Restart LMS now? Music stops for a moment while it starts again." to { restart() } }
+                    ReposTab(l.repos, busy == "repos" || busy == PluginRepos.HELPER_NAME, { u -> repo(u, null) }, { u -> asking = PluginRepos.REMOVE to { repo(null, u) } }, helper,
+                        { changeNamed(PluginRepos.HELPER_NAME, PluginRepos.HELPER, "update") })
+                } else {
                     FindField(query) { query = it }
                     if (l.restart || restarting) RestartBlock(restarting) { asking = "Restart LMS now? Music stops for a moment while it starts again." to { restart() } }
                     val groups = if (tab == "installed") l.installed(query) else l.availableByRepo(query)
@@ -238,6 +249,7 @@ private fun PluginRow(p: LmsPlugin, client: () -> ServerClient?, busy: String, r
                 if (p.version.isNotEmpty()) Text(" v${p.version}", color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp)
             }
             p.error?.let { Text(it, color = paletteColor(Palette.DANGER), fontSize = 13.sp) }
+            p.waiting?.let { Text(it, color = paletteColor(Palette.ACCENT), fontSize = 13.sp) }
             if (p.desc.isNotEmpty() && p.desc != p.error) Text(p.desc, color = paletteColor(Palette.TEXT_DIM), fontSize = 13.sp, lineHeight = 18.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             val by = listOf(p.creator, if (p.builtIn) "Part of LMS" else "").filter { it.isNotEmpty() }.joinToString(" · ")
             if (by.isNotEmpty()) Text(by, color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

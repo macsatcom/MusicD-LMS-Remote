@@ -55,7 +55,24 @@ object PhoneStream {
  * (No volume: LMS has this player fixed at 100%, and its volume is the phone's own — ThisPhone.)
  */
 data class RelayCommand(val cmd: String, val seq: Int = 0, val mime: String = "", val fresh: Boolean = false, val play: Boolean = false,
-                        val gainDb: Double? = null, val trackId: String? = null, val text: String = "") {
+                        val gainDb: Double? = null, val trackId: String? = null, val text: String = "",
+                        /** Where in the track Lyrion starts it (a seek, or its resume-by-restart); 0 from the start. */
+                        val startMs: Long = 0,
+                        /** The plugin holds it whole now in the phone's form (a start part-way can seek in it). */
+                        val ready: Boolean = false,
+                        /** Sent by Mallard in Lyrion (its adds carry `ready`); the Docker server's never do. */
+                        val plugin: Boolean = false) {
+    /**
+     * How the phone plays it (owner, 1 Dec: "it's the plugin doing all of it"): BY ITS ID from Mallard — from the phone's
+     * cache when it holds it ([held]), else from the plugin as it is made — whenever it has an id; a start part-way only
+     * where there is a whole file to seek in (held, or [ready]) and only as a fresh start. Otherwise the player's bytes
+     * (no id: a radio stream; or a part-way start into a track still being made). The Docker server's adds keep its own
+     * rule — by id only when held (its file route, LMS's download, once stalled with nothing playing).
+     */
+    fun byId(held: Boolean): String? = trackId?.takeIf {
+        if (!plugin) held && startMs <= 0 else startMs <= 0 || (fresh && (held || ready))
+    }
+
     companion object {
         /** A `data:` line's JSON, or null for anything that isn't a command the phone knows. */
         fun parse(json: String): RelayCommand? {
@@ -66,7 +83,8 @@ data class RelayCommand(val cmd: String, val seq: Int = 0, val mime: String = ""
             if (cmd == "say") return j.optString("text").trim().takeIf { it.isNotEmpty() }?.let { RelayCommand("say", text = it) }
             return RelayCommand(cmd, j.optInt("seq", 0), j.optString("mime"), j.optBoolean("fresh"), j.optBoolean("play"),
                 if (!j.has("gain_db") || j.isNull("gain_db")) null else j.optDouble("gain_db"),
-                j.optString("track_id").takeIf { !j.isNull("track_id") && it.matches(Regex(PhoneStream.TRACK_ID)) })
+                j.optString("track_id").takeIf { !j.isNull("track_id") && it.matches(Regex(PhoneStream.TRACK_ID)) },
+                startMs = j.optLong("start_ms", 0).coerceAtLeast(0), ready = j.optBoolean("ready", false), plugin = j.has("ready"))
         }
 
     }
@@ -91,9 +109,16 @@ fun ServerClient.phoneNote(playerId: String, text: String) {
     post("/api/phone/report", JSONObject().put("player_id", playerId).put("ev", "note").put("text", text.take(400)), 10_000)
 }
 
-/** The next [count] tracks of this phone's queue after the one playing, by LMS id (for its cache ahead). */
-fun ServerClient.phoneAhead(playerId: String, count: Int): List<String> {
-    val a = getJson("/api/phone/ahead?player_id=" + java.net.URLEncoder.encode(playerId, "UTF-8") + "&count=" + count, 15_000).optJSONArray("tracks")
+/**
+ * The next [count] tracks of this phone's queue after the one playing, by LMS id (for its cache ahead). [opus]: the form
+ * the phone keeps them in — Mallard in Lyrion keeps that many READY in that form from then on (item 70, Step 78).
+ */
+fun ServerClient.phoneAhead(playerId: String, count: Int, opus: Boolean = false): List<String> {
+    val a = getJson(aheadPath(playerId, count, opus), 15_000).optJSONArray("tracks")
         ?: return emptyList()
     return (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("id")?.takeIf { id -> id.isNotEmpty() } }
 }
+
+/** The ahead request: the player, how many, and the form when it is Opus. */
+fun aheadPath(playerId: String, count: Int, opus: Boolean): String =
+    "/api/phone/ahead?player_id=" + java.net.URLEncoder.encode(playerId, "UTF-8") + "&count=" + count + if (opus) "&q=opus" else ""

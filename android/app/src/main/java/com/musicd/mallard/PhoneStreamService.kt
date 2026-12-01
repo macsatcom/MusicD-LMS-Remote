@@ -127,13 +127,23 @@ class PhoneStreamService : Service() {
         player?.let { return it }
         // Mandarin's: a connection gone quiet (the Wi-Fi gone as you leave) is given up on in seconds, and fetched again.
         val http = DefaultHttpDataSource.Factory().setConnectTimeoutMs(5_000).setReadTimeoutMs(8_000).setAllowCrossProtocolRedirects(true)
-        val resolving = ResolvingDataSource.Factory(http) { spec ->
+        // A track by its id may still be being made by the plugin (its Opus, or a Qobuz/TIDAL original downloading) when the
+        // phone asks: the plugin sends it as it is made, so its first bytes can be a while coming (owner, 1 Dec: every track
+        // from the plugin). Its fetch waits longer before trying again; the player's bytes keep Mandarin's quick give-up.
+        val slowHttp = DefaultHttpDataSource.Factory().setConnectTimeoutMs(5_000).setReadTimeoutMs(30_000).setAllowCrossProtocolRedirects(true)
+        fun resolver(h: DataSource.Factory) = ResolvingDataSource.Factory(h) { spec ->
             val u = spec.uri.toString()
-            if (u.startsWith("/")) spec.withUri(Uri.parse((Store.client(this)?.address?.baseUrl ?: "") + u)) else spec
+            val base = Store.client(this)?.address?.baseUrl ?: ""
+            val out = if (u.startsWith("/")) spec.withUri(Uri.parse(base + u)) else spec
+            // Lyrion's password (Mallard in Lyrion behind it): to Mallard's own address only.
+            com.musicd.mallard.client.ServerLogin.headerFor(out.uri.toString(), base)?.let { out.withAdditionalHeaders(mapOf("Authorization" to it)) } ?: out
         }
+        val resolving = resolver(http)
+        val resolvingFiles = resolver(slowHttp)
         routed = DataSource.Factory { Relative(resolving.createDataSource()) }
+        val routedFiles = DataSource.Factory { Relative(resolvingFiles.createDataSource()) }
         val cache = StreamCache.get(this)
-        cached = CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(routed)
+        cached = CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(routedFiles)
             .setCacheWriteDataSinkFactory(CacheDataSink.Factory().setCache(cache))
             .setCacheKeyFactory(CacheKeyFactory { spec -> PhoneStream.cacheKey(spec.uri.toString()) ?: spec.key ?: spec.uri.toString() })
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)

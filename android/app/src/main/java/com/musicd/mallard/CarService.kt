@@ -69,13 +69,17 @@ class CarService : MediaBrowserService() {
         }
         work.execute {
             val c = Store.client(app)
-            val items = if (c == null) emptyList() else runCatching { list(c, parentId) }.getOrElse { AppLog.line("CAR", "the list didn't come: ${it.message}", anomaly = true); emptyList() }
+            // A list that doesn't come (away, the phone's connection busy fetching the next track: item 45) leaves the car
+            // what it showed last, never an empty list; one that comes is kept for that.
+            val items = if (c == null) CarPlay.lists[parentId].orEmpty() else runCatching { list(c, parentId) }.fold(
+                { CarPlay.lists[parentId] = it; it },
+                { AppLog.line("CAR", "the list didn't come: ${it.message}" + (if (CarPlay.lists[parentId] != null) "; the last one shown" else ""), anomaly = true); CarPlay.lists[parentId].orEmpty() })
             result.sendResult(items.toMutableList())
         }
     }
 
     private fun list(c: ServerClient, parentId: String): List<MediaBrowser.MediaItem> {
-        val lib = LibraryClient { c.getJson(it) }
+        val lib = LibraryClient { c.getJson(it, CAR_LIST_MS) }
         val items = when (parentId) {
             CarShelf.RANDOM -> CarShelf.random(lib.randomAlbums(CarShelf.COUNT))
             CarShelf.PICKS -> CarShelf.picks(lib.smartPicks()).let { (items, streamed) -> CarPlay.picks.putAll(streamed); items }
@@ -101,19 +105,25 @@ class CarService : MediaBrowserService() {
 
     /** A cover as a picture, 300 square, kept for the car's next look. */
     private fun cover(c: ServerClient, key: String?, image: String?): Bitmap? {
-        val url = key?.let { c.imageUrl(it, 300) } ?: image?.let { c.absoluteUrl(it) } ?: return null
+        val url = key?.let { c.imageUrl(it, 300) } ?: image?.let { c.absoluteUrl(com.musicd.mallard.client.LyrionIcon.path(it)) } ?: return null
         CarPlay.covers[url]?.let { return it }
         return runCatching { c.bytes(url).let { BitmapFactory.decodeByteArray(it, 0, it.size) } }.getOrNull()?.also { if (CarPlay.covers.size < 200) CarPlay.covers[url] = it }
     }
 }
 
 /** What the car's taps play, on this phone (its media session's onPlayFromMediaId, NowPlayingService). */
+/** How long a car list may take: away, on mobile data, the phone's link is shared with the track being fetched (item 45:
+ *  the server answered in 3 ms and the default 8 s still ran out). */
+private const val CAR_LIST_MS = 20_000
+
 internal object CarPlay {
     /** The car is connected: the session stays up however long nothing plays. */
     @Volatile var held = false
     /** A Smart Pick not in the library, by the id the car was given. */
     val picks = ConcurrentHashMap<String, Pick>()
     val covers = ConcurrentHashMap<String, Bitmap>()
+    /** Each list as the car last got it: shown again when the next doesn't come (item 45). */
+    val lists = ConcurrentHashMap<String, List<MediaBrowser.MediaItem>>()
     private val work = Executors.newSingleThreadExecutor { r -> Thread(r, "car").apply { isDaemon = true } }
 
     /** [mediaId] played on this phone: This phone made the room first (at home), then the album played there. */

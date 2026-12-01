@@ -20,7 +20,7 @@ interface Transport {
         throw ServerClient.ServerException(503, "Only with the server")
 }
 
-/** The server, over HTTP at [baseUrl]. Plain HttpURLConnection, no library. MusicD LMS Remote has no sign-in. */
+/** The server, over HTTP at [baseUrl]. Plain HttpURLConnection, no library. Lyrion's password, when it has one: [ServerLogin]. */
 class HttpTransport(private val baseUrl: String) : Transport {
     override fun json(method: String, path0: String, body0: JSONObject?, timeout: Int): JSONObject {
         // Away, every screen's room is this phone's (AwayRooms, Mandarin's AwayRoom).
@@ -73,6 +73,8 @@ class HttpTransport(private val baseUrl: String) : Transport {
             setRequestProperty("Accept", "application/json")
             // Which phone is asking, so the server can offer its own player as "This phone" at home (ThisPhone).
             ThisPhone.deviceId?.let { setRequestProperty("X-Mallard-Device", it) }
+            // Lyrion's sign-in, to Mallard's own address only (Mallard in Lyrion behind Lyrion's password).
+            ServerLogin.headerFor(url, baseUrl)?.let { setRequestProperty("Authorization", it) }
         }
 
     /** Android's connection takes PATCH (Settings → Audio Devices, item 89); one that refuses it has it set underneath. */

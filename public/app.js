@@ -2209,7 +2209,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     meta.className = "album-meta";
     meta.innerHTML = `<div class="album-title"></div><div class="album-artist"></div>`;
     meta.querySelector(".album-title").textContent  = a.title    || "Untitled";
-    meta.querySelector(".album-artist").textContent = a.subtitle || "";
+    meta.querySelector(".album-artist").textContent = a.subtitle || ""; if (a.versions > 1) meta.insertAdjacentHTML("beforeend", `<div class="album-versions-line">${Number(a.versions)} versions</div>`);   // one tile per album (item 64)
 
     btn.appendChild(artWrap);
     btn.appendChild(meta);
@@ -3043,7 +3043,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         tx.appendChild(tt); tx.appendChild(ts);
         const len = document.createElement("span"); len.className = "q-len";
         if (it.length) len.textContent = fmtDuration(it.length);
-        li.appendChild(art); li.appendChild(tx); li.appendChild(len);
+        li.appendChild(art); if (it.tracknum) li.appendChild(Object.assign(document.createElement("span"), { className: "q-num", textContent: String(it.tracknum) })); li.appendChild(tx); li.appendChild(len);   // its number on its album (#345)
 
         if (i !== 0) {
           const rm = document.createElement("button");
@@ -5373,7 +5373,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const radio = live && !!zone.radio;
     // The poll runs every 1.5s; without this guard every tick rewrote the same
     // attributes and classes, invalidating paint for no change.
-    const sig = [live, sh, rp, radio].join("|");
+    const sig = [live, sh, rp, radio, live && !!zone.dstm].join("|");
     if (sig === lastModeSig) return;
     lastModeSig = sig;
 
@@ -5396,7 +5396,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     if (npRadio) {
       npRadio.setAttribute("aria-pressed", radio ? "true" : "false");
       npRadio.classList.toggle("is-on", radio);
-      npRadio.disabled = !live;
+      npRadio.disabled = !live; npRadio.classList.toggle("hidden", !!(zone && zone.dstm));   // Lyrion's DSTM picks the albums: no Mallard radio
     }
   }
 
@@ -6158,7 +6158,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   };
   const DISMISS_KEY = "rra-update-dismissed";
   let applying = false;
-  let pollTimer = null;
+  let pollTimer = null, via = "";   // via: "lyrion" when the plugin answers (its update restarts Lyrion)
 
   const dismissedVer = () => { try { return sessionStorage.getItem(DISMISS_KEY) || ""; } catch (e) { return ""; } };
   const setDismissed = (v) => { try { sessionStorage.setItem(DISMISS_KEY, v); } catch (e) {} };
@@ -6184,12 +6184,12 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     try {
       const r = await fetch("/api/update/status", { cache: "no-store" });
       if (!r.ok) return;
-      const s = await r.json();
+      const s = await r.json(); via = s.via || "";
       const ph = s.apply && s.apply.phase;
       if (ph === "downloading" || ph === "extracting" || ph === "restarting") {
         showProgress(ph); startPoll(s.latest); return;
       }
-      if (s.available && s.latest && s.latest !== dismissedVer()) {
+      if (s.available && s.latest && s.latest !== dismissedVer() && !(via === "lyrion" && window.__pluginUpdates)) {   // in Lyrion: plugin-toast.js speaks for it
         actions.classList.remove("busy"); btnNow.disabled = false;
         toast.classList.remove("is-error");
         btnNow.classList.remove("hidden");
@@ -6231,7 +6231,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     setTimeout(() => {
       if (pollTimer && applying) {
         clearInterval(pollTimer);
-        show("Update is taking a while \u2014 if the app doesn't come back on its own, restart the extension to finish.");
+        show("Update is taking a while \u2014 if the app doesn't come back on its own, restart " + (via === "lyrion" ? "Lyrion" : "the extension") + " to finish.");
       }
     }, 180000);
   }
@@ -6412,7 +6412,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       if (r.ok) {
         const s = await r.json();
         if (s && s.current) {
-          versionEl.textContent = "Mallard server v" + s.current;   // Mallard's words (core SettingsLists.version)
+          versionEl.textContent = (s.via === "lyrion" ? "Mallard in Lyrion v" : "Mallard server v") + s.current;   // Mallard's words (core SettingsLists.version)
           versionLoaded = true;
         }
       }
@@ -7750,7 +7750,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   if (localStorage.getItem(DISMISS_KEY)) return;
   fetch("/api/update/status", { cache: "no-store" })
     .then((r) => r.json())
-    .then((s) => { if (!s.is_docker) banner.classList.remove("hidden"); })
+    .then((s) => { if (!s.is_docker && s.via !== "lyrion") banner.classList.remove("hidden"); })   // the plugin updates through Lyrion
     .catch(() => { /* migration banner is non-critical; stays hidden on error */ });
   if (dismiss) {
     dismiss.addEventListener("click", () => {

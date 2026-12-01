@@ -67,6 +67,9 @@ internal fun LabelScreen(name: String, zoneId: String, client: () -> ServerClien
     var albums by remember(name) { mutableStateOf<List<AlbumSummary>?>(null) }
     var failed by remember(name) { mutableStateOf<String?>(null) }
     var logo by remember { mutableStateOf(false) }
+    // Set logo is the Mallard SERVER's (Discogs' logos); Mallard in Lyrion keeps no label logos (owner): not offered there
+    var logos by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { val c = client() ?: return@LaunchedEffect; logos = withContext(Dispatchers.IO) { runCatching { !c.health().inLyrion }.getOrDefault(false) } }
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(name, reload) {
         val c = client() ?: return@LaunchedEffect
@@ -82,7 +85,7 @@ internal fun LabelScreen(name: String, zoneId: String, client: () -> ServerClien
             Column {
                 WallHead(name, prefs, (failed ?: if (albums?.isEmpty() == true) "No albums found for this label." else null)?.let { it to (failed != null) })
                 if (shown.isNotEmpty()) Text(if (shown.size == 1) "1 album" else "${shown.size} albums", Modifier.padding(top = 4.dp), color = paletteColor(Palette.TEXT_DIM), fontSize = 13.sp)
-                Row(Modifier.padding(top = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (logos) Row(Modifier.padding(top = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActPill("Set logo", false) { logo = true }
                 }
             }

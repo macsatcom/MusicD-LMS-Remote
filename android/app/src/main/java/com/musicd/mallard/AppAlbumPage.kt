@@ -169,7 +169,8 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         val sleeve = minOf(maxWidth * 0.67f, 300.dp)   // read here: the list's items can't reach the box's width
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         val tabsScroll = androidx.compose.foundation.rememberScrollState()
-        val held = rememberHeldTabs(listState)
+        val topPx = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.roundToPx() }   // the corner buttons' room
+        val held = rememberHeldTabs(listState, topPx)
         LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = listState, contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
             item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Sleeve(cover, sleeve, 10.dp) } }
             item { Head(row, centred = true) }
@@ -179,7 +180,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
             if (about != null) phoneTabs(tab, 0, tabsScroll) { tab = it }
             if (about != null && tab == "about") aboutLines(extras, told, client, ::openUrl) else trackLines(rows, row, note, onAct, onMore)
         }
-        if (about != null) HeldTabs(held, tab, 0, tabsScroll) { tab = it }
+        if (about != null) HeldTabs(held, topPx, 64.dp, tab, 0, tabsScroll) { tab = it }
     }
 }
 

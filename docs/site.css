@@ -69,6 +69,8 @@ header.hero img.logo {
 }
 header.hero h1 { font-family: var(--serif); font-size: 34px; margin-top: 26px; font-weight: 400; }
 header.hero p.tag { color: var(--muted); max-width: 640px; margin: 10px auto 0; font-size: 16px; }
+header.hero p.repo { color: var(--muted); max-width: 640px; margin: 18px auto 0; font-size: 14px; line-height: 1.7; }
+header.hero p.repo code { word-break: break-all; }
 .badges { margin-top: 18px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .badge {
   display: inline-block; font-size: 12.5px; font-weight: 600;
@@ -426,9 +428,7 @@ ol.steps li span { font-size: 13.5px; color: var(--muted); }
 /* ---------- Buy Me a Coffee: in the hero, and small in every footer ---------- */
 header.hero p.coffee { margin-top: 20px; font-size: 14px; color: var(--muted); display: flex; gap: 10px 14px;
   align-items: center; justify-content: center; flex-wrap: wrap; }
-p.coffee img { display: block; height: 44px; width: auto; }
 footer p.coffee { display: flex; justify-content: center; margin-bottom: 14px; }
-footer p.coffee img { height: 34px; }
 
 /* A phone: the language, Contents and Downloads in one row, the icon left out (Contents goes to the same page), and
    a long word for Contents in another language cut short rather than pushing the row off the screen. */
@@ -442,7 +442,7 @@ footer p.coffee img { height: 34px; }
   header.pagehead a.back, header.pagehead a.pill { padding: 6px 10px; }
 }
 
-/* ---------- the Docker configurator (install.html) ---------- */
+/* ---------- forms, notes and code boxes ---------- */
 /* ---------- configurator ---------- */
 .cfg {
   background: var(--panel);

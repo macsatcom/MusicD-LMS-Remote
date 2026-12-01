@@ -6,7 +6,11 @@ import org.json.JSONObject
  * What /api/status says about a MusicD LMS Remote server — enough to know it is the right one: [connected] whether it
  * reaches its Lyrion Music Server, [lms] that server's name, [rooms] its players.
  */
-data class Health(val version: String, val connected: Boolean, val lms: String, val rooms: Int, val tailscale: String? = null) {
+data class Health(val version: String, val connected: Boolean, val lms: String, val rooms: Int, val tailscale: String? = null,
+                  /** Mallard served by its plugin inside Lyrion (app "mallard"), not by the Mallard server. */
+                  val inLyrion: Boolean = false,
+                  /** A server that has MOVED everything into Lyrion and retired (Step 80): it only says where ([movedTo]). */
+                  val retired: Boolean = false, val movedTo: String? = null) {
     companion object {
         fun parse(j: JSONObject): Health {
             // Every MusicD LMS Remote answers with "paired"; newer ones also name themselves.
@@ -17,7 +21,10 @@ data class Health(val version: String, val connected: Boolean, val lms: String, 
                 lms = j.optString("core_name", "").takeIf { !j.isNull("core_name") } ?: "",
                 rooms = j.optInt("zone_count", 0),
                 // The server's own address on the tailnet ("http://100.x.y.z:3390") while its built-in Tailscale serves.
-                tailscale = if (!j.has("tailscale") || j.isNull("tailscale")) null else j.optString("tailscale").ifEmpty { null }
+                tailscale = if (!j.has("tailscale") || j.isNull("tailscale")) null else j.optString("tailscale").ifEmpty { null },
+                inLyrion = j.optString("app") == "mallard",
+                retired = j.optBoolean("retired", false),
+                movedTo = if (!j.has("moved_to") || j.isNull("moved_to")) null else j.optString("moved_to").ifEmpty { null }
             )
         }
     }

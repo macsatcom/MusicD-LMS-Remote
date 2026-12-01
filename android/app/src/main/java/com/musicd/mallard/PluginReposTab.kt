@@ -41,7 +41,8 @@ import com.musicd.mallard.client.PluginRepos
  */
 
 @Composable
-internal fun ReposTab(repos: List<String>, busy: Boolean, onAdd: (String) -> Unit, onRemove: (String) -> Unit, helper: com.musicd.mallard.client.LmsHelper? = null) {
+internal fun ReposTab(repos: List<String>, busy: Boolean, onAdd: (String) -> Unit, onRemove: (String) -> Unit, helper: com.musicd.mallard.client.LmsHelper? = null,
+    onUpdateHelper: () -> Unit = {}) {
     var url by remember { mutableStateOf("") }
     val add = { if (!busy && url.isNotBlank()) { onAdd(url); url = "" } }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -50,9 +51,13 @@ internal fun ReposTab(repos: List<String>, busy: Boolean, onAdd: (String) -> Uni
         if (h != null && (h.repo != null || h.installed)) {
             Text(PluginRepos.HELPER, color = paletteColor(Palette.TEXT), fontSize = 15.sp, fontWeight = FontWeight.W600)
             Text(PluginRepos.HELPER_NOTE, color = paletteColor(Palette.TEXT_DIM), fontSize = 14.sp, lineHeight = 20.sp)
-            val said = PluginRepos.helperSaid(h, repos)
-            if (said != null) Text(said, color = paletteColor(Palette.ACCENT), fontSize = 14.sp)
-            else h.repo?.let { r -> PluginPill(PluginRepos.HELPER_ADD, true, if (busy) Modifier else Modifier.clickable { onAdd(r) }) }
+            PluginRepos.helperSaid(h, repos)?.let { Text(it, color = paletteColor(Palette.ACCENT), fontSize = 14.sp) }
+            // item 68: the update where it is said, and this server's repository when Lyrion's doesn't offer the newer one
+            when (PluginRepos.helperDo(h, repos)) {
+                "add" -> h.repo?.let { r -> PluginPill(PluginRepos.HELPER_ADD, true, if (busy) Modifier else Modifier.clickable { onAdd(r) }) }
+                "server" -> h.repo?.let { r -> PluginPill(PluginRepos.HELPER_SERVER, true, if (busy) Modifier else Modifier.clickable { onAdd(r) }) }
+                "update" -> PluginPill(PluginRepos.HELPER_UPDATE, true, if (busy) Modifier else Modifier.clickable { onUpdateHelper() })
+            }
             Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(min = 1.dp, max = 1.dp).background(paletteColor(Palette.BORDER)))
         }
         Text(PluginRepos.NOTE, color = paletteColor(Palette.TEXT_DIM), fontSize = 14.sp, lineHeight = 20.sp)

@@ -73,13 +73,31 @@ class PluginsTest {
     @Test fun `Mallard's helper plugin in the Repositories tab (item 59)`() {
         val h = LmsHelper.parse(JSONObject("""{"repo":"http://192.168.1.5:3390/lms-helper/repo.xml","installed":false,"version":"1.0.0"}"""))
         assertEquals(null, PluginRepos.helperSaid(h, emptyList()))   // neither: the Add button
-        assertEquals("Mallard's repository is added — install Mallard helper under Available.", PluginRepos.helperSaid(h, listOf(h.repo!!)))
+        assertEquals("Mallard's repository is added — install Mallard under Available.", PluginRepos.helperSaid(h, listOf(h.repo!!)))
         // item 62: the version LYRION runs, not the server's copy
         val on = LmsHelper.parse(JSONObject("""{"repo":null,"installed":true,"version":"1.1.0","running":"1.1.0","update":false}"""))
-        assertEquals("Mallard helper 1.1.0 is installed and working.", PluginRepos.helperSaid(on, emptyList()))
-        val old = LmsHelper.parse(JSONObject("""{"repo":null,"installed":true,"version":"1.1.0","running":"1.0.0","update":true}"""))
-        assertEquals("Lyrion has Mallard helper 1.0.0; 1.1.0 is available — update it under Installed, then restart Lyrion.", PluginRepos.helperSaid(old, emptyList()))
-        assertEquals("Mallard helper is installed, but it didn't say its version.", PluginRepos.helperSaid(h.copy(installed = true), emptyList()))
+        assertEquals("Mallard 1.1.0 is installed and working.", PluginRepos.helperSaid(on, emptyList()))
+        assertEquals("add", PluginRepos.helperDo(h, emptyList())); assertEquals(null, PluginRepos.helperDo(h, listOf(h.repo!!)))
+        assertEquals(null, PluginRepos.helperDo(on, emptyList()))
+        // item 68: an update only when LYRION offers one (its repository can be behind this server: the website follows main)
+        val repo = "http://192.168.1.5:3390/lms-helper/repo.xml"
+        val offered = LmsHelper.parse(JSONObject("""{"repo":"$repo","installed":true,"version":"1.2.0","running":"1.1.0","update":true,"offered":"1.2.0","behind":true,"added":true}"""))
+        assertEquals("Lyrion has Mallard 1.1.0; 1.2.0 is ready to install.", PluginRepos.helperSaid(offered, emptyList()))
+        assertEquals("update", PluginRepos.helperDo(offered, emptyList()))
+        val behind = offered.copy(update = false, offered = null, added = false)
+        assertEquals("Lyrion has Mallard 1.1.0; this server has 1.2.0, which the repository Lyrion uses for it doesn't offer yet. Add this server's repository to get it.",
+            PluginRepos.helperSaid(behind, emptyList()))
+        assertEquals("server", PluginRepos.helperDo(behind, emptyList()))
+        assertEquals("Lyrion has Mallard 1.1.0; this server has 1.2.0. Lyrion reads its repositories every five minutes — Update shows here once it offers it.",
+            PluginRepos.helperSaid(behind.copy(added = true), emptyList()))
+        assertEquals(null, PluginRepos.helperDo(behind.copy(added = true), emptyList()))
+        val waits = offered.copy(update = false, waiting = true)
+        assertEquals("The new Mallard is downloaded — restart Lyrion to use it.", PluginRepos.helperSaid(waits, emptyList()))
+        assertEquals(null, PluginRepos.helperDo(waits, emptyList()))
+        // a plugin LMS no longer lists while it waits: the server's words, no buttons
+        val held = LmsPlugin.parse(JSONObject("""{"name":"MaterialSkin","title":"Material Skin","state":"enabled","can":[],"waiting":"Updated to 5.9.3 — LMS uses it once it restarts"}"""))
+        assertEquals("Updated to 5.9.3 — LMS uses it once it restarts", held.waiting); assertEquals(emptyList<String>(), held.can)
+        assertEquals("Mallard is installed, but it didn't say its version.", PluginRepos.helperSaid(h.copy(installed = true), emptyList()))
         assertEquals(null, LmsHelper.parse(JSONObject("""{"repo":null,"installed":false,"version":"1.0.0"}""")).repo)
     }
 }

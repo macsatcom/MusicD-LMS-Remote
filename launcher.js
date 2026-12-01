@@ -39,6 +39,33 @@ function applyStagedIfReady() {
   }
 }
 
+// THE MOVE to Lyrion (bug-list item 70, Step 80): asked for (data/move-requested, lib/move-routes.js), it runs HERE, with
+// the app stopped; once moved (data/moved.json) the app never starts again — this container only says where Mallard went
+// (lib/retired.js) until its owner removes it.
+const DATA = path.join(DIR, "data");
+const say = (/** @type {any[]} */ ...a) => console.log("[launcher]", ...a);
+function moved() { try { return JSON.parse(fs.readFileSync(path.join(DATA, "moved.json"), "utf8")); } catch (e) { return null; } }
+function retire(/** @type {any} */ m) {
+  const pkg = require("./package.json");
+  // a stop ends it at once (the app's handlers, from before the move, would wait on a child that is gone)
+  for (const sig of ["SIGINT", "SIGTERM"]) { process.removeAllListeners(sig); process.on(sig, () => process.exit(0)); }
+  require("./lib/retired").serveRetired({ port: Number(process.env.PORT) || 3390, moved: m, version: pkg.version, app: "musicd-lms-remote", log: say });
+}
+async function moveIfAsked() {
+  const asked = path.join(DATA, "move-requested");
+  if (!fs.existsSync(asked)) return;
+  fs.rmSync(asked, { force: true });
+  say("moving to Lyrion…");
+  try { await require("./lib/move").move({ dataDir: DATA, version: require("./package.json").version, log: say }); }
+  catch (e) { say("the move failed:", /** @type {Error} */ (e).message); }
+}
+async function boot() {
+  await moveIfAsked();
+  const m = moved();
+  if (m) return retire(m);
+  start();
+}
+
 function start() {
   const child = spawn(process.execPath, [path.join(DIR, "index.js")], {
     cwd: DIR,
@@ -51,7 +78,7 @@ function start() {
     if (code === UPDATE_EXIT) {
       console.log("[launcher] update requested; applying and restarting...");
       applyStagedIfReady();
-      setTimeout(start, 500); // brief gap so the HTTP port is fully released
+      setTimeout(() => { boot().catch((e) => { say("boot:", e.message); start(); }); }, 500); // brief gap so the HTTP port is fully released
     } else {
       console.log("[launcher] index.js exited (code=" + code + ", signal=" + signal + "); stopping.");
       process.exit(code == null ? 0 : code);
@@ -64,4 +91,4 @@ function start() {
 }
 
 console.log("[launcher] starting MusicD LMS Remote (auto-update enabled)");
-start();
+boot().catch((e) => { say("boot:", e.message); start(); });

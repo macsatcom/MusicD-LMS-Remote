@@ -3,8 +3,11 @@ package com.musicd.mallard.client
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** A track to come in a room's queue; the first is the one playing. */
-data class QueueItem(val id: Long, val title: String, val subtitle: String, val album: String, val imageKey: String?, val lengthSeconds: Int?)
+/** A track to come in a room's queue; the first is the one playing. [trackNum]: its number on its album (issue #345). */
+data class QueueItem(
+    val id: Long, val title: String, val subtitle: String, val album: String, val imageKey: String?, val lengthSeconds: Int?,
+    val trackNum: Int? = null,
+)
 
 /** A track the room has played, as the queue's "played earlier" lists it. */
 data class Played(
@@ -54,7 +57,8 @@ data class QueueView(val items: List<QueueItem>, val history: List<Played>) {
         fun parse(j: JSONObject): QueueView {
             val items = rows(j.optJSONArray("items")).map {
                 QueueItem(it.optLong("queue_item_id"), it.optString("title", ""), it.optString("subtitle", ""), it.optString("album", ""),
-                    it.str("image_key"), if (it.isNull("length")) null else it.optInt("length"))
+                    it.str("image_key"), if (it.isNull("length")) null else it.optInt("length"),
+                    it.optInt("tracknum", 0).takeIf { n -> n > 0 })
             }
             val history = rows(j.optJSONArray("history")).map {
                 Played(it.optString("track", ""), it.optString("artist", ""), it.optString("album", ""), it.str("image_key"),

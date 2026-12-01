@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -140,7 +141,7 @@ internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: A
             val p = picks
             val at = p?.indexOf(it.id) ?: -1
             // The track playing (the first) on the raised ground, as the page's .is-current row.
-            QueueRow(client, it.imageKey, it.title, it.subtitle, it.lengthSeconds?.let { s -> NowPlayingView.clock(s.toDouble()) }.orEmpty(), if (at >= 0) at + 1 else null, false,
+            QueueRow(client, it.imageKey, it.title, it.subtitle, it.lengthSeconds?.let { s -> NowPlayingView.clock(s.toDouble()) }.orEmpty(), if (at >= 0) at + 1 else null, false, it.trackNum,
                 Modifier.parity("queue.track", Contract.label("queue.track", 0, it.title)).let { m -> if (i == 0) m.background(paletteColor(Palette.BG_ELEV_2)) else m }.combinedClickable(
                     onLongClick = { if (p == null) picks = listOf(it.id) },
                     onClick = {
@@ -157,9 +158,9 @@ internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: A
     ask?.let { (message, yes) -> ConfirmDialog(message) { ok -> ask = null; if (ok) yes() } }
 }
 
-/** One row of the queue: its cover, title and artist, its length; [pick], its place in a selection. */
+/** One row of the queue: its cover, title and artist, its length; [pick], its place in a selection; [trackNum], its number on its album. */
 @Composable
-private fun QueueRow(client: () -> ServerClient?, imageKey: String?, title: String, sub: String, length: String, pick: Int?, skipped: Boolean, modifier: Modifier) {
+private fun QueueRow(client: () -> ServerClient?, imageKey: String?, title: String, sub: String, length: String, pick: Int?, skipped: Boolean, trackNum: Int?, modifier: Modifier) {
     var cover by remember(imageKey) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(imageKey) {
         val c = client() ?: return@LaunchedEffect
@@ -173,6 +174,8 @@ private fun QueueRow(client: () -> ServerClient?, imageKey: String?, title: Stri
         Box(Modifier.size(52.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
             cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp)) }
         }
+        // its number on its album, left of the title as on the album page (issue #345): dim, the width of two figures
+        if (trackNum != null) Text("$trackNum", Modifier.width(22.dp), fontSize = 13.sp, lineHeight = 21.sp, color = paletteColor(Palette.TEXT_FAINT), textAlign = TextAlign.End, maxLines = 1)
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.W600, color = paletteColor(Palette.MODAL_TEXT), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(sub, fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

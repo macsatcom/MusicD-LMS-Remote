@@ -1673,10 +1673,19 @@
 
         <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label">Updates</span>
+            <span class="settings-label" id="update-label">Updates</span>
             <button id="check-update-btn" class="settings-update-btn" type="button">Check for updates</button>
           </div>
           <div id="settings-release-notes" class="settings-release-notes hidden"></div>
+        </div>
+
+        <!-- The move to Lyrion (settings-move.js, lib/move-routes.js; Mallard's Settings → System): item 70, Step 80. -->
+        <div class="settings-block hidden" id="move-block">
+          <div class="settings-row">
+            <span class="settings-label">Move to Lyrion</span>
+            <button id="move-btn" class="settings-update-btn" type="button">Add to Lyrion</button>
+          </div>
+          <div id="move-note" class="settings-release-notes" style="white-space: pre-line"></div>
         </div>
 
         <!-- The diagnostic log (diag-log.js, lib/diagnostics.js; Mallard's Settings → System): off unless switched on. -->
@@ -1693,14 +1702,14 @@
             <span class="settings-label">Log</span>
             <a class="settings-update-btn" id="diag-download" href="/api/diagnostics/log" download>Download</a>
           </div>
-          <div class="settings-note">One file: this server's log, with Mallard's and this page's lines while logging is on, and Lyrion's own server and scanner logs. Look through it before you send it.</div>
+          <div class="settings-note">One file: Mallard's log in Lyrion, with the app's and this page's lines while logging is on, and Lyrion's own server and scanner logs. Look through it before you send it.</div>
         </div>
 
         <!-- Backup and restore (settings-backup.js, lib/backup.js; Mallard's Settings → System): bug-list item 41. -->
         <div class="settings-divider"></div>
         <div class="settings-block" id="backup-block">
           <div class="settings-row">
-            <span class="settings-label">Backup <button class="settings-info-btn" data-info="Everything this server keeps of its own: its settings (the Lyrion connection and your keys too), favourites, album edits and merges, Dynamic Playlists, label choices, play history, Smart Picks and rescued covers. One file each, kept in the server's data folder (outside the container); ten are kept, the oldest dropped. Restore puts one back, keeping a copy of how things were just before, then restarts the server. A backup can be downloaded to keep on your phone or computer, and brought back with Restore from a file. There is no passphrase: keep the file somewhere safe." aria-label="Info">ⓘ</button></span>
+            <span class="settings-label">Backup <button class="settings-info-btn" data-info="Everything Mallard keeps of its own: its settings, favourites, album edits and merges, Dynamic Playlists, label choices, play history, Smart Picks and rescued covers. One file each, kept with Lyrion's own settings (its prefs folder, under plugin/mallard-backups); ten are kept, the oldest dropped. Restore puts one back, keeping a copy of how things were just before; nothing restarts. A backup can be downloaded to keep on your phone or computer and brought back with Restore from a file. There is no passphrase: keep the file somewhere safe." aria-label="Info">ⓘ</button></span>
             <button class="settings-update-btn" id="backup-now" type="button">Back up now</button>
           </div>
           <div class="settings-row">
@@ -1821,6 +1830,7 @@
   <script src="/sharecard-layout.js"></script>
   <script src="/sharecard.js"></script>
   <script src="/play-watch.js"></script>
+  <script src="/moved.js"></script>
   <script src="/source-badge.js"></script>
   <script src="/screen-keep.js"></script>
   <script src="/app.js"></script>
@@ -1834,6 +1844,7 @@
   <script src="/np-quality.js"></script>
   <script src="/diag-log.js"></script>
   <script src="/lms-plugins.js"></script>
+  <script src="/lms-embed-fix.js"></script>
   <script src="/home-head.js"></script>
   <script src="/listen-later.js"></script>
   <script src="/album-page.js"></script>
@@ -1848,6 +1859,10 @@
   <script src="/artist-disc.js"></script>
   <script src="/album-versions.js"></script>
   <script src="/settings-backup.js"></script>
+  <script src="/settings-move.js"></script>
+  <script src="/update-words.js"></script>
+  <script src="/plugin-toast.js"></script>
+  <script src="/in-lyrion.js"></script>
   <script src="/smart-picks-tune.js"></script>
   <script src="/smart-picks-why.js"></script>
 </body>

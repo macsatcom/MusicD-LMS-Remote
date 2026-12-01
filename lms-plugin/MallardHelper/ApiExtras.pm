@@ -1,0 +1,96 @@
+package Plugins::MallardHelper::ApiExtras;
+
+# AN ALBUM PAGE'S ABOUT, SERVED BY LYRION (bug-list item 70, Step 5): GET /mallard/api/album/extras?title=&artist= — a
+# port of the server's route: the year the library holds for it, the review from the Music & Artist Information plugin
+# (by its album id first, then its names; fifteen seconds; kept thirty days, a day when there is none), Pitchfork's score,
+# Best New Music flag and link (Pitchfork.pm: never its text), whether the share card carries the review, and its record
+# label as the Labels screen groups it (ApiLabels.pm).
+
+use strict;
+use utf8;
+use Time::HiRes ();
+use Plugins::MallardHelper::Ask;
+use Plugins::MallardHelper::ArtistInfo;
+use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::Pitchfork;
+use Plugins::MallardHelper::Search;
+
+use constant HIT => 30 * 24 * 60 * 60;
+use constant MISS => 24 * 60 * 60;
+use constant ATTRIBUTION => 'Music & Artist Information (LMS)';
+my %kept;   # key → { at, v }
+my %waiting;
+my $n = 0;
+
+sub routes { ('album/extras' => \&_route) }
+
+sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
+sub _s { my $v = shift; Plugins::MallardHelper::JS::truthy($v) ? Plugins::MallardHelper::JS::str($v) : '' }
+sub _norm { Plugins::MallardHelper::Search::normalize(shift) // '' }
+
+# The plugin's review of an album ({ albumId, title, artist }): { text, attribution }, or undef, to [cb].
+sub albumReview {
+	my ($a, $cb) = @_;
+	return $cb->(undef) unless length $a->{title};
+	my $key = _norm($a->{artist}) . '||' . _norm($a->{title});
+	my $hit = $kept{$key};
+	return $cb->($hit->{v}) if $hit && time() - $hit->{at} <= ($hit->{v} ? HIT : MISS);
+	return push @{ $waiting{$key} }, $cb if $waiting{$key};
+	$waiting{$key} = [$cb];
+	my $done = sub { my $v = shift; $kept{$key} = { at => time(), v => $v }; $_->($v) for @{ delete $waiting{$key} || [] } };
+	Plugins::MallardHelper::ApiArtistInfo::available(sub {
+		return $done->(undef) unless shift;
+		# its album id first (the plugin then uses what Lyrion stores for the files), its names after
+		my @cmds = ((defined $a->{albumId} && length $a->{albumId} ? (['musicartistinfo', 'albumreview', "album_id:$a->{albumId}"]) : ()),
+			['musicartistinfo', 'albumreview', "album:$a->{title}", (length $a->{artist} ? ("artist:$a->{artist}") : ())]);
+		my $next; $next = sub {
+			my $cmd = shift @cmds or do { undef $next; return $done->(undef) };
+			Plugins::MallardHelper::Ask::ask(undef, $cmd, sub {
+				my $text = Plugins::MallardHelper::ArtistInfo::maiText(shift, 'albumreview');
+				return $next->() unless defined $text;
+				undef $next; $done->({ text => $text, attribution => ATTRIBUTION });
+			});
+		};
+		$next->();
+	});
+}
+
+sub _deadline {
+	my ($secs, $look, $cb) = @_;
+	my ($answered, $key) = (0, 'mallard-extras-' . ++$n);
+	my $once = sub { return if $answered++; Slim::Utils::Timers::killTimers($key, \&_late); $cb->(@_) };
+	Slim::Utils::Timers::setTimer($key, Time::HiRes::time() + $secs, \&_late, sub { $once->(undef) });
+	$look->($once);
+}
+sub _late { my (undef, $fail) = @_; $fail->() }
+
+sub _route {
+	my ($q, $done) = @_;
+	my ($title, $artist) = (_s(_q($q->{title})), _s(_q($q->{artist})));
+	return $done->(400, { error => 'title query parameter required' }) unless length $title;
+	Plugins::MallardHelper::Index::ready(sub {
+		my $ix = shift;
+		# the library's year: the title the same, the artist (when given) within its artist line
+		my ($nt, $na) = (_norm($title), _norm($artist));
+		# the library's records by their title, through the index's own table (each album's normalised title was worked
+		# out again for the whole library on every album page)
+		my ($rec) = grep { !length $na || index($_->{nArtist} // _norm($_->{subtitle}), $na) >= 0 } @{ $ix ? (Plugins::MallardHelper::Search::byNTitle($ix->{records})->{$nt} || []) : [] };
+		my $year = $rec && defined $rec->{year} ? 0 + $rec->{year} : undef;
+		my (%got, $left);
+		$left = 2;
+		my $both = sub {
+			return if --$left;
+			my ($pf, $review) = @got{qw(pf review)};
+			my $label = Plugins::MallardHelper::ApiLabels::shownLabel($title, $artist);   # the album's label as the Labels screen groups it
+			my $album = defined $label || defined $year || $pf || $review ? {
+				description => ($review ? $review->{text} : undef), descriptionSource => ($review ? $review->{attribution} : undef),
+				year => $year, label => $label, url => ($pf ? $pf->{url} : undef), source => ($pf ? 'Pitchfork' : undef),
+				score => ($pf ? $pf->{score} : undef), isBestNewMusic => ($pf ? $pf->{isBestNewMusic} : \0) } : undef;
+			$done->(200, { year => $year, album => $album, artist => undef, card => { review => Plugins::MallardHelper::ApiSettings::_review() } });
+		};
+		Plugins::MallardHelper::Pitchfork::lookup($title, $artist, sub { $got{pf} = shift; $both->() });
+		_deadline(15, sub { albumReview({ albumId => ($rec ? $rec->{id} : undef), title => $title, artist => $artist }, shift) }, sub { $got{review} = shift; $both->() });
+	});
+}
+
+1;

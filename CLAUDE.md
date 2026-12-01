@@ -187,10 +187,11 @@ tags, no automatic releases, no cluttered history.
     sweep can recognise it.
 - **Duplicated logic that must stay in step**:
   - `FavouriteKey.kt` is a THIRD copy of `keyFor()` (after lib/favourites.js
-    and app.js); `FavouriteKeyTest` carries the server's cases.
+    and app.js); `FavouriteKeyTest` carries the server's cases. The plugin's
+    `Favourites.pm` is the FOURTH (lib/plugin-parity.test.js holds it).
   - `Artists.kt` is a third copy of the artist split (ANY_SPLIT_RE /
     ARTIST_SPLIT_RE).
-  - Change one copy, change all three.
+  - Change one copy, change all of them.
   - The SHARE CARD is drawn twice, from one layout: `public/sharecard-layout.js`
     (+ `sharecard.js`, `share-sheet.js`) and Mallard's `ShareCard.kt`
     (`CardLayout`, + `ShareCardPainter.kt`, `ShareSheet.kt`). The owner rule is
@@ -329,7 +330,8 @@ tags, no automatic releases, no cluttered history.
 - **Pitchfork Reviews** (`lib/pitchforkreviews.js`): a review row is "Artist - Album" over "Score 8.4/10 · date · genre
   - CAPSULE". Its label is CUT to the first line before the engine sees it, and the ONLY thing read from the second is
   the score at its very start (`SCORE`, one translated word then N.N/10, anchored) — so the tile is album, artist ·
-  score. The engine's REVIEW_TEXT_TAGS guard stays as the second wall; `lib/pitchforkreviews.test.js` proves no text
+  score. A review PAGE's title is the opening row's whole label (Lyrion's): quiet keeps its first line, drops window.textarea
+  (item 72). The engine's REVIEW_TEXT_TAGS guard stays as the second wall; `lib/pitchforkreviews.test.js` proves no text
   leaves even with one wall down. Lists are read WHOLE (500): the withheld text rows would otherwise leave LMS's count
   promising rows ("More (3 of 5)"). Names come from favorites_url's &a=/&al= (an artist may contain " - ").
   THE SIDE MENU'S PITCHFORK, QOBUZ AND TIDAL ARE THEIR PLUGINS' PAGES (owner): web `apps-browser.js` `standIn` catches
@@ -362,11 +364,18 @@ tags, no automatic releases, no cluttered history.
   `/api/streaming/library`.
   VERSIONS SEARCH "artist title" on each service (item 63: the artist-page walk found none on real pages), all at
   once, 15 s each; MANDARIN'S RULE: the same title, another year, no edition words is ANOTHER record (Peter Gabriel's).
+  EVERY COPY IS A VERSION (item 67) except the library's own import from that same service — never hide a service's copy
+  because the library has the album from elsewhere, nor because the MPP marked it the library's by name. `?debug=1`.
+  ONE TILE PER ALBUM (item 64, `lib/albumversions.js`): the library's copies grouped by Mandarin's rules; `index.shown`
+  (the main versions) is what every LIST reads (`index.shown || index.records`), `index.records`/`byId`/`byOffset` keep
+  EVERY copy (opening, playing, matching, Smart Picks' owned checks, MPP's album_offset, merges must see them all).
+  Regrouped after loadRecords, when the formats land (the main is the best copy) and after an edit; a list that maps an
+  LMS row or a name to a record maps a non-main copy to its main (`versionOf`). The choice: data/album-versions.json.
 - **Backup and restore** (`lib/backup.js`; owner, item 41): ONE JSON file per backup in data/backups (the volume), the
   server's own STATE files and artwork/ — never caches, logs, or `tailscale/` (the node's identity). Ten of manual,
   scheduled and uploaded together, three "before" apart. A restore writes a "before" backup first, then the files, then
   exits 75 (the updater's restart: Docker's restart policy brings it back). Uploads are raw bytes (`express.raw`, sent
-  as application/octet-stream: the global JSON parser's limit would refuse a big one). A new state file goes in STATE.
+  as application/octet-stream: the global JSON parser's limit would refuse a big one). A new state file goes in STATE (and lib/pluginstore.js DOCS).
 - **Mallard helper** (`lms-plugin/MallardHelper`, Perl; `lib/lmshelper.js`; owner, item 59): Mallard's OWN Lyrion plugin,
   for what JSON-RPC can't give. It registers only `mallard …` commands and only CALLS the Qobuz/TIDAL plugins' own
   functions, read-only, each guarded (enabled, `->can`, `eval`, a 20 s time-out, answered ONCE); a service that can't
@@ -377,10 +386,204 @@ tags, no automatic releases, no cluttered history.
   THE FIXED PUBLIC ADDRESS (owner): `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml` — the website
   (docs/ on main) serves `docs/helper/` with the SAME zip; after changing the plugin run `npm run helper:pack`
   (`tools/helper-pack.js`), or lib/lmshelper.test.js fails (a stale zip's sha1 would make Lyrion refuse it).
+  THE TEST CHANNEL (owner, 1 Dec): every dev push that changes the plugin publishes it AT ITS OWN VERSION on the rolling
+  PRE-release `mallard-helper-test` (helper-test.yml, `helper-pack.js --test`, lib/lmshelper.js TEST); Lyrion follows dev at
+  …/releases/download/mallard-helper-test/repo.xml. RAISE THE VERSION WITH EVERY PLUGIN CHANGE (owner: 1.4.71, never 1.4.70.7;
+  Lyrion's check reads nothing after "-", so -tN can't order) — the workflow refuses a changed plugin at a published version.
   Both apps' Plugins → Repositories add it in one tap; the install is LMS's own, from Available. 1.1.0 added
   `<player> mallard stream url:` (needsClient: the stream as that player would get it), for the phone's cache ahead.
   The apps say the version LYRION RUNS (`mallard version`, item 62; `/api/lms/helper` `running`/`update`), never the
   server's copy's number.
+  1.2.0 BY ALBUM ID (`ById.pm`, item 65): `mallard search|album|library`, `<player> mallard play` — the plugins' own API
+  objects (Qobuz `search` with `_dontPreCache`, `getAlbum`, `getUserFavoriteStatus` past its cache, create/deleteFavorite;
+  TIDAL `getToken` FIRST, `search`, `album`+`albumTracks`, `getFavorites`, `updateFavorite`, whose read-back can lag:
+  `confirmed:0`). Play builds the track list itself and touches NOTHING when it can't (core's explode clears the queue
+  first). Server: `lmshelper.shared()` `byId/search/library/play`, null = not here (the menus); used by streaminglib and
+  Smart Picks' play/add.
+  1.3.0 THE LIBRARY FROM LYRION'S DATABASE (`Library.pm`, item 70, Step 1 of "Mallard without Docker"): `mallard albums
+  <start> <count>` — LMS's OWN `albums` rows (run through its own query) each with `facts` (earliest track added, the
+  first track's format and genre as genrename picks it, plays), at most 1000 a call (one thread); `facts` 0 when the
+  database can't say. Server: `lib/helperfacts.js` reads it, else the track sweep. `helper.t` runs the SQL for real
+  (Perl's SQLite driver; CI installs it). Every step of item 70 keeps the server's old path as the fallback.
+  1.4.0 YOUR DATA IN LYRION (`Store.pm`, Step 2): `mallard store list|get|set` — documents with revisions in
+  <prefs>/plugin/mallard.db (prefs, never the cache folder); a set over a newer revision is a `conflict`, never a
+  silent overwrite. `lib/pluginstore.js` mirrors the state files (`DOCS`) every 15 s: push what changed here; a new or
+  emptied container (or a module's empty default) PULLS and restarts (exit 75); changed in both, Lyrion's wins and this
+  copy goes to data/plugin-sync/. `lms-settings.json` goes WITHOUT `KEEP` (LMS login, address, API keys) — never send a
+  secret to the plugin: anyone on the LAN can ask Lyrion's JSON-RPC. A NEW STATE FILE goes in backup.js STATE AND
+  pluginstore.js DOCS.
+  HOW LYRION SHOWS IT (item 71, owner): "Mallard" by "MusicD Projects", "A modern UI experience", linking to the website —
+  install.xml's <name> must stay the TOKEN `PLUGIN_MALLARDHELPER` (strings.txt): Lyrion shows a name with lower-case
+  letters as written. The module (`Plugins::MallardHelper`) is Lyrion's key for it: never rename it, or Lyrion sees a new
+  plugin. repo.xml (lib/lmshelper.js repoXml) says the same; lib/lmshelper.test.js holds the words. Each version's zip
+  entries are DATED FROM THE VERSION (`stampOf`): Lyrion re-reads a plugin's strings only when a strings file's date
+  changes, and a single fixed date kept 1.4.1's new name unread.
+  STEP 78 (owner, 1 Dec, PRIORITY): away from home the PLUGIN pulls each track (library file, Qobuz, TIDAL), makes it as
+  Mallard is set (Opus, or the file itself bit-perfect) and ALWAYS STAYS Mallard's cache-ahead count of tracks past the
+  playing one, ready for the phone to take into its cache — the same for bit-perfect. This must happen.
+  LYRION HAS NO OPUS ENCODER (owner): the plugin BRINGS its own, for every platform Lyrion runs on.
+  opusenc is BUILT ONLY BY .github/workflows/opusenc.yml (tools/opusenc: Xiph's tarballs, SHA-pinned); the plugin's
+  1.4.55 STAYING AHEAD (`PhoneFiles.pm`, `ApiPhone.pm`, `Opus.pm`): /mallard/api/phone/ahead keeps the asked count of tracks past the
+  playing one made (Opus in <cachedir>/mallard-phone, 2 GB LRU, or the original), re-kept on every playlist move; phone/file
+  serves one (Range). Opus = Lyrion's own decoders + sox (rate -v 48000, float) | opusenc, as lib/relayplayer.js opusArgs.
+  1.4.56 THIS PHONE AS LYRION'S PLAYER, FROM INSIDE LYRION (`Relay.pm` = lib/relayplayer.js, `Phones.pm` = lib/phoneplayers.js +
+  relayrecover, `Slimproto.pm` = lib/slimproto.js, held by lib/plugin-parity-relay.test.js; routes ApiPhone.pm): a Slimproto
+  CLIENT socket to this Lyrion's own 3483, on Lyrion's loop — every socket non-blocking and registered idle (1), the stream
+  request in ONE write (Lyrion reads a request blocking). Which track a strm s is: Lyrion's own streamingSong (seekdata = part-way,
+  no id). The event channel is SSE held open from a raw route (`__raw`; `addHTTPResponse(…, more 1)`, a ping every 15 s: Lyrion
+  closes 75 s after the last write). The sandbox's test tracks last 2 s: use track 50 (45 s) for pause and seek.
+  LYRION IS ONE THREAD: nothing a screen asks may redo whole-library work per request. Read a document for reading with
+  Store::view (shared, never changed; doc() to change and put); a lookup over the records goes through Search::tableOf
+  (once per index); a kept answer is keyed on what it is made of (the index, a document's revision, GEN counters).
+  AN ANSWER GOES OUT THROUGH Api.pm reply (Lyrion's addHTTPResponse), NEVER HTTP::Daemon's send_response: Lyrion's sockets
+  are non-blocking and one write meeting a full buffer loses the rest (a VPN cut app.js short; lib/lmshelper.test.js).
+  THE PHONE PLAYS EVERY TRACK FROM THE PLUGIN BY ITS ID (owner, 1 Dec): identify gives (id, start_ms, ready) and makes the
+  playing one; /phone/file sends a track AS IT IS MADE (PhoneFiles::stream); Mallard's RelayCommand.byId decides (a part-way
+  start only into a whole file); Lyrion's bytes only without an id, or as the fallback. The server's adds lack `ready`.
+  LYRION DOESN'T PLAY A BY-ID TRACK: the relay lets Lyrion's stream go once the phone is told to play it by id (Relay
+  _fromPlugin), and says it was delivered — STMl / DSCO,STMd as a reader that took it all would, the trap kept.
+  A PAUSED TRACK RESUMES BY A RESTART when its next is already streamed (Lyrion's _JumpOrResume): a streamed FLAC then
+  comes headerless from a byte offset — both relays put the header back (slimproto flacFixer; one frame believed only
+  when another like it follows). A fixture's FLAC starts "fLaC", as Lyrion's whole tracks do.
+  1.4.57 THE PLUGIN'S OWN opusenc: Bin/<Lyrion's binArch>/opusenc (x86_64-linux, i386-linux, aarch64-linux, armhf-linux,
+  arm-linux, MSWin32-x64-multi-thread/opusenc.exe, darwin = $^O, both CPUs) — Lyrion adds a plugin's Bin folders to findbin.
+  Taken from an opusenc.yml run's `opusenc-all` artifact: tools/opusenc/BUILT names the run, tools/opusenc/opusenc.sha256 is
+  its manifest, lib/opusenc.test.js holds every file to it. The zip packs Bin/ as Unix 0755 (lib/lmshelper.js zip `exec`).
+  To replace them: run opusenc.yml, download its artifact, check it against its manifest, copy — never a binary made here.
+  STEP 79 (owner, 1 Dec: "Download on switch-on"): the plugin does NOT carry the Tailscale engine; it downloads its own
+  platform's from the pre-release `musicdnet-engine` (musicdnet-lyrion.yml: each build kept under its commit, a manifest of
+  binary sha256, gz sha256, size per arch) and checks the pinned sha256 before running it. Run by the plugin: `-server
+  -control-file -lease` (never stdin), and /serve WITH THE GATE (own=1, paths=, mark=): the engine's upstream is a listener
+  of the plugin's own, never Lyrion's port 9000 — loopback passes every Lyrion check, so that would open its whole web UI.
+  1.4.58 (`Engine.pm` fetch + check, `Tailscale.pm` = lib/tailscale.js, `Listener.pm` the way in, `ApiTailscale.pm`): OFF until
+  switched on (pref tsEnabled), never while a server mirrors the store. TWO WALLS, both needed (the e2e took each down): the
+  engine's gate (own nodes, paths incl. "/imageproxy/*" judged raw, mark) and Listener::allowed + the mark check, which turns
+  anything else into /mallard/tailnet-refused before Lyrion reads it. `$Api::VIA` is the server's req.viaTailnet (phone hello's
+  `away`, the away zone list). engine.txt pins a published build; to move it, copy that build's manifest under "build <sha7>".
+  The real-tailnet e2e: scratchpad tsharness (Tailscale's testcontrol, AllNodesSameUser), MALLARD_TS_CONTROL_URL/ENGINE_BASE.
+  STEP 80, THE MOVE (owner, 1 Dec: "seamless"): the server's update button MOVES the user to Lyrion — data and artwork as one
+  backup restored into the plugin, the Tailscale node handed over (1.4.59 /mallard/api/tailscale/identity: only into a plugin
+  with no node, only once the server stopped — one node, one engine), then the server RETIRES (owner: no Docker access, so
+  never deletes itself: it stops all work, answers "moved" with Lyrion's address, the apps show the removal command) and
+  Mallard swaps its saved address for Lyrion's on being told "moved".
+  The server's half: lib/move-routes.js (/api/move; a release build moves by itself once Lyrion can take it, a :dev build
+  ONLY when asked), lib/move.js (run by launcher.js with the app stopped: data/move-requested → move → data/moved.json),
+  lib/retired.js (what launcher.js runs instead of the app once moved: never the app again). e2e: scratchpad e2e/move-run.sh.
+  The apps follow: Mallard MoveFollow.kt (core Moved: target/usable, removal, status, words), SettingsMove.kt; the web
+  moved.js (only a 410 that says `retired` — a plugin menu's expired token is a 410 too) and settings-move.js (the SAME
+  words as core Moved.words: change one, change both). Every retired answer is no-store: a cached 410 would send a browser away.
+  Bin/<arch>/opusenc are that run's artifact, never a binary built in a sandbox or by hand.
+  THE PORT (item 70, owner: no container, the plugin on every OS Lyrion runs on; plugin versions stay 1.4.x until it is
+  done, then v1.5.0): the server's logic is PORTED to the plugin's Perl, module by module. Every pure module ported is a
+  THIRD copy rule: `lib/plugin-parity.test.js` runs the JavaScript and the Perl (`lms-plugin/test/parity.pl`) over one
+  table and must agree — change one, change both. JavaScript's \b/\w are ASCII: the Perl says /a. A real Lyrion 9.2 runs
+  from its source in the sandbox for end-to-end tests (`--user root`, our plugin linked into its InstalledPlugins).
+  1.4.3 THE PLUGIN'S OWN INDEX AND API (`Index.pm`, `Rows.pm`, `Views.pm`, `Api.pm`): built from Lyrion's rows + facts +
+  the store's edits/merges/versions (in that order, as buildIndex), rebuilt on scan done or a store revision; routes under
+  `/mallard/api/` (raw functions: the regex sees the path WITH its leading "/"), each answer held to the server's by a
+  real-Lyrion comparison. PERL→JSON TRAPS: a number that was ever used as a string (a hash key, an interpolation, `eq`)
+  prints QUOTED — say `0 +` where the server sends a number; `\0` is a reference, always TRUE — store 1/0 and turn it into
+  a JSON boolean only where the server sends one. Lyrion hands commands, and SQLite (sqlite_unicode) hands back, DECODED
+  text: decode/encode it with `JSON::XS->new` (characters), never from_json/to_json/decode_json (UTF-8 bytes).
+  1.4.4 (`Album.pm`): `/mallard/api/album` and the play routes; `tracksFor` is the plugin's ONE track order, as tracksForRecord.
+  WHILE A SERVER MIRRORS THE STORE (`Store::mirrored`: it listed within 60 s) THE PLUGIN WRITES NO DOCUMENT the server keeps:
+  a write there is "changed in Lyrion", so the server takes Lyrion's copy and restarts. Use it in memory; the server writes.
+  A command's tagged value ends at the FIRST LINE BREAK (Request.pm `([^:]+):(.*)`): send JSON compact (lib/pluginstore.js
+  local()). 1.4.5–1.4.6 (`Browse.pm` = lib/browse.js, `ApiBrowse.pm`): artist pages, stats, genres, decades, unplayed, random
+  walls, Recently played, Album of the Day (homepicks `stable` ported: home-picks in the store, held while a server mirrors),
+  More by, merges list, search status (1.4.7). A value JavaScript leaves UNDEFINED is left out in Perl too (`exists`), not null.
+  1.4.8 favourites (`Favourites.pm`, keyFor's 4th copy); 1.4.9 stored playlists (`Playlists.pm` = lib/playlistsview.js,
+  `ApiPlaylists.pm`). PERL PRECEDENCE: `=~` binds tighter than `.` — write `('' . $x) =~ /…/`, never `'' . $x =~ /…/`.
+  1.4.10 the library's own changes (`Writes.pm` = albumedits setEdit + albummerges mergeRows/renameRow/resolveItems,
+  `ApiWrites.pm`): refused (409, server:true) while a server mirrors. The parity test encodes with JSON::PP, which FORGIVES a
+  number that was compared as text (`eq`); Lyrion's JSON::XS prints it QUOTED — compare a COPY. Only the real-Lyrion e2e sees it.
+  1.4.11 the players (`Zones.pm` = lib/zonesview.js + lms.js playerRecord/statusState/nowPlayingTrack, `ApiZones.pm`).
+  1.4.12 the heart (`ApiFavourites.pm`; Favourites.pm addRow/removeRow/toggleRows/lmsUrlFor/favouriteUrl) and playlist writes.
+  1.4.13 the Player pane, rescan, reindex (`ApiPlayers.pm`; routes with an id in the path: Api.pm @PATTERNS).
+  1.4.14 settings (`Settings.pm` = lib/features.js rules, `ApiSettings.pm`), Dynamic Playlists (`LivePlaylists.pm`, `ApiLive.pm`).
+  A CONSTANT used in a message is a string after it: send `0 + CONSTANT`.
+  1.4.15 radio (`Radio.pm`: radioDecision + an ENGINE on a 3 s timer, only while no server mirrors; `ApiRadio.pm`). Don't Stop
+  The Music is the pref `plugin.dontstopthemusic:provider` (lib/radio.js DSTM_PREF); there is no `dontstopthemusic`.
+  1.4.16 the Shelf (`Shelf.pm` = lib/shelf.js + shelf-routes factsOf/shelfAnswer + public/shelf-format.js, `ApiShelf.pm`).
+  A feature flag is read with `Settings::enabled` (1/0), never `features()->{id}` (\0, a reference: always true).
+  1.4.17 shares (`Share.pm` = lib/share.js + lib/shareimport.js, `ApiShare.pm`). NEVER `use IO::Compress::*`: Lyrion bundles an
+  old IO::Compress::Gzip::Constants that a system IO::Compress::Gzip refuses, and the plugin stops loading — gzip is
+  written by hand over Compress::Raw::Zlib, as Slim::Utils::Compress does. Only the real-Lyrion e2e sees a load failure.
+  1.4.18 the services (`Services.pm` = lib/services.js decide/rootStatus + lib/onlinelib.js answer, `ApiServices.pm`): a
+  command Lyrion can't dispatch (the plugin isn't there) never runs and never calls back — read the request's status.
+  1.4.19 the MPP engine (`Apps.pm` = lib/apps.js pure half, `AppAlbums.pm` = lib/appalbums.js, `ApiApps.pm` tokens + routes).
+  JavaScript's rules live in ONE place, `JS.pm` (\s, String(), truthiness — "0" is TRUE —, Number(), a JSON number);
+  a Lyrion command asked as the server asks one goes through `Ask.pm` (answered once, 8 s). New code uses both.
+  1.4.20 EVERY LYRION (an audit per platform): minVersion 9.0.0; Perl 5.10 is the floor — no /a, s///r, postfix deref
+  or signatures (`lms-plugin/test/minversion.pl`, CI); \b/\w/\d as ASCII classes (JS.pm $W, [0-9]) and \s as JS.pm $WS
+  (JavaScript's \s is Unicode's). Unicode::Normalize/Collate ONLY through `Fold.pm` (guarded); Digest::SHA1 (Lyrion's
+  own), never Digest::SHA; no `use sort`. A COUNT IS `0 + @x`, NEVER `scalar @x`: Perl's shared zero is both number and
+  text, and JSON::XS prints `scalar @empty` as "0". The parity harness prints with JSON::XS (CI installs it): a number
+  that became text fails there now, not only on a real Lyrion.
+  (The MPP's parity cases live in lib/plugin-parity-apps.test.js, the library's in lib/plugin-parity.test.js.)
+  1.4.21 the per-plugin hooks (`MppLater.pm` = listenlater/listeninghistory hook halves, `MppReviews.pm` = pitchforkreviews/
+  listenbrainzfresh, `MppHooks.pm` = lib/mpphooks.js); the engine calls them as the server's does.
+  A plugin the sandbox's Lyrion lacks is tested through a STAND-IN: a sandbox-only plugin in lmsdev's InstalledPlugins
+  serving menus shaped like the real one's (never a copy of it, and never in this repository).
+  1.4.26 Qobuz (`QobuzMenu.pm` = lib/qobuzmenu.js, the Qobuz menus' reading out of lib/lms.js; `ApiQobuz.pm` its routes).
+  1.4.27 a streaming album in its library (`StreamingLib.pm` = lib/streaminglib.js identify + smartsources' Qobuz match,
+  `ApiStreamingLib.pm`). A Qobuz search node is kept only once FOUND (both sides): Qobuz starting must not make it "none" for good.
+  1.4.28 an artist's albums and an album's versions (`Discography.pm` = lib/discography.js's pure functions, `ApiDiscography.pm`).
+  PERL PRECEDENCE AGAIN: `grep {…} LIST ? 1 : 0` takes the ternary INTO grep's list — bracket it: `(… && grep {…} LIST) ? 1 : 0`.
+  1.4.29 covers (`ApiImages.pm` = lib/coverpath.js: a 302 to Lyrion's own /music/<id>/cover_SxS_o.jpg or /imageproxy/…, never bytes
+  through the plugin; Api.pm `_send` takes headers and an undef body) and the review card's match (`ApiReviews.pm` = lib/reviewmatch.js).
+  No `URI.pm` in a module the parity test loads: plain Perl hasn't it (Lyrion carries its own) — read a URL by hand.
+  1.4.30 the artist page (`ArtistInfo.pm` = lib/albuminfo.js's pure functions, `ApiArtistInfo.pm`). THE WEB FROM THE PLUGIN:
+  `Web.pm` getJson (Lyrion's SimpleAsyncHTTP, never blocking) and `MusicBrainz.pm` (THE plugin's one gate, 1.1 s, a timer queue;
+  `MDR_MB_BASE` as the server's). Text lengths are JavaScript's UTF-16 units (`ArtistInfo::u16len`). LABELS (owner): Lyrion's
+  Qobuz label, then MusicBrainz, then iTunes — Music & Artist Information has none.
+  1.4.31 an album's About (`ApiExtras.pm`; `Pitchfork.pm` = lib/pitchfork.js reviewAddress/judgeReview; `Gate.pm` the rate
+  gate). judgeReview is the ONE place a Pitchfork review's TEXT is read (whose review is it?) and it never leaves it, on either side.
+  1.4.32 finding a cover (`Covers.pm` = lib/albumart.js's pure rules, `ApiCovers.pm`; `UrlGuard.pm` = lib/urlguard.js + Lyrion's async
+  DNS: EVERY caller-chosen address the plugin fetches goes through it). Bytes answer as `$done->(200, \$bytes, { 'Content-Type' => … })`.
+  The parity harness stands Digest::SHA1 in from Digest::SHA where plain Perl lacks it (as helper.t); the plugin uses Lyrion's.
+  1.4.33 saving covers (`ArtStore.pm`: <prefs>/plugin/mallard-artwork/, index.json, the background sweep; the edit's art_url).
+  PERL: a `my` declared inside an expression isn't visible until the next statement (`open(my $fh…) ? <$fh> : …` fails to
+  compile) — and minversion.pl only reads syntax: helper.t's load is what catches it.
+  1.4.34 labels, read side (`Labels.pm` = lib/labels.js rules + index, `ApiLabels.pm`). The server's labels cache is a mirrored
+  doc ("labels-cache"): while a server runs it finds the labels and the plugin reads them. A label opens by the name it is
+  LISTED under (its key, a merged source's target, or a label displayed under that name). PERL: a sub named like a
+  built-in (`index`) is never called by its bare name — the built-in wins.
+  1.4.35 finding them (`LabelScan.pm`; what each answer says: lib/labelsources.js = `LabelSources.pm`): Lyrion's Qobuz label,
+  MusicBrainz, iTunes — ONLY while no server mirrors the store (the server owns labels-cache then); the misses rest 30 days.
+  1.4.36 merging label tiles (lib/labelmerges.js = Labels.pm mergeDoc/unmergeDoc; labels-merges). No label logos (Discogs).
+  1.4.37 playlists/create and playlists/rename (ApiPlaylists.pm): stored playlists whole in the plugin.
+  1.4.38 Pitchfork's listings and search/external (lib/pitchforklist.js = `PitchforkList.pm`, `ApiPitchfork.pm`; no review text).
+  1.4.39 Smart Picks step 1: `SmartAlgo.pm` = lib/smartpickalgo.js, `SmartStore.pm` = lib/smartpicks.js (pure over the doc + `now`);
+  their parity cases live in lib/plugin-parity-smart.test.js.
+  1.4.40 step 2: `SmartTune.pm`, `SmartSeeds.pm`, `SmartListen.pm`. Tune reads genres/decades in NAME order on both sides.
+  PERL: a sort block's answer is read as an INTEGER — compare with <=>, never return a float difference; grep over an
+  array SLICE (@{$l}[0..2]) creates the missing elements — copy, then splice.
+  1.4.41 step 3: `SmartFetch.pm` (lib/discovery.js similarRowsOf, topRowsOf, artistHit), `SmartCache.pm` (smartcache.js).
+  1.4.42 step 4: `SmartSources.pm` (smartsources.js; its pure `match` rules), `ApiSmartPicks.pm` POST smart-picks/play|add|later.
+  1.4.43 step 5a: `SmartBuild.pm` = buildSmartPicks (kick is the ONE gate: never while a server mirrors the store); MDR_LB_BASE/
+  MDR_LB_STATS stand in for ListenBrainz as the server's.
+  1.4.44 step 5b: smart-picks/why, smart-picks/tune(+/artist), smart-picks/album in `ApiSmartPicks.pm`.
+  1.4.45 the play log (`Plays.pm` = lib/scrobble.js + lib/plays.js appendPlay): recorded only while no server mirrors the store.
+  1.4.46 backups (`Backup.pm` = lib/backup.js, the SERVER'S FORMAT both ways; <prefs>/plugin/mallard-backups/). A restore never
+  puts the server's secrets (pluginstore KEEP) into the store. A NEW STATE FILE goes in backup.js STATE, pluginstore DOCS AND Backup.pm %DOC.
+  1.4.47 the wall display's data (`ApiDisplay.pm`; the clip: lib/displayvideo.js = `DisplayVideo.pm`).
+  1.4.48 the diagnostic log (`ApiDiagnostics.pm`; `Scrub.pm` = lib/scrub.js): the plugin's OWN log file while on — NEVER
+  change Lyrion's log levels (the owner's; Lyrion saves them). A handler that needs a header reads `$Api::REQUEST`.
+  1.4.49 Lyrion itself (`ApiLyrion.pm`): connection/discover/outages answer for THIS Lyrion; the Discogs/FanArt keys are
+  never kept in it (KEEP), the plugin says "not set".
+  1.4.50 smart-picks/debug (`SmartDebug.pm`): the build's own steps (SmartBuild.pm), writing nothing.
+  1.4.51 Lyrion's plugins (`LmsPlugins.pm`, `ApiLmsPlugins.pm`): Lyrion's own functions, never its page. DRAWING LYRION'S
+  PLUGINS PAGE (as the server's read does) SCHEDULES THE REMOVAL of every installed plugin missing from its install list
+  (plugin.extensions:plugin) and installs every update while auto-update is on: the plugin acts only on the plugin named.
+  The sandbox's hand-installed plugins are on that list (lmsplugins-run.sh writes it), or a server read removes them.
+  1.4.52 Mallard's own update (`ApiUpdate.pm`: Lyrion's offer, Lyrion's download, applied at its restart) and the Qobuz dump
+  (`QobuzDebug.pm`, diagnostics on). PERL: a hash SLICE given to a sub, a for, a map or even sprintf CREATES the missing
+  keys — read someone else's hash with `map { $h->{$_} } qw(…)`, never `@$h{qw(…)}`.
+  STEP 6 (1.4.53, `WebApp.pm`): web/ IS public/ (a committed link; packed into the zip, lib/lmshelper.test.js holds it). Served at
+  the page's OWN root paths on Lyrion's port (/api/, assets, /shelf, /display; only names web/ holds — never "/" or
+  index.html, which are Lyrion's): the app is /mallard/, and the plugin's pages carry <meta name="mallard-home">, which
+  any link home must read (the server serves none). WebApp::init runs after Api's (first registered match wins).
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
@@ -394,6 +597,11 @@ tags, no automatic releases, no cluttered history.
   (`acceptPluginRisk`) is accepted only on the person's own tap (`accept:true`), never automatically. Plugins are
   named, never addressed: the url and sha stay in LMS. Changes apply on `restartserver`, which drops the socket.
   `lib/lmsplugins.fixture.js` renders the page as LMS's template does — keep it in step with the template.
+  A DOWNLOADED update/install is listed NOWHERE until LMS restarts (`needs-install`): the server keeps it (`waiting`, both
+  apps show the server's words) and a second Update is done. Restart goes through the page's own link (`?restart=1&rand=`,
+  LMS waits for downloads), `restartserver` only when no restart is due. Mallard helper's row offers Update ONLY when LMS's
+  page lists one (`/api/lms/helper` `update`/`offered`; `behind` = older than this server's copy, `added` = this server's
+  repository in LMS's list): the website follows main, so a :dev server is ahead of it (item 68).
 
 - **Away from home** (`lib/tailscale.js`, `lib/tailscale-routes.js`, `musicdnet/`): Mandarin's Go tsnet engine, built
   into the Docker image (a cross-compiling `golang` stage) and run as a child process; driven over a loopback HTTP API
@@ -1623,7 +1831,7 @@ tags, no automatic releases, no cluttered history.
   albums share goes to the one crediting the row's artist, else to neither).
   Rouen's own tests run on the port (`smartseeds/smarttune.test.js`) — keep them.
   A rebuild asked for mid-build is DONE when it ends, never dropped (`smartAgain`),
-  and a rebuild a Tune change asks for favourites nothing. Both apps draw Tune
+  and a rebuild a Tune change asks for favourites nothing and NEVER re-ranks today's artists (owner, 1 Dec: those already shown today stay out). Both apps draw Tune
   (web `smart-picks-tune.js`, Mallard `SmartTuneSheet.kt` + core `SmartTune.kt`), and Why these picks: the
   build keeps `whyOf` in smartCache (`why`, a month) for GET /api/smart-picks/why; web `smart-picks-why.js`,
   Mallard `WhySheet` + core `SmartWhy.kt` make the SAME words (SmartWhyTest holds them).

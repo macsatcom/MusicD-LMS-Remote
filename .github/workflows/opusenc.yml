@@ -1,0 +1,86 @@
+name: opusenc for the plugin
+
+# Lyrion has no Opus encoder, so Mallard's plugin brings its own (bug-list item 70, Step 78; owner decision). This builds
+# opusenc from Xiph's own release tarballs (pinned in tools/opusenc/SHA256SUMS, checked before unpacking) for every
+# platform Lyrion runs on, smoke-tests each one, and uploads them, each with its sha256, as the artifact
+# `opusenc-all`. The copies committed under lms-plugin/MallardHelper/Bin/<arch>/ are taken from that artifact, and
+# lib/opusenc.test.js holds them to the manifest it carries (tools/opusenc/BUILT records the run they came from).
+# It publishes nothing and writes nothing to the repository.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/opusenc/**", ".github/workflows/opusenc.yml"]
+  pull_request:
+    paths: ["tools/opusenc/**", ".github/workflows/opusenc.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  cross:
+    name: ${{ matrix.arch }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-linux-musl, arch: x86_64-linux, file: opusenc }
+          - { target: aarch64-linux-musl, arch: aarch64-linux, file: opusenc }
+          - { target: arm-linux-musleabihf, arch: armhf-linux, file: opusenc }
+          - { target: arm-linux-musleabi, arch: arm-linux, file: opusenc }
+          - { target: x86-linux-musl, arch: i386-linux, file: opusenc }
+          - { target: x86_64-windows-gnu, arch: MSWin32-x64-multi-thread, file: opusenc.exe }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zig (the C compiler that cross-builds every target)
+        run: |
+          pip install --user ziglang==0.13.0
+          mkdir -p "$HOME/zigbin" && printf '#!/bin/sh\nexec python3 -m ziglang "$@"\n' > "$HOME/zigbin/zig" && chmod +x "$HOME/zigbin/zig"
+          echo "$HOME/zigbin" >> "$GITHUB_PATH"
+      - name: Build
+        run: tools/opusenc/build.sh "${{ matrix.target }}" "$PWD/out/${{ matrix.arch }}/${{ matrix.file }}"
+      - name: Smoke test (encode a tone, read it back)
+        run: |
+          sudo apt-get update -q >/dev/null && sudo apt-get install -y -q qemu-user-static opus-tools wine wine64 >/dev/null
+          python3 -I tools/opusenc/tone.py tone.wav
+          case "${{ matrix.arch }}" in
+            MSWin32*) export WINEDEBUG=-all; run="wine out/${{ matrix.arch }}/${{ matrix.file }}" ;;
+            x86_64-linux|i386-linux) run="out/${{ matrix.arch }}/${{ matrix.file }}" ;;
+            aarch64-linux) run="qemu-aarch64-static out/${{ matrix.arch }}/${{ matrix.file }}" ;;
+            *) run="qemu-arm-static out/${{ matrix.arch }}/${{ matrix.file }}" ;;
+          esac
+          $run --bitrate 256 --vbr tone.wav tone.opus
+          opusinfo tone.opus | grep -E "Original sample rate|Playback length"
+          file "out/${{ matrix.arch }}/${{ matrix.file }}"
+      - uses: actions/upload-artifact@v4
+        with: { name: "opusenc-${{ matrix.arch }}", path: out }
+
+  darwin:
+    name: darwin
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (both CPUs in one file)
+        run: tools/opusenc/build.sh darwin "$PWD/out/darwin/opusenc"
+      - name: Smoke test
+        run: |
+          python3 -I tools/opusenc/tone.py tone.wav
+          out/darwin/opusenc --bitrate 256 --vbr tone.wav tone.opus && ls -la tone.opus
+          lipo -info out/darwin/opusenc
+      - uses: actions/upload-artifact@v4
+        with: { name: opusenc-darwin, path: out }
+
+  all:
+    needs: [cross, darwin]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: got, pattern: "opusenc-*", merge-multiple: true }
+      - name: Manifest
+        run: |
+          cd got && find . -type f ! -name opusenc.sha256 ! -name BUILT | sort | sed 's|^\./||' | xargs sha256sum > opusenc.sha256
+          printf 'run %s/%s/actions/runs/%s (commit %s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_SHA" > BUILT
+          cat opusenc.sha256 BUILT
+      - uses: actions/upload-artifact@v4
+        with: { name: opusenc-all, path: got }

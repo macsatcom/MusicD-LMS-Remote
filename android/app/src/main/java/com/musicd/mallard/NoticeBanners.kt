@@ -36,23 +36,34 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.MallardRelease
 import com.musicd.mallard.client.Palette
+import com.musicd.mallard.client.PluginUpdates
+import com.musicd.mallard.client.Snooze
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.UpdateWords
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Home's notices: a newer Mallard (AppUpdate, as Mandarin's app offers its own: the up_icon, Update and Later), and a
- * newer MusicD LMS Remote on the server (/api/update/status). Each said once a visit, until Later is tapped.
+ * Home's notices: a newer Mallard (AppUpdate: the up_icon, Update Now and Not Now), Lyrion's plugin updates (Restart LMS
+ * and Not Now; core HomeToasts), and, from a Mallard server, a newer server (/api/update/status). Not Now hides a toast
+ * on this phone for 24 hours (owner, items 12 and 13); Settings → System and the Plugins page are left as they are.
  */
 internal object Notices {
     /** The server version on offer, and the one Later was tapped on (not offered again this run). */
     val latest = mutableStateOf<String?>(null)
+    /** The status it came with (the server's, or Mallard in Lyrion's: UpdateWords says which). */
+    var status: org.json.JSONObject? = null
     var dismissed: String? = null
-    /** The Mallard build Later was tapped on. */
-    var appDismissed: Int? = null
     /** How often Home looks again while it is on screen (the app's own lookup holds its answer an hour). */
     const val LOOK_MS = 15L * 60 * 1000
+    /** Lyrion's plugin updates, while Mallard is in Lyrion (null from a Mallard server). */
+    val plugins = mutableStateOf<PluginUpdates?>(null)
+    /** Not Now, kept on this phone: when each toast may come back. */
+    private fun prefs(c: Context) = c.getSharedPreferences("home_notices", Context.MODE_PRIVATE)
+    fun snoozed(c: Context, which: String): Boolean = !Snooze.shows(System.currentTimeMillis(), prefs(c).getLong(which, 0))
+    fun snooze(c: Context, which: String) { prefs(c).edit().putLong(which, Snooze.until(System.currentTimeMillis())).apply() }
 }
 
 @Composable
@@ -60,8 +71,12 @@ internal fun NoticeBanners(zoom: Double, client: () -> ServerClient?, onPage: (S
     val onScreen by NativeShell.onScreen
     var latest by Notices.latest
     val app by AppUpdate.latest
-    var appLater by androidx.compose.runtime.remember { mutableStateOf(Notices.appDismissed) }
     val context = LocalContext.current
+    var appLater by androidx.compose.runtime.remember { mutableStateOf(Notices.snoozed(context, "app")) }
+    var plugins by Notices.plugins
+    var pluginsLater by androidx.compose.runtime.remember { mutableStateOf(Notices.snoozed(context, "plugins")) }
+    var restarting by androidx.compose.runtime.remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(onScreen) {
         if (!onScreen) return@LaunchedEffect
         while (true) {
@@ -69,21 +84,40 @@ internal fun NoticeBanners(zoom: Double, client: () -> ServerClient?, onPage: (S
             val c = client()
             if (c != null) {
                 val j = withContext(Dispatchers.IO) { runCatching { c.updateStatus() }.getOrNull() }
+                if (j != null) Notices.status = j
                 if (j != null) latest = j.optString("latest", "").takeIf { j.optBoolean("available", false) && !j.optBoolean("isDowngrade", false) && it.isNotEmpty() }
+                plugins = withContext(Dispatchers.IO) { runCatching { PluginUpdates.parse(c.getJson("/api/lms/plugin-updates")) }.getOrNull() }
             }
+            appLater = Notices.snoozed(context, "app"); pluginsLater = Notices.snoozed(context, "plugins")
             delay(Notices.LOOK_MS)
         }
     }
     Column {
-        app?.takeIf { it.newerThan(BuildConfig.VERSION_CODE) && it.code != appLater }?.let { r ->
-            AppOffer(r, onUpdate = { context.activity()?.let { AppUpdate.installNow(it) } }, onLater = { Notices.appDismissed = r.code; appLater = r.code })
+        MovedNotice()   // after the move to Lyrion: the old server can go (MoveFollow.kt)
+        app?.takeIf { it.newerThan(BuildConfig.VERSION_CODE) && !appLater }?.let { r ->
+            AppOffer(r, onUpdate = { context.activity()?.let { AppUpdate.installNow(it) } }, onLater = { Notices.snooze(context, "app"); appLater = true })
+        }
+        // Lyrion's plugin updates (Mallard's own among them): Restart LMS downloads each and restarts Lyrion
+        val pu = plugins
+        if (pu != null) {
+            if (pu.shows && !pluginsLater && !restarting) PluginsOffer(pu, onRestart = {
+                val c = client() ?: return@PluginsOffer
+                restarting = true
+                scope.launch {
+                    val r = withContext(Dispatchers.IO) { runCatching { c.post("/api/lms/plugin-updates/apply", org.json.JSONObject(), 120_000) } }
+                    setupToast(context, r.fold({ "Lyrion is installing the updates and restarting — Mallard is back in a minute or two" }, { com.musicd.mallard.client.Failure.said(it, "Couldn't restart Lyrion") }))
+                    if (r.isFailure) restarting = false else plugins = null
+                }
+            }, onLater = { Notices.snooze(context, "plugins"); pluginsLater = true })
+            return@Column   // in Lyrion, Mallard's own update is one of these: no second notice for it
         }
         val v = latest?.takeIf { it != Notices.dismissed } ?: return@Column
         val shape = RoundedCornerShape(12.dp)
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp).clip(shape).background(paletteColor(Palette.ACCENT_SOFT))
             .border(1.dp, MaterialTheme.colorScheme.primary, shape).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Mallard server $v is available", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.W700, fontSize = 15.sp)
-            Text("Update the server from Settings → System.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            val (head, line) = UpdateWords.offer(Notices.status, v)
+            Text(head, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.W700, fontSize = 15.sp)
+            Text(line, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Settings", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.W700, fontSize = 14.sp,
                     modifier = Modifier.clickable { NativeShell.open(com.musicd.mallard.client.ShellRoute.settings("system")) }.padding(vertical = 4.dp))
@@ -94,7 +128,34 @@ internal fun NoticeBanners(zoom: Double, client: () -> ServerClient?, onPage: (S
     }
 }
 
-/** A newer Mallard, as Mandarin's Home offers its app: the up_icon, the line, Update and Later, the notes under them. */
+/** Lyrion's plugin updates (item 12): what is ready, Restart LMS and Not Now, in the app toast's look. */
+@Composable
+private fun PluginsOffer(p: PluginUpdates, onRestart: () -> Unit, onLater: () -> Unit) {
+    val border = MaterialTheme.colorScheme.outline
+    Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp))
+        .background(paletteColor(Palette.ACCENT_SOFT)).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(painterResource(R.drawable.up_icon), contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
+            Column(Modifier.weight(1f)) {
+                Text(p.head, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, lineHeight = 18.9.sp, fontWeight = FontWeight.W700)
+                Text(p.line, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+            androidx.compose.foundation.layout.Box(Modifier.height(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable(onClick = onRestart)
+                .padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                Text("Restart LMS", color = MaterialTheme.colorScheme.onPrimary, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, maxLines = 1)
+            }
+            val later = RoundedCornerShape(10.dp)
+            androidx.compose.foundation.layout.Box(Modifier.height(36.dp).clip(later).background(MaterialTheme.colorScheme.surfaceVariant).border(1.dp, border, later)
+                .clickable(onClick = onLater).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                Text("Not Now", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** A newer Mallard, as Mandarin's Home offers its app: the up_icon, the line, Update Now and Not Now, the notes under them. */
 @Composable
 private fun AppOffer(r: MallardRelease, onUpdate: () -> Unit, onLater: () -> Unit) {
     val border = MaterialTheme.colorScheme.outline
@@ -106,12 +167,12 @@ private fun AppOffer(r: MallardRelease, onUpdate: () -> Unit, onLater: () -> Uni
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.foundation.layout.Box(Modifier.height(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable(onClick = onUpdate)
                     .padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                    Text("Update", color = MaterialTheme.colorScheme.onPrimary, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, maxLines = 1)
+                    Text("Update Now", color = MaterialTheme.colorScheme.onPrimary, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, maxLines = 1)
                 }
                 val later = RoundedCornerShape(10.dp)
                 androidx.compose.foundation.layout.Box(Modifier.height(36.dp).clip(later).background(MaterialTheme.colorScheme.surfaceVariant).border(1.dp, border, later)
                     .clickable(onClick = onLater).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                    Text("Later", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1)
+                    Text("Not Now", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1)
                 }
             }
         }

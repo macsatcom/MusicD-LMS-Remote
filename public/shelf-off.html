@@ -30,7 +30,8 @@
   <main>
     <h1>Shelf is turned off</h1>
     <p>Turn it on in Mallard: Settings → Shelf, then open Shelf again.</p>
-    <a href="/">Open Mallard</a>
+    <a id="home" href="/">Open Mallard</a>
+    <script>document.getElementById("home").href = (document.querySelector('meta[name="mallard-home"]') || {}).content || "/";</script>
   </main>
 </body>
 </html>

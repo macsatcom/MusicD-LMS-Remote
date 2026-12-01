@@ -99,7 +99,7 @@ import kotlinx.coroutines.withContext
 @Composable
 private fun rememberAppImage(imageKey: String?, imagePath: String?, px: Int, client: () -> ServerClient?): ImageBitmap? {
     val byKey = rememberTileCover(imageKey, px, client)
-    val byPath = rememberImage(if (imageKey == null && imagePath != null) client()?.absoluteUrl(imagePath) else null, client)
+    val byPath = rememberImage(if (imageKey == null && imagePath != null) client()?.absoluteUrl(com.musicd.mallard.client.LyrionIcon.path(imagePath)) else null, client)
     return byKey ?: byPath
 }
 

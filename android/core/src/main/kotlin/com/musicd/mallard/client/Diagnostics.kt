@@ -19,7 +19,7 @@ fun ServerClient.sendLog(device: String, text: String) {
     post("/api/diagnostics/app", JSONObject().put("device", device).put("text", text), 20_000)
 }
 
-/** The diagnostic log: this server's log, the app's and the page's lines, and Lyrion's own logs, as one text. */
+/** The diagnostic log: Mallard's log in Lyrion, the app's and the page's lines, and Lyrion's own logs, as one text. */
 fun ServerClient.diagnosticLog(): ByteArray = bytes("/api/diagnostics/log", 90_000)
 
 object DiagnosticFile {

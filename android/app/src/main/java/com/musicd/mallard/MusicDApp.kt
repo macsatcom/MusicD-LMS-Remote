@@ -26,6 +26,8 @@ class MusicDApp : Application() {
         // This phone as a player: its id goes with every request (the server lists it as "This phone" at home too), and
         // its volume is the phone's own (Mandarin's rule; ThisPhone in core).
         com.musicd.mallard.client.ThisPhone.deviceId = Store.deviceId(this)
+        // Lyrion's password, when Mallard in Lyrion sits behind one (item 70): every request to Mallard carries it.
+        com.musicd.mallard.client.ServerLogin.set(Store.loginUser(this), Store.loginPassword(this))
         com.musicd.mallard.client.ThisPhone.volume = PhoneVolume(this).also { phoneVolume = it }
         // Away, every screen's room is this phone's (Mandarin's AwayRoom): a screen opened on a room at home follows the phone.
         com.musicd.mallard.client.ThisPhone.awayRoom = { if (Store.awayVia) PhoneZone.id else null }
