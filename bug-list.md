@@ -727,7 +727,19 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     lib/smartpicks.js over the store's smart-picks document, each change a pure function of the document and the time.
     Not wired to a route yet. New lib/plugin-parity-smart.test.js (out of plugin-parity-apps, which neared its cap): the
     algorithm at every Adventure, and the server's real file store and the plugin's run through one list of 33
-    operations with the clock pinned; twelve breaks caught: *in a pull request.*
+    operations with the clock pinned; twelve breaks caught: *merged (#307).*
+    Part 5l (helper 1.4.40), SMART PICKS step 2 of 5, seeds and Tune: SmartTune.pm = lib/smarttune.js (what a saved Tune
+    may hold and the same words when it may not, an artist moved, what the seeds take of it, how it reads), SmartSeeds.pm
+    = lib/smartseeds.js (every artist scored, the slots by genre, the seeds round-robin across decades, Why's record) and
+    SmartListen.pm = lib/smartlisten.js (the play log read as album plays and lone tracks, the seeds under a Tune, the
+    Tune sheet's genres and decades). Every JavaScript Map is a hash with its key order beside it, because the order
+    floating-point sums are added in is part of the answer. Server change: Tune checks and describes genres and decades in
+    NAME order (the first wrong key named, and Why's lines, no longer hang on how the object was written). THREE PERL
+    TRAPS met, now in CLAUDE.md: a sort block's answer is read as an INTEGER (a float difference of -0.3 is "equal": use
+    <=>); a number used as text ('' . $n) prints quoted afterwards (convert a copy); grep over an array SLICE creates the
+    missing elements. Parity over a 23-album library and its plays at three half-lives, ten Tunes at three caps, Why and
+    the Tune sheet; 24 Tune cases with their error words, eight artist moves; 19 breaks caught (three after the table
+    was strengthened: a Tune parse refuses, a decade deal that matters, a three-track sitting): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
