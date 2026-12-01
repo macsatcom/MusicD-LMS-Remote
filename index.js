@@ -918,7 +918,8 @@ app.get("/api/zones", (req, res) => {
 // ---- library reads ----
 
 const { albumOut, albumDetail } = require("./lib/libraryview");   // the tile the apps draw (moved for the plugin's port, item 70)
-const browse = require("./lib/browse");   // what the browse answers decide (moved for the plugin's port, item 70)
+const browse = require("./lib/browse");
+const playlistsView = require("./lib/playlistsview");   // the stored playlists' rows and mosaics (the plugin ports it)   // what the browse answers decide (moved for the plugin's port, item 70)
 
 // The random albums, one set a day for the carousel and the wall alike (lib/randomalbums.js)
 require("./lib/randomalbums").mountRandomAlbums(app, { connected: () => state.connected, notConnected, ensureIndex, index: () => index, albumOut, getGenres, lms: () => state.lms, picks: homePicks });
@@ -1383,19 +1384,8 @@ async function playlistArtFor(id) {
   // tracks often come back with no cover id on this query, which left every
   // tile blank; the library holds a good image key for anything we own, and
   // matching is the same normalised title+artist used everywhere else.
-  const filled = [];
-  for (const a of (albums || [])) {
-    if (a.cover) { filled.push(a.cover); continue; }
-    const rec = a.album ? findRecordByName(a.album, a.artist) : null;
-    // Push null rather than skipping, so the list stays in probe order and the
-    // caller can tell "no cover for this album" from "no album here".
-    filled.push(rec && rec.image_key ? rec.image_key : null);
-  }
-  // `filled` is every distinct album in probe order with its cover resolved —
-  // take the first four that actually HAVE one, so a run of coverless albums
-  // doesn't cost the mosaic its slots.
-  const covers = filled.filter(Boolean).slice(0, 4);
-  const rec = { art: covers.length ? covers : art.slice(0, 4), tracks: total, at: Date.now() };
+  // each probed album's own cover, else the library's for it (lib/playlistsview.js mosaic)
+  const rec = { art: playlistsView.mosaic({ art, albums: albums || [] }, findRecordByName), tracks: total, at: Date.now() };
   // NEVER cache an empty playlist. Emptiness is the transient state — a
   // playlist between "created" and "its tracks appended" — and it is the one
   // state that makes the tile lie. It is also the cheapest thing to re-probe.
@@ -1718,10 +1708,7 @@ app.get("/api/playlist/tracks", async (req, res) => {
     const r = await state.lms.playlistTracks(id);
     res.json({
       total: r.total,
-      tracks: r.tracks.map((t, i) => ({
-        index: i, title: t.title, subtitle: t.artist || "",
-        album: t.album || "", duration: t.duration, image_key: t.coverId || null,
-      })),
+      tracks: playlistsView.trackRows(r.tracks),
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });

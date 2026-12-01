@@ -497,6 +497,10 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Part 3a (helper 1.4.8, the first of the remaining API): the Favourites screen and the hearts' keys from the plugin —
     Favourites.pm, keyFor's FOURTH copy (lib/favourites.js listOut, moved out of index.js, ported beside it), held to the
     server's table of awkward names by the parity test: alike on a real Lyrion: *on dev (testing).*
+    Part 3b (helper 1.4.9): stored playlists from the plugin — the list with each tile's four covers (filled from the
+    library), a playlist's tracks, playing one and playing from a track (lib/playlistsview.js, moved out of lib/lms.js
+    and index.js, ported in Playlists.pm). On a real Lyrion with a mixed playlist and an empty one: alike, and playing
+    leaves the same queue at the same place: *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
