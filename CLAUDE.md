@@ -330,7 +330,8 @@ tags, no automatic releases, no cluttered history.
 - **Pitchfork Reviews** (`lib/pitchforkreviews.js`): a review row is "Artist - Album" over "Score 8.4/10 · date · genre
   - CAPSULE". Its label is CUT to the first line before the engine sees it, and the ONLY thing read from the second is
   the score at its very start (`SCORE`, one translated word then N.N/10, anchored) — so the tile is album, artist ·
-  score. The engine's REVIEW_TEXT_TAGS guard stays as the second wall; `lib/pitchforkreviews.test.js` proves no text
+  score. A review PAGE's title is the opening row's whole label (Lyrion's): quiet keeps its first line, drops window.textarea
+  (item 72). The engine's REVIEW_TEXT_TAGS guard stays as the second wall; `lib/pitchforkreviews.test.js` proves no text
   leaves even with one wall down. Lists are read WHOLE (500): the withheld text rows would otherwise leave LMS's count
   promising rows ("More (3 of 5)"). Names come from favorites_url's &a=/&al= (an artist may contain " - ").
   THE SIDE MENU'S PITCHFORK, QOBUZ AND TIDAL ARE THEIR PLUGINS' PAGES (owner): web `apps-browser.js` `standIn` catches

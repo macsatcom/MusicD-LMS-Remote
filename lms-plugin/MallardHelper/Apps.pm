@@ -198,11 +198,15 @@ sub shapeMenu {
 	}
 	Plugins::MallardHelper::AppAlbums::dressRows(\@rows, \@items, $quiet);
 	my $win = _h($r->{window});
-	my $notice = _t($win->{textarea}) ? _s($win->{textarea}) : _t($r->{networkerror}) ? _s($r->{networkerror}) : undef;
+	# a review plugin's text window is never passed on, and its page title keeps its first line (Lyrion titles a page with
+	# the WHOLE label of the row that opened it, and a review row's second line is the review)
+	my $notice = !$quiet && _t($win->{textarea}) ? _s($win->{textarea}) : _t($r->{networkerror}) ? _s($r->{networkerror}) : undef;
 	my $layout = _t($r->{mpp_layout}) ? _s($r->{mpp_layout}) : _s($win->{windowStyle} // '') eq 'text_list' ? 'list' : Plugins::MallardHelper::AppAlbums::layoutOf(\@rows, \@items);
 	Plugins::MallardHelper::AppAlbums::markLines(\@rows) if $layout eq 'albums';
 	my ($total, $offset) = map { my $n = Plugins::MallardHelper::JS::num($_); defined $n && $n == $n ? $n : 0 } $r->{count}, $r->{offset};
-	return { title => _s(_t($win->{text}) ? $win->{text} : _t($r->{title}) ? $r->{title} : ''), total => $total || 0, offset => $offset || 0, layout => $layout, notice => $notice, rows => \@rows };
+	my $title = _s(_t($win->{text}) ? $win->{text} : _t($r->{title}) ? $r->{title} : '');
+	$title = (split /\n/, $title, 2)[0] // '' if $quiet;
+	return { title => $title, total => $total || 0, offset => $offset || 0, layout => $layout, notice => $notice, rows => \@rows };
 }
 
 # A command's answer (not a menu): its one text row said as a toast; none for a REVIEW_TEXT_TAGS plugin.
