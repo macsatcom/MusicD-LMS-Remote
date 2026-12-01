@@ -635,7 +635,18 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     always null. The server's pure halves moved into lib/coverpath.js and lib/reviewmatch.js (lib/lms.js and index.js
     shorter). A rescued cover ("art-…") comes with the artwork step. Alike on a real Lyrion, the same bytes at every size,
     19 checks (the sandbox's albums have no covers of their own: an unknown id's placeholder and a remote picture stand in):
-    *in a pull request.*
+    *on dev (testing).*
+    RECORD LABELS (owner, 1 Dec): the Music & Artist Information plugin gives NO album label (its source read: no command,
+    menu or lookup returns one — only a local album.nfo's text row). The owner's choice: labels from Lyrion first (Qobuz's
+    own label for a Qobuz album, as lib/lmslabels.js reads it), then free lookups with no account or key — MusicBrainz by
+    the album's MusicBrainz id, then Apple's iTunes search. Discogs, TheAudioDB, the qobuz.com scrape and label logos
+    are not ported.
+    Part 5b (helper 1.4.30): an artist's page — photos and the biography from Music & Artist Information, band members
+    from MusicBrainz (ApiArtistInfo.pm; ArtistInfo.pm ports lib/albuminfo.js's text and photo reading, now plain
+    functions there; MusicBrainz.pm is the plugin's one rate gate, a second apart, on a timer; Web.pm is its JSON GET over
+    Lyrion's own non-blocking HTTP). The server's band-member lookup now uses the same MusicBrainz address setting as its
+    other lookups. Alike on a real Lyrion against sandbox stand-ins for Music & Artist Information and MusicBrainz
+    (8 checks), kept answers not asked again, and the plugin's MusicBrainz requests 1.1 s apart: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
