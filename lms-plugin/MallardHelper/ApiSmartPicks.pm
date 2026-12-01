@@ -8,19 +8,27 @@ package Plugins::MallardHelper::ApiSmartPicks;
 #                                              the day has none (SmartBuild.pm)
 #   POST /mallard/api/smart-picks/rebuild     { ok, building } · smart-picks/block { artist } → { ok, artist, removed }
 #   GET|POST /mallard/api/settings/smart-picks { enabled, hour, add_to, auto_add[, later_installed, service_ready] }
+#   GET  /mallard/api/smart-picks/why          { why } — the last build's record (Why these picks)
+#   GET  /mallard/api/smart-picks/tune?names=  the Tune sheet: the Tune, each named artist's More/Never, the listening's genres
+#                                              and decades · POST smart-picks/tune { tune } · POST smart-picks/tune/artist
+#                                              { name, as, names? } — saved, then today's picks rebuilt (adding nothing)
+#   GET  /mallard/api/smart-picks/album?artist=&album=&service=  a pick's own album page: Qobuz's as its browser's row
+#                                              (a token), another service's as the engine's row ({ app })
 # Each card's action finds the pick again on its own service (SmartSources.pm): by its id through the helper first.
 # While a server mirrors the store it builds the picks and keeps the settings: the plugin's writes are refused then.
 
 use strict;
 use utf8;
+use JSON::XS ();
+use Time::HiRes ();
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::SmartBuild;
 use Plugins::MallardHelper::SmartSources;
 use Plugins::MallardHelper::SmartStore;
 
-sub routes { ('smart-picks' => \&_picks, 'settings/smart-picks' => \&_settings) }
+sub routes { ('smart-picks' => \&_picks, 'settings/smart-picks' => \&_settings, 'smart-picks/why' => \&_why, 'smart-picks/tune' => \&_tune, 'smart-picks/album' => \&_album) }
 sub posts { ('smart-picks/play' => \&_play, 'smart-picks/add' => \&_add, 'smart-picks/later' => \&_later, 'smart-picks/rebuild' => \&_rebuild,
-	'smart-picks/block' => \&_block, 'settings/smart-picks' => \&_setSettings) }
+	'smart-picks/block' => \&_block, 'settings/smart-picks' => \&_setSettings, 'smart-picks/tune' => \&_setTune, 'smart-picks/tune/artist' => \&_tuneArtist) }
 
 sub _player { Plugins::MallardHelper::ApiApps::player(@_) }
 sub _name { Plugins::MallardHelper::SmartSources::nameOf(@_) }
@@ -114,6 +122,93 @@ sub _setSettings {
 	$patch{smartPicks} = Plugins::MallardHelper::JS::truthy($q->{enabled}) ? \1 : \0 if exists $q->{enabled};
 	if (%patch) { Plugins::MallardHelper::ApiSettings::_save(\%patch, $done) or return }
 	$done->(200, { ok => \1, _settingsOut() });
+}
+
+sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
+
+sub _why { my ($q, $done) = @_; my ($hit, $why) = Plugins::MallardHelper::SmartBuild::cacheGet('why'); $done->(200, { why => ($hit ? $why : undef) }, { 'Cache-Control' => 'no-store' }) }
+
+# What the Tune sheet shows, to [cb]: the Tune, each of [names]' More/Never, the listening's genres and decades, the labels.
+sub _view {
+	my ($names, $cb) = @_;
+	my $t = Plugins::MallardHelper::SmartBuild::tune();
+	Plugins::MallardHelper::SmartBuild::hubSet(sub {
+		my $hubs = shift || {};
+		Plugins::MallardHelper::Index::ready(sub {
+			my $ix = shift;
+			my ($plays) = Plugins::MallardHelper::Store::doc('plays');
+			my $l = Plugins::MallardHelper::SmartListen::listened($ix ? $ix->{records} : [], ref $plays eq 'ARRAY' ? $plays : [], $hubs, int(Time::HiRes::time() * 1000));
+			my %states;
+			my @n = ref $names eq 'ARRAY' ? @$names : (); splice @n, 20 if @n > 20;
+			for my $n (@n) {
+				my $c = defined $n && !ref $n && !Plugins::MallardHelper::JS::isNum($n) ? Plugins::MallardHelper::Search::artistKey($n) : '';
+				next unless defined $c && length $c;
+				$states{$n} = (grep { $_->{canon} eq $c } @{ $t->{more} }) ? 'more' : (grep { $_->{canon} eq $c } @{ $t->{never} }) ? 'never' : 'none';
+			}
+			$cb->({ tune => { window => 0 + $t->{window}, adventure => 0 + $t->{adventure}, genres => $t->{genres}, decades => $t->{decades},
+				more => [ map { $_->{name} } @{ $t->{more} } ], never => [ map { $_->{name} } @{ $t->{never} } ] }, states => \%states,
+				genres => $l->{genres}, decades => $l->{decades}, windows => [ @Plugins::MallardHelper::SmartTune::WINDOW_LABELS ], adventures => [ @Plugins::MallardHelper::SmartTune::ADVENTURE_LABELS ] });
+		});
+	});
+}
+
+sub _tune {
+	my ($q, $done) = @_;
+	my $raw = _q($q->{names});
+	my $names;
+	if (Plugins::MallardHelper::JS::truthy($raw)) { $names = eval { JSON::XS->new->allow_nonref->decode(Plugins::MallardHelper::JS::str($raw)) }; return $done->(400, { error => 'names must be a JSON list' }) if $@ }
+	_view($names, sub { $done->(200, shift) });
+}
+
+# Saved, then today's picks rebuilt — a Tune change adds nothing.
+sub _apply {
+	my ($t, $names, $done) = @_;
+	Plugins::MallardHelper::ApiSettings::_save({ smartPicksTune => $t }, $done) or return;
+	my $r = Plugins::MallardHelper::SmartBuild::rebuild(1);
+	my $b = ${ $r->{building} };
+	_view($names, sub { $done->(200, { %{ shift() }, ok => \1, rebuilding => ($b ? \1 : \0), note => ($b ? undef : "Saved. Smart Picks is switched off, so nothing is rebuilt until it is on.") }) });
+}
+sub _tuneErr { my $e = shift; ref $e eq 'HASH' ? $e->{message} : "$e" }
+
+sub _setTune {
+	my ($q, $done) = @_;
+	my $raw = Plugins::MallardHelper::JS::truthy($q->{tune}) ? $q->{tune} : {};
+	my $t = eval { Plugins::MallardHelper::SmartTune::parse($raw) };
+	return $done->(400, { error => _tuneErr($@) }) unless $t;
+	_apply($t, undef, $done);
+}
+
+sub _tuneArtist {
+	my ($q, $done) = @_;
+	my $s = sub { my $v = shift; Plugins::MallardHelper::JS::truthy($v) ? Plugins::MallardHelper::JS::str($v) : '' };
+	my $t = eval { Plugins::MallardHelper::SmartTune::withArtist(Plugins::MallardHelper::SmartBuild::tune(), $s->($q->{name}), $s->($q->{as})) };
+	return $done->(400, { error => _tuneErr($@) }) unless $t;
+	_apply($t, $q->{names}, $done);
+}
+
+# A pick's own album page.
+sub _album {
+	my ($q, $done) = @_;
+	my $pid = _player();
+	return $done->(503, { error => 'No player available' }) unless length $pid;
+	my $s = sub { my $v = _q(shift); Plugins::MallardHelper::JS::trim(Plugins::MallardHelper::JS::truthy($v) ? Plugins::MallardHelper::JS::str($v) : '') };
+	my ($artist, $album) = ($s->($q->{artist}), $s->($q->{album}));
+	my $sv = _q($q->{service}); my $service = Plugins::MallardHelper::JS::truthy($sv) ? Plugins::MallardHelper::JS::str($sv) : 'qobuz';
+	return $done->(400, { error => 'artist and album required' }) unless length $artist && length $album;
+	Plugins::MallardHelper::SmartSources::find($pid, $artist, $album, $service, sub {
+		my ($hit, $err) = @_;
+		return $done->(500, { error => $err }) if !$hit && defined $err;
+		my $row = $hit && $hit->{row};
+		return $done->(404, { error => "Couldn\x{2019}t find that album on " . ($service eq 'tidal' ? 'TIDAL' : $service eq 'qobuz' ? 'Qobuz' : $service) . ' any more' }) unless $row && ($row->{play} || $row->{go});
+		return $done->(200, { app => $row }) unless $hit->{service} eq 'qobuz';
+		Plugins::MallardHelper::Index::ready(sub {
+			my $ix = shift;
+			my $byName = sub { $ix ? Plugins::MallardHelper::Browse::findRecordByName($ix, @_) : undef };
+			$done->(200, { album => { kind => 'album', token => Plugins::MallardHelper::ApiQobuz::put($row->{play}, $row->{add}, $row->{favItemId}), title => $row->{title}, subtitle => $row->{artist},
+				source => 'qobuz', image_key => Plugins::MallardHelper::ApiQobuz::imageKey($row->{image}), can_queue => ($row->{add} ? \1 : \0), can_favorite => (defined $row->{favItemId} ? \1 : \0),
+				%{ Plugins::MallardHelper::QobuzMenu::inLibrary($row->{title}, $row->{artist}, $byName) } } });
+		});
+	});
 }
 
 sub _play {

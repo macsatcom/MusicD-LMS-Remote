@@ -768,7 +768,16 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Lyrion, the server building first and then the plugin from the same start (its picks emptied), against stand-ins for
     ListenBrainz, MusicBrainz and Qobuz: the same two adjacent picks and the same stretch pick, their reasons and order,
     "Not for me", the settings answers (a break to Adventure caught). Not yet run end to end: the refusal while a server
-    mirrors. Tune, Why, the album page and the diagnostic are 5b: *in a pull request.*
+    mirrors. Tune, Why, the album page and the diagnostic are 5b: *merged (#311).*
+    Part 5p (helper 1.4.44), SMART PICKS step 5b: GET smart-picks/why, GET/POST smart-picks/tune, POST
+    smart-picks/tune/artist (saved, then today's picks rebuilt adding nothing) and GET smart-picks/album (Qobuz's as its
+    browser's row with a token, another service's as the engine's row). Alike on a real Lyrion in the same two-phase run
+    as 5a (24 steps: Why, the Tune sheet, a Tune and an artist moved with the rebuilds after, their refusals, the album
+    page found, in the library, missing, on TIDAL, refused). Its deliberate-break check was not run (the sandbox refused
+    the edit); the same comparison caught 5a's break. Not ported: the diagnostic (GET smart-picks/debug).
+    OPEN, FOR THE OWNER: after a Tune change today's picks are rebuilt without every artist already shown today (the seen
+    set holds the day's own picks), so a Tune change brings only new artists, never re-ranks today's — on a small library
+    it can leave none. Server and plugin alike; unchanged until the owner decides: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
