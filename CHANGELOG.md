@@ -8,6 +8,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Fixed - Random Album Radio now steps aside while Lyrion's own Don't Stop The Music is on for that player (it kept adding albums as well).
+- Added - Mallard helper 1.4.23 searches every app in Lyrion itself (not used by the apps yet).
 - Added - Mallard helper 1.4.22 saves albums to Listen Later and fills Home's Listen Later rows itself (not used by the apps yet).
 - Added - Mallard helper 1.4.21 draws Listen Later, Listening History, Pitchfork Reviews and ListenBrainz Fresh Releases as the apps' own screens itself (not used by the apps yet).
 - Changed - Mallard helper 1.4.20 runs on every Lyrion 9 install, including ones with a minimal Perl, and needs only Perl 5.10.
