@@ -32,6 +32,7 @@ internal fun SystemPane(client: () -> ServerClient?, onBack: () -> Unit, info: (
         PaneHead("System", onBack)
         ServerAddressRow(client)   // this phone's server (it was Settings → Mallard's own pane; owner: one fewer row)
         Block { ServerUpdateRow(client) }
+        Block { MoveRow(client) }   // the move to Lyrion (Step 80; SettingsMove.kt), while this phone uses the server
         Block { AppUpdateRow() }
         SettingsDivider()
         Block { DiagnosticsBlock(client, info) }   // the diagnostic log (SettingsDiag.kt)

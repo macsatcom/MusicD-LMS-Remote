@@ -75,6 +75,7 @@ internal fun NoticeBanners(zoom: Double, client: () -> ServerClient?, onPage: (S
         }
     }
     Column {
+        MovedNotice()   // after the move to Lyrion: the old server can go (MoveFollow.kt)
         app?.takeIf { it.newerThan(BuildConfig.VERSION_CODE) && it.code != appLater }?.let { r ->
             AppOffer(r, onUpdate = { context.activity()?.let { AppUpdate.installNow(it) } }, onLater = { Notices.appDismissed = r.code; appLater = r.code })
         }

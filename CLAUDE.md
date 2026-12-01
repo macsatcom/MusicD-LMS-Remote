@@ -452,6 +452,9 @@ tags, no automatic releases, no cluttered history.
   The server's half: lib/move-routes.js (/api/move; a release build moves by itself once Lyrion can take it, a :dev build
   ONLY when asked), lib/move.js (run by launcher.js with the app stopped: data/move-requested → move → data/moved.json),
   lib/retired.js (what launcher.js runs instead of the app once moved: never the app again). e2e: scratchpad e2e/move-run.sh.
+  The apps follow: Mallard MoveFollow.kt (core Moved: target/usable, removal, status, words), SettingsMove.kt; the web
+  moved.js (only a 410 that says `retired` — a plugin menu's expired token is a 410 too) and settings-move.js (the SAME
+  words as core Moved.words: change one, change both). Every retired answer is no-store: a cached 410 would send a browser away.
   Bin/<arch>/opusenc are that run's artifact, never a binary built in a sandbox or by hand.
   THE PORT (item 70, owner: no container, the plugin on every OS Lyrion runs on; plugin versions stay 1.4.x until it is
   done, then v1.5.0): the server's logic is PORTED to the plugin's Perl, module by module. Every pure module ported is a

@@ -72,6 +72,8 @@ internal class ServerReach(private val a: MainActivity) {
                     // no look at the way under way; until then the screens keep what they last drew.
                     if (++misses < 2 || Away.busy) { if (onScreen) lookSoon(2_500); return@post }
                 } else { misses = 0; Store.setAwayLearned(a, h.tailscale) }   // its tailnet address kept
+                // the server has moved into Lyrion and retired (Step 80): followed, by itself (MoveFollow)
+                if (h != null && h.retired) { MoveFollow.follow(a, client, h); return@post }
                 state.value = when {
                     h == null -> Reach.Down
                     !h.connected -> Reach.NoLms
@@ -87,7 +89,7 @@ internal class ServerReach(private val a: MainActivity) {
         override fun onLost(network: Network) { main.post { if (onScreen) lookSoon(1500) } }
     }
 
-    enum class Reach { Up, Down, NoLms }
+    enum class Reach { Up, Down, NoLms, Moved }
 
     companion object {
         /** What the last look found; the screens draw the banner from it. */
@@ -106,9 +108,10 @@ internal fun ReachBanner(onTryAgain: () -> Unit, onChangeServer: () -> Unit) {
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c(Palette.BG_ELEV)).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(if (s == ServerReach.Reach.Down) "Can't reach the Mallard server" else "Waiting for Lyrion Music Server",
+            Text(when (s) { ServerReach.Reach.Down -> "Can't reach the Mallard server"; ServerReach.Reach.Moved -> "Mallard has moved into Lyrion"; else -> "Waiting for Lyrion Music Server" },
                 color = c(Palette.TEXT), fontWeight = FontWeight.W700, fontSize = 15.sp)
             Text(when {
+                    s == ServerReach.Reach.Moved -> "Everything moved into Lyrion, but this phone couldn't find it on this network. Change server and choose Mallard in Lyrion."
                     s != ServerReach.Reach.Down -> "The server is up but can't reach LMS yet. It keeps trying by itself."
                     Store.awayVia -> "Away from home, through Tailscale: is the server running, and signed in to Tailscale?"
                     else -> "At home: is the phone on the same network as the server, and is the server running? Away from home, sign this phone in to Tailscale (Settings → Away from home)."

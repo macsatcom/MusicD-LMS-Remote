@@ -961,6 +961,14 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     `docker rm -f <container id>`), every other API 410, a page sending people on to Lyrion's /mallard/. Real-Lyrion e2e:
     asked, moved — the backup in Lyrion, the server's cover in the plugin's store — retired, still retired after a restart,
     polling nothing. It found a retired launcher deaf to a stop (the app's old SIGTERM handler): now it ends at once.
+    Part c, the apps follow: Mallard (MoveFollow.kt), told "retired" by its look at the server, goes to the address the
+    server named when a phone can use it and Mallard answers there (core Moved.target: never localhost, Docker's own names or
+    a bare service name), else finds Mallard in Lyrion on the Wi-Fi; swaps its saved address, drops its kept pages, starts
+    the screen again (Lyrion with a password: the connect screen, once); Home shows the old server's removal command once
+    (Copy, Done). Settings → System → Move to Lyrion, in both apps: Add to Lyrion (the repository) until the plugin is there,
+    then Move now (a test build) or "moves by itself shortly" (a release). The web page (moved.js) goes to Lyrion's /mallard/
+    on a retired status or a retired 410 — never on a plugin menu's own 410. Tests: core MovedTest; web e2e (5): followed
+    on load and on a 410 mid-use, not on an expired menu, the row's words and its repository.
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

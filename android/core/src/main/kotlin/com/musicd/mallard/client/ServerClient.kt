@@ -259,6 +259,11 @@ class ServerClient(
     /** The server's version and whether a newer one is out. */
     fun updateStatus(): JSONObject = getJson("/api/update/status")
 
+    /** THE MOVE to Lyrion (Step 80): whether Lyrion can take it, and starting it; a retired server's removal steps. */
+    fun moveStatus(): Moved.Status = Moved.status(getJson("/api/move"))
+    fun moveNow(): JSONObject = post("/api/move", JSONObject(), 20_000)
+    fun movedRemoval(): Moved.Removal? = Moved.removal(getJson("/api/moved"))
+
     /** One of the server's settings as it has it ([name]: "smart-picks", "display", "home-rows", "labels", "features"). */
     fun setting(name: String): JSONObject = getJson("/api/settings/$name")
     fun saveSetting(name: String, body: JSONObject): JSONObject = post("/api/settings/$name", body, 20_000)
