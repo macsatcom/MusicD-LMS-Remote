@@ -1028,9 +1028,16 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     and lib/backup.test.js holds every pluginstore DOCS file to STATE and Backup.pm's lists to the server's; (2) no
     shutdownPlugin: on Lyrion's restart the engine ran on until its 30 s lease — now stopped at once, the phones let go
     (seen in Lyrion's log on SIGTERM); (3) Set logo offered against the plugin (no logos there): hidden in both apps when
-    /api/status says Mallard in Lyrion (public/in-lyrion.js, LabelScreen). Left for the owner: Lyrion still streams each
-    track to the relay (Qobuz/TIDAL fetched twice — once for the queue's sake); TIDAL at its top quality and a move with
+    /api/status says Mallard in Lyrion (public/in-lyrion.js, LabelScreen). Lyrion's stream of each track: below
+    (1.4.69). Left to test with the owner: TIDAL at its top quality and a move with
     hundreds of MB of covers need a real account / library to test. Helper 1.4.68.
+    LYRION DOESN'T PLAY IT (owner, 1 Dec): even with every track played by id, the relay still read Lyrion's whole stream
+    of it (a Qobuz/TIDAL track fetched twice). Relay::_fromPlugin: once the phone is told to play a track by its id (from
+    the start, or part-way into a whole file), the relay lets Lyrion's stream go as soon as Lyrion answers and tells Lyrion
+    it was delivered as a player that read it all would (STMl for a held start; DSCO/STMd held until the phone started a
+    starting track — the trap —, at once for a queued one). The queue, time and transport stay Lyrion's. Lyrion's stream
+    still plays what has no id (radio) and a part-way start into a track not yet whole. Real-Lyrion e2e 38/38 (/phone/track
+    503 for a by-id track; the plugin's /phone/file the file byte for byte; Lyrion moves on and follows the phone). 1.4.69.
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

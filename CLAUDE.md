@@ -436,6 +436,8 @@ tags, no automatic releases, no cluttered history.
   THE PHONE PLAYS EVERY TRACK FROM THE PLUGIN BY ITS ID (owner, 1 Dec): identify gives (id, start_ms, ready) and makes the
   playing one; /phone/file sends a track AS IT IS MADE (PhoneFiles::stream); Mallard's RelayCommand.byId decides (a part-way
   start only into a whole file); Lyrion's bytes only without an id, or as the fallback. The server's adds lack `ready`.
+  LYRION DOESN'T PLAY A BY-ID TRACK: the relay lets Lyrion's stream go once the phone is told to play it by id (Relay
+  _fromPlugin), and says it was delivered — STMl / DSCO,STMd as a reader that took it all would, the trap kept.
   A PAUSED TRACK RESUMES BY A RESTART when its next is already streamed (Lyrion's _JumpOrResume): a streamed FLAC then
   comes headerless from a byte offset — both relays put the header back (slimproto flacFixer; one frame believed only
   when another like it follows). A fixture's FLAC starts "fLaC", as Lyrion's whole tracks do.

@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Away from home, Lyrion no longer streams a track the phone plays from Mallard in Lyrion: its player for the phone keeps the queue, and the plugin alone fetches the track (a Qobuz or TIDAL track was downloaded twice). Lyrion's stream is still used for what has no id, such as internet radio (Mallard helper 1.4.69).
 - Fixed - Label merges, Home's picks and the labels found are in every backup, so moving to Lyrion and restoring a backup keep them (they could be lost when the move ran early).
 - Fixed - When Lyrion stops or restarts, Mallard in Lyrion stops its Tailscale and lets the phones' players go at once (the engine ran on for up to 30 seconds).
 - Changed - Set logo on a label is offered only by the Mallard server: Mallard in Lyrion keeps no label logos, and the button did nothing there (Mallard helper 1.4.68).

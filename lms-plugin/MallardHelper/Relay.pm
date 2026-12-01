@@ -165,8 +165,10 @@ sub _stream {
 					my $end = index($head, "\r\n\r\n");
 					return if $end < 0;
 					$inBody = 1;
+					$it->{answered} = 1;
 					$self->_note("#$n: Lyrion answered \"" . (split /\r\n/, $head)[0] . '"');
 					$self->_write(Plugins::MallardHelper::Slimproto::resp(substr($head, 0, $end + 4)));
+					return $self->_fromPlugin($it) if $it->{byId};   # the phone plays it from the plugin: Lyrion's bytes aren't fetched
 					$d = substr($head, $end + 4);
 				}
 				return unless length $d;
@@ -201,6 +203,10 @@ sub _stream {
 		$self->{send}->({ cmd => 'add', seq => 0 + $n, mime => $it->{mime}, fresh => $it->{start} ? \1 : \0,
 			play => ($it->{autostart} == 1 || $it->{autostart} == 3) ? \1 : \0, gain_db => $it->{gainDb}, track_id => $id,
 			start_ms => 0 + $startMs, ready => $ready ? \1 : \0 });
+		# THE PLUGIN PLAYS IT, NOT LYRION (owner, 1 Dec: "LMS doesn't technically play it"): a track the phone plays by its id
+		# (Mallard's RelayCommand.byId: from the start, or part-way into a whole file) needs nothing of Lyrion's stream — a
+		# Qobuz or TIDAL one was fetched twice, once here for nothing. Let go as soon as Lyrion answers (or now, if it has).
+		if ($id && (!$startMs || $ready)) { $it->{byId} = 1; $self->_fromPlugin($it) if $it->{answered} }
 	};
 	return $add->(undef) unless $self->{identify};
 	Slim::Utils::Timers::setTimer($it, Time::HiRes::time() + 1.5, \&_late, $add);
@@ -208,6 +214,24 @@ sub _stream {
 }
 
 sub _late { my ($it, $add) = @_; $add->(undef) }
+
+# Track [it] is played from the plugin by its id: Lyrion's stream let go, and Lyrion told it was delivered as a player
+# that read it all would tell it — STMl for a held start (Lyrion's strm u follows), DSCO and STMd once the phone has
+# started a starting track (the trap), at once for one queued behind. Nothing spooled: the player's bytes for it are none.
+sub _fromPlugin {
+	my ($self, $it) = @_;
+	return if $it->{delivered}++;
+	Slim::Utils::Timers::killTimers($it, \&_stall);
+	$self->_letGo($it);
+	close(delete $it->{fh}) if $it->{fh};
+	unlink $it->{file};
+	$it->{done} = $it->{failed} = 1;   # no bytes of Lyrion's here: /phone/track says so at once
+	_wake($it);
+	return unless $self->{items}{ $it->{seq} };
+	$self->_note("#$it->{seq}: the phone plays it from the plugin; Lyrion's stream let go");
+	if ($it->{start} && $it->{autostart} == 0 && !$self->{sentSTMl}) { $self->{sentSTMl} = 1; $self->_stat('STMl') }
+	if ($it->{start} && !$it->{started}) { $it->{held} = 1 } else { $self->_write(Plugins::MallardHelper::Slimproto::dsco(0)); $self->_stat('STMd') }
+}
 
 sub _stall {
 	my ($it, $self) = @_;
@@ -228,6 +252,7 @@ sub _wake { my $it = shift; my @w = @{ $it->{waiters} }; $it->{waiters} = []; $_
 # The track's stream ended (Lyrion closed it, or it failed).
 sub _ended {
 	my ($self, $it) = @_;
+	return if $it->{delivered};   # let go for the plugin (_fromPlugin): already told
 	$self->_letGo($it);
 	Slim::Utils::Timers::killTimers($it, \&_stall);
 	return unless $self->{items}{ $it->{seq} };   # dropped (q / f)
