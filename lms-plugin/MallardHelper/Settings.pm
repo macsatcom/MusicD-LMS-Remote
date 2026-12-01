@@ -34,6 +34,9 @@ sub repairHomeRows {
 # Every feature's flag: on only when stored true.
 sub features { my $s = shift || {}; return { map { ($_ => (_isTrue($s->{$_}) ? \1 : \0)) } @FEATURE_IDS } }
 
+# Whether feature [id] is on, as Perl reads it (1/0: features()'s \0 is a reference, and a reference is always TRUE).
+sub enabled { my ($s, $id) = @_; _isTrue((ref $s eq 'HASH' ? $s : {})->{$id}) ? 1 : 0 }
+
 # For the parity test: the ids are the server's.
 sub _ids { { features => [@FEATURE_IDS], rows => [@HOME_ROW_IDS] } }
 
