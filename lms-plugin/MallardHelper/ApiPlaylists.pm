@@ -111,6 +111,22 @@ sub _delete {
 
 sub _isNum { Plugins::MallardHelper::Writes::isNumber(@_) }
 
+# A stored playlist named [name] made: (id, created 1/0), or (undef, undef, the words). A name that is taken: Lyrion
+# makes nothing and names the one there (created 0).
+sub create {
+	my $name = shift;
+	my $r = _ok('playlists', 'new', "name:$name") or return (undef, undef, _folderSet() ? 'Lyrion could not make that playlist' : NO_PLAYLIST_FOLDER);
+	my $existing = $r->getResult('overwritten_playlist_id');
+	my ($id, $created) = defined $existing ? ($existing, 0) : ($r->getResult('playlist_id'), 1);
+	return defined $id ? ($id, $created) : (undef, undef, 'LMS did not return a playlist id');
+}
+
+# One track appended by its url (no bulk add; never `title:`, which renames the library's own track row): true if it went.
+sub addUrl { my ($id, $url) = @_; _ok('playlists', 'edit', 'cmd:add', "playlist_id:$id", "url:$url") ? 1 : 0 }
+
+# A playlist just written to: its tile is probed again.
+sub forget { delete $art{ shift() } }
+
 sub _add {
 	my ($q, $done) = @_;
 	my $name = $q->{name} // ''; $name = '' if ref $name; $name =~ s/^\s+|\s+$//g;
@@ -129,19 +145,11 @@ sub _add {
 		else { return $done->(400, { error => 'offsets, or offset + tracks, required' }) }
 		return $done->(409, { error => 'Nothing to add (library changed?)' }) unless @picked;
 		my ($id, $created) = ($q->{playlist_id}, 0);
-		unless ($id) {   # a name that is taken: Lyrion makes nothing and names the one there
-			my $r = _ok('playlists', 'new', "name:$name") or return $done->(500, { error => _folderSet() ? 'Lyrion could not make that playlist' : NO_PLAYLIST_FOLDER });
-			my $existing = $r->getResult('overwritten_playlist_id');
-			($id, $created) = defined $existing ? ($existing, 0) : ($r->getResult('playlist_id'), 1);
-			return $done->(500, { error => 'LMS did not return a playlist id' }) unless defined $id;
-		}
+		unless ($id) { (($id, $created, my $err) = create($name)); return $done->(500, { error => $err }) if $err }
 		my ($added, $skipped) = (0, 0);
-		for my $t (@picked) {   # no bulk add: one by one, in order, by url (never title: that renames the library's track)
-			unless ($t->{url}) { $skipped++; next }
-			_ok('playlists', 'edit', 'cmd:add', "playlist_id:$id", "url:$t->{url}") ? $added++ : $skipped++;
-		}
+		for my $t (@picked) { unless ($t->{url}) { $skipped++; next } addUrl($id, $t->{url}) ? $added++ : $skipped++ }
 		return $done->(500, { error => 'Could not add any of those tracks' }) unless $added;
-		delete $art{$id};
+		forget($id);
 		$done->(200, { ok => \1, playlist_id => "$id", created => ($created ? \1 : \0), added => $added, skipped => $skipped });
 	});
 }
