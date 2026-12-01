@@ -13,7 +13,8 @@ package Plugins::MallardHelper::Api;
 #   the players: ApiZones.pm, their settings: ApiPlayers.pm; the heart: ApiFavourites.pm;
 #   the app's settings: ApiSettings.pm; Dynamic Playlists: ApiLive.pm;
 #   Random Album Radio and the play-something buttons: ApiRadio.pm; the Shelf's library: ApiShelf.pm;
-#   playlist shares: ApiShare.pm; the streaming services and the online library: ApiServices.pm
+#   playlist shares: ApiShare.pm; the streaming services and the online library: ApiServices.pm;
+#   every plugin's menus: ApiApps.pm
 
 use strict;
 use JSON::XS::VersionOneAndTwo;
@@ -26,6 +27,7 @@ use Plugins::MallardHelper::ApiLive;
 use Plugins::MallardHelper::ApiPlayers;
 use Plugins::MallardHelper::ApiPlaylists;
 use Plugins::MallardHelper::ApiRadio;
+use Plugins::MallardHelper::ApiApps;
 use Plugins::MallardHelper::ApiServices;
 use Plugins::MallardHelper::ApiShare;
 use Plugins::MallardHelper::ApiShelf;
@@ -43,8 +45,8 @@ my (%GET, %POST, %DELETE, @PATTERNS);
 sub init {
 	$log = shift;
 	%GET = ('status' => \&_status, 'search' => \&_search, 'library/albums' => \&_albums, 'library/facets' => \&_facets, 'album' => \&_album,
-		Plugins::MallardHelper::ApiBrowse::routes(), Plugins::MallardHelper::ApiPlaylists::routes(), Plugins::MallardHelper::ApiZones::routes(), Plugins::MallardHelper::ApiSettings::routes(), Plugins::MallardHelper::ApiLive::routes(), Plugins::MallardHelper::ApiRadio::routes(), Plugins::MallardHelper::ApiShelf::routes(), Plugins::MallardHelper::ApiServices::routes());
-	%POST = ('play' => \&_play, 'play-multi' => \&_playMulti, 'play-track' => \&_playTrack, 'play-tracks' => \&_playTracks, Plugins::MallardHelper::ApiPlaylists::posts(), Plugins::MallardHelper::ApiWrites::posts(), Plugins::MallardHelper::ApiZones::posts(), Plugins::MallardHelper::ApiFavourites::posts(), Plugins::MallardHelper::ApiPlayers::posts(), Plugins::MallardHelper::ApiSettings::posts(), Plugins::MallardHelper::ApiLive::posts(), Plugins::MallardHelper::ApiRadio::posts(), Plugins::MallardHelper::ApiShare::posts());
+		Plugins::MallardHelper::ApiBrowse::routes(), Plugins::MallardHelper::ApiPlaylists::routes(), Plugins::MallardHelper::ApiZones::routes(), Plugins::MallardHelper::ApiSettings::routes(), Plugins::MallardHelper::ApiLive::routes(), Plugins::MallardHelper::ApiRadio::routes(), Plugins::MallardHelper::ApiShelf::routes(), Plugins::MallardHelper::ApiServices::routes(), Plugins::MallardHelper::ApiApps::routes());
+	%POST = ('play' => \&_play, 'play-multi' => \&_playMulti, 'play-track' => \&_playTrack, 'play-tracks' => \&_playTracks, Plugins::MallardHelper::ApiPlaylists::posts(), Plugins::MallardHelper::ApiWrites::posts(), Plugins::MallardHelper::ApiZones::posts(), Plugins::MallardHelper::ApiFavourites::posts(), Plugins::MallardHelper::ApiPlayers::posts(), Plugins::MallardHelper::ApiSettings::posts(), Plugins::MallardHelper::ApiLive::posts(), Plugins::MallardHelper::ApiRadio::posts(), Plugins::MallardHelper::ApiShare::posts(), Plugins::MallardHelper::ApiApps::posts());
 	%DELETE = (Plugins::MallardHelper::ApiWrites::deletes());
 	@PATTERNS = (Plugins::MallardHelper::ApiWrites::patterns(), Plugins::MallardHelper::ApiPlayers::patterns());   # [method, path regex, handler(q, done, captures…)]
 	Slim::Web::Pages->addRawFunction(qr{^/mallard/api/}, \&_handle);   # matched against the whole path, its "/" included (Tie::RegexpHash)
