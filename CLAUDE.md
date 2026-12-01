@@ -490,6 +490,8 @@ tags, no automatic releases, no cluttered history.
   doc ("labels-cache"): while a server runs it finds the labels and the plugin reads them. A label opens by the name it is
   LISTED under (its key, a merged source's target, or a label displayed under that name). PERL: a sub named like a
   built-in (`index`) is never called by its bare name — the built-in wins.
+  1.4.35 finding them (`LabelScan.pm`; what each answer says: lib/labelsources.js = `LabelSources.pm`): Lyrion's Qobuz label,
+  MusicBrainz, iTunes — ONLY while no server mirrors the store (the server owns labels-cache then); the misses rest 30 days.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

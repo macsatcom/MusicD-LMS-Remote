@@ -63,7 +63,7 @@
       "count": 1
     },
     "no-useless-escape": {
-      "count": 4
+      "count": 2
     }
   },
   "lib/labels.test.js": {
