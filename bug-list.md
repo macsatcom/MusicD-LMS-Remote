@@ -555,7 +555,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     stopped the whole plugin loading. FOUND ON THE WAY (server): an album credited to several artists ("Jay-Z & Kanye
     West") was never found by the one a share names — the check compared each credit's record, not its name, so it never
     matched; and a share of a stored playlist sent each track's place in the playlist as its track number. Alike on a real
-    Lyrion: 20 make/read/save checks, the stored playlists and the 60 write steps: *in a pull request.*
+    Lyrion: 20 make/read/save checks, the stored playlists and the 60 write steps: *on dev (testing).*
+    Part 3k (helper 1.4.18): the streaming services and the online library from the plugin — which services Lyrion has
+    and which are signed in (each asked as the server asks: `can`, then its own top menu with a player, ten seconds to
+    answer; kept five minutes; a probe that fails keeps what was known and is asked again within a minute; for two
+    minutes after Lyrion starts an empty menu is a plugin still starting), and the streaming albums in the library with
+    why there may be none, in the words both apps show (Services.pm ports lib/services.js decide/rootStatus and
+    lib/onlinelib.js answer/sayFor, made pure for it). The plugin's index now says when it was built. Alike on a real
+    Lyrion: the services (its own Sounds & Effects app signed in, Qobuz/TIDAL/Deezer/Spotify absent) and the online
+    library under each of its switches: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

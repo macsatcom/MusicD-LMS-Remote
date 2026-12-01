@@ -98,7 +98,7 @@ sub _finish {
 		Plugins::MallardHelper::Layers::applyVersions($ix, $versions || {});
 		$ix;
 	};
-	if ($built) { $index = $built; $sig = $want; $log->info('mallard index: ' . scalar(@{ $built->{records} }) . ' albums') if $log }
+	if ($built) { $built->{builtAt} = int(Time::HiRes::time() * 1000); $index = $built; $sig = $want; $log->info('mallard index: ' . scalar(@{ $built->{records} }) . ' albums') if $log }
 	else { $log->error("mallard index: the build failed: $@") if $log }
 	$building = 0;
 	$progress = 1;
