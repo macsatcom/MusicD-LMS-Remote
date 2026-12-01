@@ -9,7 +9,7 @@ package Plugins::MallardHelper::Api;
 #   GET /mallard/api/library/facets    as /api/library/facets
 #   GET /mallard/api/album?offset=     as /api/album (Album.pm)
 #   POST /mallard/api/play, play-multi, play-track, play-tracks   as the server's: a player that isn't there is 404
-#   and the library's browse routes: ApiBrowse.pm; stored playlists: ApiPlaylists.pm
+#   and the library's browse routes: ApiBrowse.pm; stored playlists: ApiPlaylists.pm; the library's own changes: ApiWrites.pm
 
 use strict;
 use JSON::XS::VersionOneAndTwo;
@@ -18,19 +18,22 @@ use Slim::Web::Pages;
 use Plugins::MallardHelper::Album;
 use Plugins::MallardHelper::ApiBrowse;
 use Plugins::MallardHelper::ApiPlaylists;
+use Plugins::MallardHelper::ApiWrites;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Views;
 use Plugins::MallardHelper::Store;
 
 my $log;
-my (%GET, %POST);
+my (%GET, %POST, %DELETE, @PATTERNS);
 
 sub init {
 	$log = shift;
 	%GET = ('status' => \&_status, 'search' => \&_search, 'library/albums' => \&_albums, 'library/facets' => \&_facets, 'album' => \&_album,
 		Plugins::MallardHelper::ApiBrowse::routes(), Plugins::MallardHelper::ApiPlaylists::routes());
-	%POST = ('play' => \&_play, 'play-multi' => \&_playMulti, 'play-track' => \&_playTrack, 'play-tracks' => \&_playTracks, Plugins::MallardHelper::ApiPlaylists::posts());
+	%POST = ('play' => \&_play, 'play-multi' => \&_playMulti, 'play-track' => \&_playTrack, 'play-tracks' => \&_playTracks, Plugins::MallardHelper::ApiPlaylists::posts(), Plugins::MallardHelper::ApiWrites::posts());
+	%DELETE = (Plugins::MallardHelper::ApiWrites::deletes());
+	@PATTERNS = (Plugins::MallardHelper::ApiWrites::patterns());   # [method, path regex, handler(q, done, captures…)]
 	Slim::Web::Pages->addRawFunction(qr{^/mallard/api/}, \&_handle);   # matched against the whole path, its "/" included (Tie::RegexpHash)
 }
 
@@ -62,7 +65,17 @@ sub _handle {
 	my ($client, $response) = @_;
 	my $req = $response->request;
 	my ($path) = $req->uri->path =~ m{^/?mallard/api/(.*?)/?$};
-	my $fn = $req->method eq 'GET' ? $GET{ $path // '' } : $req->method eq 'POST' ? $POST{ $path // '' } : undef;
+	my $method = $req->method;
+	my $table = $method eq 'GET' ? \%GET : $method eq 'POST' ? \%POST : $method eq 'DELETE' ? \%DELETE : {};
+	my $fn = $table->{ $path // '' };
+	unless ($fn) {   # a path with an id in it: its captures follow the query and done
+		for my $p (@PATTERNS) {
+			next unless $p->[0] eq $method && defined $path && (my @cap = $path =~ $p->[1]);
+			my $h = $p->[2];
+			$fn = sub { $h->(@_, map { my $c = $_; $c =~ s/%([0-9A-Fa-f]{2})/chr(hex($1))/ge; $c } @cap) };
+			last;
+		}
+	}
 	return _send($client, $response, 404, { error => 'No such route' }) unless $fn;
 	my $q = _query($req->uri);
 	if ($req->method eq 'POST') {   # the body, as Express's JSON parser gives it (an empty or broken one: {})

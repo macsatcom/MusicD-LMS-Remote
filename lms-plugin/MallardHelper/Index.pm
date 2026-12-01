@@ -42,6 +42,8 @@ sub signature {
 sub current { $index }
 sub building { $building }
 sub progress { $progress }
+# Something the index is built from was just written here: the next ready() looks at the signature at once.
+sub invalidate { $checkedAt = 0 }
 
 # [cb] called with the index once it is current (at once when it is).
 sub ready {

@@ -434,6 +434,9 @@ tags, no automatic releases, no cluttered history.
   More by, merges list, search status (1.4.7). A value JavaScript leaves UNDEFINED is left out in Perl too (`exists`), not null.
   1.4.8 favourites (`Favourites.pm`, keyFor's 4th copy); 1.4.9 stored playlists (`Playlists.pm` = lib/playlistsview.js,
   `ApiPlaylists.pm`). PERL PRECEDENCE: `=~` binds tighter than `.` — write `('' . $x) =~ /…/`, never `'' . $x =~ /…/`.
+  1.4.10 the library's own changes (`Writes.pm` = albumedits setEdit + albummerges mergeRows/renameRow/resolveItems,
+  `ApiWrites.pm`): refused (409, server:true) while a server mirrors. The parity test encodes with JSON::PP, which FORGIVES a
+  number that was compared as text (`eq`); Lyrion's JSON::XS prints it QUOTED — compare a COPY. Only the real-Lyrion e2e sees it.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
