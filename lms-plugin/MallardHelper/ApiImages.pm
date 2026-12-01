@@ -36,8 +36,7 @@ sub coverPath {
 		(my $b = substr($id, 4)) =~ tr{-_}{+/};
 		my $remote = Encode::decode('UTF-8', MIME::Base64::decode_base64($b));   # a broken sequence as U+FFFD, as Buffer's
 		if (length $remote) {
-			(my $e = Encode::encode('UTF-8', $remote)) =~ s/([^A-Za-z0-9\-_.!~*'()])/sprintf('%%%02X', ord $1)/ge;   # encodeURIComponent
-			return "/imageproxy/$e/image_${s}x${s}_o.jpg";
+			return '/imageproxy/' . Plugins::MallardHelper::JS::encodeURIComponent($remote) . "/image_${s}x${s}_o.jpg";
 		}
 	}
 	return "/music/$id/cover_${s}x${s}_o.jpg";

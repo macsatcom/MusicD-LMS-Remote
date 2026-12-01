@@ -5,6 +5,7 @@ package Plugins::MallardHelper::JS;
 # truthiness (the text "0" is TRUE there), Number(v), and a JSON number told from a JSON string.
 
 use strict;
+use Encode ();
 use B ();
 
 our $WSC = '\t\n\x{0B}\f\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}';   # JavaScript's \s, for inside a [class]
@@ -16,6 +17,8 @@ our $W = 'A-Za-z0-9_';   # JavaScript's \w (ASCII), for inside a [class]: \b is 
 sub isNum { my $v = shift; return 0 unless defined $v && !ref $v; my $f = B::svref_2object(\$v)->FLAGS; ($f & (B::SVf_IOK() | B::SVf_NOK())) ? 1 : 0 }
 sub isBool { my $v = shift; ref $v && (ref $v eq 'JSON::PP::Boolean' || ref $v eq 'JSON::XS::Boolean' || ref $v eq 'Types::Serialiser::Boolean') ? 1 : 0 }
 sub trim { my $s = shift; $s =~ s/^$WS+//; $s =~ s/$WS+$//; $s }
+# encodeURIComponent: the UTF-8 bytes, all but A–Z a–z 0–9 - _ . ! ~ * ' ( ) as %XX.
+sub encodeURIComponent { my $b = Encode::encode('UTF-8', str(shift)); $b =~ s/([^A-Za-z0-9\-_.!~*'()])/sprintf('%%%02X', ord $1)/ge; $b }
 
 # String(v): null is "null", an array its elements joined by commas, an object "[object Object]".
 sub str {

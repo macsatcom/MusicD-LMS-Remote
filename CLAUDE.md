@@ -474,6 +474,10 @@ tags, no automatic releases, no cluttered history.
   1.4.29 covers (`ApiImages.pm` = lib/coverpath.js: a 302 to Lyrion's own /music/<id>/cover_SxS_o.jpg or /imageproxy/…, never bytes
   through the plugin; Api.pm `_send` takes headers and an undef body) and the review card's match (`ApiReviews.pm` = lib/reviewmatch.js).
   No `URI.pm` in a module the parity test loads: plain Perl hasn't it (Lyrion carries its own) — read a URL by hand.
+  1.4.30 the artist page (`ArtistInfo.pm` = lib/albuminfo.js's pure functions, `ApiArtistInfo.pm`). THE WEB FROM THE PLUGIN:
+  `Web.pm` getJson (Lyrion's SimpleAsyncHTTP, never blocking) and `MusicBrainz.pm` (THE plugin's one gate, 1.1 s, a timer queue;
+  `MDR_MB_BASE` as the server's). Text lengths are JavaScript's UTF-16 units (`ArtistInfo::u16len`). LABELS (owner): Lyrion's
+  Qobuz label, then MusicBrainz, then iTunes — Music & Artist Information has none.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
