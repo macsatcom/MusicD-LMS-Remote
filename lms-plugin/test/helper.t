@@ -87,7 +87,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.4.73' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.4.74' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -336,6 +336,14 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 		&& !defined Plugins::MallardHelper::ApiImages::iconFile('/plugins/Qobuz/settings/basic.html')
 		&& !defined Plugins::MallardHelper::ApiImages::iconFile('/plugins/Qobuz/html/images/%2e%2e/x.png')
 		&& !defined Plugins::MallardHelper::ApiImages::iconFile('/settings/index.html'));
+	ok('the diagnostic log rolls over as the owner set it: the live file becomes archive 1, each moves up one, the tenth goes', do {
+		require File::Temp; my $d = File::Temp::tempdir(CLEANUP => 1); my $f = "$d/log";
+		my $put = sub { open(my $h, '>', $_[0]) or die; print $h $_[1]; close $h };
+		my $get = sub { open(my $h, '<', $_[0]) or return undef; local $/; my $t = <$h>; close $h; $t };
+		$put->($f, 'live'); $put->("$f.$_", "old$_") for 1 .. 10;
+		Plugins::MallardHelper::ApiDiagnostics::rotate($f);
+		!-e $f && $get->("$f.1") eq 'live' && $get->("$f.2") eq 'old1' && $get->("$f.10") eq 'old9' && !-e "$f.11"
+			&& do { $put->($f, 'next'); Plugins::MallardHelper::ApiDiagnostics::rotate($f); $get->("$f.1") eq 'next' && $get->("$f.2") eq 'live' && $get->("$f.10") eq 'old8' } });
 	ok('the test channel is named when Lyrion lists it, else the public repository', defined &Plugins::MallardHelper::ApiLmsPlugins::repoFor
 		&& Plugins::MallardHelper::ApiLmsPlugins::repoFor(['https://x/repo.xml', 'https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml']) =~ /mallard-helper-test/
 		&& Plugins::MallardHelper::ApiLmsPlugins::repoFor(['https://x/repo.xml']) =~ m{github\.io/MusicD-LMS-Remote/helper/repo\.xml$}

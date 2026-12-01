@@ -6189,7 +6189,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       if (ph === "downloading" || ph === "extracting" || ph === "restarting") {
         showProgress(ph); startPoll(s.latest); return;
       }
-      if (s.available && s.latest && s.latest !== dismissedVer()) {
+      if (s.available && s.latest && s.latest !== dismissedVer() && !(via === "lyrion" && window.__pluginUpdates)) {   // in Lyrion: plugin-toast.js speaks for it
         actions.classList.remove("busy"); btnNow.disabled = false;
         toast.classList.remove("is-error");
         btnNow.classList.remove("hidden");

@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Home tells you when Lyrion has plugin updates (Mallard's own among them): Restart LMS downloads them and restarts Lyrion; Not Now hides the toast on that device for 24 hours. The Plugins page's own Restart LMS stays until Lyrion restarts. Both apps (Mallard helper 1.4.74).
+- Changed - Mallard's own update on Home says Update Now and Not Now; Not Now hides it for 24 hours (it came back each visit before). Settings → System's update still works at any time.
+- Changed - Mallard in Lyrion's diagnostic log keeps the live file and ten archives of 8 MB each (it kept one): a full live file becomes archive 1, each moves up one and the tenth goes.
 - Fixed - Mallard's album page: as it scrolls, nothing slides under Back, Edit and Share any more (Play Now and Queue did); the page is cut off under them and the tabs are held just below them.
 - Added - The queue shows each track's number on its album, left of its title as on the album page, in both apps (issue #345; Mallard helper 1.4.73).
 - Fixed - Away from home, plugins' icons (Radio, Apps, TIDAL, Qobuz…) showed as blank squares: they are Lyrion's own files, which the tailnet doesn't let in. Mallard now asks the plugin for them (/api/icon: pictures only) (Mallard helper 1.4.72).

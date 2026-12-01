@@ -8,6 +8,10 @@ package Plugins::MallardHelper::ApiLmsPlugins;
 #   POST /mallard/api/lms/plugins/repos        { add } | { remove } a repository's .xml address
 #   POST /mallard/api/lms/restart              { ok: true }, then Lyrion restarts (after its downloads, as its page does)
 #   GET  /mallard/api/lms/helper               this plugin as the apps' Plugins row shows it (lib/lmshelper.js's shape)
+#   GET  /mallard/api/lms/plugin-updates       { updates: [{ name, title, version }], restart } — Home's toast (owner, item 12):
+#        Lyrion's plugin updates, read at most every 30 minutes (each read fetches every repository); restart is live
+#   POST /mallard/api/lms/plugin-updates/apply every update Lyrion offers, downloaded, then Lyrion restarted (the toast's
+#        Restart LMS) — { ok: true } before the restart ends the connection
 # Mallard never removes ITSELF here (the apps would lose what answers them): that is done on Lyrion's own page.
 
 use strict;
@@ -24,8 +28,9 @@ my %ACTIONS = map { ($_ => 1) } qw(install update remove enable disable);
 my $busy = 0;   # one change at a time, as the server's serial queue
 my @queue;
 
-sub routes { ('lms/plugins' => \&_list, 'lms/helper' => \&_helper) }
-sub posts { ('lms/plugins' => \&_change, 'lms/plugins/accept-risk' => \&_accept, 'lms/plugins/repos' => \&_repos, 'lms/restart' => \&_restart) }
+sub routes { ('lms/plugins' => \&_list, 'lms/helper' => \&_helper, 'lms/plugin-updates' => \&_updates) }
+sub posts { ('lms/plugins' => \&_change, 'lms/plugins/accept-risk' => \&_accept, 'lms/plugins/repos' => \&_repos, 'lms/restart' => \&_restart,
+	'lms/plugin-updates/apply' => \&_apply) }
 
 sub _L { 'Plugins::MallardHelper::LmsPlugins' }
 sub _risky { $_[0]->(409, { error => "Accept LMS's plugin warning first", risk => \1 }) }
@@ -36,9 +41,42 @@ sub _serial {
 	my $next; $next = sub { my $f = shift @queue or do { $busy = 0; undef $next; return }; $busy = 1; $f->(sub { $next->() }) };
 	$next->();
 }
-sub _changed { Plugins::MallardHelper::ApiServices::forget() }   # the side menu's plugins asked again
+sub _changed { Plugins::MallardHelper::ApiServices::forget(); forgetUpdates() }   # the side menu's plugins and Home's toast asked again
 
-sub _list { my ($q, $done) = @_; Plugins::MallardHelper::LmsPlugins::page(undef, sub { $done->(200, Plugins::MallardHelper::LmsPlugins::publicList(shift)) }) }
+# Home's toast (owner, item 12): what Lyrion offers, kept 30 minutes; whether a restart is due, as it is now.
+my $updates;   # { at, list }
+use constant UPDATES_FOR => 30 * 60;
+sub forgetUpdates { undef $updates }
+sub updatesOf { my $page = shift; [ map { +{ name => $_->{name}, title => $_->{title}, version => $_->{version} } } @{ $page->{updates} || [] } ] }
+sub _updates {
+	my ($q, $done) = @_;
+	my $reply = sub { $done->(200, { updates => $updates->{list}, restart => (Plugins::MallardHelper::LmsPlugins::restartDue() ? \1 : \0) }) };
+	return $reply->() if $updates && time() - $updates->{at} < UPDATES_FOR;
+	Plugins::MallardHelper::LmsPlugins::page(undef, sub { $updates = { at => time(), list => updatesOf(shift) }; $reply->() });
+}
+
+# The toast's Restart LMS: each offered update downloaded (one at a time, as Lyrion's page does it), then the restart,
+# which waits for the downloads. Only Lyrion's own updates: nothing installed or removed that the person didn't have.
+sub _apply {
+	my ($q, $done) = @_;
+	_serial(sub {
+		my $free = shift;
+		Plugins::MallardHelper::LmsPlugins::page(undef, sub {
+			my $page = shift;
+			if ($page->{risk}) { $free->(); return _risky($done) }
+			my @names = map { $_->{name} } @{ $page->{updates} || [] };
+			my $next; $next = sub {
+				my $n = shift @names;
+				if (!defined $n) { undef $next; $free->(); forgetUpdates(); return _restart({}, $done) }
+				my ($p) = grep { $_->{name} eq $n } @{ $page->{enabled} }, @{ $page->{disabled} };
+				Plugins::MallardHelper::LmsPlugins::page({ name => $n, action => 'update', kind => ($p && $p->{kind}) || 'install' }, sub { $next->() });
+			};
+			$next->();
+		});
+	});
+}
+
+sub _list { my ($q, $done) = @_; Plugins::MallardHelper::LmsPlugins::page(undef, sub { my $page = shift; $updates = { at => time(), list => updatesOf($page) } unless $page->{risk}; $done->(200, Plugins::MallardHelper::LmsPlugins::publicList($page)) }) }
 
 sub _change {
 	Plugins::MallardHelper::ApiUpdate::forget();   # what Lyrion offers may change: the kept update status read again
@@ -97,6 +135,7 @@ sub _repos {
 		return $done->(400, { error => "LMS doesn't list that repository" }) unless $have;
 		Slim::Utils::ExtensionsManager->removeRepo({ repo => $u });
 	}
+	forgetUpdates();   # another repository: other updates
 	_list($q, $done);
 }
 

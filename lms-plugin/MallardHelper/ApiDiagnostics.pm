@@ -6,7 +6,7 @@ package Plugins::MallardHelper::ApiDiagnostics;
 #   POST     /mallard/api/diagnostics/page   { lines: [{ level, text }] } the web page's errors (only while on; 600 a minute)
 #   GET      /mallard/api/diagnostics/log    text/plain, as a file to save: a header (versions, Lyrion, the players), the
 #            plugin's own log, then Lyrion's server.log and scanner.log read from its log folder — every line through Scrub.pm
-# While on, the plugin keeps ITS OWN log (<prefs>/plugin/mallard-diagnostics.log, 8 MB and one older file): the apps' lines,
+# While on, the plugin keeps ITS OWN log (<prefs>/plugin/mallard-diagnostics.log: the live file and ten archives, 8 MB each): the apps' lines,
 # each API request with its time, and a [snapshot] every five minutes. LYRION'S OWN LOG LEVELS ARE NEVER CHANGED: they are
 # the owner's settings, and Lyrion writes them back to its log.conf.
 
@@ -22,6 +22,7 @@ use constant APP_MAX => 512 * 1024;
 use constant OWN_MAX => 24 * 1024 * 1024;
 use constant LYRION_MAX => 6 * 1024 * 1024;
 use constant FILE_MAX => 8 * 1024 * 1024;
+use constant ARCHIVES => 10;   # owner, 1 Dec: a live file and ten archives, 8 MB each
 use constant SNAPSHOT => 5 * 60;
 
 my ($pageWindow, $pageCount) = (0, 0);
@@ -43,8 +44,16 @@ sub line {
 	utf8::encode($out);
 	my $f = file();
 	mkdir catdir(Slim::Utils::Prefs::dir(), 'plugin');
-	rename $f, "$f.1" if -s $f && -s _ >= FILE_MAX;
+	rotate($f) if -s $f && -s _ >= FILE_MAX;
 	if (open(my $fh, '>>:raw', $f)) { print $fh $out; close $fh }
+}
+
+# The live file full: it becomes archive 1, each archive moves up one, and the tenth is let go (as lib/log.js's).
+sub rotate {
+	my $f = shift;
+	unlink "$f." . ARCHIVES;
+	for (my $i = ARCHIVES - 1; $i >= 1; $i--) { rename "$f.$i", "$f." . ($i + 1) if -e "$f.$i" }
+	rename $f, "$f.1";
 }
 
 # Each API request while on: what was asked, what it answered, how long it took (Api.pm).
@@ -130,7 +139,7 @@ sub _log {
 		'Players: ' . (@players ? join('; ', @players) : 'none'),
 		'Lines are without what is yours alone: keys, passwords, emails, internet and Tailscale addresses. Read it before you send it.', '');
 	my ($f, $budget, @parts) = (file(), OWN_MAX);
-	for my $name ("$f", "$f.1") {
+	for my $name ("$f", map { "$f.$_" } 1 .. ARCHIVES) {   # the newest first, as far as the download's room goes
 		last if $budget <= 0;
 		my $text = _tail($name, $budget);
 		next unless defined $text;
