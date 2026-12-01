@@ -180,6 +180,82 @@ sub later {
 	});
 }
 
+# An album by [name] on the first service that has one, for the build, to [cb]: { service, album, artist, image, image_key,
+# url, favItemId } (favItemId, Qobuz's menu node, only on this call); undef for none; (undef, 1) when a service failed
+# (not a miss: asked again next build).
+sub resolve {
+	my ($name, $pid, $cb) = @_;
+	services($pid, sub {
+		my @tags = @{ shift() };
+		my $failed = 0;
+		my $next; $next = sub {
+			my $tag = shift @tags;
+			unless (defined $tag) { undef $next; return $failed ? $cb->(undef, 1) : $cb->(undef) }
+			if ($tag eq 'qobuz') {
+				return Plugins::MallardHelper::ApiQobuz::searchAlbums(_client($pid), $name, 20, sub {
+					my $row = match_qobuzResolve(shift, $name) or return $next->();
+					my $artist = _rowArtist($row->{artist});
+					undef $next; $cb->({ service => 'qobuz', album => $row->{title}, artist => (length $artist ? $artist : $name), image => (_t($row->{image}) ? $row->{image} : undef),
+						image_key => undef, url => undef, favItemId => $row->{favItemId} });
+				});
+			}
+			appAlbums($tag, $name, $pid, sub {
+				my ($rows, $err) = @_;
+				unless ($rows) { $failed = 1; return $next->() }
+				my $row = match_appResolve($rows, $name) or return $next->();
+				undef $next; $cb->({ service => $tag, %{ rowNames($row) }, image => undef, image_key => ($row->{image_key} || undef), url => ($row->{url} || undef), favItemId => undef });
+			});
+		};
+		$next->();
+	});
+}
+
+# The build's auto-add for a pick it just found: into its library, or onto Listen Later. Best-effort, to [cb] always.
+sub autoAdd {
+	my ($mode, $pid, $alb, $cb) = @_;
+	if ($mode eq 'library') {
+		return $cb->() if $alb->{service} eq 'qobuz' && !defined $alb->{favItemId};   # a cached find: added when it was found
+		return keep($pid, { service => $alb->{service}, row => { favItemId => $alb->{favItemId}, url => $alb->{url} } }, sub { $cb->() });
+	}
+	return later({ artist => $alb->{artist}, album => $alb->{album}, service => $alb->{service}, url => $alb->{url} }, 'later', sub { $cb->() }) if $mode eq 'later';
+	$cb->();
+}
+
+my %inLib;   # "tidal:<id>" → { at, on }: a TIDAL pick's "in its library", asked at most every 5 minutes
+sub forget { %inLib = () }
+
+# Whether each pick is in its service's library, to [cb]: [1|0|undef …] (undef: couldn't ask).
+sub added {
+	my ($picks, $pid, $cb) = @_;
+	my $withKeys = sub {
+		my $keys = shift;
+		my @out;
+		my @todo = (0 .. $#$picks);
+		my $next; $next = sub {
+			my $i = shift @todo;
+			unless (defined $i) { undef $next; return $cb->(\@out) }
+			my $p = $picks->[$i];
+			my $svc = $p->{service} || 'qobuz';
+			if ($svc eq 'qobuz') { $out[$i] = $keys ? ((grep { $_ eq Plugins::MallardHelper::QobuzMenu::favKey($p->{album} // '', $p->{artist} // '') } @$keys) ? 1 : 0) : undef; return $next->() }
+			my $id = albumIdOf($p->{url});
+			return ($out[$i] = undef, $next->())[1] unless $svc eq 'tidal' && defined $id && length($pid // '');
+			my $h = $inLib{"tidal:$id"};
+			return ($out[$i] = $h->{on}, $next->())[1] if $h && time() - $h->{at} < 300;
+			Plugins::MallardHelper::Ask::ask(_client($pid), ['tidal_info', 'items', 0, 10, 'type:album', "id:$id", 'menu:1'], sub {
+				my $r = shift;
+				my $on = $r ? match_tidalIn($r) : undef;
+				$on = defined $on ? ($$on ? 1 : 0) : undef;
+				$inLib{"tidal:$id"} = { at => time(), on => $on };
+				$out[$i] = $on;
+				$next->();
+			});
+		};
+		$next->();
+	};
+	return $withKeys->(undef) unless grep { ($_->{service} || 'qobuz') eq 'qobuz' } @$picks;
+	Plugins::MallardHelper::ApiQobuz::favourites(0, sub { my $f = shift; $withKeys->($f && $f->{read} ? $f->{keys} : undef) });
+}
+
 # For the parity test.
 sub _match { my ($fn, @a) = @_; no strict 'refs'; my $r = &{"match_$fn"}(@a); defined $r ? $r : undef }
 

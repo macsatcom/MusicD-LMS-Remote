@@ -4,20 +4,117 @@ package Plugins::MallardHelper::ApiSmartPicks;
 #   POST /mallard/api/smart-picks/play   { artist, album, service?, url?, kind: play_now|queue, zone_or_output_id }
 #   POST /mallard/api/smart-picks/add    { artist, album, service?, url? }   → { ok, artist, album, service, said }
 #   POST /mallard/api/smart-picks/later  { artist, album, service?, url?, list? } → { ok, list, said }
-# Each finds the pick again on its own service (SmartSources.pm): by its id through the helper first, else its menus.
-# The day's picks, Tune, Why and the build come with Step 5's last part.
+#   GET  /mallard/api/smart-picks             { day, building, service_ready, later, stretch_note, picks } — a build kicked when
+#                                              the day has none (SmartBuild.pm)
+#   POST /mallard/api/smart-picks/rebuild     { ok, building } · smart-picks/block { artist } → { ok, artist, removed }
+#   GET|POST /mallard/api/settings/smart-picks { enabled, hour, add_to, auto_add[, later_installed, service_ready] }
+# Each card's action finds the pick again on its own service (SmartSources.pm): by its id through the helper first.
+# While a server mirrors the store it builds the picks and keeps the settings: the plugin's writes are refused then.
 
 use strict;
 use utf8;
+use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::SmartBuild;
 use Plugins::MallardHelper::SmartSources;
+use Plugins::MallardHelper::SmartStore;
 
-sub posts { ('smart-picks/play' => \&_play, 'smart-picks/add' => \&_add, 'smart-picks/later' => \&_later) }
+sub routes { ('smart-picks' => \&_picks, 'settings/smart-picks' => \&_settings) }
+sub posts { ('smart-picks/play' => \&_play, 'smart-picks/add' => \&_add, 'smart-picks/later' => \&_later, 'smart-picks/rebuild' => \&_rebuild,
+	'smart-picks/block' => \&_block, 'settings/smart-picks' => \&_setSettings) }
 
 sub _player { Plugins::MallardHelper::ApiApps::player(@_) }
 sub _name { Plugins::MallardHelper::SmartSources::nameOf(@_) }
 sub _gone { "Couldn\x{2019}t find that album on " . _name(shift) . ' any more' }
 # A failure as the server answers one: its own status and words, else 502 "<Service> didn't answer".
 sub _fail { my ($done, $service, $status, $err) = @_; $status ? $done->($status, { error => $err }) : $done->(502, { error => _name($service) . " didn\x{2019}t answer" }) }
+
+# A pick as a card shows it: its badge and "in its library" derived now; the library's album (offset, its own strings) when
+# the library has it. A cover with only an image key points at this plugin's own /mallard/api/image.
+sub _json {
+	my ($p, $added, $ix) = @_;
+	my $ik = $p->{image_key};
+	my $out = { kind => $p->{kind}, artist => $p->{artist}, mbid => $p->{mbid}, album => $p->{album},
+		image => ($p->{image} || ($ik ? '/mallard/api/image/' . Plugins::MallardHelper::JS::encodeURIComponent($ik) . '?size=400' : undef)), reason => $p->{reason}, genre => $p->{genre},
+		seeds => $p->{seeds} || [], service => $p->{service} || 'qobuz', source => Plugins::MallardHelper::SmartStore::pickSource($p, undef), url => $p->{url} || undef,
+		added => (defined $added ? ($added ? \1 : \0) : undef), offset => undef, id => undef, library_title => undef, library_subtitle => undef, image_key => $ik || undef };
+	my $want = Plugins::MallardHelper::JS::truthy($p->{album}) ? Plugins::MallardHelper::QobuzMenu::favKey($p->{album}, $p->{artist}) : undef;
+	my ($rec) = defined $want && $ix ? grep { Plugins::MallardHelper::QobuzMenu::favKey($_->{title}, $_->{subtitle}) eq $want } @{ $ix->{records} || [] } : ();
+	if ($rec) { @$out{qw(offset id library_title library_subtitle)} = (0 + $rec->{offset}, $rec->{id}, $rec->{title}, $rec->{subtitle}); $out->{image_key} = $rec->{image_key} || undef; $out->{source} = Plugins::MallardHelper::SmartStore::pickSource($p, $rec) }
+	return $out;
+}
+
+sub _picks {
+	my ($q, $done) = @_;
+	my $day = Plugins::MallardHelper::SmartBuild::dayKey();
+	my ($all) = Plugins::MallardHelper::SmartBuild::picksDoc();
+	my $rows = Plugins::MallardHelper::SmartStore::readDay($all, $day);
+	my $building = !@$rows ? Plugins::MallardHelper::SmartBuild::kick($day, 0) : 0;
+	my $pid = _player();
+	my $answer = sub {
+		my ($usable, $added) = @_;
+		Plugins::MallardHelper::ApiListenLater::installed(sub {
+			my $later = shift;
+			Plugins::MallardHelper::Index::ready(sub {
+				my $ix = shift;
+				my $att = Plugins::MallardHelper::SmartStore::attempted($all, $day);
+				my $i = 0;
+				$done->(200, { day => $day, building => ($building ? \1 : \0), service_ready => ($usable ? \1 : \0), later => ($later ? \1 : \0),
+					stretch_note => (@$rows && $att && Plugins::MallardHelper::JS::truthy($att->{stretch}) ? Plugins::MallardHelper::JS::str($att->{stretch}) : undef),
+					picks => [ map { _json($_, $added->[ $i++ ], $ix) } @$rows ] });
+			});
+		});
+	};
+	return $answer->(0, []) unless length $pid;
+	Plugins::MallardHelper::SmartSources::services($pid, sub {
+		my $usable = @{ shift() } ? 1 : 0;
+		return $answer->($usable, []) unless $usable && @$rows;
+		Plugins::MallardHelper::SmartSources::added($rows, $pid, sub { $answer->($usable, shift) });
+	});
+}
+
+sub _rebuild { my ($q, $done) = @_; $done->(200, Plugins::MallardHelper::SmartBuild::rebuild(0)) }
+
+# "Not for me": never this artist again, and their cards away now.
+sub _block {
+	my ($q, $done) = @_;
+	my $artist = Plugins::MallardHelper::JS::trim(Plugins::MallardHelper::JS::truthy($q->{artist}) ? Plugins::MallardHelper::JS::str($q->{artist}) : '');
+	return $done->(400, { error => 'artist required' }) unless length $artist;
+	my $canon = Plugins::MallardHelper::Search::artistKey($artist);
+	return $done->(400, { error => 'unrecognisable artist name' }) unless defined $canon && length $canon;
+	my $removed = Plugins::MallardHelper::SmartBuild::changePicks(sub { Plugins::MallardHelper::SmartStore::block($_[0], $canon, $artist, $_[1]); Plugins::MallardHelper::SmartStore::deleteByCanon($_[0], $canon, $_[1]) });
+	return $done->(409, { error => 'The Mallard server keeps your Smart Picks while it runs: do this there', server => \1 }) unless defined $removed;
+	$done->(200, { ok => \1, artist => $artist, removed => 0 + $removed });
+}
+
+sub _settingsOut { my $a = Plugins::MallardHelper::SmartBuild::addTo(); (enabled => (Plugins::MallardHelper::SmartBuild::enabled() ? \1 : \0), hour => 0 + Plugins::MallardHelper::SmartBuild::hour(), add_to => $a, auto_add => ($a eq 'library' ? \1 : \0)) }
+
+sub _settings {
+	my ($q, $done) = @_;
+	my $pid = _player();
+	Plugins::MallardHelper::ApiListenLater::installed(sub {
+		my $later = shift;
+		my $out = sub { $done->(200, { _settingsOut(), later_installed => ($later ? \1 : \0), service_ready => (shift() ? \1 : \0) }) };
+		return $out->(0) unless length $pid;
+		Plugins::MallardHelper::SmartSources::services($pid, sub { $out->(@{ shift() } ? 1 : 0) });
+	});
+}
+
+sub _setSettings {
+	my ($q, $done) = @_;
+	my %patch;
+	if (exists $q->{hour}) {
+		my $c = $q->{hour};
+		my $h = defined $c && !ref $c && "$c" =~ /^\s*([+-]?[0-9]+)/ ? 0 + $1 : undef;   # parseInt
+		return $done->(400, { error => 'hour must be 0-23' }) unless defined $h && $h >= 0 && $h <= 23;
+		$patch{smartPicksHour} = $h;
+	}
+	my $at = $q->{add_to};
+	if (defined $at && !ref $at && grep { $_ eq $at } qw(off library later)) { $patch{smartPicksAddTo} = $at }
+	elsif (exists $q->{auto_add}) { $patch{smartPicksAddTo} = Plugins::MallardHelper::JS::truthy($q->{auto_add}) ? 'library' : 'off' }
+	$patch{smartPicks} = Plugins::MallardHelper::JS::truthy($q->{enabled}) ? \1 : \0 if exists $q->{enabled};
+	if (%patch) { Plugins::MallardHelper::ApiSettings::_save(\%patch, $done) or return }
+	$done->(200, { ok => \1, _settingsOut() });
+}
 
 sub _play {
 	my ($q, $done) = @_;

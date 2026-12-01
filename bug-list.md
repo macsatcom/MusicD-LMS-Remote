@@ -756,7 +756,19 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     rowNames, pickOf) and held to the Perl by the parity test (seven breaks caught). Alike on a real Lyrion against the
     Qobuz and Listen Later stand-ins, 17 questions — play and queue with the player's queue after, add with Qobuz's
     favourites after, Listen Later and Wish List, refusals (a break that queues as play caught once the queue started
-    non-empty). The day's picks, Tune and Why routes and the build are step 5: *in a pull request.*
+    non-empty). The day's picks, Tune and Why routes and the build are step 5: *merged (#310).*
+    Part 5o (helper 1.4.43), SMART PICKS step 5a, THE BUILD: SmartBuild.pm = index.js buildSmartPicks and its helpers —
+    seeds under the Tune, their MusicBrainz ids (the one gate), ListenBrainz's similar artists (cached per seed, only when
+    answered) and world chart (no chart, no build), five adjacent picks and the stretch two steps out, found on a service
+    (cached a week, misses too), auto-add, Why kept; ONE gate (kick: on, not building, the day not tried unless forced,
+    and NO SERVER MIRRORING THE STORE — then the server builds and the plugin writes nothing it keeps), a rebuild asked
+    mid-build done after, the ten-minute clock once the hour is reached (its first look ten minutes after start, as the
+    server's). The cache is a file in <prefs>/plugin/. Routes: GET smart-picks (kicks a build), POST smart-picks/rebuild,
+    smart-picks/block, GET/POST settings/smart-picks. SmartSources.pm gains resolve, autoAdd, added. Alike on a real
+    Lyrion, the server building first and then the plugin from the same start (its picks emptied), against stand-ins for
+    ListenBrainz, MusicBrainz and Qobuz: the same two adjacent picks and the same stretch pick, their reasons and order,
+    "Not for me", the settings answers (a break to Adventure caught). Not yet run end to end: the refusal while a server
+    mirrors. Tune, Why, the album page and the diagnostic are 5b: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
