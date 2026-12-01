@@ -24,7 +24,8 @@ import kotlinx.coroutines.withContext
 /**
  * Settings → System → Move to Lyrion (bug-list item 70, Step 80): shown while this phone uses the Mallard SERVER. Until
  * Lyrion runs Mallard's plugin, new enough, it says so and adds the plugin's repository to Lyrion in one tap (then the
- * plugin is installed from Lyrion's Plugins and Lyrion restarted); once it does, a release build moves by itself and a
+ * plugin is installed from Lyrion's Plugins and Lyrion restarted) — the move's own choice of repository first (a release
+ * build's is the website's, which outlives the container); once it does, a release build moves by itself and a
  * test build offers Move now. When the move is done the server retires and this phone follows (MoveFollow).
  */
 @Composable
@@ -55,7 +56,7 @@ internal fun MoveRow(client: () -> ServerClient?) {
             val c = client() ?: return@clickable
             busy = true
             scope.launch {
-                val r = withContext(Dispatchers.IO) { runCatching { c.addPluginRepo(runCatching { c.lmsHelper().repo }.getOrNull()?.takeIf { it.isNotEmpty() } ?: s.repo) } }
+                val r = withContext(Dispatchers.IO) { runCatching { c.addPluginRepo(s.repo.takeIf { it.isNotEmpty() } ?: runCatching { c.lmsHelper().repo }.getOrNull().orEmpty()) } }
                 setupToast(context, r.fold({ "Added — now install Mallard in Lyrion's Plugins, and restart Lyrion" }, { Failure.said(it, "Couldn't add the repository") }))
                 busy = false
             }

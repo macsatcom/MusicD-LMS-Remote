@@ -52,8 +52,9 @@
         await post("/api/move", {});
         toast("Moving — this page follows to Lyrion by itself in a minute or two");
       } else {
-        const helper = await call("/api/lms/helper").catch(() => null);
-        await post("/api/lms/plugins/repos", { add: (helper && helper.repo) || state.repo });
+        // the move's own choice first (a release build: the website's, which outlives this container)
+        const helper = state.repo ? null : await call("/api/lms/helper").catch(() => null);
+        await post("/api/lms/plugins/repos", { add: state.repo || (helper && helper.repo) });
         toast("Added — now install Mallard in Lyrion's Plugins, and restart Lyrion");
       }
     } catch (e) { toast(/** @type {Error} */ (e).message, true); }

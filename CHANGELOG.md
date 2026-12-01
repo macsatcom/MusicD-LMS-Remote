@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - After the move, the command to remove the old server names its container by its id: with host networking the old one named the computer instead, and removed nothing. It also says which data volume can go once you're happy.
+- Fixed - The move's "Add to Lyrion" adds the website's repository on a release build, so Lyrion keeps hearing of plugin updates once the old server is gone; the retired server still answers for its own repository meanwhile.
 - Fixed - Random Album Radio now steps aside while Lyrion's own Don't Stop The Music is on for that player (it kept adding albums as well).
 - Added - Mallard helper 1.4.26 browses Qobuz, plays from it and keeps its favourites itself (not used by the apps yet).
 - Added - Mallard helper 1.4.27 says whether a streaming album is in your Qobuz or TIDAL library, and adds or removes it (not used by the apps yet).

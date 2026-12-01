@@ -49,9 +49,11 @@ object Moved {
 
     fun status(j: JSONObject): Status {
         val last = j.optJSONObject("last")
+        // repo is null from a :dev server that can't name its own address: Android's org.json reads that as the TEXT
+        // "null" (the JVM's as the fallback, so no core test sees it) — hence isNull, as for plugin
         return Status(
             plugin = if (!j.has("plugin") || j.isNull("plugin")) null else j.optString("plugin").ifEmpty { null },
-            min = j.optString("min", ""), ready = j.optBoolean("ready", false), repo = j.optString("repo", ""),
+            min = j.optString("min", ""), ready = j.optBoolean("ready", false), repo = if (j.isNull("repo")) "" else j.optString("repo", ""),
             auto = j.optBoolean("auto", false),
             lastOk = last?.let { if (it.has("ok")) it.optBoolean("ok") else null },
             lastError = last?.let { if (it.isNull("error")) null else it.optString("error").ifEmpty { null } })
