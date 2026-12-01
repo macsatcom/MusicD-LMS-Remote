@@ -22,6 +22,7 @@ my %cache = (at => 0, ttl => TTL, list => undef);
 my ($settleUntil, @waiting, $probing) = (time() + SETTLE);   # Lyrion just started: its plugins may still be starting
 
 sub routes { ('services' => \&_services, 'library/online' => \&_online) }
+sub forget { $cache{at} = 0 }   # a plugin changed: asked again (lms-settings-routes changed())
 
 sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
 sub _ask { my $r = eval { Slim::Control::Request::executeRequest(@_) }; $r && !$r->isStatusError ? $r : undef }

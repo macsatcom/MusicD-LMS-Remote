@@ -827,7 +827,19 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     named; ?resolve=1 also the services' lookups for the first five), writes nothing and holds today's own picks out of
     "shown recently". On a real Lyrion with the MusicBrainz/ListenBrainz/Qobuz stand-ins, the server's answer and the
     plugin's alike before a build and after one and a block (four questions; breaking the hold-out was caught):
-    *in a pull request.*
+    *merged (#318).*
+    Part 5w (helper 1.4.51): LYRION'S PLUGINS from inside it (LmsPlugins.pm, ApiLmsPlugins.pm): lms/plugins (list,
+    install, update, remove, enable, disable), accept-risk, repos, lms/restart and lms/helper, done with Lyrion's own
+    functions (ExtensionsManager, PluginDownloader, PluginManager, the page's prepareDetails and icon filter) instead of
+    its page, which the plugin can't post to (a form key it can't read, Lyrion's password). Each row is drawn as the page
+    draws it and read as the server reads it (decode: parity, five breaks caught, one after adding a case). THE PAGE'S
+    SIDE EFFECTS ARE NOT COPIED: drawn, Lyrion's page installs every update while auto-update is on and schedules the
+    REMOVAL of every installed plugin missing from its install list — found when the server's read of it scheduled
+    Mallard and the sandbox's stand-ins for removal (undone before Lyrion restarted). The plugin acts only on the plugin a
+    request names, and never removes itself. lms/helper names the website's repository (the plugin has no zip of its own
+    to serve). On a real Lyrion with a stand-in repository and test plugin (sandbox-only): 39 checks, the server's lists
+    and the plugin's alike through install, restart, update, restart, remove, restart, a built-in switched off, every
+    refusal, the warning not accepted and accepted: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
