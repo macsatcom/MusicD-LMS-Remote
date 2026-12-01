@@ -508,6 +508,7 @@ tags, no automatic releases, no cluttered history.
   1.4.45 the play log (`Plays.pm` = lib/scrobble.js + lib/plays.js appendPlay): recorded only while no server mirrors the store.
   1.4.46 backups (`Backup.pm` = lib/backup.js, the SERVER'S FORMAT both ways; <prefs>/plugin/mallard-backups/). A restore never
   puts the server's secrets (pluginstore KEEP) into the store. A NEW STATE FILE goes in backup.js STATE, pluginstore DOCS AND Backup.pm %DOC.
+  1.4.47 the wall display's data (`ApiDisplay.pm`; the clip: lib/displayvideo.js = `DisplayVideo.pm`).
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

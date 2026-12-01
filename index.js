@@ -280,65 +280,9 @@ const matchLibraryAlbum = (album, artist) => require("./lib/reviewmatch").matchL
 // Wall-display muted video clip, keyless sources only (owner, bug-list item 51: no YouTube, no API key):
 // Dailymotion, then iTunes previews. Cached per artist+track incl. negatives.
 const displayVideoCache = new Map();
-// A music video / live take should be in the same ballpark as the track:
-// full-album statics and hour-long concerts are out, as are sub-45s teasers.
-// Live versions run long, so the ceiling is generous.
-function videoDurationOk(videoSecs, trackSecs) {
-  if (videoSecs == null) return true;               // no data — don't reject
-  if (videoSecs < 45) return false;
-  if (!trackSecs) return videoSecs <= 15 * 60;      // no track length: cap at 15 min
-  return videoSecs <= Math.max(trackSecs * 2.5, trackSecs + 8 * 60);
-}
-// Dailymotion — its data API is public (NO key needed). The same
-// hygiene as the old YouTube scorer had: track tokens must appear in the title, art/
-// audio/reaction junk is rejected, the artist must be named in the title or
-// own the channel, embedding must be allowed, and the duration must be
-// plausible for the track.
-const DM_BAD_TITLE_RE = /\b(audio|lyric|lyrics|visuali[sz]er|cover|reaction|remix|sped|slowed|8d|karaoke|instrumental|full album|teaser|trailer|interview)\b/i;
-async function fetchDailymotionVideo(artistName, trackName, trackSecs) {
-  const q = `${artistName} ${trackName}`;
-  const url = "https://api.dailymotion.com/videos?search=" + encodeURIComponent(q) +
-    "&fields=id,title,duration,owner.screenname,allow_embed&limit=10&sort=relevance";
-  const json = await httpJson(url);
-  const artistK = search.artistKey(artistName);
-  const trackTokens = search.normalize(trackName).split(" ").filter(t => t.length > 2);
-  for (const v of ((json && json.list) || [])) {
-    if (!v || !v.id || v.allow_embed === false) continue;
-    const titleN = search.normalize(v.title || "");
-    const titleK = titleN.replace(/[^a-z0-9]+/g, "");
-    const ownerK = search.artistKey(v["owner.screenname"] || "");
-    if (DM_BAD_TITLE_RE.test(v.title || "")) continue;
-    if (trackTokens.some(t => titleN.indexOf(t) === -1)) continue;
-    if (!(artistK && (titleK.indexOf(artistK) !== -1 || ownerK.indexOf(artistK) !== -1))) continue;
-    if (!videoDurationOk(Number(v.duration) || null, trackSecs)) continue;
-    return { provider: "dailymotion", videoId: "dm:" + v.id,
-      embedUrl: "https://www.dailymotion.com/embed/video/" + encodeURIComponent(v.id) +
-        "?autoplay=1&mute=1&controls=0&queue-enable=false&api=postMessage" };
-  }
-  return null;
-}
-
-// iTunes Search API fallback — public, NO key. Returns real music-video
-// PREVIEWS (~30s .m4v) as direct media files, so no embed roulette: the
-// display loops the clip in a plain <video>. Better than album art, clearly
-// labelled a preview by its length.
-async function fetchITunesPreview(artistName, trackName) {
-  const q = `${artistName} ${trackName}`;
-  const url = "https://itunes.apple.com/search?term=" + encodeURIComponent(q) +
-    "&entity=musicVideo&limit=10";
-  const json = await httpJson(url);
-  const artistK = search.artistKey(artistName);
-  const trackN = search.normalize(trackName);
-  for (const r of ((json && json.results) || [])) {
-    if (!r || !r.previewUrl) continue;
-    const tn = search.normalize(r.trackName || "");
-    const ak = search.artistKey(r.artistName || "");
-    if (!(tn === trackN || tn.startsWith(trackN) || trackN.startsWith(tn))) continue;
-    if (!(artistK && ak && (ak === artistK || ak.indexOf(artistK) !== -1 || artistK.indexOf(ak) !== -1))) continue;
-    return { provider: "itunes", videoId: "it:" + (r.trackId || r.previewUrl), videoUrl: r.previewUrl };
-  }
-  return null;
-}
+const DV = require("./lib/displayvideo"), dvKeys = { artistKey: search.artistKey, normalize: search.normalize };   // the clip rules (held to the plugin's)
+const fetchDailymotionVideo = async (artistName, trackName, trackSecs) => DV.dailymotionPick(await httpJson(DV.dailymotionUrl(artistName, trackName)), artistName, trackName, trackSecs, dvKeys);
+const fetchITunesPreview = async (artistName, trackName) => DV.itunesPick(await httpJson(DV.itunesUrl(artistName, trackName)), artistName, trackName, dvKeys);
 
 // Source order: Dailymotion (no key; full videos) → iTunes previews (no key;
 // ~30s clips). Each step is best-effort. (YouTube is gone: owner, item 51.)

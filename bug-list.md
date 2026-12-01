@@ -797,7 +797,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     when one is due, the order listed, which pruning drops (the server's own module on one folder, the plugin's rule on a
     copy: the same files left); eight breaks caught. On a real Lyrion: a server's backup uploaded to the plugin and restored
     with no server (settings without its secrets, favourites, plays, the label override, the cover served), refusals, the
-    plugin's own backup taken back by a server, restore refused while mirrored (22 checks): *in a pull request.*
+    plugin's own backup taken back by a server, restore refused while mirrored (22 checks): *merged (#314).*
+    Part 5s (helper 1.4.47): THE WALL DISPLAY's data in the plugin (ApiDisplay.pm): GET/POST settings/display (off by
+    default, 5-60 s a slide) and GET display/content (artist photos, the review and biographies from Music & Artist
+    Information, a muted clip, more by the artist and on the label; kept six hours). The clip's rules moved out of
+    index.js into lib/displayvideo.js (Dailymotion's public API, then iTunes previews; MDR_DM_BASE / MDR_ITUNES_BASE for a
+    test), held to the plugin's DisplayVideo.pm by the parity test (seven breaks caught, two after strengthening: a length
+    where 2.5 times the track decides, a video missing a word of the track). Alike on a real Lyrion with a Dailymotion
+    stand-in (7 questions: settings off and on, refused while off, nothing playing, three albums). The wall's PAGE is
+    still the server's: serving the web app, the wall and the Shelf from the plugin is Step 6: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
