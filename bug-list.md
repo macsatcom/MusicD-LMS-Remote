@@ -1022,6 +1022,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     the background, and a library change from outside is answered from the old index while building. Synthetic 3,000
     albums: genre sort 655→51 ms a page, random 333→23, More by 32→3, history 12→3. The plugin's answers to the real-
     Lyrion comparison are byte-identical before and after; the parity suites pass. Helper 1.4.67.
+    THE AUDIT (1 Dec, owner: "check the code to ensure it's doing what I want and need"; an agent's read of every rule and
+    route): (1) label merges, Home picks and the labels found were mirrored but in NO backup — so not in the move's (a
+    release server moves 15 s after start, the mirror's first tick may be later): now in backup.js STATE and Backup.pm,
+    and lib/backup.test.js holds every pluginstore DOCS file to STATE and Backup.pm's lists to the server's; (2) no
+    shutdownPlugin: on Lyrion's restart the engine ran on until its 30 s lease — now stopped at once, the phones let go
+    (seen in Lyrion's log on SIGTERM); (3) Set logo offered against the plugin (no logos there): hidden in both apps when
+    /api/status says Mallard in Lyrion (public/in-lyrion.js, LabelScreen). Left for the owner: Lyrion still streams each
+    track to the relay (Qobuz/TIDAL fetched twice — once for the queue's sake); TIDAL at its top quality and a move with
+    hundreds of MB of covers need a real account / library to test. Helper 1.4.68.
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

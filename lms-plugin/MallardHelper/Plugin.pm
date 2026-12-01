@@ -48,7 +48,7 @@ use Plugins::MallardHelper::SmartBuild;
 use Plugins::MallardHelper::Plays;
 use Plugins::MallardHelper::Radio;
 
-use constant VERSION => '1.4.67';
+use constant VERSION => '1.4.68';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -56,6 +56,14 @@ my $log = Slim::Utils::Log->addLogCategory({
 	defaultLevel => 'WARN',
 	description  => 'PLUGIN_MALLARDHELPER',
 });
+
+# Lyrion stopping or restarting (PluginManager shutdownPlugins): the Tailscale engine stopped NOW — not 30 s later by its
+# lease, when a quick restart may already have started another on the same node (item 70's audit) — and the phones'
+# players let go (their spools away; never resumed by the next start: powerOnResume PauseOff-NoneOn, Phones.pm).
+sub shutdownPlugin {
+	eval { Plugins::MallardHelper::Tailscale::stop() };
+	eval { Plugins::MallardHelper::Phones::stopAll() };
+}
 
 sub initPlugin {
 	my $class = shift;
