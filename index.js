@@ -303,24 +303,8 @@ function isoWeekKey(d = new Date()) {
   return t.getUTCFullYear() + "-W" + wk;
 }
 
-// Confident library match for a review's album/artist, or null. Uses the same
-// in-memory search as the search box, but only accepts the top hit when the
-// title matches closely (normalized equality or a prefix) so a "Play" button
-// never points at the wrong album.
-function matchLibraryAlbum(album, artist) {
-  if (!album || !index.records.length) return null;
-  const want = search.normalize(album);
-  if (!want) return null;
-  const hits = search.searchAlbums(index, (artist ? artist + " " : "") + album, 3);
-  for (const h of hits) {
-    const got = search.normalize(h.title);
-    if (!got) continue;
-    if (got === want || got.startsWith(want) || want.startsWith(got)) {
-      return { offset: h.offset, title: h.title, subtitle: h.subtitle, image_key: h.image_key };
-    }
-  }
-  return null;
-}
+// Confident library match for a review's album/artist, or null (lib/reviewmatch.js).
+const matchLibraryAlbum = (album, artist) => require("./lib/reviewmatch").matchLibraryAlbum(index, album, artist);
 
 // ---------------------------------------------------------------------------
 // Wall-display muted video clip, keyless sources only (owner, bug-list item 51: no YouTube, no API key):
@@ -1207,7 +1191,7 @@ app.delete("/api/album/edit", async (req, res) => {
 
 // Artwork proxy: image_key is the LMS coverid.
 app.get("/api/image/:image_key", async (req, res) => {
-  const size = Math.max(64, Math.min(1200, parseInt(req.query.size || "400", 10)));
+  const size = require("./lib/coverpath").imageSize(req.query.size);
   const key = req.params.image_key + "@" + size;
   const cached = imgGet(key);
   if (cached) {
@@ -4003,11 +3987,8 @@ app.get("/api/pitchfork/reviews", async (req, res) => {
 // album if it's in the library. COMPLIANCE (UK law): the written review is
 // never served — `review` is always null; the client links to pitchfork.com.
 app.get("/api/pitchfork/review", (req, res) => {
-  let u;
-  try { u = new URL(String(req.query.url || "")); } catch (e) { return res.status(400).json({ error: "Invalid url" }); }
-  if (u.hostname !== "pitchfork.com" || !u.pathname.startsWith("/reviews/albums/")) {
-    return res.status(400).json({ error: "Not a Pitchfork album-review URL" });
-  }
+  const problem = require("./lib/reviewmatch").reviewUrlProblem(req.query.url);
+  if (problem) return res.status(400).json({ error: problem });
   res.json({ review: null, match: matchLibraryAlbum(String(req.query.album || ""), String(req.query.artist || "")) });
 });
 

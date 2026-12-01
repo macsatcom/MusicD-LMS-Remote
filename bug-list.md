@@ -628,7 +628,14 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     server's lib/discography.js had them inside its routes, now plain functions both copies are checked by). FOUND: the
     plugin's one search (1.4.23) never ran a search at all — a Perl precedence slip made every search box read as "doesn't
     take a search". Fixed, and the parity test now checks it (it fails on the old line). Alike on a real Lyrion against the
-    stand-in Qobuz: the artist pages and versions (15 checks) and the one search (10): *in a pull request.*
+    stand-in Qobuz: the artist pages and versions (15 checks) and the one search (10): *on dev (testing).*
+    Part 5a (helper 1.4.29): covers and a Pitchfork review card's album, from the plugin. A cover is a REDIRECT to Lyrion's
+    own sized cover (or its imageproxy for a remote picture): Lyrion already resizes and keeps them, so no bytes pass
+    through the plugin (ApiImages.pm). The review card's library match is ApiReviews.pm; COMPLIANCE holds — `review` is
+    always null. The server's pure halves moved into lib/coverpath.js and lib/reviewmatch.js (lib/lms.js and index.js
+    shorter). A rescued cover ("art-…") comes with the artwork step. Alike on a real Lyrion, the same bytes at every size,
+    19 checks (the sandbox's albums have no covers of their own: an unknown id's placeholder and a remote picture stand in):
+    *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

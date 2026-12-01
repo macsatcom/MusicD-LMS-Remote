@@ -16,7 +16,8 @@ package Plugins::MallardHelper::Api;
 #   playlist shares: ApiShare.pm; the streaming services and the online library: ApiServices.pm;
 #   every plugin's menus: ApiApps.pm; Listen Later's own: ApiListenLater.pm; one search for every app: AppSearch.pm;
 #   Home's ListenBrainz rows: ApiLbForYou.pm; Qobuz (its menus read and replayed): ApiQobuz.pm;
-#   a streaming album in its service's library: ApiStreamingLib.pm; an artist's albums on the services, an album's versions: ApiDiscography.pm
+#   a streaming album in its service's library: ApiStreamingLib.pm; an artist's albums on the services, an album's versions: ApiDiscography.pm;
+#   covers (a redirect to Lyrion's own): ApiImages.pm; a Pitchfork review's album in the library: ApiReviews.pm
 
 use strict;
 use JSON::XS::VersionOneAndTwo;
@@ -36,6 +37,8 @@ use Plugins::MallardHelper::ApiLbForYou;
 use Plugins::MallardHelper::ApiQobuz;
 use Plugins::MallardHelper::ApiStreamingLib;
 use Plugins::MallardHelper::ApiDiscography;
+use Plugins::MallardHelper::ApiImages;
+use Plugins::MallardHelper::ApiReviews;
 use Plugins::MallardHelper::ApiServices;
 use Plugins::MallardHelper::ApiShare;
 use Plugins::MallardHelper::ApiShelf;
@@ -53,21 +56,23 @@ my (%GET, %POST, %DELETE, @PATTERNS);
 sub init {
 	$log = shift;
 	%GET = ('status' => \&_status, 'search' => \&_search, 'library/albums' => \&_albums, 'library/facets' => \&_facets, 'album' => \&_album,
-		Plugins::MallardHelper::ApiBrowse::routes(), Plugins::MallardHelper::ApiPlaylists::routes(), Plugins::MallardHelper::ApiZones::routes(), Plugins::MallardHelper::ApiSettings::routes(), Plugins::MallardHelper::ApiLive::routes(), Plugins::MallardHelper::ApiRadio::routes(), Plugins::MallardHelper::ApiShelf::routes(), Plugins::MallardHelper::ApiServices::routes(), Plugins::MallardHelper::ApiApps::routes(), Plugins::MallardHelper::ApiListenLater::routes(), Plugins::MallardHelper::AppSearch::routes(), Plugins::MallardHelper::ApiLbForYou::routes(), Plugins::MallardHelper::ApiQobuz::routes(), Plugins::MallardHelper::ApiStreamingLib::routes(), Plugins::MallardHelper::ApiDiscography::routes());
+		Plugins::MallardHelper::ApiBrowse::routes(), Plugins::MallardHelper::ApiPlaylists::routes(), Plugins::MallardHelper::ApiZones::routes(), Plugins::MallardHelper::ApiSettings::routes(), Plugins::MallardHelper::ApiLive::routes(), Plugins::MallardHelper::ApiRadio::routes(), Plugins::MallardHelper::ApiShelf::routes(), Plugins::MallardHelper::ApiServices::routes(), Plugins::MallardHelper::ApiApps::routes(), Plugins::MallardHelper::ApiListenLater::routes(), Plugins::MallardHelper::AppSearch::routes(), Plugins::MallardHelper::ApiLbForYou::routes(), Plugins::MallardHelper::ApiQobuz::routes(), Plugins::MallardHelper::ApiStreamingLib::routes(), Plugins::MallardHelper::ApiDiscography::routes(), Plugins::MallardHelper::ApiReviews::routes());
 	%POST = ('play' => \&_play, 'play-multi' => \&_playMulti, 'play-track' => \&_playTrack, 'play-tracks' => \&_playTracks, Plugins::MallardHelper::ApiPlaylists::posts(), Plugins::MallardHelper::ApiWrites::posts(), Plugins::MallardHelper::ApiZones::posts(), Plugins::MallardHelper::ApiFavourites::posts(), Plugins::MallardHelper::ApiPlayers::posts(), Plugins::MallardHelper::ApiSettings::posts(), Plugins::MallardHelper::ApiLive::posts(), Plugins::MallardHelper::ApiRadio::posts(), Plugins::MallardHelper::ApiShare::posts(), Plugins::MallardHelper::ApiApps::posts(), Plugins::MallardHelper::ApiListenLater::posts(), Plugins::MallardHelper::ApiQobuz::posts(), Plugins::MallardHelper::ApiStreamingLib::posts());
 	%DELETE = (Plugins::MallardHelper::ApiWrites::deletes());
-	@PATTERNS = (Plugins::MallardHelper::ApiWrites::patterns(), Plugins::MallardHelper::ApiPlayers::patterns());   # [method, path regex, handler(q, done, captures…)]
+	@PATTERNS = (Plugins::MallardHelper::ApiWrites::patterns(), Plugins::MallardHelper::ApiPlayers::patterns(), Plugins::MallardHelper::ApiImages::patterns());   # [method, path regex, handler(q, done, captures…)]
 	Slim::Web::Pages->addRawFunction(qr{^/mallard/api/}, \&_handle);   # matched against the whole path, its "/" included (Tie::RegexpHash)
 }
 
+# [data] as JSON, or no body when undef (a redirect: [headers] Location); [headers] replace the defaults.
 sub _send {
-	my ($client, $response, $code, $data) = @_;
+	my ($client, $response, $code, $data, $headers) = @_;
 	return unless $client->connected;
 	$response->code($code);
-	$response->content_type('application/json; charset=utf-8');
+	$response->content_type('application/json; charset=utf-8') if defined $data;
 	$response->header('Cache-Control' => 'no-store');
 	$response->header('Connection' => 'close');
-	$response->content(encode_json($data));
+	$response->header($_ => $headers->{$_}) for sort keys %{ $headers || {} };
+	$response->content(defined $data ? encode_json($data) : '');
 	$client->send_response($response);
 	Slim::Web::HTTP::closeHTTPSocket($client);
 }
