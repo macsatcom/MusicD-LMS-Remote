@@ -409,7 +409,9 @@ tags, no automatic releases, no cluttered history.
   HOW LYRION SHOWS IT (item 71, owner): "Mallard" by "MusicD Projects", "A modern UI experience", linking to the website —
   install.xml's <name> must stay the TOKEN `PLUGIN_MALLARDHELPER` (strings.txt): Lyrion shows a name with lower-case
   letters as written. The module (`Plugins::MallardHelper`) is Lyrion's key for it: never rename it, or Lyrion sees a new
-  plugin. repo.xml (lib/lmshelper.js repoXml) says the same; lib/lmshelper.test.js holds the words.
+  plugin. repo.xml (lib/lmshelper.js repoXml) says the same; lib/lmshelper.test.js holds the words. Each version's zip
+  entries are DATED FROM THE VERSION (`stampOf`): Lyrion re-reads a plugin's strings only when a strings file's date
+  changes, and a single fixed date kept 1.4.1's new name unread.
   THE PORT (item 70, owner: no container, the plugin on every OS Lyrion runs on; plugin versions stay 1.4.x until it is
   done, then v1.5.0): the server's logic is PORTED to the plugin's Perl, module by module. Every pure module ported is a
   THIRD copy rule: `lib/plugin-parity.test.js` runs the JavaScript and the Perl (`lms-plugin/test/parity.pl`) over one

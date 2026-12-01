@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Lyrion kept showing the plugin's old name and description after the update; 1.4.2 shows "Mallard" and "A modern UI experience".
 - Changed - The Lyrion plugin is shown as "Mallard", by MusicD Projects: "A modern UI experience", linking to the website (1.4.1).
 - Added - Mallard helper 1.4.0 keeps your data in Lyrion: favourites, album edits, merges, versions, Dynamic Playlists, Home, settings, play history and Smart Picks are mirrored into the plugin, so a new or rebuilt server takes them back by itself (logins and API keys stay on the server).
 - Changed - Mallard helper 1.3.0: the server reads each album's added date, format and genre straight from Lyrion's database through the helper, instead of sweeping every track (the first step towards Mallard without Docker).

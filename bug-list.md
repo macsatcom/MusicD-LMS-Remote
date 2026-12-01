@@ -465,4 +465,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
     lower-case letters as written (Strings.pm getString) — it is now the token PLUGIN_MALLARDHELPER ("Mallard"). The
     repository listing says the same. Lyrion still knows it as the same plugin (its key is the module's name), so 1.4.1
-    updates in place: *on dev (testing).*
+    updates in place. FOLLOW-UP (owner's screenshots, 1.4.1 installed: "Mallard helper" and the old description still):
+    Lyrion rebuilds its strings cache only when a strings file's DATE changes (Strings.pm: newest mtime, mtime sum), its
+    unzip gives each file the zip's date, and every pack was dated 1980-01-01 so the zip's sha1 would hold — so the new
+    words were never read. Each version's files are now dated FROM THE VERSION (still the same bytes for the same
+    version); 1.4.2 carries it. Reproduced on a real Lyrion 9.2 (old words with 1980 dates: stale; 1.4.2: "Mallard",
+    "A modern UI experience"): *on dev (testing).*
