@@ -87,7 +87,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.4.71' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.4.72' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -329,6 +329,13 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 		$enabled{'Slim::Plugin::DontStopTheMusic::Plugin'} = 1; my $on = Plugins::MallardHelper::Radio::dstmPresent();
 		$enabled{'Slim::Plugin::DontStopTheMusic::Plugin'} = 0; my $off = Plugins::MallardHelper::Radio::dstmPresent();
 		$on == 1 && $off == 0 });
+	ok('a plugin\'s icon by the app\'s own route: only a picture under html/images, a resized name to its original', defined &Plugins::MallardHelper::ApiImages::iconFile
+		&& Plugins::MallardHelper::ApiImages::iconFile('/plugins/Qobuz/html/images/icon.png') eq 'plugins/Qobuz/html/images/icon.png'
+		&& Plugins::MallardHelper::ApiImages::iconFile('/html/images/radio_56x56_p.png') eq 'html/images/radio.png'
+		&& !defined Plugins::MallardHelper::ApiImages::iconFile('/html/../prefs/server.prefs')
+		&& !defined Plugins::MallardHelper::ApiImages::iconFile('/plugins/Qobuz/settings/basic.html')
+		&& !defined Plugins::MallardHelper::ApiImages::iconFile('/plugins/Qobuz/html/images/%2e%2e/x.png')
+		&& !defined Plugins::MallardHelper::ApiImages::iconFile('/settings/index.html'));
 	ok('the test channel is named when Lyrion lists it, else the public repository', defined &Plugins::MallardHelper::ApiLmsPlugins::repoFor
 		&& Plugins::MallardHelper::ApiLmsPlugins::repoFor(['https://x/repo.xml', 'https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml']) =~ /mallard-helper-test/
 		&& Plugins::MallardHelper::ApiLmsPlugins::repoFor(['https://x/repo.xml']) =~ m{github\.io/MusicD-LMS-Remote/helper/repo\.xml$}

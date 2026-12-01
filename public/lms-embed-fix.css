@@ -12,3 +12,14 @@
 html { background: #181818 !important; }
 html, body { max-width: 100% !important; overflow-x: hidden !important; min-height: 100% !important; }
 img, video, iframe, select, input { max-width: 100% !important; }
+/* A plugin's own settings page fits the phone (owner, 1 Dec: ListenBrainz Fresh Releases' ran off the right edge): what a
+   page lays out at a desktop width — an indented box of fixed width, a long unbroken line, a wide table — is held to the
+   screen, the table's cells wrapping. Lyrion's classic settings area only (#settingsRegion): Material's pages are its own. */
+#settingsRegion div, #settingsRegion p, #settingsRegion fieldset, #settingsRegion form, #settingsRegion section, #settingsRegion ul,
+#settingsRegion input, #settingsRegion select, #settingsRegion textarea, #settingsRegion pre, #settingsRegion table {
+  max-width: 100% !important; box-sizing: border-box !important; overflow-wrap: anywhere !important;
+}
+#settingsRegion div, #settingsRegion fieldset, #settingsRegion p { width: auto !important; }   /* an indented box: the room left, not its desktop width */
+#settingsRegion table { width: 100% !important; table-layout: fixed !important; }
+#settingsRegion td, #settingsRegion th { overflow-wrap: anywhere !important; white-space: normal !important; }
+#settingsRegion pre { white-space: pre-wrap !important; }

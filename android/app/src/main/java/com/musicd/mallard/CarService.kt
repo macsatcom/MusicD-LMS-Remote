@@ -105,7 +105,7 @@ class CarService : MediaBrowserService() {
 
     /** A cover as a picture, 300 square, kept for the car's next look. */
     private fun cover(c: ServerClient, key: String?, image: String?): Bitmap? {
-        val url = key?.let { c.imageUrl(it, 300) } ?: image?.let { c.absoluteUrl(it) } ?: return null
+        val url = key?.let { c.imageUrl(it, 300) } ?: image?.let { c.absoluteUrl(com.musicd.mallard.client.LyrionIcon.path(it)) } ?: return null
         CarPlay.covers[url]?.let { return it }
         return runCatching { c.bytes(url).let { BitmapFactory.decodeByteArray(it, 0, it.size) } }.getOrNull()?.also { if (CarPlay.covers.size < 200) CarPlay.covers[url] = it }
     }

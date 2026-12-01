@@ -12,6 +12,36 @@ use MIME::Base64 ();
 use Plugins::MallardHelper::JS;
 
 sub patterns { (['GET', qr{^image/([^/]+)$}, \&_image]) }
+sub routes { ('icon' => \&_icon) }
+
+# A PLUGIN'S ICON THROUGH THE APP'S OWN ROUTE (owner, 1 Dec: blank icons away from home): GET /mallard/api/icon?p=<path>,
+# a menu row's image_path. Away, the tailnet lets in only the app — never Lyrion's own /plugins/… or /html/… — so the apps
+# ask here, and the plugin reads the file the way Lyrion serves it (getStaticContent: from disk, no request, no sign-in).
+# Only a picture under a plugin's html/images or Lyrion's html/images: nothing else Lyrion keeps is reachable this way.
+my %TYPE = (png => 'image/png', jpg => 'image/jpeg', jpeg => 'image/jpeg', gif => 'image/gif', svg => 'image/svg+xml', webp => 'image/webp');
+sub iconFile {
+	my $p = shift // '';
+	$p =~ s{^/}{};
+	return undef if $p =~ m{\.\.|//|\\|%};
+	return undef unless $p =~ m{^(?:plugins/[A-Za-z0-9_]+/html/images|html/images)/[A-Za-z0-9_.\-/]+\.(png|jpe?g|gif|svg|webp)$}i;
+	$p =~ s{_[0-9]+x[0-9]+(?:_[A-Za-z])?(\.[A-Za-z]+)$}{$1};   # a size Lyrion's resizer would make: the original (the apps scale it)
+	return $p;
+}
+my (%icons, @iconOrder);   # small and few: kept, the oldest let go past 300
+sub _icon {
+	my ($q, $done) = @_;
+	my $file = iconFile(_q($q->{p})) or return $done->(404, { error => 'Not an icon' });
+	my $body = $icons{$file};
+	if (!defined $body) {
+		my $r = eval { Slim::Web::HTTP::getStaticContent($file, {}) };
+		$body = ref $r eq 'SCALAR' ? $$r : undef;
+		return $done->(404, { error => 'No such icon' }) unless defined $body && length $body;
+		push @iconOrder, $file; $icons{$file} = $body;
+		delete $icons{ shift @iconOrder } while @iconOrder > 300;
+	}
+	my ($ext) = $file =~ /\.([A-Za-z]+)$/;
+	$done->(200, \$body, { 'Content-Type' => $TYPE{ lc $ext } || 'application/octet-stream', 'Cache-Control' => 'public, max-age=86400' });
+}
 
 sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
 sub _round { my $x = shift; my $r = int($x); $r += 1 if $x - $r >= 0.5; $r -= 1 if $x - $r < -0.5; $r }   # Math.round
