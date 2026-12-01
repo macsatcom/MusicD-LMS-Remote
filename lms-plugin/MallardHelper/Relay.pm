@@ -143,6 +143,8 @@ sub _stream {
 	my $it = $self->{items}{$n} = { seq => $n, fmt => $s->{format}, pcmSize => $s->{pcmSize}, mime => Plugins::MallardHelper::Slimproto::mimeFor($s->{format}, $s->{pcmSize}),
 		file => $file, fh => $fh, size => 0, got => 0, done => 0, failed => 0, autostart => $s->{autostart}, start => $playing ? 0 : 1,
 		held => 0, started => 0, waiters => [] };
+	# FLAC restarted part-way arrives with no header (Slimproto.pm flacFixer): put back before it is kept
+	$it->{fix} = Plugins::MallardHelper::Slimproto::flacFixer() if ($s->{format} // '') eq 'f' && ($s->{pcmSize} // '') ne 'o';
 	my $ip = $s->{serverIp} ? join('.', unpack('C4', pack('N', $s->{serverIp}))) : _host();
 	my $async = Slim::Networking::Async->new;
 	$async->open({ Host => $ip, PeerPort => $s->{serverPort} || 9000, Timeout => 5,
@@ -171,8 +173,9 @@ sub _stream {
 				Slim::Utils::Timers::killTimers($it, \&_stall);
 				$self->{bytes} += length $d;
 				$it->{got} += length $d;
-				$it->{head} = substr($d, 0, 16) unless defined $it->{head};
-				if ($it->{fh}) { print { $it->{fh} } $d; $it->{size} += length $d }
+				$d = $it->{fix}{push}->($d) if $it->{fix};
+				$it->{head} = substr($d, 0, 16) if !defined $it->{head} && length $d;
+				if ($it->{fh} && length $d) { print { $it->{fh} } $d; $it->{size} += length $d }
 				# A paused start (autostart 0): Lyrion waits for STMl, once enough is in, before it says strm u.
 				if ($it->{start} && $it->{autostart} == 0 && !$self->{sentSTMl} && $it->{got} >= ($s->{threshold} || 1) * 1024) { $self->{sentSTMl} = 1; $self->_stat('STMl') }
 			}, 1);
@@ -224,6 +227,7 @@ sub _ended {
 	$self->_letGo($it);
 	Slim::Utils::Timers::killTimers($it, \&_stall);
 	return unless $self->{items}{ $it->{seq} };   # dropped (q / f)
+	if ($it->{fix} && $it->{fh}) { my $rest = (delete $it->{fix})->{end}->(); if (length $rest) { print { $it->{fh} } $rest; $it->{size} += length $rest } }
 	close(delete $it->{fh}) if $it->{fh};
 	if ($it->{stalled} || !$it->{got}) {   # no audio at all: never "delivered"; the recovery decides
 		$it->{failed} = $it->{done} = 1;

@@ -132,4 +132,93 @@ sub typeFor {
 	return $t{$f};
 }
 
+# ---- a FLAC stream restarted part-way (lib/slimproto.js flacHead/flacFixer; the owner's pause, 1 Dec) -------------
+# Lyrion resumes a paused track whose next one is already streamed by RESTARTING it at the paused place; a streamed
+# service's FLAC then comes from a byte offset, with no "fLaC" header, perhaps mid-frame. The header is rebuilt from the
+# first good frame (its CRC-8 checked) and what came before that frame is dropped.
+my @FLAC_RATES = (0, 88200, 176400, 192000, 8000, 16000, 22050, 24000, 32000, 44100, 48000, 96000);
+my @FLAC_BITS = (0, 8, 12, 0, 16, 20, 24, 32);
+
+sub _crc8 {
+	my ($b, $from, $to) = @_;
+	my $c = 0;
+	for my $i ($from .. $to - 1) { $c ^= ord(substr($b, $i, 1)); for (1 .. 8) { $c = $c & 0x80 ? (($c << 1) ^ 7) & 0xff : ($c << 1) & 0xff } }
+	return $c;
+}
+
+# The frame header at [i]: a hash; 0 when there is none there; undef when the bytes end inside it.
+sub _flacFrame {
+	my ($b, $i) = @_;
+	my $n = length $b;
+	my $at = sub { ord(substr($b, $_[0], 1)) };
+	return 0 unless $at->($i) == 0xff && ($at->($i + 1) & 0xfe) == 0xf8;
+	return undef if $i + 4 > $n;
+	my ($bc, $rc, $ch, $sc) = ($at->($i + 2) >> 4, $at->($i + 2) & 15, $at->($i + 3) >> 4, ($at->($i + 3) >> 1) & 7);
+	return 0 if $bc == 0 || $rc == 15 || $ch > 10 || $sc == 3 || ($at->($i + 3) & 1);
+	my $j = $i + 4;
+	return undef if $j >= $n;
+	my $lead = $at->($j);
+	return 0 if $lead >= 0xfe;
+	my $more = 0;
+	for (my $m = 0x80; $lead & $m; $m >>= 1) { $more++ }
+	return 0 if $more == 1;
+	$j += $more ? $more : 1;
+	my $block = $bc == 1 ? 192 : $bc <= 5 ? 576 << ($bc - 2) : $bc >= 8 ? 256 << ($bc - 8) : 0;
+	if ($bc == 6) { return undef if $j + 1 > $n; $block = $at->($j) + 1; $j += 1 }
+	if ($bc == 7) { return undef if $j + 2 > $n; $block = unpack('n', substr($b, $j, 2)) + 1; $j += 2 }
+	my $rate = $FLAC_RATES[$rc] || 0;
+	if ($rc == 12) { return undef if $j + 1 > $n; $rate = $at->($j) * 1000; $j += 1 }
+	if ($rc == 13) { return undef if $j + 2 > $n; $rate = unpack('n', substr($b, $j, 2)); $j += 2 }
+	if ($rc == 14) { return undef if $j + 2 > $n; $rate = unpack('n', substr($b, $j, 2)) * 10; $j += 2 }
+	return undef if $j + 1 > $n;
+	return 0 if _crc8($b, $i, $j) != $at->($j);
+	return 0 if !$rate || !$FLAC_BITS[$sc];
+	return { len => $j + 1 - $i, block => $block, rate => $rate, channels => $ch < 8 ? $ch + 1 : 2, bits => $FLAC_BITS[$sc], variable => ($at->($i + 1) & 1) };
+}
+
+# What a FLAC stream's first bytes need: { skip, head } (head '' when it starts "fLaC" or holds no frames); undef while
+# too short to say.
+sub flacHead {
+	my $b = shift;
+	my $none = { skip => 0, head => '' };
+	return $none if length($b) >= 4 && substr($b, 0, 4) eq 'fLaC';
+	return undef if length($b) < 4;
+	for my $i (0 .. length($b) - 2) {
+		my $f = _flacFrame($b, $i);
+		return length($b) < 131072 ? undef : $none unless defined $f;
+		next unless $f;
+		# believed only when ANOTHER like it follows (a chance sync with a good CRC in other bytes is 1 in 256)
+		my ($next, $short) = (undef, 0);
+		for (my $k = $i + $f->{len}; $k + 1 < length($b) && $k < $i + 65536 && !$next; $k++) {
+			my $g = _flacFrame($b, $k);
+			if (!defined $g) { $short = 1; last }
+			$next = $g if $g && $g->{rate} == $f->{rate} && $g->{channels} == $f->{channels} && $g->{bits} == $f->{bits};
+		}
+		return length($b) < 131072 ? undef : $none if !$next && ($short || length($b) < $i + 65536);
+		next unless $next;
+		my ($min, $max) = $f->{variable} ? (16, 65535) : ($f->{block}, $f->{block});
+		my $info = (($f->{rate} << 12) | (($f->{channels} - 1) << 9) | (($f->{bits} - 1) << 4)) & 0xffffffff;
+		return { skip => $i, head => 'fLaC' . pack('N', 0x80000022) . pack('nn', $min, $max) . ("\0" x 6) . pack('N', $info) . ("\0" x 20) };
+	}
+	return length($b) < 131072 ? undef : $none;
+}
+
+# A FLAC stream's bytes put right as they come: ->{push}(chunk), ->{end}() give what to keep.
+sub flacFixer {
+	my $pending = '';
+	my $out = sub { my ($r, $b) = @_; $r->{head} . substr($b, $r->{skip}) };
+	return {
+		push => sub {
+			my $d = shift;
+			return $d unless defined $pending;
+			my $b = $pending . $d;
+			my $r = flacHead($b);
+			if (!$r) { $pending = $b; return '' }
+			$pending = undef;
+			return $out->($r, $b);
+		},
+		end => sub { my $b = $pending; $pending = undef; return defined $b && length $b ? $out->(flacHead($b) || { skip => 0, head => '' }, $b) : '' },
+	};
+}
+
 1;

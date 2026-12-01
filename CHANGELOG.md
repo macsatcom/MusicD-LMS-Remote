@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Away from home, Play after Pause starts again where it stopped. Lyrion restarts a paused Qobuz or TIDAL track part-way, and sent the FLAC without its header, which the phone and the Opus maker couldn't read; the relay now puts the header back (Mallard helper 1.4.62, and the server's relay).
 - Fixed - After the move, the command to remove the old server names its container by its id: with host networking the old one named the computer instead, and removed nothing. It also says which data volume can go once you're happy.
 - Fixed - The move's "Add to Lyrion" adds the website's repository on a release build, so Lyrion keeps hearing of plugin updates once the old server is gone; the retired server still answers for its own repository meanwhile.
 - Fixed - Random Album Radio now steps aside while Lyrion's own Don't Stop The Music is on for that player (it kept adding albums as well).

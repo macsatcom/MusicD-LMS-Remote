@@ -969,6 +969,17 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     then Move now (a test build) or "moves by itself shortly" (a release). The web page (moved.js) goes to Lyrion's /mallard/
     on a retired status or a retired 410 — never on a plugin menu's own 410. Tests: core MovedTest; web e2e (5): followed
     on load and on a 410 mid-use, not on an expired menu, the row's words and its repository.
+    THE OWNER'S FIRST LOOK (1 Dec, `docker run --network host`, a named volume): `docker rm -f <hostname>` named the NAS —
+    under host networking a container has the host's name. The removal now reads the container's id from Docker's own
+    mounts (/etc/hostname comes from /var/lib/docker/containers/<id>/), and names the data volume (`docker volume rm`, once
+    happy). The repository: "Add to Lyrion" took this server's own, which dies with the container — a release build adds
+    the website's now (a :dev build its own, newer than the website's), and the retired server keeps serving /lms-helper/.
+    PAUSE, THEN PLAY, AWAY (owner's log, 1 Dec): play didn't restart; "the progress time rocks back and forth". Lyrion
+    resumes a paused track whose NEXT is already streamed by restarting it at the paused place (StreamingController
+    _JumpOrResume: streaming IDLE once the next is streamed), and a Qobuz FLAC with no header processor comes from a byte
+    offset — no "fLaC", maybe mid-frame. sox (the Opus) and the phone refuse it: every /phone/track 503. The relay now
+    rebuilds the header from the first frame that another like it follows (both CRC-8 checked) and drops what came
+    before (slimproto.js flacFixer / Slimproto.pm, held by lib/plugin-parity-relay.test.js; both relays). Helper 1.4.62.
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

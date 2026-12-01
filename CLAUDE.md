@@ -428,6 +428,9 @@ tags, no automatic releases, no cluttered history.
   request in ONE write (Lyrion reads a request blocking). Which track a strm s is: Lyrion's own streamingSong (seekdata = part-way,
   no id). The event channel is SSE held open from a raw route (`__raw`; `addHTTPResponse(…, more 1)`, a ping every 15 s: Lyrion
   closes 75 s after the last write). The sandbox's test tracks last 2 s: use track 50 (45 s) for pause and seek.
+  A PAUSED TRACK RESUMES BY A RESTART when its next is already streamed (Lyrion's _JumpOrResume): a streamed FLAC then
+  comes headerless from a byte offset — both relays put the header back (slimproto flacFixer; one frame believed only
+  when another like it follows). A fixture's FLAC starts "fLaC", as Lyrion's whole tracks do.
   1.4.57 THE PLUGIN'S OWN opusenc: Bin/<Lyrion's binArch>/opusenc (x86_64-linux, i386-linux, aarch64-linux, armhf-linux,
   arm-linux, MSWin32-x64-multi-thread/opusenc.exe, darwin = $^O, both CPUs) — Lyrion adds a plugin's Bin folders to findbin.
   Taken from an opusenc.yml run's `opusenc-all` artifact: tools/opusenc/BUILT names the run, tools/opusenc/opusenc.sha256 is
