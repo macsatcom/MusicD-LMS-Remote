@@ -2915,38 +2915,15 @@ const livePlaylists = makeLivePlaylists({
 // would make those two numbers the same and the message meaningless. Shuffling
 // before the slice is also the right way round: a random playlist of 100 should
 // be 100 drawn from the whole match, not the first 100 by title then jumbled.
-function livePlaylistAlbums(rec) {
-  const view = libraryView(rec.view);
-  if ((rec.order || "album") !== "random") return view;
-  // Seeded off the view's own seed, never Math.random(): the listing is paged,
-  // so a fresh shuffle per request would repeat some albums and skip others as
-  // the user scrolls.
-  const seed = (rec.view && rec.view.seed) || 1;
-  return view.slice().sort((a, b) =>
-    seededRank(a.nTitle + a.nArtist, seed) - seededRank(b.nTitle + b.nArtist, seed));
-}
+const livePlaylistAlbums = (rec) => makeLivePlaylists.ordered(libraryView(rec.view), rec, seededRank);   // lib/liveplaylists.js (the plugin ports it)
 
 // Up to four covers for a playlist's mosaic tile, plus how many albums it
 // currently resolves to. Both are computed live — that IS the feature.
 function livePlaylistSummary(rec) {
   let albums = [];
-  // A rule that somehow can't be evaluated must not take the whole list down
-  // — the row just loses its count and mosaic.
+  // A rule that somehow can't be evaluated must not take the whole list down — the row just loses its count and mosaic.
   try { albums = livePlaylistAlbums(rec); } catch (e) { albums = []; }
-  // Up to four DISTINCT covers, walked in the playlist's own order so the
-  // mosaic shows what Play Now would actually start with. Distinct because a
-  // rule that resolves to one artist would otherwise show one sleeve x4.
-  const art = [];
-  for (const a of albums) {
-    if (a.image_key && !art.includes(a.image_key)) art.push(a.image_key);
-    if (art.length === 4) break;
-  }
-  // `total` is what this playlist DELIVERS; `matched` is what the rule found.
-  // Reporting only the second made every capped playlist read as a failure to
-  // play the whole thing.
-  return { id: rec.id, name: rec.name, view: rec.view,
-           limit: rec.limit, order: rec.order,
-           total: Math.min(albums.length, rec.limit), matched: albums.length, art };
+  return makeLivePlaylists.summaryOf(rec, albums);   // lib/liveplaylists.js
 }
 
 app.get("/api/live-playlists", async (req, res) => {

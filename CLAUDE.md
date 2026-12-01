@@ -440,6 +440,8 @@ tags, no automatic releases, no cluttered history.
   1.4.11 the players (`Zones.pm` = lib/zonesview.js + lms.js playerRecord/statusState/nowPlayingTrack, `ApiZones.pm`).
   1.4.12 the heart (`ApiFavourites.pm`; Favourites.pm addRow/removeRow/toggleRows/lmsUrlFor/favouriteUrl) and playlist writes.
   1.4.13 the Player pane, rescan, reindex (`ApiPlayers.pm`; routes with an id in the path: Api.pm @PATTERNS).
+  1.4.14 settings (`Settings.pm` = lib/features.js rules, `ApiSettings.pm`), Dynamic Playlists (`LivePlaylists.pm`, `ApiLive.pm`).
+  A CONSTANT used in a message is a string after it: send `0 + CONSTANT`.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

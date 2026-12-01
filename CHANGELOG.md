@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Mallard helper 1.4.14 answers your Home rows, feature switches and Dynamic Playlists itself (not used by the apps yet).
 - Added - Mallard helper 1.4.13 answers the Player settings, rescan and reindex itself (not used by the apps yet).
 - Fixed - Favouriting a streaming album that isn't in your library could add the library's first album to Lyrion's own Favorites instead.
 - Added - Mallard helper 1.4.12 handles the heart (one album or several, mirrored into Lyrion's Favorites) and adding to or deleting playlists itself (not used by the apps yet).
