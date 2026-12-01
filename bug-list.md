@@ -501,6 +501,13 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     library), a playlist's tracks, playing one and playing from a track (lib/playlistsview.js, moved out of lib/lms.js
     and index.js, ported in Playlists.pm). On a real Lyrion with a mixed playlist and an empty one: alike, and playing
     leaves the same queue at the same place: *on dev (testing).*
+    Part 3c (helper 1.4.10): the library's own changes from the plugin — an album's edit (name, artist, year; a merged
+    album's name on its merge), removing edits, merging albums, growing and undoing a merge, choosing an album's main
+    version (lib/albumedits.js setEdit, lib/albummerges.js mergeRows/renameRow/resolveItems made pure, ported in
+    Writes.pm). WHILE A SERVER MIRRORS THE STORE THE PLUGIN REFUSES EVERY ONE (409): the server keeps them while it runs.
+    On a real Lyrion, the same 16 changes made on the server and then on the plugin from the same start give the same
+    answers, the same stored documents and the same Library wall after each. Saving a COVER from Lyrion waits for the
+    artwork step (501 until then): *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

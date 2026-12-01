@@ -1444,41 +1444,7 @@ app.get("/api/albums/merges", async (req, res) => {
 // `origTitle`/`origArtist` — the album's real LMS name. An item that is itself
 // a merge expands into that merge's existing parts, so merging a set with one
 // more disc keeps the discs already absorbed.
-function resolveMergeItems(items) {
-  const out = [];
-  // If the FIRST item is already a merge, the set keeps the name the owner
-  // gave it rather than reverting to the primary disc's title.
-  let title = null, artist = null;
-  for (const it of items || []) {
-    const rec = it && Number.isFinite(it.offset) ? index.byOffset.get(it.offset) : null;
-    if (rec && rec.mergeId) {
-      const m = albumMerges.byId(rec.mergeId);
-      if (m && Array.isArray(m.parts) && m.parts.length) {
-        // Whichever selected item is the merge supplies the name — not only
-        // items[0]. Picking a loose disc first used to rename the whole set to
-        // that disc's title ("The Wall" becoming "The Wall (Disc 3)").
-        if (title == null) { title = m.title || null; artist = m.artist || null; }
-        for (const p of m.parts) {
-          out.push({ title: p.title, artist: p.artist, id: p.id || null,
-                     origTitle: p.origTitle || p.title, origArtist: p.origArtist || p.artist });
-        }
-        continue;
-      }
-    }
-    if (rec) {
-      out.push({ title: rec.title, artist: rec.subtitle,
-                 // The LMS album id is a second handle for rescan repair. For a
-                 // merged record take the primary part's id, not the record's.
-                 id: (rec.partIds && rec.partIds[0]) || rec.id || null,
-                 origTitle: rec.origTitle || rec.title, origArtist: rec.origArtist || rec.subtitle });
-      continue;
-    }
-    // No offset (or a stale one): fall back to what was sent. Still better than
-    // refusing the merge outright.
-    if (it && it.title) out.push({ title: it.title, artist: it.subtitle || it.artist || "" });
-  }
-  return { items: out, title, artist };
-}
+const resolveMergeItems = (items) => makeAlbumMerges.resolveItems(index, albumMerges.list(), items);   // lib/albummerges.js (the plugin ports it)
 
 app.post("/api/albums/merge", async (req, res) => {
   const items = (req.body || {}).items;

@@ -22,11 +22,6 @@
       "count": 1
     }
   },
-  "lib/albummerges.js": {
-    "no-useless-escape": {
-      "count": 5
-    }
-  },
   "lib/albummerges.test.js": {
     "no-empty": {
       "count": 2
