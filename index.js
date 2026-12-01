@@ -921,17 +921,7 @@ app.get("/api/zones", (req, res) => {
 
 // ---- library reads ----
 
-function albumOut(rec) {
-  const o = { offset: rec.offset, title: rec.title || "", subtitle: rec.subtitle || "", image_key: rec.image_key || null, source: rec.source || null, qobuz_id: search.qobuzIdFromExtid(rec.extid),
-    merge_id: rec.mergeId || null, part_count: rec.partCount || null };
-  // Omitted entirely when unknown, so the badge is never a guess. The client
-  // always receives it and hides it with one class — rendering it conditionally
-  // would leave every tile already on screen showing its old state until
-  // something rebuilt it, making the Appearance toggle look like it had done
-  // nothing until you navigated away and back.
-  if (rec.quality) { o.quality = rec.quality; if (rec.hires) o.hires = true; } if (rec.versionCount > 1) o.versions = rec.versionCount;   // "N versions" (item 64)
-  return o;
-}
+const { albumOut } = require("./lib/libraryview");   // the tile the apps draw (moved for the plugin's port, item 70)
 
 // The random albums, one set a day for the carousel and the wall alike (lib/randomalbums.js)
 require("./lib/randomalbums").mountRandomAlbums(app, { connected: () => state.connected, notConnected, ensureIndex, index: () => index, albumOut, getGenres, lms: () => state.lms, picks: homePicks });

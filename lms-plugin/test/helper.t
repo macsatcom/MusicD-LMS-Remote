@@ -12,17 +12,24 @@ sub ok { my ($label, $cond) = @_; if ($cond) { $pass++; print "  [PASS] $label\n
 my (%dispatch, @timers, %enabled);
 BEGIN {
 	$INC{$_} = 1 for qw(Slim/Plugin/Base.pm Slim/Control/Request.pm Slim/Utils/Log.pm Slim/Utils/PluginManager.pm Slim/Utils/Timers.pm
-		Slim/Utils/Prefs.pm JSON/XS/VersionOneAndTwo.pm);
+		Slim/Utils/Prefs.pm JSON/XS/VersionOneAndTwo.pm JSON/XS.pm Slim/Web/HTTP.pm Slim/Web/Pages.pm);
+	# the plugin's own modules by their package names, from its folder, as Lyrion finds them
+	unshift @INC, sub { my (undef, $f) = @_; return unless $f =~ m{^Plugins/MallardHelper/(.+)$}; open(my $fh, '<', "$FindBin::Bin/../MallardHelper/$1") or return; return $fh };
 }
 my $tidalQuality = 'LOSSLESS';
 package JSON::XS::VersionOneAndTwo; use JSON::PP ();
-sub import { no strict 'refs'; *{ caller() . '::decode_json' } = \&JSON::PP::decode_json; *{ caller() . '::from_json' } = sub { JSON::PP->new->decode($_[0]) } }
+# as Lyrion's: all four are UTF-8 BYTE coders (JSON::XS's encode_json/decode_json)
+sub import { no strict 'refs'; my $c = caller(); *{"${c}::$_->[0]"} = $_->[1] for [decode_json => \&JSON::PP::decode_json], [from_json => \&JSON::PP::decode_json],
+	[encode_json => \&JSON::PP::encode_json], [to_json => \&JSON::PP::encode_json] }
+package JSON::XS; our @ISA = ('JSON::PP');   # the object coder: the same interface
 package Slim::Utils::Prefs;
 sub import { no strict 'refs'; *{ caller() . '::preferences' } = sub { bless {}, 'MockPrefs' } }
 our $DIR; sub dir { $DIR }
 package MockPrefs; sub get { $_[1] eq 'quality' ? $tidalQuality : undef }
 package Slim::Plugin::Base;          sub initPlugin { 1 }
 package Slim::Control::Request;      sub addDispatch { my ($words, $spec) = @_; $dispatch{join ' ', @$words} = $spec }
+our @subscribed; sub subscribe { push @subscribed, $_[1] }
+package Slim::Web::Pages;            our %raw; sub addRawFunction { my ($c, $re, $fn) = @_; $raw{$re} = $fn }
 package Slim::Utils::Log;            sub addLogCategory { bless {}, 'Slim::Utils::Log' } sub warn { } sub is_info { 0 }
 package Slim::Utils::PluginManager;  sub isEnabled { $enabled{$_[1]} }
 package Slim::Utils::Timers;         sub setTimer { my ($obj, $when, $sub) = @_; push @timers, $sub }
@@ -77,7 +84,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.4.2' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.4.3' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -292,7 +299,8 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 		$dispatch{'mallard store get'}[1] == 1 && $dispatch{'mallard store list'}[1] == 1 && $dispatch{'mallard store set'}[1] == 0 && !$dispatch{'mallard store set'}[0]);
 	my $r = $call->('get', name => 'favourites');
 	ok('a document it hasn\'t got: revision 0, no value — and the database made, in PREFS (not the cache)', $r->{results}{rev} == 0 && !exists $r->{results}{value} && -f "$Slim::Utils::Prefs::DIR/plugin/mallard.db");
-	my $doc = '{"albums":[{"title":"Mezzanine","artist":"Massive Attack","note":"é ♥ <|°_°|>"}]}';
+	# CHARACTERS, as Lyrion's JSON-RPC hands a command its params (it decodes the request): a UTF-8 decoder refused them
+	my $doc = Encode::decode('UTF-8', '{"albums":[{"title":"Homogenic","artist":"Björk","note":"é ♥ <|°_°|>"}]}');
 	$r = $call->('set', name => 'favourites', rev => 0, value => $doc);
 	ok('a new document: revision 1', $r->{results}{rev} == 1 && !$r->{results}{error});
 	$r = $call->('get', name => 'favourites');
@@ -308,8 +316,13 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 	ok('a name that isn\'t one: refused', $call->('get', name => '../etc/passwd')->{results}{error} && $call->('set', name => 'A B', rev => 0, value => '{}')->{results}{error});
 	ok('no revision: refused', $call->('set', name => 'x', value => '{}')->{results}{error} =~ /rev/);
 	$call->('set', name => 'album-edits', rev => 0, value => '{"edits":{}}');
+	my $put = Plugins::MallardHelper::Store::put('album-merges', { entries => [{ title => Encode::decode('UTF-8', 'Björk ♥') }] }, 0);
+	my ($back, $brev) = Plugins::MallardHelper::Store::doc('album-merges');
+	ok('the plugin\'s own put/doc: characters in, the same characters out', $put == 1 && $brev == 1 && $back->{entries}[0]{title} eq Encode::decode('UTF-8', 'Björk ♥'));
+	ok('…and what put wrote reads back through get as that JSON text', $call->('get', name => 'album-merges')->{results}{value} eq Encode::decode('UTF-8', '{"entries":[{"title":"Björk ♥"}]}'));
+	$call->('set', name => 'album-merges', rev => 1, value => '{}');
 	$r = $call->('list');
-	ok('list: each document, its revision and size', $r->{results}{count} == 2 && $r->{loops}{docs_loop}[0]{name} eq 'album-edits' && $r->{loops}{docs_loop}[1]{rev} == 2 && $r->{loops}{docs_loop}[1]{size} == 13);
+	ok('list: each document, its revision and size', $r->{results}{count} == 3 && $r->{loops}{docs_loop}[0]{name} eq 'album-edits' && $r->{loops}{docs_loop}[2]{rev} == 2 && $r->{loops}{docs_loop}[2]{size} == 13);
 }
 
 print "\n$pass/" . ($pass + $fail) . " Mallard helper plugin tests passed.\n";

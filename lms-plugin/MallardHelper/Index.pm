@@ -1,0 +1,99 @@
+package Plugins::MallardHelper::Index;
+
+# THE LIBRARY'S INDEX, BUILT INSIDE LYRION (bug-list item 70, Step 3): what the server's buildIndex makes, made here —
+# Lyrion's own `albums` rows (sort:album, so an album's offset is its place, as the server's) with their facts
+# (Library.pm), the owner's edits laid over them, merges collapsed (a repair written back to the store), the records
+# (Search.pm), the facts stamped (Rows.pm) and the versions grouped (Layers.pm) — from the store's documents, which the
+# server mirrors (lib/pluginstore.js). Lyrion has ONE thread: the rows are read a page at a time, each page in a timer
+# of its own. Built again when a scan ends, when the album count moves, or when the edits, merges or versions change.
+# Not yet here: rescued covers (they move with the images, Step 5).
+
+use strict;
+use Time::HiRes;
+use Slim::Control::Request;
+use Slim::Utils::Timers;
+use Plugins::MallardHelper::Search;
+use Plugins::MallardHelper::Rows;
+use Plugins::MallardHelper::Layers;
+use Plugins::MallardHelper::Albums;
+use Plugins::MallardHelper::Library;
+use Plugins::MallardHelper::Store;
+
+use constant PAGE   => 1000;
+use constant TAGS   => 'laySjeEMKgGwW';
+use constant CHECK  => 10;   # seconds between looks at whether the library moved
+
+my ($log, $index, $sig, $checkedAt, $building, @waiters) = (undef, undef, '', 0, 0);
+
+sub init {
+	$log = shift;
+	Slim::Control::Request::subscribe(sub { $checkedAt = 0 }, [['rescan'], ['done']]);
+}
+
+# What the index reflects: Lyrion's last scan, its album count, and the revisions of the documents laid over it.
+sub signature {
+	my $count = eval { Slim::Control::Request::executeRequest(undef, ['albums', 0, 1])->getResult('count') } // 0;
+	my $scan = eval { Slim::Music::Import->lastScanTime } // 0;
+	my $revs = Plugins::MallardHelper::Store::revs();
+	return join '|', $scan, $count, map { $revs->{$_} // 0 } qw(album-edits album-merges album-versions);
+}
+
+sub current { $index }
+
+# [cb] called with the index once it is current (at once when it is).
+sub ready {
+	my $cb = shift;
+	if ($index && time() - $checkedAt < CHECK) { return $cb->($index) }
+	my $now = signature();
+	$checkedAt = time();
+	return $cb->($index) if $index && $now eq $sig;
+	push @waiters, $cb;
+	build($now) unless $building;
+}
+
+sub build {
+	my $want = shift // signature();
+	$building = 1;
+	my $count = eval { Slim::Control::Request::executeRequest(undef, ['albums', 0, 1])->getResult('count') } // 0;
+	my (@rows, %facts);
+	my $start = 0;
+	my $step; $step = sub {
+		my $q = eval { Slim::Control::Request::executeRequest(undef, ['albums', $start, PAGE, 'tags:' . TAGS, 'sort:album']) };
+		my $loop = ($q && $q->getResult('albums_loop')) || [];
+		my $f = eval { Plugins::MallardHelper::Library::facts([ map { $_->{id} } @$loop ]) } || {};
+		@facts{ keys %$f } = values %$f;
+		push @rows, Plugins::MallardHelper::Rows::albumRecord($loop->[$_], $start + $_) for 0 .. $#$loop;
+		$start += @$loop;
+		if (@$loop && $start < $count) { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.01, $step); return }
+		undef $step;
+		_finish(\@rows, \%facts, $want);
+	};
+	$step->();
+}
+
+sub _finish {
+	my ($rows, $facts, $want) = @_;
+	my $built = eval {
+		my ($edits) = Plugins::MallardHelper::Store::doc('album-edits');
+		my %edits = map { $_->[0] => $_->[1] } @{ ($edits && $edits->{entries}) || [] };
+		Plugins::MallardHelper::Albums::applyEdit($_, \%edits) for @$rows;
+		my ($merges, $mrev) = Plugins::MallardHelper::Store::doc('album-merges');
+		my $r = Plugins::MallardHelper::Layers::applyMerges($rows, $merges || []);
+		if (@{ $r->[1] } && $merges && Plugins::MallardHelper::Layers::healParts($merges, $r->[1])) {
+			Plugins::MallardHelper::Store::put('album-merges', $merges, $mrev) or $log && $log->warn('mallard index: a merge repair met a newer copy; next build');
+		}
+		my $ix = Plugins::MallardHelper::Search::loadRecords(Plugins::MallardHelper::Search::makeIndex(), $r->[0]);
+		Plugins::MallardHelper::Rows::stampFacts($ix->{records}, $facts);
+		my ($versions) = Plugins::MallardHelper::Store::doc('album-versions');
+		Plugins::MallardHelper::Layers::applyVersions($ix, $versions || {});
+		$ix;
+	};
+	if ($built) { $index = $built; $sig = $want; $log->info('mallard index: ' . scalar(@{ $built->{records} }) . ' albums') if $log }
+	else { $log->error("mallard index: the build failed: $@") if $log }
+	$building = 0;
+	$checkedAt = time();
+	my @w = splice @waiters;
+	$_->($index) for @w;
+}
+
+1;

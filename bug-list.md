@@ -463,6 +463,16 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Part 2a: the Library wall's view and facets moved out of index.js into lib/libraryview.js (index.js 273 lines
     shorter), unchanged — the server's answers to 22 wall and facet queries against a real Lyrion are byte-identical
     before and after — so the plugin's port of it can be held to it: *on dev (testing).*
+    Part 2b (helper 1.4.3): the plugin builds the library's OWN index from Lyrion's database — Lyrion's album rows, each
+    album's facts (Step 1), then your edits, merges and chosen versions from the plugin's store (Step 2) — rebuilt when
+    a scan ends or any of those changes, in slices so Lyrion stays responsive; and answers the app's first questions
+    itself at /mallard/api/ (status, search, the Library wall and its Focus counts). Rows.pm and Views.pm are ports of
+    the server's album rows and lib/libraryview.js, held to them by the parity test; on a real Lyrion with an edit, a
+    merge, a chosen version and plays, the plugin's answers to 31 search, wall and facet questions are the server's,
+    exactly. Not yet in the plugin: rescued covers (Step 5) and record labels (from MAI, later). FOUND ON THE WAY: the
+    store (1.4.0) refused every document with a letter outside ASCII — an album by Björk — because it read Lyrion's
+    already-decoded text as UTF-8 bytes; so your merges or favourites with such a name were never kept in Lyrion. Fixed
+    (the test stand-in had hidden it by decoding characters; it now behaves as Lyrion's does): *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

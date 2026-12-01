@@ -17,7 +17,7 @@ package Plugins::MallardHelper::Store;
 use strict;
 
 use File::Spec::Functions qw(catdir catfile);
-use JSON::XS::VersionOneAndTwo;
+use JSON::XS;
 use Slim::Control::Request;
 use Slim::Utils::Log;
 use Slim::Utils::Prefs;
@@ -26,6 +26,11 @@ use constant MAX  => 16 * 1024 * 1024;
 use constant NAME => qr/^[a-z0-9][a-z0-9._-]{0,63}$/;
 
 my ($log, $dbh);
+
+# JSON as CHARACTERS, both ways: Lyrion's JSON-RPC hands a command its params decoded, and SQLite (sqlite_unicode) gives
+# text back decoded. from_json/to_json are UTF-8 BYTE coders, which refused every document with a letter outside ASCII
+# (an album by Björk) and would have double-encoded what they wrote.
+my $JSON = JSON::XS->new->allow_nonref;
 
 sub init {
 	$log = shift;
@@ -91,7 +96,7 @@ sub _set {
 	return _fail($request, 'rev: the revision it was read at (0 for a new one)') unless defined $rev && $rev =~ /^\d+$/;
 	return _fail($request, 'value: required') unless defined $value;
 	return _fail($request, 'value: ' . MAX . ' bytes at most') if length($value) > MAX;
-	return _fail($request, 'value: not JSON') unless eval { from_json($value); 1 };   # a check only: the text is kept as it came
+	return _fail($request, 'value: not JSON') unless eval { $JSON->decode($value); 1 };   # a check only: the text is kept as it came
 	my $db = db() or return _fail($request, "the plugin's database can't be opened");
 	my $now = time();
 	# one statement: written only over the revision it was read at, so two writers can't both win
@@ -109,6 +114,37 @@ sub _set {
 		$request->addResult('conflict', 1);
 	}
 	$request->setStatusDone();
+}
+
+
+# ---- for the plugin's own code (Index.pm, Api.pm) ---------------------------------------------------------------------
+# Document [name] decoded, and its revision; (undef, 0) when there is none or it can't be read.
+sub doc {
+	my $name = shift;
+	my $db = db() or return (undef, 0);
+	my $r = eval { $db->selectrow_arrayref('SELECT rev, value FROM docs WHERE name = ?', undef, $name) } or return (undef, 0);
+	my $v = eval { $JSON->decode($r->[1]) };
+	return ($v, $r->[0]);
+}
+
+# Every document's revision, { name => rev } (what a change to any of them is seen by).
+sub revs {
+	my $db = db() or return {};
+	my $rows = eval { $db->selectall_arrayref('SELECT name, rev FROM docs') } || [];
+	return { map { $_->[0] => $_->[1] } @$rows };
+}
+
+# Document [name] written over revision [rev] (0: new); the new revision, or undef when a newer copy is there.
+sub put {
+	my ($name, $value, $rev) = @_;
+	my $db = db() or return undef;
+	my $text = $JSON->encode($value);
+	my $n = eval {
+		$rev ? $db->do('UPDATE docs SET rev = rev + 1, value = ?, at = ? WHERE name = ? AND rev = ?', undef, $text, time(), $name, $rev)
+			: $db->do('INSERT OR IGNORE INTO docs (name, rev, value, at) VALUES (?, 1, ?, ?)', undef, $name, $text, time());
+	};
+	return undef if !$n || $n eq '0E0';
+	return ($rev || 0) + 1;
 }
 
 1;

@@ -204,8 +204,8 @@ sub searchAlbums {
 	@out = sort { $b->[1] <=> $a->[1] || $a->[0]{nTitle} cmp $b->[0]{nTitle} || $a->[0]{nArtist} cmp $b->[0]{nArtist} } @out;
 	splice @out, $limit if @out > $limit;
 	return [ map { my ($al, $score) = @$_; {
-		offset => $al->{offset}, title => $al->{title}, subtitle => $al->{subtitle}, image_key => $al->{image_key},
-		source => $al->{source} || undef, qobuz_id => qobuzIdFromExtid($al->{extid}), score => $score,
+		offset => 0 + $al->{offset}, title => $al->{title}, subtitle => $al->{subtitle}, image_key => $al->{image_key},
+		source => $al->{source} || undef, qobuz_id => qobuzIdFromExtid($al->{extid}), score => 0 + $score,
 	} } @out ];
 }
 
