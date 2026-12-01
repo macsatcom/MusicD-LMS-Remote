@@ -953,6 +953,14 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     only into a plugin with no node of its own and only once the server has stopped. Real-tailnet e2e: Lyrion came up as
     the server's machine — its address and name, no new sign-in — and a phone at the server's address reached Lyrion;
     a second hand-over and a name walking out of the folder were refused. (Writing no files: a different machine, caught.)
+    Part b, the server's half: GET/POST /api/move (lib/move-routes.js, mounted beside its Tailscale routes): a RELEASE build
+    moves by itself once Lyrion runs the plugin (the update is the move), a :dev build only when asked (the owner's test
+    server never moves under him). The move runs in launcher.js with the app STOPPED (lib/move.js): the plugin's version,
+    the store's mirror window waited out, one backup made and restored by the plugin, the Tailscale node handed over,
+    data/moved.json; then lib/retired.js for good — /api/status { retired, moved_to }, /api/moved (the removal command:
+    `docker rm -f <container id>`), every other API 410, a page sending people on to Lyrion's /mallard/. Real-Lyrion e2e:
+    asked, moved — the backup in Lyrion, the server's cover in the plugin's store — retired, still retired after a restart,
+    polling nothing. It found a retired launcher deaf to a stop (the app's old SIGTERM handler): now it ends at once.
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

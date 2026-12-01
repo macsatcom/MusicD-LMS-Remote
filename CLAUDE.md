@@ -449,6 +449,9 @@ tags, no automatic releases, no cluttered history.
   with no node, only once the server stopped — one node, one engine), then the server RETIRES (owner: no Docker access, so
   never deletes itself: it stops all work, answers "moved" with Lyrion's address, the apps show the removal command) and
   Mallard swaps its saved address for Lyrion's on being told "moved".
+  The server's half: lib/move-routes.js (/api/move; a release build moves by itself once Lyrion can take it, a :dev build
+  ONLY when asked), lib/move.js (run by launcher.js with the app stopped: data/move-requested → move → data/moved.json),
+  lib/retired.js (what launcher.js runs instead of the app once moved: never the app again). e2e: scratchpad e2e/move-run.sh.
   Bin/<arch>/opusenc are that run's artifact, never a binary built in a sandbox or by hand.
   THE PORT (item 70, owner: no container, the plugin on every OS Lyrion runs on; plugin versions stay 1.4.x until it is
   done, then v1.5.0): the server's logic is PORTED to the plugin's Perl, module by module. Every pure module ported is a
