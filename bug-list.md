@@ -514,6 +514,14 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     (lib/zonesview.js, moved out of index.js; Zones.pm ports it with lms.js's status reading). On a real Lyrion with a
     connected player, 35 reads and requests (good and bad) answered alike, and the player's state after each the same.
     "This phone" waits for the phone's own step: *on dev (testing).*
+    Part 3e (helper 1.4.12): the heart and playlist changes from the plugin — favourite one album (toggle) or several,
+    un-favourite several, each mirrored into Lyrion's OWN Favorites as the server does (read first: its command line
+    doesn't de-duplicate; deleted by url); add tracks or albums to a new or existing playlist, delete a playlist
+    (lib/favourites.js addRow/removeRow/toggleRows/lmsUrlFor made pure, ported in Favourites.pm). On a real Lyrion the
+    same 14 changes on the server and on the plugin give the same answers, the same favourites, the same Lyrion
+    Favorites and the same playlists. FOUND ON THE WAY (server): an album sent with offset null — a catalogue album —
+    was filed in Lyrion's Favorites under the library's FIRST album (Number(null) is 0); fixed, and the parity test
+    holds it: *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

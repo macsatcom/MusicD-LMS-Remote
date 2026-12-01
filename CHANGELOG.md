@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Favouriting a streaming album that isn't in your library could add the library's first album to Lyrion's own Favorites instead.
+- Added - Mallard helper 1.4.12 handles the heart (one album or several, mirrored into Lyrion's Favorites) and adding to or deleting playlists itself (not used by the apps yet).
 - Added - Mallard helper 1.4.11 answers Now playing, the queue and every transport control itself (not used by the apps yet).
 - Added - Mallard helper 1.4.10 can edit albums, merge and unmerge them and choose an album's main version itself (not used by the apps yet; while the Mallard server runs, the server keeps these).
 - Added - Mallard helper 1.4.9 lists, opens and plays your playlists itself (not used by the apps yet).
