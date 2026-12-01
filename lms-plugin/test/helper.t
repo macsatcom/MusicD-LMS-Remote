@@ -16,9 +16,10 @@ BEGIN {
 }
 my $tidalQuality = 'LOSSLESS';
 package JSON::XS::VersionOneAndTwo; use JSON::PP ();
-sub import { no strict 'refs'; *{ caller() . '::decode_json' } = \&JSON::PP::decode_json }
+sub import { no strict 'refs'; *{ caller() . '::decode_json' } = \&JSON::PP::decode_json; *{ caller() . '::from_json' } = sub { JSON::PP->new->decode($_[0]) } }
 package Slim::Utils::Prefs;
 sub import { no strict 'refs'; *{ caller() . '::preferences' } = sub { bless {}, 'MockPrefs' } }
+our $DIR; sub dir { $DIR }
 package MockPrefs; sub get { $_[1] eq 'quality' ? $tidalQuality : undef }
 package Slim::Plugin::Base;          sub initPlugin { 1 }
 package Slim::Control::Request;      sub addDispatch { my ($words, $spec) = @_; $dispatch{join ' ', @$words} = $spec }
@@ -66,6 +67,7 @@ package MockClient;                      our @executed; sub new { bless {}, shif
 package main;
 require "$FindBin::Bin/../MallardHelper/ById.pm"; $INC{'Plugins/MallardHelper/ById.pm'} = 1;   # LMS finds it in the plugin's folder
 require "$FindBin::Bin/../MallardHelper/Library.pm"; $INC{'Plugins/MallardHelper/Library.pm'} = 1;
+require "$FindBin::Bin/../MallardHelper/Store.pm"; $INC{'Plugins/MallardHelper/Store.pm'} = 1;
 require "$FindBin::Bin/../MallardHelper/Plugin.pm";
 Plugins::MallardHelper::Plugin->initPlugin;
 
@@ -75,7 +77,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.3.0' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.4.0' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -279,6 +281,35 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 	$r = MockRequest->new(_index => 0, _quantity => 5);
 	$dispatch{'mallard albums'}[3]->($r);
 	ok('the database unreadable: the rows still, facts 0 — never facts that say "none"', $r->{results}{facts} == 0 && !exists $r->{loops}{albums_loop}[0]{facts} && $r->{done} == 1);
+}
+
+# ---- the household's data in the plugin's own database (Store.pm, item 70 Step 2): a REAL SQLite file in Lyrion's prefs
+{
+	require File::Temp;
+	$Slim::Utils::Prefs::DIR = File::Temp::tempdir(CLEANUP => 1);
+	my $call = sub { my ($verb, %p) = @_; my $r = MockRequest->new(%p); $dispatch{"mallard store $verb"}[3]->($r); $r };
+	ok('the store\'s commands: list and get are queries, set is not; none needs a player',
+		$dispatch{'mallard store get'}[1] == 1 && $dispatch{'mallard store list'}[1] == 1 && $dispatch{'mallard store set'}[1] == 0 && !$dispatch{'mallard store set'}[0]);
+	my $r = $call->('get', name => 'favourites');
+	ok('a document it hasn\'t got: revision 0, no value — and the database made, in PREFS (not the cache)', $r->{results}{rev} == 0 && !exists $r->{results}{value} && -f "$Slim::Utils::Prefs::DIR/plugin/mallard.db");
+	my $doc = '{"albums":[{"title":"Mezzanine","artist":"Massive Attack","note":"é ♥ <|°_°|>"}]}';
+	$r = $call->('set', name => 'favourites', rev => 0, value => $doc);
+	ok('a new document: revision 1', $r->{results}{rev} == 1 && !$r->{results}{error});
+	$r = $call->('get', name => 'favourites');
+	ok('…read back exactly as it was written (symbols and all)', $r->{results}{rev} == 1 && $r->{results}{value} eq $doc && $r->{results}{at} > 0);
+	$r = $call->('set', name => 'favourites', rev => 1, value => '{"albums":[]}');
+	ok('written over the revision it was read at: revision 2', $r->{results}{rev} == 2 && !$r->{results}{error});
+	$r = $call->('set', name => 'favourites', rev => 1, value => '{"albums":["stale"]}');
+	ok('written over an OLDER revision: refused, conflict, and the current revision said', $r->{results}{conflict} == 1 && $r->{results}{rev} == 2);
+	ok('…and the newer copy kept', $call->('get', name => 'favourites')->{results}{value} eq '{"albums":[]}');
+	$r = $call->('set', name => 'favourites', rev => 0, value => '{}');
+	ok('a "new" one over one that is there: refused too', $r->{results}{conflict} == 1 && $call->('get', name => 'favourites')->{results}{rev} == 2);
+	ok('not JSON: refused, nothing written', $call->('set', name => 'edits', rev => 0, value => '{"a":')->{results}{error} =~ /JSON/ && $call->('get', name => 'edits')->{results}{rev} == 0);
+	ok('a name that isn\'t one: refused', $call->('get', name => '../etc/passwd')->{results}{error} && $call->('set', name => 'A B', rev => 0, value => '{}')->{results}{error});
+	ok('no revision: refused', $call->('set', name => 'x', value => '{}')->{results}{error} =~ /rev/);
+	$call->('set', name => 'album-edits', rev => 0, value => '{"edits":{}}');
+	$r = $call->('list');
+	ok('list: each document, its revision and size', $r->{results}{count} == 2 && $r->{loops}{docs_loop}[0]{name} eq 'album-edits' && $r->{loops}{docs_loop}[1]{rev} == 2 && $r->{loops}{docs_loop}[1]{size} == 13);
 }
 
 print "\n$pass/" . ($pass + $fail) . " Mallard helper plugin tests passed.\n";

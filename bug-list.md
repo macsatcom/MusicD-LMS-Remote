@@ -449,3 +449,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     **Step 1 — the library from Lyrion's database**: helper 1.3.0 `mallard albums` (Library.pm: LMS's own `albums`
     rows, each with its added time, first track's format and genre, and plays, three queries a page of 1,000) replaces
     the server's sweep of every track (lib/helperfacts.js; the sweep stays as the fallback): *on dev (testing).*
+    **Step 2 — your data kept in Lyrion**: helper 1.4.0 `mallard store` (Store.pm: each state file a document with a
+    revision in the plugin's own SQLite in Lyrion's PREFS folder; a write over a newer revision refused). The server
+    mirrors its twelve state files into it (lib/pluginstore.js, every 15 s): settings without the Lyrion login, address
+    or API keys; a new or emptied container takes them back and restarts once; changed in both, Lyrion's wins and this
+    copy is kept aside in data/plugin-sync/ — nothing silently lost. Rescued covers and label logos move with Step 5:
+    *on dev (testing).*

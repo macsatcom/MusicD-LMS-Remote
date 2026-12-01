@@ -373,7 +373,7 @@ tags, no automatic releases, no cluttered history.
   server's own STATE files and artwork/ — never caches, logs, or `tailscale/` (the node's identity). Ten of manual,
   scheduled and uploaded together, three "before" apart. A restore writes a "before" backup first, then the files, then
   exits 75 (the updater's restart: Docker's restart policy brings it back). Uploads are raw bytes (`express.raw`, sent
-  as application/octet-stream: the global JSON parser's limit would refuse a big one). A new state file goes in STATE.
+  as application/octet-stream: the global JSON parser's limit would refuse a big one). A new state file goes in STATE (and lib/pluginstore.js DOCS).
 - **Mallard helper** (`lms-plugin/MallardHelper`, Perl; `lib/lmshelper.js`; owner, item 59): Mallard's OWN Lyrion plugin,
   for what JSON-RPC can't give. It registers only `mallard …` commands and only CALLS the Qobuz/TIDAL plugins' own
   functions, read-only, each guarded (enabled, `->can`, `eval`, a 20 s time-out, answered ONCE); a service that can't
@@ -399,6 +399,13 @@ tags, no automatic releases, no cluttered history.
   first track's format and genre as genrename picks it, plays), at most 1000 a call (one thread); `facts` 0 when the
   database can't say. Server: `lib/helperfacts.js` reads it, else the track sweep. `helper.t` runs the SQL for real
   (Perl's SQLite driver; CI installs it). Every step of item 70 keeps the server's old path as the fallback.
+  1.4.0 YOUR DATA IN LYRION (`Store.pm`, Step 2): `mallard store list|get|set` — documents with revisions in
+  <prefs>/plugin/mallard.db (prefs, never the cache folder); a set over a newer revision is a `conflict`, never a
+  silent overwrite. `lib/pluginstore.js` mirrors the state files (`DOCS`) every 15 s: push what changed here; a new or
+  emptied container (or a module's empty default) PULLS and restarts (exit 75); changed in both, Lyrion's wins and this
+  copy goes to data/plugin-sync/. `lms-settings.json` goes WITHOUT `KEEP` (LMS login, address, API keys) — never send a
+  secret to the plugin: anyone on the LAN can ask Lyrion's JSON-RPC. A NEW STATE FILE goes in backup.js STATE AND
+  pluginstore.js DOCS.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

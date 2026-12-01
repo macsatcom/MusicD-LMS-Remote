@@ -2,14 +2,14 @@
 <extensions>
   <details><title lang="EN">Mallard</title></details>
   <plugins>
-    <plugin name="MallardHelper" version="1.3.0" minTarget="8.3" maxTarget="*">
+    <plugin name="MallardHelper" version="1.4.0" minTarget="8.3" maxTarget="*">
       <title lang="EN">Mallard helper</title>
       <desc lang="EN">What the Mallard server and app need from Lyrion that its JSON-RPC does not give: the Qobuz and TIDAL plugins' own favourites, and their tracks for the phone to keep ahead. Read-only.</desc>
       <category>misc</category>
       <url>https://meltface-80.github.io/MusicD-LMS-Remote/helper/MallardHelper.zip</url>
       <link>https://github.com/meltface-80/MusicD-LMS-Remote</link>
       <creator>MusicD LMS Remote</creator>
-      <sha>4c9fe368b8b2fd0d20bb74f56df57d65c115bfa5</sha>
+      <sha>d00b65d6f4b8ebb69809805e6b259bedb553fd1b</sha>
     </plugin>
   </plugins>
 </extensions>
