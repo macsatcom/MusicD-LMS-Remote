@@ -26,7 +26,12 @@
 //	                           the phone it stops itself once idle, idle.go)
 //	POST /serve?port=n&upstream=http://127.0.0.1:n   (the server) take the tailnet's
 //	                           port n and pass each request to MusicD, with the
-//	                           caller's tailnet address in X-Forwarded-For
+//	                           caller's tailnet address in X-Forwarded-For;
+//	                           [&own=1&paths=/a/,/b&mark=v] gated (gate.go: Lyrion's plugin)
+//
+// Run by Lyrion's plugin (which can neither read its output nor hold its stdin
+// on every platform): -control-file <path> writes the control port there too,
+// and -lease <s> makes it exit once no control call has come for s seconds.
 package main
 
 import (
@@ -58,7 +63,9 @@ type engine struct {
 	ts    *tsnet.Server
 	fw    *Forwarder
 	serve net.Listener // the server's tailnet port, when serving
-	err   string
+
+	lastCall atomic.Int64 // when the last control call came (unix ns): -lease
+	err      string
 
 	moved atomic.Int64              // bytes through the forward, both ways (idle.go)
 	fwNow atomic.Pointer[Forwarder] // fw, for the watch without the lock (item 416)
@@ -130,7 +137,7 @@ func (e *engine) forward(target string, port int) (string, error) {
 // on 127.0.0.1): streamed as it comes (audio, held requests), with the caller's
 // tailnet address added to X-Forwarded-For — the server believes that header
 // only from 127.0.0.1, and treats any tailnet address as away from home.
-func (e *engine) serveOn(port int, upstream string) (string, error) {
+func (e *engine) serveOn(port int, upstream string, g *gate) (string, error) {
 	u, err := url.Parse(upstream)
 	if err != nil || u.Host == "" {
 		return "", fmt.Errorf("upstream must be http://host:port")
@@ -157,7 +164,11 @@ func (e *engine) serveOn(port int, upstream string) (string, error) {
 		ErrorLog:      log.New(io.Discard, "", 0),
 	}
 	e.serve = ln
-	go (&http.Server{Handler: rp, ReadHeaderTimeout: 30 * time.Second}).Serve(ln)
+	var h http.Handler = rp
+	if g != nil {
+		h = g.wrap(rp)
+	}
+	go (&http.Server{Handler: h, ReadHeaderTimeout: 30 * time.Second}).Serve(ln)
 	return ln.Addr().String(), nil
 }
 
@@ -166,6 +177,8 @@ var version = "dev"
 func main() {
 	dir := flag.String("dir", "", "state directory")
 	server := flag.Bool("server", false, "run as MusicD Server's own node (not a phone)")
+	controlFile := flag.String("control-file", "", "also write the control port to this file (Lyrion's plugin)")
+	lease := flag.Int("lease", 0, "exit once no control call has come for this many seconds (Lyrion's plugin)")
 	flag.Parse()
 	secret := os.Getenv("MUSICDNET_SECRET")
 	if *dir == "" || secret == "" {
@@ -188,13 +201,26 @@ func main() {
 		os.Exit(1)
 	}
 	// The app reads this first line to find the control port.
-	fmt.Printf("CONTROL %d\n", ln.Addr().(*net.TCPAddr).Port)
+	port := ln.Addr().(*net.TCPAddr).Port
+	fmt.Printf("CONTROL %d\n", port)
+	if *controlFile != "" {
+		if err := writeControlFile(*controlFile, port); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	}
+	if *lease > 0 {
+		go e.holdLease(time.Duration(*lease)*time.Second, func() { os.Exit(0) })
+	}
 
-	// The app holds stdin open; when it goes, so do we.
-	go func() {
-		io.Copy(io.Discard, os.Stdin)
-		os.Exit(0)
-	}()
+	// The app holds stdin open; when it goes, so do we — unless a lease keeps it instead (Lyrion's plugin, whose
+	// child processes may have no stdin at all: /dev/null would end it at once).
+	if *lease <= 0 {
+		go func() {
+			io.Copy(io.Discard, os.Stdin)
+			os.Exit(0)
+		}()
+	}
 
 	http.Serve(ln, e.handler(secret))
 }
@@ -304,12 +330,14 @@ func (e *engine) handler(secret string) http.Handler {
 		reply(w, map[string]string{"addr": addr})
 	})
 	mux.HandleFunc("POST /serve", func(w http.ResponseWriter, r *http.Request) {
-		port, _ := strconv.Atoi(r.URL.Query().Get("port"))
+		q := r.URL.Query()
+		port, _ := strconv.Atoi(q.Get("port"))
 		if port <= 0 || port > 65535 {
 			fail(w, 400, fmt.Errorf("port must be 1-65535"))
 			return
 		}
-		addr, err := e.serveOn(port, r.URL.Query().Get("upstream"))
+		own := &ownCache{every: 10 * time.Second, read: e.ownNow}
+		addr, err := e.serveOn(port, q.Get("upstream"), parseGate(q.Get("own") == "1", q.Get("paths"), q.Get("mark"), own.get))
 		if err != nil {
 			fail(w, 409, err)
 			return
@@ -354,6 +382,7 @@ func (e *engine) handler(secret string) http.Handler {
 			http.Error(w, "forbidden", 403)
 			return
 		}
+		e.lastCall.Store(time.Now().UnixNano())
 		mux.ServeHTTP(w, r)
 	})
 }

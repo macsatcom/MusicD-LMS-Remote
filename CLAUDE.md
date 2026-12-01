@@ -433,6 +433,11 @@ tags, no automatic releases, no cluttered history.
   Taken from an opusenc.yml run's `opusenc-all` artifact: tools/opusenc/BUILT names the run, tools/opusenc/opusenc.sha256 is
   its manifest, lib/opusenc.test.js holds every file to it. The zip packs Bin/ as Unix 0755 (lib/lmshelper.js zip `exec`).
   To replace them: run opusenc.yml, download its artifact, check it against its manifest, copy — never a binary made here.
+  STEP 79 (owner, 1 Dec: "Download on switch-on"): the plugin does NOT carry the Tailscale engine; it downloads its own
+  platform's from the pre-release `musicdnet-engine` (musicdnet-lyrion.yml: each build kept under its commit, a manifest of
+  binary sha256, gz sha256, size per arch) and checks the pinned sha256 before running it. Run by the plugin: `-server
+  -control-file -lease` (never stdin), and /serve WITH THE GATE (own=1, paths=, mark=): the engine's upstream is a listener
+  of the plugin's own, never Lyrion's port 9000 — loopback passes every Lyrion check, so that would open its whole web UI.
   Bin/<arch>/opusenc are that run's artifact, never a binary built in a sandbox or by hand.
   THE PORT (item 70, owner: no container, the plugin on every OS Lyrion runs on; plugin versions stay 1.4.x until it is
   done, then v1.5.0): the server's logic is PORTED to the plugin's Perl, module by module. Every pure module ported is a

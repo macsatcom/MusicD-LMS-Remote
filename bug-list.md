@@ -927,6 +927,13 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     The encoder in the plugin (helper 1.4.57): the seven opusenc binaries of opusenc.yml's run on dev (fa149a2), each held to
     that run's manifest by lib/opusenc.test.js, packed executable. Real Lyrion e2e with no other opusenc on the machine: the
     plugin's own made every track's Opus (13/13).
+    STEP 79 — AWAY FROM HOME FROM THE PLUGIN. The Tailscale engine is about 9 MB per platform zipped (about 70 MB for all);
+    asked whether the plugin should carry all of them or fetch its own when Away from home is switched on, owner (1 Dec):
+    "Download on switch-on". So: .github/workflows/musicdnet-lyrion.yml builds the engine for every platform and keeps
+    each build on the rolling PRE-release `musicdnet-engine` under its commit (musicdnet-<sha7>-<arch>.gz, never replaced),
+    and the plugin pins one build and each file's sha256. Part a, the engine: `-control-file` (Lyrion can't read its
+    output), `-lease` (nor hold its stdin: it goes when the plugin stops calling), and a GATE in its own /serve (gate.go:
+    only the owner's own nodes, only the app's paths, a per-start mark the plugin checks) — behind it is all of Lyrion.
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
