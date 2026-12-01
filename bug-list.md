@@ -813,7 +813,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     addresses or the user's folder). While on the plugin keeps its own log (<prefs>/plugin/mallard-diagnostics.log, 8 MB
     and one older): the apps' lines, each API request with its time, a snapshot every five minutes. Lyrion's own log
     levels are never changed (they are the owner's, and Lyrion saves them). Parity over 24 lines; seven breaks caught, two
-    after strengthening (an already-hidden value, a word letter outside ASCII). On a real Lyrion: 25 checks: *in a pull request.*
+    after strengthening (an already-hidden value, a word letter outside ASCII). On a real Lyrion: 25 checks: *merged (#316).*
+    Part 5u (helper 1.4.49): LYRION ITSELF, as the server spoke of it (ApiLyrion.pm): lms/connection (this Lyrion, its
+    serverstatus; POST refused: there is no address to set), lms/discover (this Lyrion), lms/outages (none: nothing between
+    them to go down), lms/settings-info (Material's page when it is on), lms/pref/<name> (POST only the prefs the apps'
+    Settings offer), settings/label-folder-depth (the store's settings). The Discogs token and the FanArt key are never
+    kept in Lyrion (keys stay out of the plugin, and nothing in Mallard uses them: no label logos): the plugin says "not
+    set" and refuses one. On a real Lyrion, the server's answers and the plugin's alike (31 checks: connection, settings
+    page, outages, eight prefs read, writes each way, refusals, the depth through the mirror and refused while
+    mirrored), then the depth set by the plugin alone: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
