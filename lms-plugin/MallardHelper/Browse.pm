@@ -155,11 +155,11 @@ sub mergesList {
 	my @rows = sort { ($b->{at} || 0) <=> ($a->{at} || 0) } grep { ref $_ eq 'HASH' && $_->{id} && ref $_->{parts} eq 'ARRAY' && @{ $_->{parts} } >= 2 } @$rows;
 	my %byKey = $records ? map { ($_->{mergeId} => $_) } grep { $_->{mergeId} } @$records : ();
 	my $some = sub { my ($from, @keys) = @_; map { exists $from->{$_} ? ($_ => $from->{$_}) : () } @keys };   # JavaScript leaves out what isn't there
-	return { total => scalar @rows, merges => [ map {
+	return { total => 0 + @rows, merges => [ map {
 		my $m = $_;
 		my $live = $records ? $byKey{ $m->{id} } : undef;
 		+{ $some->($m, qw(id title artist at)), parts => [ map { +{ $some->($_, qw(title artist)) } } @{ $m->{parts} } ],
-			part_count => scalar @{ $m->{parts} }, offset => $live ? 0 + $live->{offset} : undef, image_key => $live ? $live->{image_key} : undef,
+			part_count => 0 + @{ $m->{parts} }, offset => $live ? 0 + $live->{offset} : undef, image_key => $live ? $live->{image_key} : undef,
 			present => $live ? ($live->{partCount} || 0) : 0 };
 	} @rows ] };
 }

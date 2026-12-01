@@ -9,14 +9,15 @@ package Plugins::MallardHelper::Layers;
 
 use strict;
 use utf8;
-use sort 'stable';
+use Plugins::MallardHelper::JS;
 use Scalar::Util qw(refaddr);
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Albums;
 
 sub norm { Plugins::MallardHelper::Search::normalize(@_) }
 
-my $DISC_SUFFIX = qr/[\s\-–—]*[\(\[\{]?\s*(?:disc|disk|cd|volume|vol\.?)\s*\.?\s*\d+\s*[\)\]\}]?\s*$/ai;
+my $WS = $Plugins::MallardHelper::JS::WS;
+my $DISC_SUFFIX = qr/[$Plugins::MallardHelper::JS::WSC\-–—]*[\(\[\{]?$WS*(?:disc|disk|cd|volume|vol\.?)$WS*\.?$WS*[0-9]+$WS*[\)\]\}]?$WS*$/i;
 sub stripDiscSuffix {
 	my $t = shift // '';
 	$t =~ s/^\s+|\s+$//g;
@@ -114,7 +115,7 @@ sub applyMerges {
 		my @ordered = map { @{ $b->{byKey}{$_->{key}} || [] } } @{ $m->{parts} };
 		push @out, { %$row, title => $m->{title} || $row->{title}, subtitle => $m->{artist} || $row->{subtitle},
 			origTitle => $row->{origTitle} || $row->{title}, origArtist => $row->{origArtist} || $row->{subtitle},
-			mergeId => $m->{id}, partIds => [ map { "$_->{id}" } @ordered ], partCount => scalar @ordered };
+			mergeId => $m->{id}, partIds => [ map { "$_->{id}" } @ordered ], partCount => 0 + @ordered };
 	}
 	return [ \@out, \@repairs ];
 }
@@ -188,7 +189,7 @@ sub applyVersions {
 			my ($main) = grep { ($chosen->{$k} // '') eq copyKey($_) } @$set;
 			($main) = sort { _better($a, $b) } @$set unless $main;
 			for my $r (@$set) { $r->{versionOf} = $main->{offset} unless refaddr($r) == refaddr($main) }
-			$main->{versionCount} = scalar @$set;
+			$main->{versionCount} = 0 + @$set;
 		}
 	}
 	$index->{shown} = [ grep { !defined $_->{versionOf} } @{ $index->{records} } ];

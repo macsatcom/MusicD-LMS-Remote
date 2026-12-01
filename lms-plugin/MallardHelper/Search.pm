@@ -7,8 +7,7 @@ package Plugins::MallardHelper::Search;
 
 use strict;
 use utf8;
-use sort 'stable';
-use Unicode::Normalize qw(NFKD);
+use Plugins::MallardHelper::Fold;
 
 # Numeric Qobuz album id from an LMS extid ("qobuz:album:123…"), else undef.
 sub qobuzIdFromExtid {
@@ -17,7 +16,7 @@ sub qobuzIdFromExtid {
 }
 
 sub _fold {   # lower case, accents off (NFKD, the combining marks dropped)
-	my $s = NFKD(lc(shift // ''));
+	my $s = Plugins::MallardHelper::Fold::nfkd(lc(shift // ''));
 	$s =~ s/[\x{0300}-\x{036F}]//g;
 	return $s;
 }
@@ -52,7 +51,7 @@ my $FEAT_SPLIT = qr/ feat\.? | featuring | ft\.? /i;
 my $MAIN_SPLIT = qr/ \/ |; |, | & | \+ /;
 my $ANY_SPLIT  = qr/ \/ |; |, | & | \+ | feat\.? | featuring | ft\.? /i;
 
-sub _names { [ map { { name => $_, n => normalize($_), k => artistKey($_) } } grep { length } map { s/^\s+|\s+$//gr } @_ ] }
+sub _names { [ map { { name => $_, n => normalize($_), k => artistKey($_) } } grep { length } map { (my $c = $_) =~ s/^\s+|\s+$//g; $c } @_ ] }
 
 sub splitArtistNames { my $s = shift; return [] unless defined $s && length $s; _names(split $ANY_SPLIT, $s) }
 sub mainArtistNames {
@@ -143,7 +142,7 @@ sub scoreAlbum {
 	$s = _max($s, 920 - _min(length($al->{nTitle}) - length($q), 60)) if _prefix($al->{nTitle}, $q);
 	{
 		my $start = consecutivePrefixStart($al->{tTitle}, $qt);
-		if    ($start == 0)              { $s = _max($s, 900 - _min(scalar @{ $al->{tTitle} }, 40)) }
+		if    ($start == 0)              { $s = _max($s, 900 - _min(0 + @{ $al->{tTitle} }, 40)) }
 		elsif ($start > 0 && !$single)   { $s = _max($s, 820 - $start * 4) }
 	}
 	$s = _max($s, 870 - _min(length($al->{jTitle}) - length($qj), 60)) if _prefix($al->{jTitle}, $qj);
@@ -156,7 +155,7 @@ sub scoreAlbum {
 		$s = _max($s, 740 - _min(length($al->{nArtist}) - length($q), 60)) if _prefix($al->{nArtist}, $q);
 		{
 			my $start = consecutivePrefixStart($al->{tArtist}, $qt);
-			if    ($start == 0)            { $s = _max($s, 720 - _min(scalar @{ $al->{tArtist} }, 40)) }
+			if    ($start == 0)            { $s = _max($s, 720 - _min(0 + @{ $al->{tArtist} }, 40)) }
 			elsif ($start > 0 && !$single) { $s = _max($s, 660 - $start * 4) }
 		}
 		$s = _max($s, 700 - _min(length($al->{jArtist}) - length($qj), 60)) if _prefix($al->{jArtist}, $qj);

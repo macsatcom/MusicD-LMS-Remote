@@ -71,7 +71,7 @@ sub _artistAlbums {
 sub _stats {
 	my ($q, $done) = @_;
 	my $ix = Plugins::MallardHelper::Index::current();
-	my $n = $ix ? scalar @{ _shown($ix) } : 0;
+	my $n = $ix ? 0 + @{ _shown($ix) } : 0;
 	$done->(200, { albums => $n, building => (!($ix && @{ $ix->{records} }) && Plugins::MallardHelper::Index::building() ? \1 : \0) });
 }
 
@@ -99,7 +99,7 @@ sub _unplayed {
 		my $ix = shift;
 		my $heard = Plugins::MallardHelper::Views::playedTitlesSince(_plays(), time() * 1000 - $months * 30 * 24 * 60 * 60 * 1000);
 		my $pool = Plugins::MallardHelper::Browse::unplayedPool($ix, $heard);
-		$done->(200, { albums => _out(map { $pool->[$_] } @{ Plugins::MallardHelper::Browse::draw(scalar @$pool, $count) }), total => scalar @$pool, months => $months });
+		$done->(200, { albums => _out(map { $pool->[$_] } @{ Plugins::MallardHelper::Browse::draw(0 + @$pool, $count) }), total => 0 + @$pool, months => $months });
 	});
 }
 
@@ -139,7 +139,7 @@ sub todaysIds {
 	my ($pool, $refresh) = @_;
 	clear('random') if $refresh;
 	my $ids = stable('random', dayKey(), sub { ref $_[0] eq 'ARRAY' && @{ $_[0] } },
-		sub { [ map { '' . $pool->[$_]{id} } @{ Plugins::MallardHelper::Browse::draw(scalar @$pool, SET_SIZE) } ] });
+		sub { [ map { '' . $pool->[$_]{id} } @{ Plugins::MallardHelper::Browse::draw(0 + @$pool, SET_SIZE) } ] });
 	return ref $ids eq 'ARRAY' ? $ids : [];
 }
 
@@ -148,7 +148,7 @@ sub _history {
 	my $count = _int($q->{count}); $count = 24 if !defined $count || $count <= 0 || $count > 60;
 	Plugins::MallardHelper::Index::ready(sub {
 		my $albums = _out(@{ Plugins::MallardHelper::Browse::history(shift, _plays(), $count, time() * 1000) });
-		$done->(200, { albums => $albums, total => scalar @$albums });
+		$done->(200, { albums => $albums, total => 0 + @$albums });
 	});
 }
 
@@ -186,7 +186,7 @@ sub _merges {
 sub _searchStatus {
 	my ($q, $done) = @_;
 	my $ix = Plugins::MallardHelper::Index::current();
-	my $n = $ix ? scalar @{ $ix->{records} } : 0;
+	my $n = $ix ? 0 + @{ $ix->{records} } : 0;
 	$done->(200, { ready => ($n ? \1 : \0), building => (Plugins::MallardHelper::Index::building() ? \1 : \0), count => $n, progress => 0 + Plugins::MallardHelper::Index::progress() });
 }
 
@@ -219,23 +219,23 @@ sub _random {
 			my $r = _ask('albums', 0, ($total < 500 ? $total : 500), 'sort:album', "genre_id:$match->{id}");
 			my $rows = ($r && $r->getResult('albums_loop')) || [];
 			my $n = $count < $total ? $count : $total;
-			my @recs = grep { $_ } map { _main($ix, $ix->{byId}{"$rows->[$_]{id}"}) } @{ Plugins::MallardHelper::Browse::draw(scalar @$rows, $n) };
+			my @recs = grep { $_ } map { _main($ix, $ix->{byId}{"$rows->[$_]{id}"}) } @{ Plugins::MallardHelper::Browse::draw(0 + @$rows, $n) };
 			return $done->(200, { albums => _out(@recs), total => $total, filtered => \1 });
 		}
 		if ($type eq 'decade' && length $value) {
 			my ($start) = "$value" =~ /^\s*([-+]?\d+)/;
 			return $done->(200, { albums => [], total => 0, filtered => \1 }) unless defined $start;
 			my $pool = [ grep { defined $_->{year} && $_->{year} >= $start && $_->{year} <= $start + 9 } @{ _shown($ix) } ];
-			return $done->(200, { albums => _out(map { $pool->[$_] } @{ Plugins::MallardHelper::Browse::draw(scalar @$pool, $count) }), total => scalar @$pool, filtered => \1 });
+			return $done->(200, { albums => _out(map { $pool->[$_] } @{ Plugins::MallardHelper::Browse::draw(0 + @$pool, $count) }), total => 0 + @$pool, filtered => \1 });
 		}
 		my $pool = _shown($ix);
 		return $done->(200, { albums => [], total => 0, filtered => \0 }) unless @$pool;
 		if ((_one($q->{fresh}) // '') eq '1') {
-			return $done->(200, { albums => _out(map { $pool->[$_] } @{ Plugins::MallardHelper::Browse::draw(scalar @$pool, $count) }), total => scalar @$pool, filtered => \0 });
+			return $done->(200, { albums => _out(map { $pool->[$_] } @{ Plugins::MallardHelper::Browse::draw(0 + @$pool, $count) }), total => 0 + @$pool, filtered => \0 });
 		}
 		my @recs = grep { $_ && !defined $_->{versionOf} } map { $ix->{byId}{$_} } @{ todaysIds($pool, (_one($q->{refresh}) // '') eq '1') };
 		splice @recs, $count if @recs > $count;
-		$done->(200, { albums => _out(@recs), total => scalar @$pool, filtered => \0 });
+		$done->(200, { albums => _out(@recs), total => 0 + @$pool, filtered => \0 });
 	});
 }
 

@@ -39,7 +39,7 @@ use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Api;
 use Plugins::MallardHelper::Radio;
 
-use constant VERSION => '1.4.19';
+use constant VERSION => '1.4.20';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -58,6 +58,7 @@ sub initPlugin {
 	Plugins::MallardHelper::ById::init($log);
 	Plugins::MallardHelper::Library::init($log);
 	Plugins::MallardHelper::Store::init($log);
+	Plugins::MallardHelper::Fold::init($log);   # says in the log if this Perl lacks the Unicode modules
 	Plugins::MallardHelper::Index::init($log);
 	Plugins::MallardHelper::Api::init($log);
 	Plugins::MallardHelper::Radio::init($log);

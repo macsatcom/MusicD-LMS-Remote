@@ -110,7 +110,7 @@ sub _int { my ($v, $d) = @_; return defined $v && "$v" =~ /^\s*(-?\d+)/ ? $1 + 0
 sub _status {
 	my ($q, $done) = @_;
 	my $ix = Plugins::MallardHelper::Index::current();
-	$done->(200, { app => 'mallard', version => Plugins::MallardHelper::Plugin::VERSION(), ready => $ix ? \1 : \0, albums => $ix ? scalar @{ $ix->{records} } : 0 });
+	$done->(200, { app => 'mallard', version => Plugins::MallardHelper::Plugin::VERSION(), ready => $ix ? \1 : \0, albums => $ix ? 0 + @{ $ix->{records} } : 0 });
 }
 
 sub _search {
@@ -119,9 +119,9 @@ sub _search {
 	my $limit = _int($q->{limit}, 40); $limit = 40 unless $limit; $limit = 1 if $limit < 1; $limit = 60 if $limit > 60;
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
-		return $done->(200, { query => $term, results => [], albums => [], labels => [], artists => [], indexed => scalar @{ $ix->{records} } }) unless length $term;
+		return $done->(200, { query => $term, results => [], albums => [], labels => [], artists => [], indexed => 0 + @{ $ix->{records} } }) unless length $term;
 		my $results = Plugins::MallardHelper::Search::searchAlbums(_shownIndex($ix), $term, $limit);
-		$done->(200, { query => $term, indexed => scalar @{ $ix->{records} }, results => $results, albums => $results, labels => [],
+		$done->(200, { query => $term, indexed => 0 + @{ $ix->{records} }, results => $results, albums => $results, labels => [],
 			artists => [ map { { name => $_ } } @{ Plugins::MallardHelper::Search::searchArtists($ix, $term, 8) } ] });
 	});
 }
@@ -190,7 +190,7 @@ sub _playMulti {
 			my $rec = _isNum($off) && $ix->{byOffset}{$off} or do { $failed++; next };
 			if (eval { Plugins::MallardHelper::Album::playRecord($client, $rec, $first ? $mode : 'queue'); 1 }) { $queued++; $first = 0 } else { $failed++ }
 		}
-		$done->(200, { ok => ($queued ? \1 : \0), queued => $queued, failed => $failed, total => scalar @$offs });
+		$done->(200, { ok => ($queued ? \1 : \0), queued => $queued, failed => $failed, total => 0 + @$offs });
 	});
 }
 
@@ -224,7 +224,7 @@ sub _playTracks {
 		my @ids = map { $_->{id} } grep { defined } map { $tracks->[$_] } @$idxs;   # in the order asked; gone ones skipped
 		return $done->(409, { error => 'Those tracks are no longer in this album (library changed?)' }) unless @ids;
 		Plugins::MallardHelper::Album::playTracks($client, \@ids, $mode);
-		$done->(200, { ok => \1, action => $q->{kind}, played => scalar @ids, missing => @$idxs - @ids });
+		$done->(200, { ok => \1, action => $q->{kind}, played => 0 + @ids, missing => @$idxs - @ids });
 	});
 }
 

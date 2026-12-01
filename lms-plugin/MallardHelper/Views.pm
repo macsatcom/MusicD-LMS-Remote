@@ -8,15 +8,13 @@ package Plugins::MallardHelper::Views;
 
 use strict;
 use utf8;
-use sort 'stable';
 use POSIX qw(floor);
-use Unicode::Collate;
+use Plugins::MallardHelper::Fold;
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Albums;
 
 # JavaScript's localeCompare (ICU's root order: punctuation and spaces count, then digits, then letters, case after).
-my $COLL = Unicode::Collate->new(variable => 'non-ignorable');
-sub localeCmp { $COLL->cmp($_[0] // '', $_[1] // '') }
+sub localeCmp { Plugins::MallardHelper::Fold::cmpLocale($_[0] // '', $_[1] // '') }
 
 my %SORTS = map { $_ => 1 } qw(album artist year genre added plays lastplayed random);
 my @ADDED = ([7, 'Week'], [30, 'Month'], [90, '3 months'], [365, 'Year']);
@@ -178,7 +176,7 @@ sub facets {
 	my ($by) = sub { my $id = shift; (grep { $_->{id} eq $id } @list)[0] };
 	my $played = playedTitlesSince($plays, 0);
 	return {
-		total => scalar @{ _shown($index) }, facets => \@list, hasPlays => (%$played ? \1 : \0),
+		total => 0 + @{ _shown($index) }, facets => \@list, hasPlays => (%$played ? \1 : \0),
 		dated => $by->('decade')->{covered} || 0, genred => $by->('genre')->{covered} || 0,
 		decades => [ map { { value => 0 + ('' . $_->{value}), label => $_->{label}, count => $_->{count} } } @{ $by->('decade')->{values} } ],
 		sources => $by->('source')->{values}, genres => $by->('genre')->{values},

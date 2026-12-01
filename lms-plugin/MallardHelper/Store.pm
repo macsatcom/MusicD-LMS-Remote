@@ -64,7 +64,7 @@ sub _list {
 	$listedAt = time();
 	my $db = db() or return _fail($request, "the plugin's database can't be opened");
 	my $rows = eval { $db->selectall_arrayref('SELECT name, rev, LENGTH(value), at FROM docs ORDER BY name') } or return _fail($request, "the plugin's database can't be read");
-	$request->addResult('count', scalar @$rows);
+	$request->addResult('count', 0 + @$rows);
 	my $i = 0;
 	for my $r (@$rows) {
 		$request->addResultLoop('docs_loop', $i, 'name', $r->[0]);

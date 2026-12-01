@@ -85,7 +85,7 @@ sub _one {
 		my $count = _int(_q($q->{count}), 60); $count = 1 if $count < 1; $count = 200 if $count > 200;
 		my $end = $offset + $count - 1; $end = $total - 1 if $end > $total - 1;
 		$done->(200, { id => $rec->{id}, name => $rec->{name}, view => Plugins::MallardHelper::LivePlaylists::viewOut($rec->{view}), limit => $rec->{limit}, order => $rec->{order}, total => $total,
-			matched => scalar @$matched, offset => $offset, albums => [ map { Plugins::MallardHelper::Views::albumOut($_) } @view[$offset .. $end] ] });
+			matched => 0 + @$matched, offset => $offset, albums => [ map { Plugins::MallardHelper::Views::albumOut($_) } @view[$offset .. $end] ] });
 	});
 }
 
@@ -96,9 +96,9 @@ sub _offsets {
 	my $max = $asked < $rec->{limit} ? $asked : $rec->{limit};
 	Plugins::MallardHelper::Index::ready(sub {
 		my $view = albumsOf(shift, $rec);
-		my $total = @$view < $rec->{limit} ? scalar @$view : 0 + $rec->{limit};
+		my $total = @$view < $rec->{limit} ? 0 + @$view : 0 + $rec->{limit};
 		my @head = @$view; splice @head, $max if @head > $max;
-		$done->(200, { total => $total, matched => scalar @$view, truncated => ($total > $max ? \1 : \0), offsets => [ map { 0 + $_->{offset} } @head ] });
+		$done->(200, { total => $total, matched => 0 + @$view, truncated => ($total > $max ? \1 : \0), offsets => [ map { 0 + $_->{offset} } @head ] });
 	});
 }
 

@@ -79,6 +79,6 @@ sub playTracks {
 }
 
 # The copies counted on the album page (item 64).
-sub versions { my ($index, $rec) = @_; scalar @{ Plugins::MallardHelper::Layers::copies($index, $rec) } }
+sub versions { my ($index, $rec) = @_; 0 + @{ Plugins::MallardHelper::Layers::copies($index, $rec) } }
 
 1;

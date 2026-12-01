@@ -454,6 +454,12 @@ tags, no automatic releases, no cluttered history.
   1.4.19 the MPP engine (`Apps.pm` = lib/apps.js pure half, `AppAlbums.pm` = lib/appalbums.js, `ApiApps.pm` tokens + routes).
   JavaScript's rules live in ONE place, `JS.pm` (\s, String(), truthiness — "0" is TRUE —, Number(), a JSON number);
   a Lyrion command asked as the server asks one goes through `Ask.pm` (answered once, 8 s). New code uses both.
+  1.4.20 EVERY LYRION (an audit per platform): minVersion 9.0.0; Perl 5.10 is the floor — no /a, s///r, postfix deref
+  or signatures (`lms-plugin/test/minversion.pl`, CI); \b/\w/\d as ASCII classes (JS.pm $W, [0-9]) and \s as JS.pm $WS
+  (JavaScript's \s is Unicode's). Unicode::Normalize/Collate ONLY through `Fold.pm` (guarded); Digest::SHA1 (Lyrion's
+  own), never Digest::SHA; no `use sort`. A COUNT IS `0 + @x`, NEVER `scalar @x`: Perl's shared zero is both number and
+  text, and JSON::XS prints `scalar @empty` as "0". The parity harness prints with JSON::XS (CI installs it): a number
+  that became text fails there now, not only on a real Lyrion.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

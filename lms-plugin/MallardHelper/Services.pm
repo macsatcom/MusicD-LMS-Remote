@@ -6,13 +6,13 @@ package Plugins::MallardHelper::Services;
 # apps show). lib/plugin-parity.test.js holds them to the server's. Change one, change both.
 
 use strict;
-use B ();
+use Plugins::MallardHelper::JS;
 
 our @SERVICE_TAGS = qw(qobuz tidal deezer spotty);
 our %SERVICE_LABEL = (qobuz => 'Qobuz', tidal => 'TIDAL', deezer => 'Deezer', spotty => 'Spotify');
 our @PREFS = ('plugin.state:OnlineLibrary', 'plugin.onlinelibrary:enable_PLUGIN_QOBUZ', 'plugin.onlinelibrary:enable_PLUGIN_TIDAL', 'plugin.qobuz:dontImportPurchases');
 
-sub _isNum { my $v = shift; my $f = B::svref_2object(\$v)->FLAGS; ($f & (B::SVf_IOK() | B::SVf_NOK())) && !($f & B::SVf_POK()) }
+sub _isNum { Plugins::MallardHelper::JS::isNum(@_) }
 # JavaScript's truthiness of a JSON value (the text "0" is true there).
 sub _truthy { my $v = shift; return 0 unless defined $v; return ($$v ? 1 : 0) if ref $v && ref $v ne 'HASH' && ref $v ne 'ARRAY'; return 1 if ref $v; return $v != 0 ? 1 : 0 if _isNum($v); return length $v ? 1 : 0 }
 

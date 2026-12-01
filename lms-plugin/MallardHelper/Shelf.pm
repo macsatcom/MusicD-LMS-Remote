@@ -6,11 +6,10 @@ package Plugins::MallardHelper::Shelf;
 # the tiles in their order). lib/plugin-parity.test.js holds them to the server's. Change one, change both.
 
 use strict;
-use Unicode::Collate;
+use Plugins::MallardHelper::Fold;
 use Plugins::MallardHelper::Albums;
 use Plugins::MallardHelper::Views;
 
-my $BASE = Unicode::Collate->new(level => 1);   # localeCompare's { sensitivity: "base" }
 
 our @KINDS = (map { { id => $_->[0], one => $_->[1], many => $_->[2] } } (['album', 'Album', 'Albums'], ['ep', 'EP', 'EPs'], ['single', 'Single', 'Singles'],
 	['compilation', 'Compilation', 'Compilations'], ['live', 'Live', 'Live'], ['soundtrack', 'Soundtrack', 'Soundtracks'], ['remix', 'Remix', 'Remixes'], ['other', 'Other', 'Other']));
@@ -67,7 +66,7 @@ sub ordered {
 	my (%by, @order);
 	for my $fx (@$facts) { my $t = tileOf($fx) or next; next if $by{ $t->{name} }; $by{ $t->{name} } = $t; push @order, $t }
 	return [ map { $_->{name} } sort { $a->{family} <=> $b->{family} || $a->{bits} <=> $b->{bits} || $a->{rate} <=> $b->{rate} || $a->{multi} <=> $b->{multi}
-		|| $BASE->cmp($a->{name}, $b->{name}) } @order ];
+		|| Plugins::MallardHelper::Fold::cmpBase($a->{name}, $b->{name}) } @order ];
 }
 
 sub _ranked {
@@ -127,7 +126,7 @@ sub answer {
 	$shelf->{formats} = ordered([ map { $_->{fx} } @{ $shelf->{albums} } ]);
 	my ($withFormat, $withGenres, $favourites) = (0, 0, 0);
 	for (@{ $shelf->{albums} }) { $withFormat++ if $_->{fx}; $withGenres++ if @{ $_->{g} }; $favourites++ if $_->{fv} }
-	$shelf->{facts} = { native => \1, albums => scalar @{ $shelf->{albums} }, withFormat => $withFormat, withGenres => $withGenres, favourites => $favourites };
+	$shelf->{facts} = { native => \1, albums => 0 + @{ $shelf->{albums} }, withFormat => $withFormat, withGenres => $withGenres, favourites => $favourites };
 	return $shelf;
 }
 

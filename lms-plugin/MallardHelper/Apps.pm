@@ -218,7 +218,7 @@ sub actAnswer {
 sub _shape {
 	my ($r, $quiet, $records) = @_;
 	my @acts;
-	my $mint = sub { push @acts, shift; 't' . scalar @acts };
+	my $mint = sub { push @acts, shift; 't' . (0 + @acts) };
 	require Plugins::MallardHelper::Browse;
 	my $ix = $records ? Plugins::MallardHelper::Browse::_index($records) : undef;
 	my $finder = $records ? Plugins::MallardHelper::AppAlbums::serviceAlbumFinder(sub { $records }, sub { Plugins::MallardHelper::Browse::findRecordByName($ix, @_) }) : undef;

@@ -10,7 +10,7 @@ package Plugins::MallardHelper::Share;
 # IO::Compress::Gzip::Constants (2.015) that a system IO::Compress::Gzip refuses to load beside, so the plugin didn't load.
 
 use strict;
-use B ();
+use Plugins::MallardHelper::JS;
 use Compress::Raw::Zlib ();
 use Encode ();
 use MIME::Base64 ();
@@ -32,7 +32,7 @@ my $WS = qr/[\t\n\x{0B}\f\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{20
 my $JSONC = eval { require JSON::XS; 'JSON::XS' } || do { require JSON::PP; 'JSON::PP' };   # Lyrion has XS; the parity test, plain Perl
 my $JSON = $JSONC->new->utf8;
 
-sub _isNum { my $v = shift; my $f = B::svref_2object(\$v)->FLAGS; ($f & (B::SVf_IOK() | B::SVf_NOK())) && !($f & B::SVf_POK()) }
+sub _isNum { Plugins::MallardHelper::JS::isNum(@_) }
 sub _isStr { my $v = shift; defined $v && !ref $v && !_isNum($v) }
 sub _isBool { my $v = shift; ref $v && (ref $v eq 'JSON::PP::Boolean' || ref $v eq 'JSON::XS::Boolean' || ref $v eq 'Types::Serialiser::Boolean') }
 sub _trim { my $s = shift; $s =~ s/^$WS+//; $s =~ s/$WS+$//; $s }
@@ -127,7 +127,7 @@ sub buildShareDoc {
 	my $playlist = sharePrune(title => (shareText($meta->{name}, NAME_MAX) || 'Shared playlist'), annotation => shareText($meta->{annotation}, TEXT_MAX),
 		date => $date // _isoNow(), extension => { NS_PLAYLIST() => { additional_metadata => { generator => 'MusicD LMS Remote', generator_version => '' . ($version // '') } } });
 	$playlist->{track} = \@track;   # AFTER pruning: absent means malformed, empty means no tracks
-	return { doc => { playlist => $playlist }, track_count => scalar @track, skipped => $skipped, truncated => ($truncated ? \1 : \0) };
+	return { doc => { playlist => $playlist }, track_count => 0 + @track, skipped => $skipped, truncated => ($truncated ? \1 : \0) };
 }
 
 sub encodeSharePayload {
@@ -244,18 +244,18 @@ sub importAnswer {
 	my ($index, $doc) = @_;
 	my $all = $doc->{playlist}{track};
 	my (@resolved, @missing);
-	for my $e (@$all[0 .. (@$all > TRACK_MAX ? TRACK_MAX : scalar @$all) - 1]) {
+	for my $e (@$all[0 .. (@$all > TRACK_MAX ? TRACK_MAX : 0 + @$all) - 1]) {
 		my $hit = resolveEntry($index, $e);
 		if ($hit) { push @resolved, $hit }
 		else { push @missing, { title => shareText(_field($e, 'title'), 200), artist => shareText(_field($e, 'creator'), 200), album => shareText(_field($e, 'album'), 200) } }
 	}
-	return { ok => \1, name => (shareText($doc->{playlist}{title}, 200) || 'Shared playlist'), total => scalar @$all,
+	return { ok => \1, name => (shareText($doc->{playlist}{title}, 200) || 'Shared playlist'), total => 0 + @$all,
 		truncated => (@$all > TRACK_MAX ? \1 : \0), resolved => \@resolved, missing => \@missing };
 }
 
 # A save's item's album ([recOf] by a NUMBER offset, as the server's Map is keyed).
 sub _recOf { my ($recOf, $it) = @_; my $o = _field($it, 'offset'); _isNum($o) ? $recOf->($o) : undef }
-sub _first500 { my $items = shift; [ @$items[0 .. (@$items > 500 ? 500 : scalar @$items) - 1] ] }
+sub _first500 { my $items = shift; [ @$items[0 .. (@$items > 500 ? 500 : 0 + @$items) - 1] ] }
 
 # The albums a save reads, each once, in order.
 sub saveAlbums {
@@ -291,7 +291,7 @@ sub _pick {
 	my ($recs, $items, $tracks) = @_;
 	my $ix = _ix($recs);
 	my $recOf = sub { $ix->{byOffset}{ $_[0] } };
-	return { albums => [ map { $_->{offset} } @{ saveAlbums($items, $recOf) } ], %{ pickTracks($items, $recOf, sub { $tracks->{ $_[0]{offset} } || [] }) } };
+	return { albums => [ map { 0 + $_->{offset} } @{ saveAlbums($items, $recOf) } ], %{ pickTracks($items, $recOf, sub { $tracks->{ $_[0]{offset} } || [] }) } };
 }
 
 1;

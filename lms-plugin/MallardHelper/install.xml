@@ -3,7 +3,7 @@
 	<id>179bf59f-c25e-4753-a100-b02006e1cdb1</id>
 	<name>PLUGIN_MALLARDHELPER</name>
 	<module>Plugins::MallardHelper::Plugin</module>
-	<version>1.4.19</version>
+	<version>1.4.20</version>
 	<description>PLUGIN_MALLARDHELPER_DESC</description>
 	<creator>MusicD Projects</creator>
 	<homepageURL>https://meltface-80.github.io/MusicD-LMS-Remote/</homepageURL>
@@ -11,7 +11,7 @@
 	<category>misc</category>
 	<targetApplication>
 		<id>SlimServer</id>
-		<minVersion>8.3.0</minVersion>
+		<minVersion>9.0.0</minVersion>
 		<maxVersion>*</maxVersion>
 	</targetApplication>
 </extension>

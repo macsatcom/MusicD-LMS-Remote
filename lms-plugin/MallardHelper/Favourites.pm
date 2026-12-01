@@ -8,13 +8,13 @@ package Plugins::MallardHelper::Favourites;
 use strict;
 use utf8;
 use Encode ();
-use Unicode::Normalize ();
+use Plugins::MallardHelper::Fold;
 
 use constant MAX_ENTRIES => 5000;
 
 # Case, accents and punctuation all collapse: "Björk" == "Bjork", "Vol. 1" == "Vol 1".
 sub norm {
-	my $s = Unicode::Normalize::NFKD(lc('' . (shift // '')));
+	my $s = Plugins::MallardHelper::Fold::nfkd(lc('' . (shift // '')));
 	$s =~ s/[\x{0300}-\x{036f}]//g;
 	$s =~ s/[^a-z0-9]+/ /g;
 	$s =~ s/\s+/ /g;
@@ -24,7 +24,7 @@ sub norm {
 
 # A fold that KEEPS punctuation and symbols, for titles that have nothing else ("<|°_°|>", "+", "!!!").
 sub symFold {
-	my $s = Unicode::Normalize::NFKD(lc('' . (shift // '')));
+	my $s = Plugins::MallardHelper::Fold::nfkd(lc('' . (shift // '')));
 	$s =~ s/[\x{0300}-\x{036f}]//g;
 	$s =~ s/\s+/ /g;
 	$s =~ s/^\s+|\s+$//g;
@@ -55,7 +55,7 @@ sub listOut {
 		for my $rec (@$records) { my $k = keyFor($rec->{title}, $rec->{subtitle}); $byKey{$k} //= $rec if defined $k }
 	}
 	my @sorted = sort { ($b->{at} || 0) <=> ($a->{at} || 0) } @$rows;
-	return { total => scalar @sorted, albums => [ map {
+	return { total => 0 + @sorted, albums => [ map {
 		my $r = $_;
 		my $live = $records ? $byKey{ $r->{key} } : undef;
 		+{ key => $r->{key}, (exists $r->{title} ? (title => $r->{title}) : ()), subtitle => $r->{artist} || '', image_key => ($live && $live->{image_key}) || $r->{image_key} || undef,

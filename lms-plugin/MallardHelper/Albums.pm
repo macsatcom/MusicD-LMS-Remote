@@ -8,13 +8,17 @@ package Plugins::MallardHelper::Albums;
 #   kindsOf        lib/albumkinds.js      the Shelf's release kinds from Lyrion's release_type and compilation flag
 #   albumQualityLabel, albumIsHiRes, formatOf, appliedGain, qualityLine, dbText   lib/nowquality.js
 #   editKey, applyEdit   lib/albumedits.js   an owner's edit (kept in the store) laid over a Lyrion row
-# JavaScript's \b and \w are ASCII: the ports say so (/a), or an accented letter would join a word here and not there.
+# JavaScript's \b, \w and \d are ASCII and its \s is Unicode's: the ports say so in classes (JS.pm's $W, $WS; never /a,
+# which needs Perl 5.14 and makes \s ASCII too), or an accented letter would join a word here and not there.
 
 use strict;
 use utf8;
 use Plugins::MallardHelper::Search;
+use Plugins::MallardHelper::JS;
 
-my $VERSION_WORDS = qr/\b(?:deluxe|edition|editions|remaster|remastered|remasters|remastering|expanded|anniversary|limited|special|collector'?s|bonus|reissue|reissued|version|mono|stereo|legacy|centenary|definitive|super|box\s+set|hi-?res|24[- ]?bit|bit|mqa|sacd|vinyl)\b/ai;
+my ($W, $WS) = ($Plugins::MallardHelper::JS::W, $Plugins::MallardHelper::JS::WS);
+
+my $VERSION_WORDS = qr/(?<![$W])(?:deluxe|edition|editions|remaster|remastered|remasters|remastering|expanded|anniversary|limited|special|collector'?s|bonus|reissue|reissued|version|mono|stereo|legacy|centenary|definitive|super|box$WS+set|hi-?res|24[- ]?bit|bit|mqa|sacd|vinyl)(?![$W])/i;
 
 sub _trim { my $s = shift // ''; $s =~ s/^\s+|\s+$//g; $s }
 
@@ -45,7 +49,7 @@ sub baseOf {
 	my $t = _trim(bareTitle(shift));
 	my $edition = '';
 	for (1 .. 3) {
-		if ($t =~ /\s*[(\[]((?:19|20)\d\d)[)\]]\s*$/a && $-[0] > 0) {
+		if ($t =~ /$WS*[(\[]((?:19|20)[0-9][0-9])[)\]]$WS*$/ && $-[0] > 0) {
 			$edition = $1 . (length $edition ? " · $edition" : '');
 			$t = _trim(substr($t, 0, $-[0]));
 			next;
@@ -108,7 +112,7 @@ sub albumIsHiRes {
 
 sub _kbps {
 	my $b = defined $_[0] ? "$_[0]" : '';
-	$b =~ /(\d+(?:\.\d+)?)\s*(k)?/ai or return undef;
+	$b =~ /([0-9]+(?:\.[0-9]+)?)$WS*([kK])?/ or return undef;
 	my $n = $1 + 0;
 	return $n > 0 ? _jsround(($2 || $n < 10000) ? $n : $n / 1000) : undef;
 }

@@ -6,7 +6,7 @@ package Plugins::MallardHelper::LivePlaylists;
 # name that exists is a save-over; the cap counts only new ones. lib/plugin-parity.test.js holds it to the server's.
 
 use strict;
-use B ();
+use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::Views;
 
 use constant MAX => 50;
@@ -46,7 +46,7 @@ sub sanitizeView {
 	return $out;
 }
 
-sub _isNum { my $v = shift; defined $v && !ref $v && B::svref_2object(\$v)->FLAGS & (B::SVf_IOK() | B::SVf_NOK()) && !(B::svref_2object(\$v)->FLAGS & B::SVf_POK()) }
+sub _isNum { Plugins::MallardHelper::JS::isNum(@_) }
 
 # [newId]/[now] make a missing id and time (injected, as the server's).
 sub sanitizeRecord {
@@ -110,7 +110,7 @@ sub summaryOf {
 		last if @art == 4;
 	}
 	return { (map { exists $rec->{$_} ? ($_ => ($_ eq 'view' ? viewOut($rec->{$_}) : $rec->{$_})) : () } qw(id name view limit order)),   # what isn't there is left out, as JavaScript does
-		total => (@$albums < $rec->{limit} ? scalar @$albums : 0 + $rec->{limit}), matched => scalar @$albums, art => \@art };
+		total => (@$albums < $rec->{limit} ? 0 + @$albums : 0 + $rec->{limit}), matched => 0 + @$albums, art => \@art };
 }
 
 # For the parity test: ids made by a counter, as the test's are.
