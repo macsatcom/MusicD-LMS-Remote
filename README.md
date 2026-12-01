@@ -90,15 +90,6 @@ has every step.
 The [features page](https://meltface-80.github.io/MusicD-LMS-Remote/features.html) has the detail, and
 [This phone and away from home](https://meltface-80.github.io/MusicD-LMS-Remote/this-phone.html) how the phone plays.
 
-## Test builds
-
-Every change merged into `dev` is published once its tests pass: the Mallard App as
-[mallard-test.apk](https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-test/mallard-test.apk),
-and Mallard in Lyrion on its own test repository,
-`https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml` — add it in Lyrion
-(or Mallard's Plugins → Repositories) instead of the one above and each test build is offered as an update. Test builds
-are never offered to anyone on a release.
-
 ## For developers
 
 ```
