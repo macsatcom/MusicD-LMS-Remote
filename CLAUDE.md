@@ -428,6 +428,11 @@ tags, no automatic releases, no cluttered history.
   request in ONE write (Lyrion reads a request blocking). Which track a strm s is: Lyrion's own streamingSong (seekdata = part-way,
   no id). The event channel is SSE held open from a raw route (`__raw`; `addHTTPResponse(…, more 1)`, a ping every 15 s: Lyrion
   closes 75 s after the last write). The sandbox's test tracks last 2 s: use track 50 (45 s) for pause and seek.
+  1.4.57 THE PLUGIN'S OWN opusenc: Bin/<Lyrion's binArch>/opusenc (x86_64-linux, i386-linux, aarch64-linux, armhf-linux,
+  arm-linux, MSWin32-x64-multi-thread/opusenc.exe, darwin = $^O, both CPUs) — Lyrion adds a plugin's Bin folders to findbin.
+  Taken from an opusenc.yml run's `opusenc-all` artifact: tools/opusenc/BUILT names the run, tools/opusenc/opusenc.sha256 is
+  its manifest, lib/opusenc.test.js holds every file to it. The zip packs Bin/ as Unix 0755 (lib/lmshelper.js zip `exec`).
+  To replace them: run opusenc.yml, download its artifact, check it against its manifest, copy — never a binary made here.
   Bin/<arch>/opusenc are that run's artifact, never a binary built in a sandbox or by hand.
   THE PORT (item 70, owner: no container, the plugin on every OS Lyrion runs on; plugin versions stay 1.4.x until it is
   done, then v1.5.0): the server's logic is PORTED to the plugin's Perl, module by module. Every pure module ported is a

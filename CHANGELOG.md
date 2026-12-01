@@ -50,6 +50,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Mallard helper 1.4.55 keeps the phone's next tracks ready itself, away from home: as many as Mallard's cache-ahead count past the one playing, from your library, Qobuz or TIDAL, as Opus 256k (made by the plugin's own encoder) or the file itself bit-perfect. Mallard asks for Opus when that is what it is set to.
 - Fixed - The phone's player refuses a malformed player address instead of reading it as zeros.
 - Added - Mallard helper 1.4.56 makes each phone one of Lyrion's players itself ("This phone"), as the server did: Lyrion plays to it like any other player, and each track reaches the phone as the file itself (bit-perfect) or as Opus, with the phone's own volume. Not used by Mallard yet.
+- Added - Mallard helper 1.4.57 carries its own Opus encoder for every system Lyrion runs on (Linux on PC, Raspberry Pi and other ARM boards, Windows, macOS), so it makes the phone's Opus with nothing else to install.
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).

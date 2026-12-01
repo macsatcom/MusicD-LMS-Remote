@@ -79,7 +79,7 @@ jobs:
         with: { path: got, pattern: "opusenc-*", merge-multiple: true }
       - name: Manifest
         run: |
-          cd got && find . -type f | sort | sed 's|^\./||' | xargs sha256sum > opusenc.sha256
+          cd got && find . -type f ! -name opusenc.sha256 ! -name BUILT | sort | sed 's|^\./||' | xargs sha256sum > opusenc.sha256
           printf 'run %s/%s/actions/runs/%s (commit %s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_SHA" > BUILT
           cat opusenc.sha256 BUILT
       - uses: actions/upload-artifact@v4

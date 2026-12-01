@@ -924,6 +924,9 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     stream is now comes from Lyrion's own streaming song (the server's guess from `status` named nothing after a skip).
     Real Lyrion e2e, 36 checks: Lyrion knows it (SqueezePlay, fixed at 100%, never resumed on a hello), the file byte for
     byte and by Range, Opus 48 kHz, Lyrion's time following the phone, pause/unpause, skip, seek, the zones, bye.
+    The encoder in the plugin (helper 1.4.57): the seven opusenc binaries of opusenc.yml's run on dev (fa149a2), each held to
+    that run's manifest by lib/opusenc.test.js, packed executable. Real Lyrion e2e with no other opusenc on the machine: the
+    plugin's own made every track's Opus (13/13).
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
