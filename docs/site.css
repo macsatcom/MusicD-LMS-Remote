@@ -428,7 +428,9 @@ ol.steps li span { font-size: 13.5px; color: var(--muted); }
 /* ---------- Buy Me a Coffee: in the hero, and small in every footer ---------- */
 header.hero p.coffee { margin-top: 20px; font-size: 14px; color: var(--muted); display: flex; gap: 10px 14px;
   align-items: center; justify-content: center; flex-wrap: wrap; }
+p.coffee img { display: block; height: 44px; width: auto; }
 footer p.coffee { display: flex; justify-content: center; margin-bottom: 14px; }
+footer p.coffee img { height: 34px; }
 
 /* A phone: the language, Contents and Downloads in one row, the icon left out (Contents goes to the same page), and
    a long word for Contents in another language cut short rather than pushing the row off the screen. */
