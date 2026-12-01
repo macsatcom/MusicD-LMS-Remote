@@ -593,7 +593,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     minute; no answer is not "no"), Home's Listen Later / Wish List / Played rows (the list's albums the library holds,
     what it doesn't, the plugin's own page), and an album page's "Add to Listen Later / Wish List" by the plugin's own
     `listenlater add` (ApiListenLater.pm; MppLater.pm ports addWords and serviceWords, Smart Picks' streaming adds).
-    Alike on a real Lyrion without the plugin: its answers, and every refusal (13 checks): *in a pull request.*
+    Alike on a real Lyrion without the plugin: its answers, and every refusal (13 checks): *on dev (testing).*
+    Part 4e (helper 1.4.23): the one search from the plugin — the apps that can be searched, and each app's OWN search
+    found through the engine (a search row on its top page, else one level down under a row named or pictured Search),
+    kept twenty minutes, twelve seconds each, an answer that is folders peeked for its album folder by its rows
+    (AppSearch.pm ports lib/appsearch.js and lib/search-routes.js). Pitchfork Reviews is never searched. Alike on a real
+    Lyrion (its one app has no search of its own: "none"; every refusal; 10 checks): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
