@@ -28,6 +28,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Mallard helper 1.4.39 carries Smart Picks' way of choosing and its store, the first of five steps (not used by the apps yet).
 - Added - Mallard helper 1.4.40 carries Smart Picks' Tune and how it picks the artists to start from, the second of five steps (not used by the apps yet).
 - Changed - Smart Picks' "Why these picks" lists tuned genres and decades in name order.
+- Added - Mallard helper 1.4.41 reads what Smart Picks asks ListenBrainz and MusicBrainz, and keeps its cache, the third of five steps (not used by the apps yet).
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).
