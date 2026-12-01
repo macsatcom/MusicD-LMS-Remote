@@ -42,12 +42,11 @@ sub _available {
 	});
 }
 
-# Every source's candidates for [title] by [artist] ([mbid]: the files' MusicBrainz id), best first, deduped, twelve at most.
-sub candidates {
-	my ($title, $artist, $mbid, $cb) = @_;
-	my (@out, %seen);
-	my $push = sub { for (@{ shift() || [] }) { push @out, $_ if $_ && length($_->{url} // '') && !$seen{ $_->{url} }++ } };
-	my @steps = (
+# The sources for [title] by [artist] ([mbid]: the files' MusicBrainz id), in the server's order: each a step taking
+# [then], which it calls with its candidates ([{ url, source }], none when it can't say).
+sub producers {
+	my ($title, $artist, $mbid) = @_;
+	return (
 		sub { my $then = shift; _available(sub {
 			return $then->([]) unless shift;
 			Plugins::MallardHelper::Ask::ask(undef, ['musicartistinfo', 'albumcovers', "artist:$artist", "album:$title"], sub {
@@ -69,9 +68,16 @@ sub candidates {
 			});
 		},
 	);
+}
+
+# Every source's candidates, best first, deduped, twelve at most, to [cb].
+sub candidates {
+	my ($title, $artist, $mbid, $cb) = @_;
+	my (@out, %seen);
+	my @steps = producers($title, $artist, $mbid);
 	my $next; $next = sub {
 		my $step = shift @steps or do { undef $next; splice @out, 12 if @out > 12; return $cb->(\@out) };
-		$step->(sub { $push->(shift); $next->() });
+		$step->(sub { for (@{ shift() || [] }) { push @out, $_ if $_ && length($_->{url} // '') && !$seen{ $_->{url} }++ } $next->() });
 	};
 	$next->();
 }

@@ -44,7 +44,8 @@ sub _get {
 	my $ok = eval {
 		Slim::Networking::SimpleAsyncHTTP->new(
 			sub { my $http = shift; $once->($http->content // '', undef, eval { $http->headers->content_type } // '') },
-			sub { my (undef, $error) = @_; $once->(undef, $error || 'no answer') },
+			sub { my ($http, $error) = @_; my $code = eval { $http->code } || (($error // '') =~ /^([1-5][0-9][0-9])\b/ ? $1 : undef);
+				$once->(undef, $code && $code >= 300 ? "HTTP $code" : ($error || 'no answer')) },   # a status as fetch's callers say it ("HTTP 404")
 			{ timeout => $timeout || 15, cache => 0 },
 		)->get($url, %{ $headers || {} });
 		1;

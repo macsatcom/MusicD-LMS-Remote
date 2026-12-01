@@ -3,8 +3,8 @@ package Plugins::MallardHelper::ApiImages;
 # COVERS, SERVED BY LYRION (bug-list item 70, Step 5): GET /mallard/api/image/<key>?size= — a port of the server's
 # /api/image. Lyrion already serves every cover at any size and keeps it (its own artwork cache, and its imageproxy for a
 # remote picture), so the plugin answers with a REDIRECT to that address: no bytes pass through the plugin, nothing is
-# resized or kept here. coverPath is lib/coverpath.js's, held to it by lib/plugin-parity-apps.test.js. A rescued cover
-# ("art-…", kept by the server in data/artwork) comes with the artwork step: until then it is not here (404).
+# resized or kept here. coverPath is lib/coverpath.js's, held to it by lib/plugin-parity-apps.test.js. A cover the plugin
+# keeps ("art-…", ArtStore.pm: chosen by hand, or found for an album with none) is its own bytes.
 
 use strict;
 use Encode ();
@@ -44,7 +44,11 @@ sub coverPath {
 
 sub _image {
 	my ($q, $done, $key) = @_;
-	return $done->(404, { error => 'Not here yet' }) if index($key, 'art-') == 0;   # a rescued cover: the artwork step
+	if (index($key, 'art-') == 0) {   # a cover the plugin keeps (ArtStore.pm): its own bytes, content-addressed
+		my ($body, $type) = Plugins::MallardHelper::ArtStore::read($key);
+		return $done->(404, undef) unless defined $body;
+		return $done->(200, \$body, { 'Content-Type' => $type, 'Cache-Control' => 'public, max-age=604800, immutable' });
+	}
 	$done->(302, undef, { Location => coverPath($key, imageSize(_q($q->{size}))), 'Cache-Control' => 'public, max-age=604800, immutable' });
 }
 

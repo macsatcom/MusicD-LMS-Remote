@@ -6,7 +6,7 @@ package Plugins::MallardHelper::Index;
 # (Search.pm), the facts stamped (Rows.pm) and the versions grouped (Layers.pm) — from the store's documents, which the
 # server mirrors (lib/pluginstore.js). Lyrion has ONE thread: the rows are read a page at a time, each page in a timer
 # of its own. Built again when a scan ends, when the album count moves, or when the edits, merges or versions change.
-# Not yet here: rescued covers (they move with the images, Step 5).
+# Rescued covers (ArtStore.pm) are laid on after the edits, as the server's buildIndex does.
 
 use strict;
 use Time::HiRes;
@@ -86,6 +86,10 @@ sub _finish {
 		my ($edits) = Plugins::MallardHelper::Store::doc('album-edits');
 		my %edits = map { $_->[0] => $_->[1] } @{ ($edits && $edits->{entries}) || [] };
 		Plugins::MallardHelper::Albums::applyEdit($_, \%edits) for @$rows;
+		for (grep { !$_->{coverId} } @$rows) {   # a cover the plugin found for an album with none (ArtStore.pm)
+			my $k = Plugins::MallardHelper::ArtStore::storedFor($_->{origTitle} || $_->{title}, $_->{origArtist} || $_->{subtitle});
+			$_->{coverId} = $k if $k;
+		}
 		my ($merges, $mrev) = Plugins::MallardHelper::Store::doc('album-merges');
 		my $r = Plugins::MallardHelper::Layers::applyMerges($rows, $merges || []);
 		# the repair is used at once; it is KEPT only when no server mirrors the store (Store.pm mirrored: it repairs too)
@@ -105,6 +109,7 @@ sub _finish {
 	$checkedAt = time();
 	my @w = splice @waiters;
 	$_->($index) for @w;
+	Plugins::MallardHelper::ArtStore::sweep($index->{records}) if $index && $built;   # covers for albums with none, in the background
 }
 
 1;

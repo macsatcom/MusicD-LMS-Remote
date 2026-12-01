@@ -483,6 +483,9 @@ tags, no automatic releases, no cluttered history.
   1.4.32 finding a cover (`Covers.pm` = lib/albumart.js's pure rules, `ApiCovers.pm`; `UrlGuard.pm` = lib/urlguard.js + Lyrion's async
   DNS: EVERY caller-chosen address the plugin fetches goes through it). Bytes answer as `$done->(200, \$bytes, { 'Content-Type' => … })`.
   The parity harness stands Digest::SHA1 in from Digest::SHA where plain Perl lacks it (as helper.t); the plugin uses Lyrion's.
+  1.4.33 saving covers (`ArtStore.pm`: <prefs>/plugin/mallard-artwork/, index.json, the background sweep; the edit's art_url).
+  PERL: a `my` declared inside an expression isn't visible until the next statement (`open(my $fh…) ? <$fh> : …` fails to
+  compile) — and minversion.pl only reads syntax: helper.t's load is what catches it.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
