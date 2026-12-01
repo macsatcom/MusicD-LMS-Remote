@@ -5,20 +5,21 @@
 [Website & docs](https://meltface-80.github.io/MusicD-LMS-Remote/) ·
 [Install](https://meltface-80.github.io/MusicD-LMS-Remote/install.html) ·
 [Downloads](https://meltface-80.github.io/MusicD-LMS-Remote/downloads.html) ·
-[What's new in v1.5.0](https://meltface-80.github.io/MusicD-LMS-Remote/whats-new.html) ·
-[Buy me a coffee](https://buymeacoffee.com/musicd_projects)
+[What's new in v1.5.0](https://meltface-80.github.io/MusicD-LMS-Remote/whats-new.html)
+
+<a href="https://buymeacoffee.com/musicd_projects"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
 
 | | |
 |---|---|
 | **Lyrion's plugin repository** | `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml` |
-| **Mallard for Android** | [mallard.apk](https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-latest/mallard.apk) |
+| **Mallard App (Android)** | [mallard.apk](https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-latest/mallard.apk) |
 
 Mallard is a new way to use [Lyrion Music Server](https://lyrion.org): its own interface, with features Lyrion doesn't
 have — album of the day, label of the week, Smart Picks, a record-shop Shelf, merged box sets, dynamic playlists — and
 your phone as a Lyrion player of its own. It is a Lyrion plugin: Lyrion installs it, runs it and keeps it up to date,
 and it puts Lyrion everywhere:
 
-- **Mallard for Android** — every screen, lock-screen and notification controls, a widget, your phone as a
+- **Mallard App** — every screen, lock-screen and notification controls, a widget, your phone as a
   Lyrion player of its own, music on the phone itself, and Android Auto.
 - **The web app**, in any browser, at `http://<your Lyrion>:9000/mallard/`; added to an iPhone's home screen it looks
   and works as the Android app does.
@@ -42,11 +43,11 @@ Lyrion 9 or later, on any system it runs on: Linux (PC, Raspberry Pi and other A
    `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml` and press Apply.
 2. Tick **Mallard** (by MusicD Projects) in the plugin list, press Apply, and let Lyrion restart.
 3. Open `http://<your Lyrion>:9000/mallard/`, or install
-   [Mallard for Android](https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-latest/mallard.apk)
+   [the Mallard App](https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-latest/mallard.apk)
    (a 64-bit phone, Android 8.0 or later), which finds Lyrion on your Wi-Fi by itself.
 
 Lyrion offers each new version in its plugin list, and Settings → System → Mallard in Lyrion updates it in one tap.
-Mallard for Android offers its own updates.
+The Mallard App offers its own updates.
 
 ### Moving from the Mallard server (Docker)
 
@@ -89,22 +90,13 @@ has every step.
 The [features page](https://meltface-80.github.io/MusicD-LMS-Remote/features.html) has the detail, and
 [This phone and away from home](https://meltface-80.github.io/MusicD-LMS-Remote/this-phone.html) how the phone plays.
 
-## Test builds
-
-Every change merged into `dev` is published once its tests pass: Mallard for Android as
-[mallard-test.apk](https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-test/mallard-test.apk),
-and Mallard in Lyrion on its own test repository,
-`https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml` — add it in Lyrion
-(or Mallard's Plugins → Repositories) instead of the one above and each test build is offered as an update. Test builds
-are never offered to anyone on a release.
-
 ## For developers
 
 ```
 lms-plugin/         Mallard, the Lyrion plugin (Perl): the API, the library index, the phones' players, Tailscale
 lms-plugin/test/    its tests (helper.t, opus.t, engine.t, parity.pl)
 public/             the web app, the Shelf and the wall display — no build step; the plugin serves it as web/
-android/            Mallard for Android: :core (pure Kotlin, tested on the JVM) and :app (Compose)
+android/            Mallard App: :core (pure Kotlin, tested on the JVM) and :app (Compose)
 musicdnet/          the Tailscale engine (Go, tsnet), built per platform by musicdnet-lyrion.yml
 index.js, lib/      the Mallard server (Node), the plugin's reference and the Docker server until v1.0.90
 docs/               the website (GitHub Pages), with the plugin's repository in docs/helper/
