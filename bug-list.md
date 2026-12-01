@@ -719,7 +719,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     in Perl). Score, Best New Music flag, cover and link only: no review text. Parity test over pages shaped like
     Pitchfork's (eight breaks caught); alike on a real Lyrion against a Pitchfork stand-in and the Qobuz stand-in, 12
     questions, and again with the Latest listing refused (the feed). Also the small ones: GET ping, music-mount and
-    shortcut/zones (alike on a real Lyrion): *in a pull request.*
+    shortcut/zones (alike on a real Lyrion): *merged (#306).*
+    Part 5k (helper 1.4.39), SMART PICKS step 1 of 5 (a research map split it: the choosing and the store; seeds and
+    Tune; the ListenBrainz/MusicBrainz reads; the sources; the build and its routes): SmartAlgo.pm = lib/smartpickalgo.js
+    (candidates folded with every seed kept, ranked by distance with Tune's Adventure, dealt by first seed, exclusions,
+    the stretch field, the reasons; JavaScript's Maps' arrival order kept by an order list) and SmartStore.pm =
+    lib/smartpicks.js over the store's smart-picks document, each change a pure function of the document and the time.
+    Not wired to a route yet. New lib/plugin-parity-smart.test.js (out of plugin-parity-apps, which neared its cap): the
+    algorithm at every Adventure, and the server's real file store and the plugin's run through one list of 33
+    operations with the clock pinned; twelve breaks caught: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
