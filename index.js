@@ -2169,10 +2169,7 @@ app.post("/api/play-unheard", async (req, res) => {
   // heard recently, so the Shortcut always plays something.
   const cutoff = Date.now() - 6 * 30 * 24 * 60 * 60 * 1000;
   const heard = playsLog.getPlayedTitlesSince(cutoff);
-  const unplayed = (index.shown || index.records).filter(rec => {   // one tile per album (item 64)
-    const t = (rec.title || "").toLowerCase().trim();
-    return !(t && heard.has(t));
-  });
+  const unplayed = browse.unplayedPool(index, heard);   // one tile per album (item 64; lib/browse.js)
   const from = unplayed.length ? unplayed : (index.shown || index.records);
   const rec = from[Math.floor(Math.random() * from.length)];
   try { await state.lms.playAlbum(zoneId, rec.id, "now"); res.json({ ok: true, album: { title: rec.title, subtitle: rec.subtitle } }); }
@@ -2239,7 +2236,7 @@ async function runRadioFor(zoneId, allowPlay) {
   if (!st) return;
   // Defer to LMS's own queue filler — see lib/radio.js.
   let dstm = false;
-  try { dstm = !!(await state.lms.getPlayerPref(zoneId, "dontstopthemusic")); } catch (e) { /* assume off */ }
+  try { dstm = makeRadio.dstmIsOn(await state.lms.getPlayerPref(zoneId, makeRadio.DSTM_PREF)); } catch (e) { /* assume off */ }   // lib/radio.js
   const want = radio.decide(st, true, dstm);
   if (!want) return;
   if (want === "play" && !allowPlay && st.mode !== "stop") return;
@@ -2277,10 +2274,7 @@ async function shortcutPlay(req, res, pickUnheard) {
   if (pickUnheard) {
     const cutoff = Date.now() - 6 * 30 * 24 * 60 * 60 * 1000;
     const heard = playsLog.getPlayedTitlesSince(cutoff);
-    const unplayed = index.records.filter(rec => {
-      const t = (rec.title || "").toLowerCase().trim();
-      return !(t && heard.has(t));
-    });
+    const unplayed = browse.unplayedPool(index, heard);   // one per album, as the rest (item 64; lib/browse.js)
     if (unplayed.length) pool = unplayed;
   }
   const rec = pool[Math.floor(Math.random() * pool.length)];

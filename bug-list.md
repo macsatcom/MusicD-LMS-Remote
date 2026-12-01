@@ -533,6 +533,14 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     login and keys); Dynamic Playlists listed, opened, played whole, made, saved over, deleted (lib/liveplaylists.js made
     pure: makeRules/ordered/summaryOf; Settings.pm and LivePlaylists.pm port them and lib/features.js's rules). Alike on a
     real Lyrion: the reads, and the same 19 changes on the server and on the plugin from one start: *on dev (testing).*
+    Part 3h (helper 1.4.15): Random Album Radio and the play-something buttons from the plugin — radio on/off per player
+    (the store's radio-zones) with the plugin's OWN radio engine (whole albums as the queue runs down; it runs only while
+    no server mirrors the store, so two radios never both add), play something unheard, and the Shortcuts' play-random /
+    play-unheard by player name (Radio.pm ports lib/radio.js radioDecision). FOUND ON THE WAY (server): radio was meant to
+    stand down while Lyrion's own Don't Stop The Music is on, but read a pref that doesn't exist (`dontstopthemusic`,
+    always null on Lyrion 9.2) — so both filled the same queue. It now reads plugin.dontstopthemusic:provider ("0" off).
+    And the Shortcut's "unheard" drew from every copy of an album, not one per album. On a real Lyrion both radios start
+    an album, both stand down for Don't Stop The Music, and the 11 radio/play steps answer alike: *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
