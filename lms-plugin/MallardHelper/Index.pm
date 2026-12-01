@@ -24,6 +24,7 @@ use constant TAGS   => 'laySjeEMKgGwW';
 use constant CHECK  => 10;   # seconds between looks at whether the library moved
 
 my ($log, $index, $sig, $checkedAt, $building, @waiters) = (undef, undef, '', 0, 0);
+my $progress = 0;   # how far the build is, 0..1 (/api/search-status)
 
 sub init {
 	$log = shift;
@@ -40,6 +41,7 @@ sub signature {
 
 sub current { $index }
 sub building { $building }
+sub progress { $progress }
 
 # [cb] called with the index once it is current (at once when it is).
 sub ready {
@@ -55,6 +57,7 @@ sub ready {
 sub build {
 	my $want = shift // signature();
 	$building = 1;
+	$progress = 0;
 	my $count = eval { Slim::Control::Request::executeRequest(undef, ['albums', 0, 1])->getResult('count') } // 0;
 	my (@rows, %facts);
 	my $start = 0;
@@ -65,6 +68,7 @@ sub build {
 		@facts{ keys %$f } = values %$f;
 		push @rows, Plugins::MallardHelper::Rows::albumRecord($loop->[$_], $start + $_) for 0 .. $#$loop;
 		$start += @$loop;
+		$progress = $count ? ($start < $count ? $start / $count : 1) : 1;
 		if (@$loop && $start < $count) { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.01, $step); return }
 		undef $step;
 		_finish(\@rows, \%facts, $want);
@@ -93,6 +97,7 @@ sub _finish {
 	if ($built) { $index = $built; $sig = $want; $log->info('mallard index: ' . scalar(@{ $built->{records} }) . ' albums') if $log }
 	else { $log->error("mallard index: the build failed: $@") if $log }
 	$building = 0;
+	$progress = 1;
 	$checkedAt = time();
 	my @w = splice @waiters;
 	$_->($index) for @w;

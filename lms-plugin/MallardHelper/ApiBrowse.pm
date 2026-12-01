@@ -11,6 +11,7 @@ package Plugins::MallardHelper::ApiBrowse;
 #                                             server keeps it), or a genre's or a decade's draw
 #   GET /mallard/api/home/history             Home's "Recently played"
 #   GET /mallard/api/home/album-of-the-day    the day's album (kept in home-picks), none once it has been played today
+#   GET /mallard/api/album/more, /mallard/api/albums/merges, /mallard/api/search-status
 # Each route is called with the request's query and a done(code, data).
 
 use strict;
@@ -30,7 +31,8 @@ my %held;   # picks made while a server mirrors the store (the plugin keeps noth
 sub routes {
 	return ('artist-albums' => \&_artistAlbums, 'library-stats' => \&_stats, 'filters/genres' => \&_genres, 'filters/decades' => \&_decades,
 		'filters/tags' => sub { $_[1]->(200, { tags => [] }) }, 'home/genre-groups' => sub { $_[1]->(200, { groups => [] }) },
-		'home/unplayed' => \&_unplayed, 'random-albums' => \&_random, 'home/history' => \&_history, 'home/album-of-the-day' => \&_aotd);
+		'home/unplayed' => \&_unplayed, 'random-albums' => \&_random, 'home/history' => \&_history, 'home/album-of-the-day' => \&_aotd,
+		'album/more' => \&_more, 'albums/merges' => \&_merges, 'search-status' => \&_searchStatus);
 }
 
 sub _one { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
@@ -164,6 +166,25 @@ sub _aotd {
 		return $done->(200, { album => undef, played => \1 }) if Plugins::MallardHelper::Views::playedTitlesSince(_plays(), $midnight)->{$title};
 		$done->(200, { album => { offset => 0 + $rec->{offset}, title => $rec->{title} || '', subtitle => $rec->{subtitle} || '', image_key => $rec->{image_key} || undef } });
 	});
+}
+
+sub _more {
+	my ($q, $done) = @_;
+	my ($title, $artist) = ('' . (_one($q->{title}) // ''), '' . (_one($q->{artist}) // ''));
+	Plugins::MallardHelper::Index::ready(sub { $done->(200, Plugins::MallardHelper::Browse::albumMore(_shown(shift), $title, $artist)) });
+}
+
+sub _merges {
+	my ($q, $done) = @_;
+	my ($doc) = Plugins::MallardHelper::Store::doc('album-merges');
+	Plugins::MallardHelper::Index::ready(sub { my $ix = shift; $done->(200, Plugins::MallardHelper::Browse::mergesList($doc, $ix ? $ix->{records} : undef)) });
+}
+
+sub _searchStatus {
+	my ($q, $done) = @_;
+	my $ix = Plugins::MallardHelper::Index::current();
+	my $n = $ix ? scalar @{ $ix->{records} } : 0;
+	$done->(200, { ready => ($n ? \1 : \0), building => (Plugins::MallardHelper::Index::building() ? \1 : \0), count => $n, progress => 0 + Plugins::MallardHelper::Index::progress() });
 }
 
 sub _random {

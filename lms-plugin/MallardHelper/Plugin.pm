@@ -38,7 +38,7 @@ use Plugins::MallardHelper::Store;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Api;
 
-use constant VERSION => '1.4.6';
+use constant VERSION => '1.4.7';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({

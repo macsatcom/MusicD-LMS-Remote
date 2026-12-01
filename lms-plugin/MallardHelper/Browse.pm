@@ -135,6 +135,35 @@ sub fnv1aHash {
 	return $h;
 }
 
+# "More by": the other albums whose main artists include [artist]'s lead one, newest first, 24 at most.
+sub albumMore {
+	my ($records, $title, $artist) = @_;
+	my $lead = Plugins::MallardHelper::Search::mainArtistNames($artist)->[0];
+	return { artist => $artist, by => [] } unless $lead;
+	my @by = grep { !(($_->{title} // '') eq $title && ($_->{subtitle} // '') eq $artist)
+		&& grep { $_->{k} eq $lead->{k} } @{ Plugins::MallardHelper::Search::mainArtistNames($_->{subtitle} || '') } } @$records;
+	@by = sort { ($b->{year} || 0) <=> ($a->{year} || 0) || Plugins::MallardHelper::Views::localeCmp('' . ($a->{title} // ''), '' . ($b->{title} // '')) } @by;
+	splice @by, 24 if @by > 24;
+	return { artist => $lead->{name}, by => [ map { { offset => 0 + $_->{offset}, title => $_->{title}, subtitle => $_->{subtitle}, image_key => $_->{image_key} || undef,
+		year => $_->{year} || undef } } @by ] };
+}
+
+# The merges screen: each merge, newest first, with its live album when it is in the library ([records] undef: unknown).
+sub mergesList {
+	my ($doc, $records) = @_;
+	my $rows = ref $doc eq 'ARRAY' ? $doc : ref $doc eq 'HASH' && ref $doc->{entries} eq 'ARRAY' ? $doc->{entries} : [];
+	my @rows = sort { ($b->{at} || 0) <=> ($a->{at} || 0) } grep { ref $_ eq 'HASH' && $_->{id} && ref $_->{parts} eq 'ARRAY' && @{ $_->{parts} } >= 2 } @$rows;
+	my %byKey = $records ? map { ($_->{mergeId} => $_) } grep { $_->{mergeId} } @$records : ();
+	my $some = sub { my ($from, @keys) = @_; map { exists $from->{$_} ? ($_ => $from->{$_}) : () } @keys };   # JavaScript leaves out what isn't there
+	return { total => scalar @rows, merges => [ map {
+		my $m = $_;
+		my $live = $records ? $byKey{ $m->{id} } : undef;
+		+{ $some->($m, qw(id title artist at)), parts => [ map { +{ $some->($_, qw(title artist)) } } @{ $m->{parts} } ],
+			part_count => scalar @{ $m->{parts} }, offset => $live ? 0 + $live->{offset} : undef, image_key => $live ? $live->{image_key} : undef,
+			present => $live ? ($live->{partCount} || 0) : 0 };
+	} @rows ] };
+}
+
 # For the parity test: an index from bare records.
 sub _index { my $recs = shift; { records => $recs, shown => [ grep { !defined $_->{versionOf} } @$recs ], byId => { map { ("$_->{id}" => $_) } @$recs }, byOffset => { map { ($_->{offset} => $_) } @$recs } } }
 sub _artistAlbums { my ($recs, $artist, $ids) = @_; artistAlbums(_index($recs), $artist, $ids) }
