@@ -705,7 +705,11 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     plugin over the store, step by step. FOUND AND FIXED (server): a merge whose target or a source was null answered 500;
     now "Invalid target", and a null source is passed over. Label logos stay out (owner: they came from Discogs, with a
     key). On a real Lyrion, the plugin alone (16 checks): merged under a new name, a source's name opens the merged label,
-    unmerge, the log, both refusals: *in a pull request.*
+    unmerge, the log, both refusals: *merged (#304).*
+    Part 5i (helper 1.4.37): a new playlist and renaming one (POST playlists/create { name } → { id, created }, created
+    false when the name was taken and Lyrion made nothing; POST playlists/rename { playlist_id, name }) — playlists are now
+    whole in the plugin. Alike on a real Lyrion, server and plugin each under their own names (11 steps: made, the name
+    taken, three empty names, renamed, three refusals, the playlists after, an unknown playlist): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

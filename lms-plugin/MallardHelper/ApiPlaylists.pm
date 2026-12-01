@@ -7,6 +7,8 @@ package Plugins::MallardHelper::ApiPlaylists;
 #   POST /mallard/api/playlist/play-track    { playlist_id, zone_or_output_id, index }: loaded, then that track
 #   POST /mallard/api/playlists/add          { playlist_id | name, offsets | offset + tracks }: appended one by one, by url
 #   POST /mallard/api/playlists/delete       { playlist_id }
+#   POST /mallard/api/playlists/create       { name }: { id, created } (false: the name was taken, Lyrion made nothing)
+#   POST /mallard/api/playlists/rename       { playlist_id, name }
 # Stored playlists (`playlists …`) are server-global: never a player there. `playlist_id` in playlistcontrol is a SOURCE
 # (that playlist's tracks loaded onto the player); the saved list is never touched by playing it.
 
@@ -14,6 +16,7 @@ use strict;
 use Plugins::MallardHelper::Album;
 use Plugins::MallardHelper::Browse;
 use Plugins::MallardHelper::Index;
+use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::Playlists;
 use Plugins::MallardHelper::Writes;
 
@@ -21,7 +24,8 @@ use constant ART_FOR => 10 * 60;   # index.js PLAYLIST_ART_TTL_MS
 my %art;   # playlist id → { art, tracks, at }: never an empty playlist (the state between "created" and "filled")
 
 sub routes { ('playlists' => \&_list, 'playlist/tracks' => \&_tracks) }
-sub posts { ('playlist/play' => \&_play, 'playlist/play-track' => \&_playTrack, 'playlists/add' => \&_add, 'playlists/delete' => \&_delete) }
+sub posts { ('playlist/play' => \&_play, 'playlist/play-track' => \&_playTrack, 'playlists/add' => \&_add, 'playlists/delete' => \&_delete,
+	'playlists/create' => \&_create, 'playlists/rename' => \&_rename) }
 
 sub _one { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
 sub _ask { my $r = eval { Slim::Control::Request::executeRequest(@_) }; $r }
@@ -119,6 +123,30 @@ sub create {
 	my $existing = $r->getResult('overwritten_playlist_id');
 	my ($id, $created) = defined $existing ? ($existing, 0) : ($r->getResult('playlist_id'), 1);
 	return defined $id ? ($id, $created) : (undef, undef, 'LMS did not return a playlist id');
+}
+
+# The name a request gives, as the server reads it: String(name || "").trim().
+sub _name { my $v = shift; Plugins::MallardHelper::JS::trim(Plugins::MallardHelper::JS::truthy($v) ? Plugins::MallardHelper::JS::str($v) : '') }
+
+# A new, empty playlist: { id, created } — created false when the name was taken (Lyrion made nothing).
+sub _create {
+	my ($q, $done) = @_;
+	my $name = _name($q->{name});
+	return $done->(400, { error => 'name required' }) unless length $name;
+	my ($id, $created, $err) = create($name);
+	return $done->(500, { error => $err }) if $err;
+	forget($id);
+	$done->(200, { id => "$id", created => ($created ? \1 : \0) });
+}
+
+sub _rename {
+	my ($q, $done) = @_;
+	my ($id, $name) = ($q->{playlist_id}, _name($q->{name}));
+	return $done->(400, { error => 'playlist_id required' }) unless Plugins::MallardHelper::JS::truthy($id);
+	return $done->(400, { error => 'name required' }) unless length $name;
+	_ok('playlists', 'rename', "playlist_id:$id", "newname:$name") or return $done->(500, { error => 'Lyrion could not rename that playlist (is it still there?)' });
+	forget($id);
+	$done->(200, { ok => \1 });
 }
 
 # One track appended by its url (no bulk add; never `title:`, which renames the library's own track row): true if it went.

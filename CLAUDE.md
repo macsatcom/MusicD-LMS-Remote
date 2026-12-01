@@ -493,6 +493,7 @@ tags, no automatic releases, no cluttered history.
   1.4.35 finding them (`LabelScan.pm`; what each answer says: lib/labelsources.js = `LabelSources.pm`): Lyrion's Qobuz label,
   MusicBrainz, iTunes — ONLY while no server mirrors the store (the server owns labels-cache then); the misses rest 30 days.
   1.4.36 merging label tiles (lib/labelmerges.js = Labels.pm mergeDoc/unmergeDoc; labels-merges). No label logos (Discogs).
+  1.4.37 playlists/create and playlists/rename (ApiPlaylists.pm): stored playlists whole in the plugin.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
