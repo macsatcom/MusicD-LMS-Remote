@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Mallard helper 1.4.11 answers Now playing, the queue and every transport control itself (not used by the apps yet).
 - Added - Mallard helper 1.4.10 can edit albums, merge and unmerge them and choose an album's main version itself (not used by the apps yet; while the Mallard server runs, the server keeps these).
 - Added - Mallard helper 1.4.9 lists, opens and plays your playlists itself (not used by the apps yet).
 - Added - Mallard helper 1.4.8 answers your Favourites list itself (not used by the apps yet).

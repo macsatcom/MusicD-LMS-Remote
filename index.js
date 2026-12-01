@@ -903,23 +903,16 @@ app.get("/api/status", (req, res) => {
 
 // Players are LMS "zones"; each player is its own single output.
 app.get("/api/zones", (req, res) => {
-  const list = state.players.map(p => {
-    const st = state.statuses.get(p.id);
-    return {
-      zone_id:      p.id,
-      display_name: p.name,
-      state:        st ? (st.mode === "play" ? "playing" : st.mode === "pause" ? "paused" : "stopped") : "stopped",
-      outputs:      [{ output_id: p.id, display_name: p.name }], model: p.model, power: p.power, connected: p.connected   // Audio Devices' cards
-    };
-  }).sort((a, b) => a.display_name.localeCompare(b.display_name));
-  res.json({ zones: list });
+  res.json({ zones: zonesView.zonesOut(state.players, (id) => state.statuses.get(id)) });   // lib/zonesview.js
 });
+
 
 // ---- library reads ----
 
 const { albumOut, albumDetail } = require("./lib/libraryview");   // the tile the apps draw (moved for the plugin's port, item 70)
-const browse = require("./lib/browse");
-const playlistsView = require("./lib/playlistsview");   // the stored playlists' rows and mosaics (the plugin ports it)   // what the browse answers decide (moved for the plugin's port, item 70)
+const browse = require("./lib/browse");   // what the browse answers decide (moved for the plugin's port, item 70)
+const playlistsView = require("./lib/playlistsview");   // the stored playlists' rows and mosaics (the plugin ports it)
+const zonesView = require("./lib/zonesview");   // the players' answers (the plugin ports it)
 
 // The random albums, one set a day for the carousel and the wall alike (lib/randomalbums.js)
 require("./lib/randomalbums").mountRandomAlbums(app, { connected: () => state.connected, notConnected, ensureIndex, index: () => index, albumOut, getGenres, lms: () => state.lms, picks: homePicks });
@@ -2134,33 +2127,8 @@ app.get("/api/zone-state", async (req, res) => {
   let st = state.statuses.get(zoneId);
   try { st = await playerStatusShared(zoneId); state.statuses.set(zoneId, st); }
   catch (e) { /* fall back to the cached status if a live fetch fails */ }
-  const t = (st && st.track) || null;
-  // A player set to "Output level is fixed at 100%" gets NO volume object —
-  // the UI then hides its volume controls entirely (Roon behaviour).
-  const fixedVol = await isFixedVolume(zoneId);
-  res.json({
-    zone: {
-      zone_id: player.id,
-      display_name: player.name,
-      state: st ? (st.mode === "play" ? "playing" : st.mode === "pause" ? "paused" : "stopped") : "stopped",
-      // Transport modes, so the Now Playing screen paints the real state and
-      // sends a concrete value rather than a blind toggle.
-      shuffle: st && Number.isFinite(st.shuffle) ? st.shuffle : 0,
-      repeat:  st && Number.isFinite(st.repeat)  ? st.repeat  : 0,
-      radio:   radio.isOn(player.id),
-      is_play_allowed: true, is_pause_allowed: true, is_next_allowed: true,
-      is_previous_allowed: true, is_seek_allowed: true,
-      outputs: [{
-        output_id: player.id, display_name: player.name,
-        is_muted: !!(st && st.muted),
-        volume: !fixedVol && st && st.volume != null ? { value: st.volume, min: 0, max: 100, step: 1, soft_limit: 100, type: "number" } : null
-      }],
-      now_playing: t ? {
-        line1: t.title || "", line2: t.artist || "", line3: t.album || "",
-        image_key: t.coverId || null, length: st.duration || null, seek_position: st.time || null, fmt: t.fmt || null   // → quality (lib/quality-routes.js)
-      } : null
-    }
-  });
+  // a player at "Output level is fixed at 100%" gets NO volume object: the apps hide its control (lib/zonesview.js)
+  res.json({ zone: zonesView.zoneStateOut(player, st, await isFixedVolume(zoneId), radio.isOn(player.id)) });
 });
 
 // The current album's tracks for the now-playing modal.
@@ -2172,17 +2140,10 @@ app.get("/api/album/now-playing", async (req, res) => {
     const st = await state.lms.playerStatus(zoneId);
     const t = st.track;
     if (!t) return res.json({ album: { title: "", subtitle: "", image_key: null }, tracks: [] });
-    const fallback = { album: { title: t.album || "", subtitle: t.artist || "", image_key: t.coverId || null, service: /^qobuz:/i.test(t.url || "") ? "qobuz" : null }, tracks: [] };   // service: Now playing opens its catalogue page
-    // Try to resolve the full album (by matching the index) for the track list.
-    // Require a non-empty artist match — otherwise normalize("") makes the
-    // artist test vacuously true and any same-titled album (e.g. "Greatest
-    // Hits") would match, showing the wrong track list. Empty artist (radio/
-    // remote streams) → keep the honest fallback.
-    const na = search.normalize(t.artist);
-    const nt = search.normalize(t.album);
-    const rec = na && nt
-      ? index.records.find(r => search.normalize(r.title) === nt && search.normalize(r.subtitle).includes(na))
-      : null;
+    const fallback = zonesView.nowPlayingFallback(t);   // service: Now playing opens its catalogue page
+    // the library album for the track list: its title, the artist found in the album's — never on an empty artist
+    // (radio, remote streams), which would match any same-titled album such as "Greatest Hits" (lib/zonesview.js)
+    const rec = zonesView.nowPlayingRecord(index.records, t);
     if (!rec) return res.json(fallback);
     const tracks = await state.lms.albumTracks(rec.id);
     res.json({
@@ -2203,18 +2164,7 @@ app.get("/api/queue", async (req, res) => {
   if (!zoneId) return res.status(400).json({ error: "zone required" });
   try {
     const { tracks, curIndex } = await state.lms.queue(zoneId);
-    const from = curIndex != null ? curIndex : 0;
-    const remaining = tracks.filter(t => t.index == null || t.index >= from);
-    res.json({
-      cur_index: curIndex,
-      items: remaining.map(t => ({
-        queue_item_id: t.index, title: t.title || "", subtitle: t.artist || "",
-        image_key: t.coverId || null, length: t.duration || null,
-        // Quality info for the summary line ("FLAC 16/44.1" etc.).
-        type: t.type || null, bitrate: t.bitrate || null,
-        samplerate: t.samplerate || null, samplesize: t.samplesize || null
-      }))
-    });
+    res.json(zonesView.queueOut(tracks, curIndex));   // from the playing track on; queue_item_id is Lyrion's own index
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
