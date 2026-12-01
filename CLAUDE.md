@@ -495,6 +495,8 @@ tags, no automatic releases, no cluttered history.
   1.4.36 merging label tiles (lib/labelmerges.js = Labels.pm mergeDoc/unmergeDoc; labels-merges). No label logos (Discogs).
   1.4.37 playlists/create and playlists/rename (ApiPlaylists.pm): stored playlists whole in the plugin.
   1.4.38 Pitchfork's listings and search/external (lib/pitchforklist.js = `PitchforkList.pm`, `ApiPitchfork.pm`; no review text).
+  1.4.39 Smart Picks step 1: `SmartAlgo.pm` = lib/smartpickalgo.js, `SmartStore.pm` = lib/smartpicks.js (pure over the doc + `now`);
+  their parity cases live in lib/plugin-parity-smart.test.js.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
