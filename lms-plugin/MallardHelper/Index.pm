@@ -44,6 +44,8 @@ sub building { $building }
 sub progress { $progress }
 # Something the index is built from was just written here: the next ready() looks at the signature at once.
 sub invalidate { $checkedAt = 0 }
+# Built again, whatever the signature says (the apps' Reindex).
+sub rebuild { $sig = ''; $checkedAt = 0; ready(sub {}) }
 
 # [cb] called with the index once it is current (at once when it is).
 sub ready {

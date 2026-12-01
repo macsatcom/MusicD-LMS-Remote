@@ -2339,8 +2339,11 @@ app.get("/api/lms/player/:id/pref/:name", async (req, res) => {
 });
 app.post("/api/lms/player/:id/pref/:name", async (req, res) => {
   if (!state.connected) return notConnected(res);
+  const value = (req.body || {}).value;
+  // no value is not one: String() of it wrote "undefined" or "null" into the player's prefs
+  if (value === undefined || value === null) return res.status(400).json({ error: "value required" });
   try {
-    await state.lms.setPlayerPref(req.params.id, req.params.name, (req.body || {}).value);
+    await state.lms.setPlayerPref(req.params.id, req.params.name, value);
     // Volume-mode changes must reach the transport bar promptly.
     if (req.params.name === "digitalVolumeControl") fixedVolCache.delete(req.params.id);
     res.json({ ok: true });
@@ -2396,29 +2399,8 @@ app.get("/api/lms/player/:id/settings", async (req, res) => {
       ...PLAYER_SETTING_PREFS.map(p => state.lms.getPlayerPref(id, p).catch(() => null))
     ]);
     const prefs = {};
-    PLAYER_SETTING_PREFS.forEach((p, i) => {
-      const v = prefVals[i];
-      prefs[p] = (v === undefined || v === null || v === "") ? null : v;
-    });
-    const player = state.players.find(p => p.id === id) || null;
-    const myGroup = groups.find(g => g.members.includes(id)) || null;
-    res.json({
-      id,
-      name: name != null ? name : (player ? player.name : ""),
-      model: player ? player.model : "",
-      power,
-      modes,
-      prefs,
-      // Don't Stop The Music: providers with localized names + selection
-      // (empty options → plugin disabled → the UI hides the row).
-      dstm,
-      sync: {
-        // The other members of this player's group (empty = not synced).
-        members: myGroup ? myGroup.members.filter(m => m !== id) : [],
-        // Every other player, as sync candidates.
-        others: state.players.filter(p => p.id !== id).map(p => ({ id: p.id, name: p.name }))
-      }
-    });
+    PLAYER_SETTING_PREFS.forEach((p, i) => { prefs[p] = prefVals[i]; });
+    res.json(zonesView.playerSettingsOut(id, { name, power, modes, groups, dstm, prefs }, state.players));   // lib/zonesview.js
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.post("/api/lms/player/:id/name", async (req, res) => {

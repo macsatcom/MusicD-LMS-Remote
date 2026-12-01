@@ -522,6 +522,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     Favorites and the same playlists. FOUND ON THE WAY (server): an album sent with offset null — a catalogue album —
     was filed in Lyrion's Favorites under the library's FIRST album (Number(null) is 0); fixed, and the parity test
     holds it: *on dev (testing).*
+    Part 3f (helper 1.4.13): the Player pane and the rescan from the plugin — a player's settings in one answer, its
+    name, power, shuffle/repeat, Don't Stop The Music, sync, any pref; rescan (only Lyrion's own modes are sent) and
+    reindex (lib/zonesview.js syncGroupsOf/dstmOf/prefOf/playerSettingsOut, moved out of lib/lms.js and index.js, ported
+    in Zones.pm). 21 reads and changes alike on a real Lyrion, the player's state after each the same. FOUND ON THE WAY
+    (server): a pref posted with no value wrote the words "undefined" or "null" into the player's settings; now 400
+    (both apps always send one): *on dev (testing).*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
