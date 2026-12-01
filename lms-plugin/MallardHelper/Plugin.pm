@@ -11,6 +11,7 @@ package Plugins::MallardHelper::Plugin;
 #   mallard search | album | library, <player> mallard play — Qobuz and TIDAL by album id: ById.pm (1.2.0, item 65)
 #   mallard albums <start> <count> — the library's albums with their facts, from Lyrion's database: Library.pm (1.3.0, item 70)
 #   mallard store list | get | set — the household's own data, kept in the plugin's database: Store.pm (1.4.0, item 70)
+#   /mallard/api/… — the Mallard API served by Lyrion, over the plugin's own index: Api.pm, Index.pm (1.4.3, item 70)
 #   <player> mallard stream url:<qobuz://…|tidal://…>
 #                                        -> service, track_id, stream_url, mime, samplerate, samplesize, or error:
 #                                           the track's stream as the plugin itself would play it on that player (its
@@ -33,8 +34,10 @@ use Slim::Utils::Timers;
 use Plugins::MallardHelper::ById;
 use Plugins::MallardHelper::Library;
 use Plugins::MallardHelper::Store;
+use Plugins::MallardHelper::Index;
+use Plugins::MallardHelper::Api;
 
-use constant VERSION => '1.4.2';
+use constant VERSION => '1.4.3';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -53,6 +56,8 @@ sub initPlugin {
 	Plugins::MallardHelper::ById::init($log);
 	Plugins::MallardHelper::Library::init($log);
 	Plugins::MallardHelper::Store::init($log);
+	Plugins::MallardHelper::Index::init($log);
+	Plugins::MallardHelper::Api::init($log);
 }
 
 sub _version {
