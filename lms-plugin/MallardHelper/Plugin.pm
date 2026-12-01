@@ -40,9 +40,10 @@ use Plugins::MallardHelper::Api;
 use Plugins::MallardHelper::ArtStore;
 use Plugins::MallardHelper::LabelScan;
 use Plugins::MallardHelper::SmartBuild;
+use Plugins::MallardHelper::Plays;
 use Plugins::MallardHelper::Radio;
 
-use constant VERSION => '1.4.44';
+use constant VERSION => '1.4.45';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -70,6 +71,7 @@ sub initPlugin {
 	Plugins::MallardHelper::ArtStore::init($log);
 	Plugins::MallardHelper::LabelScan::init($log);
 	Plugins::MallardHelper::SmartBuild::init($log);
+	Plugins::MallardHelper::Plays::init($log);
 }
 
 sub _version {

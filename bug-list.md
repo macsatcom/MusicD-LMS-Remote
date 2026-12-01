@@ -777,7 +777,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     the edit); the same comparison caught 5a's break. Not ported: the diagnostic (GET smart-picks/debug).
     OPEN, FOR THE OWNER: after a Tune change today's picks are rebuilt without every artist already shown today (the seen
     set holds the day's own picks), so a Tune change brings only new artists, never re-ranks today's — on a small library
-    it can leave none. Server and plugin alike; unchanged until the owner decides: *in a pull request.*
+    it can leave none. Server and plugin alike; unchanged until the owner decides: *merged (#312).*
+    Part 5q (helper 1.4.45): THE PLAY LOG kept by the plugin (Plays.pm): every 2.5 s each player's status is read and a
+    track counts ONCE per listen at 30 s and half its length or 4 minutes, added to the store's "plays" (13 months, 5000
+    rows) — only while no server mirrors the store (the server records them then). The server's rule moved out of
+    index.js into lib/scrobble.js and its log trimming into lib/plays.js appendPlay, held to the Perl by the parity test
+    (seven breaks caught, one after its age case was put on the limit). FOUND AND FIXED (server): a null row in the play
+    log made every later play fail to record; it is now dropped. On a real Lyrion with no server: a 45 s test track
+    (added to the sandbox's test library) played by a stand-in player that reports its time made exactly one row, with
+    its album, track, artist and length; none while a server mirrored the store: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

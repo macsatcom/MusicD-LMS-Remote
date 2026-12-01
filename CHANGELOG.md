@@ -32,6 +32,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Mallard helper 1.4.42 plays, queues and saves a Smart Pick (its service's library, Listen Later), the fourth of five steps (not used by the apps yet).
 - Added - Mallard helper 1.4.43 makes the day's Smart Picks itself, with "Not for me" and its settings (not used by the apps yet).
 - Added - Mallard helper 1.4.44 carries Smart Picks' Tune, Why these picks and a pick's album page (not used by the apps yet).
+- Added - Mallard helper 1.4.45 keeps the record of what you play (not used by the apps yet).
+- Fixed - A damaged entry in the play history no longer stops new plays from being recorded.
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).

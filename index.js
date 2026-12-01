@@ -125,34 +125,11 @@ const radio = makeRadio({ dataDir: DATA_DIR, log: log.child("radio") });
 // scrobble-stats tracking.
 const scrobbleState = new Map(); // playerId -> { key, recorded, track, artist, album, duration }
 
-function scrobbleTrackKey(t) {
-  return (t.title || "") + "|" + (t.artist || "") + "|" + (t.album || "");
-}
-
-// Called on every status poll (~2.5s) for every player. Records exactly one
-// play per track-listen, once it crosses the qualifying threshold: elapsed
-// >= 30s AND (elapsed >= 50% of duration OR elapsed >= 240s) — same threshold
-// the sibling app uses for its scrobble-stats feature.
+// Called on every status read for every player (the 2.5 s poll, Lyrion's pushes): lib/scrobble.js decides.
 function scrobbleUpdate(playerId, st) {
-  const t = st && st.track;
-  if (!st || !st.playing || !t || !t.title) {
-    scrobbleState.delete(playerId); // stopped/paused/idle — nothing to track
-    return;
-  }
-  const key = scrobbleTrackKey(t);
-  let prev = scrobbleState.get(playerId);
-  if (!prev || prev.key !== key) {
-    // New track (or first sighting) — start tracking it fresh.
-    prev = { key, recorded: false, track: t.title, artist: t.artist, album: t.album, duration: st.duration || t.duration || 0 };
-    scrobbleState.set(playerId, prev);
-  }
-  if (prev.recorded) return; // already logged this listen
-  const elapsed  = st.time || 0;
-  const duration = st.duration || prev.duration || 0;
-  if (elapsed >= 30 && (elapsed >= duration * 0.5 || elapsed >= 240)) {
-    prev.recorded = true;
-    playsLog.recordPlay({ album: prev.album, artist: prev.artist, track: prev.track, duration });
-  }
+  const { next, play } = require("./lib/scrobble").scrobbleStep(scrobbleState.get(playerId), st);
+  if (next) scrobbleState.set(playerId, next); else scrobbleState.delete(playerId);
+  if (play) playsLog.recordPlay(play);
 }
 
 const { fetchPitchfork } = require("./lib/pitchfork"), { getPitchforkReviews, searchPitchforkReviews } = require("./lib/pitchforklist");
