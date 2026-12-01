@@ -739,7 +739,15 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     <=>); a number used as text ('' . $n) prints quoted afterwards (convert a copy); grep over an array SLICE creates the
     missing elements. Parity over a 23-album library and its plays at three half-lives, ten Tunes at three caps, Why and
     the Tune sheet; 24 Tune cases with their error words, eight artist moves; 19 breaks caught (three after the table
-    was strengthened: a Tune parse refuses, a decade deal that matters, a three-track sitting): *in a pull request.*
+    was strengthened: a Tune parse refuses, a decade deal that matters, a three-track sitting): *merged (#308).*
+    Part 5m (helper 1.4.41), SMART PICKS step 3 of 5, the web's answers and the cache: SmartFetch.pm reads ListenBrainz's
+    similar artists and sitewide chart and picks the MusicBrainz artist that IS a name (the server's reading pulled out
+    as pure functions: lib/discovery.js similarRowsOf, topRowsOf and artistHit, which lib/albuminfo.js now uses; both modules gained
+    @ts-check and left the baseline); SmartCache.pm = lib/smartcache.js's rules (lifetimes by namespace, a cached miss,
+    the 400 similar-artist entries — the same-millisecond ties now dropped by KEY on both sides, not by object order —,
+    pruning). The fetching itself goes with the build (step 5), where it is driven end to end against stand-ins. Parity:
+    the readers over shaped answers, the server's real file cache and the plugin's through 26 operations past the cap;
+    eleven breaks caught (two after strengthening: a hex score, a lifetime boundary): *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with
