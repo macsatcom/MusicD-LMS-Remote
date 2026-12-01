@@ -24,6 +24,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Added - Mallard helper 1.4.36 merges and unmerges record labels (not used by the apps yet).
 - Fixed - Merging record labels with an empty choice gave a server error; it now says what is wrong.
 - Added - Mallard helper 1.4.37 makes and renames playlists (not used by the apps yet).
+- Added - Mallard helper 1.4.38 shows Pitchfork's latest and best reviews and searches Pitchfork and Qobuz (not used by the apps yet).
 - Fixed - A Qobuz search made while Lyrion's Qobuz was still starting no longer stops every later Qobuz search finding anything until the server restarts.
 - Fixed - A Pitchfork review's page no longer carries the review's text in its title.
 - Added - Mallard helper 1.4.24 fills Home's ListenBrainz For You and New Releases rows itself (not used by the apps yet).

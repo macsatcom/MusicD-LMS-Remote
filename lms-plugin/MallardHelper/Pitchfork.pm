@@ -104,6 +104,9 @@ sub judgeReview {
 	return { score => $score, isBestNewMusic => $best };
 }
 
+# A turn at pitchfork.com, one a second for every request the plugin makes there (the listings too).
+sub slot { $gate->slot(@_) }
+
 # The album's score, to [cb]: { score, isBestNewMusic, url, source }, or undef (no guess, no page, another artist's).
 sub lookup {
 	my ($title, $artist, $cb) = @_;

@@ -99,11 +99,6 @@
       "count": 1
     }
   },
-  "lib/pitchfork.js": {
-    "no-useless-escape": {
-      "count": 1
-    }
-  },
   "lib/radio.test.js": {
     "no-empty": {
       "count": 1

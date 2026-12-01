@@ -155,7 +155,7 @@ function scrobbleUpdate(playerId, st) {
   }
 }
 
-const { fetchPitchfork, getPitchforkReviews, searchPitchforkReviews } = require("./lib/pitchfork");
+const { fetchPitchfork } = require("./lib/pitchfork"), { getPitchforkReviews, searchPitchforkReviews } = require("./lib/pitchforklist");
 const _persistedSettings = loadSettings();
 
 // Discogs / FanArt.tv / label-folder-depth — persisted settings, no connection
