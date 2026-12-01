@@ -446,6 +446,9 @@ tags, no automatic releases, no cluttered history.
   The Music is the pref `plugin.dontstopthemusic:provider` (lib/radio.js DSTM_PREF); there is no `dontstopthemusic`.
   1.4.16 the Shelf (`Shelf.pm` = lib/shelf.js + shelf-routes factsOf/shelfAnswer + public/shelf-format.js, `ApiShelf.pm`).
   A feature flag is read with `Settings::enabled` (1/0), never `features()->{id}` (\0, a reference: always true).
+  1.4.17 shares (`Share.pm` = lib/share.js + lib/shareimport.js, `ApiShare.pm`). NEVER `use IO::Compress::*`: Lyrion bundles an
+  old IO::Compress::Gzip::Constants that a system IO::Compress::Gzip refuses, and the plugin stops loading — gzip is
+  written by hand over Compress::Raw::Zlib, as Slim::Utils::Compress does. Only the real-Lyrion e2e sees a load failure.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

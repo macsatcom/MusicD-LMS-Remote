@@ -8,6 +8,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Fixed - Random Album Radio now steps aside while Lyrion's own Don't Stop The Music is on for that player (it kept adding albums as well).
+- Added - Mallard helper 1.4.17 makes, reads and saves playlist shares itself (not used by the apps yet).
+- Fixed - A shared playlist finds an album credited to several artists by the one artist the share names, and a share of a stored playlist carries each track's own track number.
 - Added - Mallard helper 1.4.16 serves the Shelf's whole library itself (not used by the apps yet).
 - Added - Mallard helper 1.4.15 runs Random Album Radio and the play-something buttons itself (not used by the apps yet; while the Mallard server runs, the server's radio does).
 - Added - Mallard helper 1.4.14 answers your Home rows, feature switches and Dynamic Playlists itself (not used by the apps yet).

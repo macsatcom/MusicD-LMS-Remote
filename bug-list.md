@@ -546,7 +546,16 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     is switched on; a page that sends back its signature is told `same` (Shelf.pm ports lib/shelf.js, factsOf and
     public/shelf-format.js; lib/shelf-routes.js shelfAnswer made pure for it). Labels come with the Labels work. FOUND ON
     THE WAY (plugin): a feature switched OFF read as ON in Perl (the JSON false is a reference, and a reference is true);
-    Settings::enabled answers 1/0. Alike on a real Lyrion, off and on and by signature: *in a pull request.*
+    Settings::enabled answers 1/0. Alike on a real Lyrion, off and on and by signature: *on dev (testing).*
+    Part 3j (helper 1.4.17): playlist shares from the plugin — a share made (from a stored playlist, or a list of tracks),
+    read against the library (what it holds of it, album by album, and what it doesn't), and saved as a stored playlist
+    (Share.pm ports lib/share.js, the MDRP1 format shared with the Roon build, and the new lib/shareimport.js, split out of
+    index.js). A blob either side makes reads in the other. The plugin writes gzip by hand over raw zlib, as Lyrion's own
+    code does: Lyrion bundles an old gzip constants module that a newer gzip module refuses to load beside, and that
+    stopped the whole plugin loading. FOUND ON THE WAY (server): an album credited to several artists ("Jay-Z & Kanye
+    West") was never found by the one a share names — the check compared each credit's record, not its name, so it never
+    matched; and a share of a stored playlist sent each track's place in the playlist as its track number. Alike on a real
+    Lyrion: 20 make/read/save checks, the stored playlists and the 60 write steps: *in a pull request.*
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

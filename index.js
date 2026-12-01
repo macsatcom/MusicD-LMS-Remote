@@ -29,6 +29,7 @@ const { createLms, discover, favouriteUrl } = require("./lib/lms");
 const { assertPublicUrl } = require("./lib/urlguard");
 const search = require("./lib/search");
 const share  = require("./lib/share");
+const shareImport = require("./lib/shareimport");
 const { makePlaysLog } = require("./lib/plays");
 const makeLivePlaylists = require("./lib/liveplaylists");
 const makeHomePicks = require("./lib/homepicks");
@@ -1781,17 +1782,10 @@ app.post("/api/playlists/add", async (req, res) => {
 // couldn't find.
 // ---------------------------------------------------------------------------
 
-// Gather a shareable track list from a stored LMS playlist.
+// Gather a shareable track list from a stored LMS playlist (lib/shareimport.js).
 async function shareTracksForPlaylist(playlistId) {
   const r = await state.lms.playlistTracks(playlistId);
-  return (r.tracks || []).map((t, i) => ({
-    title: t.title, artist: t.artist || "", album: t.album || "",
-    track_no: t.tracknum || (i + 1),
-    // JSPF durations are milliseconds; LMS gives seconds. The Roon build has no
-    // track length to put here at all, so filling it is strictly additive.
-    duration_ms: Number.isFinite(t.duration) ? Math.round(t.duration * 1000) : null,
-    year: t.year || null,
-  }));
+  return shareImport.playlistEntries(r.tracks || []);
 }
 
 app.post("/api/share/encode", async (req, res) => {
@@ -1823,39 +1817,6 @@ app.post("/api/share/encode", async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// Resolve a decoded share against the library. ALBUM-level only and entirely
-// in-memory: no LMS round-trips, so a big paste answers immediately. The track
-// itself is matched by title when the playlist is actually saved, because that
-// is the only point we need its URL.
-function resolveSharedEntry(entry) {
-  const title = share.shareText(entry && entry.title, share.TEXT_MAX);
-  if (!title) return null;
-  const album  = share.shareText(entry && entry.album, share.TEXT_MAX);
-  const artist = share.shareText(entry && entry.creator, share.TEXT_MAX);
-  if (!album) return null;    // nothing to open on this server
-  // findRecordByName refuses a coin toss: exactly one title match, or an exact
-  // artist match, or nothing. A wrong album here would put someone else's track
-  // in the playlist under the right name, which is worse than a reported miss.
-  let rec = findRecordByName(album, artist);
-  if (!rec && artist) {
-    // The credit may list several artists ("A & B") where the share names one.
-    const key = search.artistKey(artist);
-    const hits = index.records.filter(r => r.nTitle === search.normalize(album));
-    if (hits.length) {
-      const byCredit = hits.filter(r =>
-        search.splitArtistNames(r.subtitle || "").some(a => search.artistKey(a) === key));
-      if (byCredit.length === 1) rec = byCredit[0];
-    }
-  }
-  if (!rec) return null;
-  return {
-    offset: rec.offset, title,
-    artist, album_title: rec.title, album_subtitle: rec.subtitle,
-    image_key: rec.image_key || null,
-    track_no: share.shareInt(entry && entry.trackNum, 1, 999),
-  };
-}
-
 app.post("/api/share/import", async (req, res) => {
   if (!state.connected) return notConnected(res);
   const blob = (req.body || {}).blob;
@@ -1867,26 +1828,7 @@ app.post("/api/share/import", async (req, res) => {
   catch (e) { return res.status(400).json({ error: e.message }); }
   try {
     await ensureIndex();
-    const entries = doc.playlist.track.slice(0, share.TRACK_MAX);
-    const resolved = [], missing = [];
-    for (const e of entries) {
-      const hit = resolveSharedEntry(e);
-      if (hit) resolved.push(hit);
-      // Reported, never silently dropped: "38 of 45" is the honest outcome and
-      // the missing 7 are the interesting part.
-      else missing.push({
-        title:  share.shareText(e && e.title, 200),
-        artist: share.shareText(e && e.creator, 200),
-        album:  share.shareText(e && e.album, 200),
-      });
-    }
-    res.json({
-      ok: true,
-      name: share.shareText(doc.playlist.title, 200) || "Shared playlist",
-      total: doc.playlist.track.length,
-      truncated: doc.playlist.track.length > share.TRACK_MAX,
-      resolved, missing,
-    });
+    res.json(shareImport.importAnswer(index, doc));   // lib/shareimport.js
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -1902,24 +1844,15 @@ app.post("/api/share/save", async (req, res) => {
   if (!Array.isArray(items) || !items.length) return res.status(400).json({ error: "items required" });
   try {
     await ensureIndex();
-    // One LMS read per DISTINCT album, not per track — a shared album usually
-    // arrives as a run of consecutive tracks.
+    // One LMS read per DISTINCT album, not per track — a shared album usually arrives as a run of consecutive tracks.
+    const recOf = (o) => index.byOffset.get(o);
     const byAlbum = new Map();
-    const picked = [];
-    let skipped = 0;
-    for (const it of items.slice(0, 500)) {
-      const rec = index.byOffset.get(it && it.offset);
-      if (!rec) { skipped++; continue; }
-      if (!byAlbum.has(rec.offset)) {
-        try { byAlbum.set(rec.offset, await tracksForRecord(rec)); }
-        catch (e) { byAlbum.set(rec.offset, []); }
-      }
-      const ts = byAlbum.get(rec.offset);
-      const want = search.normalize(String(it.title || ""));
-      const hit = ts.find(t => search.normalize(t.title || "") === want);
-      if (hit && hit.url) picked.push({ title: hit.title, url: hit.url });
-      else skipped++;
+    for (const rec of shareImport.saveAlbums(items, recOf)) {
+      try { byAlbum.set(rec.offset, await tracksForRecord(rec)); } catch (e) { byAlbum.set(rec.offset, []); }
     }
+    const got = shareImport.pickTracks(items, recOf, (rec) => byAlbum.get(rec.offset) || []);
+    const picked = got.picked;
+    let skipped = got.skipped;
     if (!picked.length) return res.status(409).json({ error: "None of those tracks are still in the library" });
 
     const made = await state.lms.playlistCreate(wantName);
