@@ -918,6 +918,12 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     channels, the right length; the count kept after a skip and after an add.
     Part c, the phone as Lyrion's player from the plugin (the server's relay, ported): Slimproto.pm first (lib/slimproto.js's
     frames, held to it by lib/plugin-parity-relay.test.js; it found the server's MAC check let "zz" through as 00).
+    Then the player itself (helper 1.4.56; `Relay.pm`, `Phones.pm`, routes in ApiPhone.pm): the server's relay, run in Lyrion's
+    own loop — hello, bye (paused first, item 60), the event channel (SSE), reports, tracks (the file, or Opus), the zone list
+    at home (the asking phone's own player last, by its name), the recovery when Lyrion sends no audio. Which track each
+    stream is now comes from Lyrion's own streaming song (the server's guess from `status` named nothing after a skip).
+    Real Lyrion e2e, 36 checks: Lyrion knows it (SqueezePlay, fixed at 100%, never resumed on a hello), the file byte for
+    byte and by Range, Opus 48 kHz, Lyrion's time following the phone, pause/unpause, skip, seek, the zones, bye.
 71. **The plugin as Lyrion shows it** (owner, 1 Dec, with a screenshot of Lyrion's plugin page showing "MallardHelper
     (v1.4.0)", "MusicD LMS Remote" and the long description): call it just "Mallard", by "MusicD Projects", "A modern UI
     experience", its link the website. Found: install.xml's <name> was "MallardHelper", and Lyrion shows a name with

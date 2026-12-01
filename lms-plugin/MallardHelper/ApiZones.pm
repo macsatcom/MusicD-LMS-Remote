@@ -8,7 +8,9 @@ package Plugins::MallardHelper::ApiZones;
 #   GET  /mallard/api/album/now-playing?zone=   the playing album's tracks (the library's, else the track's own album)
 #   POST /mallard/api/control, seek, volume, play-from-here, queue/remove, transfer-zone, pause-all, mute-all
 # Every transport mode is sent as a CONCRETE value; a player that isn't there is 404 (the server let Lyrion refuse it).
-# "This phone" (the phone players) comes with the phone's own step.
+# The phones' own players (Phones.pm, lib/phone-routes.js): a phone player no phone uses is left out, and a Mallard that
+# names itself (X-Mallard-Device) finds its own player among the rooms, last, by the phone's name ("This phone" before
+# it has said one). Away from home (only this phone) comes with Step 79.
 
 use strict;
 use Plugins::MallardHelper::Album;
@@ -16,6 +18,7 @@ use Plugins::MallardHelper::Albums;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Store;
 use Plugins::MallardHelper::Zones;
+use Plugins::MallardHelper::Phones;
 
 use constant STATUS_TAGS => 'aldjyKcorTIYXu';   # lib/lms.js playerStatus's own
 my %CONTROL = (play => ['play'], pause => ['pause', '1'], playpause => ['pause'], stop => ['stop'], previous => ['playlist', 'index', '-1'], next => ['playlist', 'index', '+1']);
@@ -50,9 +53,25 @@ sub _radioOn {
 	return 0 + grep { "$_" eq $id } @$list;
 }
 
+# The asking Mallard's own player (X-Mallard-Device), or undef.
+sub _ownHere {
+	my $req = $Plugins::MallardHelper::Api::REQUEST or return undef;
+	my $dev = $req->header('X-Mallard-Device') // ''; $dev =~ s/^\s+|\s+$//g;
+	return Plugins::MallardHelper::Phones::okDevice($dev) ? Plugins::MallardHelper::Phones::macFor($dev) : undef;
+}
+
 sub _zones {
 	my ($q, $done) = @_;
-	$done->(200, { zones => Plugins::MallardHelper::Zones::zonesOut(players(), sub { statusOf(_client($_[0])) }) });
+	my $zones = Plugins::MallardHelper::Zones::zonesOut(players(), sub { statusOf(_client($_[0])) });
+	my $own = _ownHere();
+	my %used = map { $_->{player_id} => 1 } @{ Plugins::MallardHelper::Phones::list() };
+	my @out = grep { !Plugins::MallardHelper::Phones::isPhonePlayer($_->{zone_id}) || ($used{ $_->{zone_id} } && (!$own || $_->{zone_id} ne $own)) } @$zones;
+	if ($own) {   # last, so it is never the room a screen falls back to
+		my ($z) = grep { $_->{zone_id} eq $own } @$zones;
+		my $name = Plugins::MallardHelper::Phones::nameOf($own) // 'This phone';
+		push @out, $z ? { %$z, display_name => $name } : { zone_id => $own, display_name => $name, state => 'stopped', outputs => [ { output_id => $own, display_name => $name } ] };
+	}
+	$done->(200, { zones => \@out });
 }
 
 sub _zoneState {
@@ -67,6 +86,8 @@ sub _zoneState {
 		my $fmt = delete $np->{fmt};
 		$np->{format} = Plugins::MallardHelper::Albums::qualityLine({ fmt => $fmt, mode => (0 + ((_pref($client, 'replayGainMode') // 0) || 0)) });
 	}
+	my $own = _ownHere();   # its own player, to the phone it is: named after the phone there too
+	$zone->{display_name} = Plugins::MallardHelper::Phones::nameOf($own) // 'This phone' if $own && $own eq $id;
 	$done->(200, { zone => $zone });
 }
 

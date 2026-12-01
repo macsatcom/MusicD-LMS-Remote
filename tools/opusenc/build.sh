@@ -19,7 +19,7 @@ URLS=(
   "https://downloads.xiph.org/releases/opus/opus-tools-0.2.tar.gz"
 )
 mkdir -p "$WORK/src"
-for u in "${URLS[@]}"; do curl -sSfL --retry 3 -o "$WORK/src/$(basename "$u")" "$u"; done
+for u in "${URLS[@]}"; do curl -sSfL --retry 5 --retry-all-errors -o "$WORK/src/$(basename "$u")" "$u"; done
 (cd "$WORK/src" && shasum -a 256 -c "$HERE/SHA256SUMS")   # stops here if any source isn't the one pinned
 
 build_for() {   # <cc> <host triple> <prefix> [extra LDFLAGS]

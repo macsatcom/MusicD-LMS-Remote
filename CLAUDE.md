@@ -422,6 +422,12 @@ tags, no automatic releases, no cluttered history.
   1.4.55 STAYING AHEAD (`PhoneFiles.pm`, `ApiPhone.pm`, `Opus.pm`): /mallard/api/phone/ahead keeps the asked count of tracks past the
   playing one made (Opus in <cachedir>/mallard-phone, 2 GB LRU, or the original), re-kept on every playlist move; phone/file
   serves one (Range). Opus = Lyrion's own decoders + sox (rate -v 48000, float) | opusenc, as lib/relayplayer.js opusArgs.
+  1.4.56 THIS PHONE AS LYRION'S PLAYER, FROM INSIDE LYRION (`Relay.pm` = lib/relayplayer.js, `Phones.pm` = lib/phoneplayers.js +
+  relayrecover, `Slimproto.pm` = lib/slimproto.js, held by lib/plugin-parity-relay.test.js; routes ApiPhone.pm): a Slimproto
+  CLIENT socket to this Lyrion's own 3483, on Lyrion's loop — every socket non-blocking and registered idle (1), the stream
+  request in ONE write (Lyrion reads a request blocking). Which track a strm s is: Lyrion's own streamingSong (seekdata = part-way,
+  no id). The event channel is SSE held open from a raw route (`__raw`; `addHTTPResponse(…, more 1)`, a ping every 15 s: Lyrion
+  closes 75 s after the last write). The sandbox's test tracks last 2 s: use track 50 (45 s) for pause and seek.
   Bin/<arch>/opusenc are that run's artifact, never a binary built in a sandbox or by hand.
   THE PORT (item 70, owner: no container, the plugin on every OS Lyrion runs on; plugin versions stay 1.4.x until it is
   done, then v1.5.0): the server's logic is PORTED to the plugin's Perl, module by module. Every pure module ported is a

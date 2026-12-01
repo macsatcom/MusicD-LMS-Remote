@@ -35,6 +35,7 @@ package Slim::Web::Pages;            our %raw; sub addRawFunction { my ($c, $re,
 package Slim::Utils::Log;            sub addLogCategory { bless {}, 'Slim::Utils::Log' } sub warn { } sub is_info { 0 }
 package Slim::Utils::PluginManager;  sub isEnabled { $enabled{$_[1]} }
 package Slim::Utils::Timers;         sub setTimer { my ($obj, $when, $sub) = @_; push @timers, $sub }
+package Slim::Web::HTTP;              sub addCloseHandler { }
 
 package MockRequest;
 sub new { my ($c, %p) = @_; bless { params => {%p}, results => {}, loops => {}, done => 0, processing => 0 }, $c }
@@ -86,7 +87,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.4.55' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.4.56' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;

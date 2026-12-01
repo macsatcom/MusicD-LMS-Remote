@@ -91,6 +91,24 @@ sub _seen {
 	delete $known{ shift @knownOrder } while @knownOrder > KNOWN_MAX;
 }
 
+# Which track Lyrion is streaming to the relay player [client] (Relay.pm, at its strm s): its id (a file's, or a streaming
+# track's, remembered so the phone may fetch it), or undef — also for a start part-way (a seek: its bytes aren't the
+# file's). Read from Lyrion's own streaming song (the server, outside Lyrion, guessed it from `status`: the playing row
+# for a fresh start, else the next; that guess named nothing on a skip, the old track's time still in the status).
+sub identify {
+	my ($client, $fresh, $cb) = @_;
+	my $song = eval { $client->streamingSong };
+	my $track = $song && eval { $song->currentTrack };
+	return $cb->(undef) unless $track;
+	my $seek = eval { $song->seekdata };
+	return $cb->(undef) if ref $seek eq 'HASH' && ($seek->{timeOffset} || $seek->{sourceStreamOffset});
+	my $url = eval { $track->url } // '';
+	my $tid = eval { $track->id };
+	my $id = own({ id => $tid, url => $url, remote => eval { $track->remote } ? 1 : 0 });
+	if (!defined $id) { my ($sid, $surl) = streamOf($url); if ($sid) { _seen($sid, $surl, $client->id); $id = $sid } }
+	$cb->($id);
+}
+
 sub ahead {
 	my ($client, $count, $opus, $cb) = @_;
 	my $n = int($count || 0); $n = 0 if $n < 0; $n = 50 if $n > 50;
