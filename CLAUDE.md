@@ -432,6 +432,8 @@ tags, no automatic releases, no cluttered history.
   local()). 1.4.5–1.4.6 (`Browse.pm` = lib/browse.js, `ApiBrowse.pm`): artist pages, stats, genres, decades, unplayed, random
   walls, Recently played, Album of the Day (homepicks `stable` ported: home-picks in the store, held while a server mirrors),
   More by, merges list, search status (1.4.7). A value JavaScript leaves UNDEFINED is left out in Perl too (`exists`), not null.
+  1.4.8 favourites (`Favourites.pm`, keyFor's 4th copy); 1.4.9 stored playlists (`Playlists.pm` = lib/playlistsview.js,
+  `ApiPlaylists.pm`). PERL PRECEDENCE: `=~` binds tighter than `.` — write `('' . $x) =~ /…/`, never `'' . $x =~ /…/`.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
