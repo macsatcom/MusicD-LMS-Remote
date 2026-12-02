@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed: Mallard's Update Now opens Android's Downloads in front of the app once the new version has downloaded and
+  checked out, so one tap installs it — no hunting in Files (item 92).
 - Changed: Mallard's settings pages look alike — every row the same height with its switch, button or list centred,
   every button one width with short words (Check, Back up, Rescan, Sign in, Clear, Update), every list one width with
   its caret; lists still open Android's own picker (item 90).

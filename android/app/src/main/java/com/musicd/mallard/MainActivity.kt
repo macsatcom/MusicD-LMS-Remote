@@ -74,6 +74,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     override fun onResume() {
         super.onResume()
         NativeShell.onScreen.value = true
+        AppUpdate.resumed(this)
         if (!::reach.isInitialized) return
         AppLog.onScreenAt = SystemClock.elapsedRealtime()
         AppLog.line("APP", "on screen")
@@ -84,6 +85,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     override fun onPause() {
+        AppUpdate.paused()
         NativeShell.onScreen.value = false
         AppLog.line("APP", "off screen")
         if (::reach.isInitialized) { reach.paused(); Away.paused(); LocalMusic.foreground(this, false) }

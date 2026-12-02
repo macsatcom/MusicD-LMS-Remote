@@ -129,16 +129,41 @@ object AppUpdate {
                     cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
                 }
                 if (status != DownloadManager.STATUS_SUCCESSFUL) { toast(app, "Mallard ${r.version} didn't download — try Update Now again"); return }
-                if (r.sha256.isEmpty()) return
+                if (r.sha256.isEmpty()) { ready(r); return }
                 work.execute {
                     // read through the download service (a shared folder's file isn't Mallard's to open by its path)
                     val ok = runCatching { sha256(ParcelFileDescriptor.AutoCloseInputStream(dm.openDownloadedFile(id))) == r.sha256.lowercase() }.getOrDefault(false)
-                    if (!ok) main.post { runCatching { dm.remove(id) }; toast(app, "The download of Mallard ${r.version} didn't check out, so it was removed — try again") }
+                    main.post { if (ok) ready(r) else { runCatching { dm.remove(id) }; toast(app, "The download of Mallard ${r.version} didn't check out, so it was removed — try again") } }
                 }
             }
         }
         androidx.core.content.ContextCompat.registerReceiver(app, receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
             androidx.core.content.ContextCompat.RECEIVER_EXPORTED)   // the download service's broadcast
+    }
+
+    /** The download that checked out and waits to be shown, and the screen Mallard is on (resumed/paused). */
+    private var waiting: MallardRelease? = null
+    private var front: java.lang.ref.WeakReference<Activity>? = null
+
+    /**
+     * The download is ready: Android's Downloads comes up IN FRONT of Mallard with the file at the top (owner, 2 Dec: the
+     * browser's download used to open in front; the notification alone left the owner hunting in Files). A tap there
+     * installs it — Android's Downloads/Files app is the installer's source, NEVER Mallard (no REQUEST_INSTALL_PACKAGES:
+     * Play Protect). Mallard not on screen: shown when it next is.
+     */
+    private fun ready(r: MallardRelease) { waiting = r; front?.get()?.let { show(it) } }
+
+    /** MainActivity.onResume / onPause. */
+    fun resumed(a: Activity) { front = java.lang.ref.WeakReference(a); show(a) }
+    fun paused() { front = null }
+
+    private fun show(a: Activity) {
+        val r = waiting ?: return
+        if (gone(a)) return
+        waiting = null
+        runCatching { a.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onSuccess { toast(a, "Mallard ${r.version} has downloaded — tap mallard-${r.version}.apk to install it") }
+            .onFailure { toast(a, "Mallard ${r.version} has downloaded — tap Android's notification to install it") }
     }
 
     private fun sha256(stream: java.io.InputStream): String {

@@ -1115,3 +1115,8 @@ archives of 8 MB — was already in place on both the server and the plugin):
     pages added between rows are gone), every button one width (96) with short words ("Check", "Back up", "Rescan",
     "Sign in", "Clear", "Update" — the version stays in the line under it) and every list one width (170, its caret
     always shown; a long choice ends in "…"). A tap on a list still opens Android's own list: *on dev (testing).*
+92. **An update doesn't open once downloaded** (owner, 2 Dec): since Update Now went through Android's download
+    service (method b) nothing came up when it finished; the owner had to find the file in Files. The browser's download
+    (before) showed its own Open in front of the app. Now, once the download checks out, Android's Downloads opens in
+    front of Mallard (or when Mallard is next on screen) with the file at the top: one tap installs it. Android's
+    Downloads/Files app does the install, never Mallard (no REQUEST_INSTALL_PACKAGES): *on dev (testing).*
