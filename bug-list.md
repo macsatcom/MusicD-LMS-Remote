@@ -1067,7 +1067,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     fixed with 78: *on dev (testing).*
 75. **[3] ListenBrainz Fresh Releases → Created for you → playlists**: a playlist's cover is a grid of its first four
     albums' covers, small in the list and large on its page (the album view).
-76. **[4] An artist's albums in a chosen order** (selectable, or by date).
+76. **[4] An artist's albums in a chosen order** (selectable, or by date). Newest first (the default), Oldest first or A–Z
+    (`/api/artist-albums?sort=`; web artist-sort.js, Mallard ArtistSort + the Discography tab's list), kept on the
+    device: *on dev (testing).*
 77. **[5] The year under album tiles**, as an option — and further optional fields on album grids.
 78. **[6] Every genre of an album** (owner's question: one genre or several? Lyrion keeps several per track, split on
     ";" — Roon's Style, as Picard writes it; Mallard used one): the Shelf and the Library's Focus see them all, and the
@@ -1089,7 +1091,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
 82. **[10] Bookmarks**, Roon's logic and style (the Roon build's).
 83. **[11] Tags**, Roon's logic and style.
 84. **[15] Channel count** in the Library's and the Shelf's Focus.
-85. **[16] Sort by release date, the exact date** (day/month/year), newest or oldest first.
+85. **[16] Sort by release date, the exact date** (day/month/year), newest or oldest first. Lyrion keeps a year only, and
+    Music & Artist Information has no release date (its album menu is the review and the cover); the date can come from
+    MusicBrainz by the album's release id (Lyrion's tag M), through the one MusicBrainz gate.
 86. **[17] The web page on phones and tablets matches the app, screen by screen** (desktops later): e.g. the app's
     mini transport is a solid docked bar where the web page floats a pill; the app's Library Focus and Sort are pills
     at the top right where the web page has text on the left.

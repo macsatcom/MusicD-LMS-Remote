@@ -55,9 +55,9 @@ class ArtistsWallTest {
         var asked = ""
         val lib = LibraryClient { asked = it; JSONObject("""{"artist":"Airbag","primary":[],"featured":[],"note":"2011"}""") }
         assertEquals("2011", lib.artistAlbums(opened[1]).note)
-        assertEquals("/api/artist-albums?artist=Airbag", asked)
+        assertEquals("/api/artist-albums?artist=Airbag&sort=year", asked)   // newest first unless asked (item 76)
         lib.artistAlbums("Yes")
-        assertEquals("/api/artist-albums?artist=Yes", asked)
+        assertEquals("/api/artist-albums?artist=Yes&sort=year", asked)
         // An album says whose it is, for its page's link to its artist.
         val al = AlbumSummary.parse(JSONObject("""{"offset":4,"title":"Libre","subtitle":"Airbag","artist_id":9,"artist_note":"2011"}"""))
         assertEquals(9L to "2011", al.artistId to al.artistNote)

@@ -877,7 +877,7 @@ app.get("/api/artist-albums", async (req, res) => {
       }
     } catch (e) { if (DEBUG) console.error("[artist-albums] LMS contributor pass failed:", e.message); }
   }
-  res.json(browse.artistAlbums(index, artist, lmsIds, albumOut));
+  res.json(browse.artistAlbums(index, artist, lmsIds, albumOut, String(req.query.sort || "year")));   // item 76: the owner's order
 });
 
 

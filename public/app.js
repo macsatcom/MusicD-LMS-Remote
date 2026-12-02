@@ -7687,14 +7687,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       .catch(() => { /* header is enrichment — the album grid stands alone */ });
 
     try {
-      const r = await fetch("/api/artist-albums?artist=" + encodeURIComponent(artistName));
+      const r = await fetch("/api/artist-albums?artist=" + encodeURIComponent(artistName) + (window.__artistSortParam ? window.__artistSortParam() : ""));   // item 76: its order (artist-sort.js)
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
       const total = j.primary.length + j.featured.length;
 
       if (countBar) {
         countBar.innerHTML =
-          `<span class="count-text">${total} album${total !== 1 ? "s" : ""} · ${esc(artistName)}</span>`;
+          `<span class="count-text">${total} album${total !== 1 ? "s" : ""} · ${esc(artistName)}</span>`; if (total > 1 && window.__artistSortPill) window.__artistSortPill(countBar, () => showArtistAlbums(artistName));
       }
 
       if (!total) {

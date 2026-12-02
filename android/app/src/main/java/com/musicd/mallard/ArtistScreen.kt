@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -30,6 +31,7 @@ import com.musicd.mallard.client.AlbumSummary
 import com.musicd.mallard.client.ArtistAct
 import com.musicd.mallard.client.Retry
 import com.musicd.mallard.client.Failure
+import com.musicd.mallard.client.ArtistSort
 import com.musicd.mallard.client.LibraryClient
 import com.musicd.mallard.client.NavItem
 import com.musicd.mallard.client.NavList
@@ -69,6 +71,8 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
     var similar by remember(asked) { mutableStateOf(kept?.similar) }
     var similarAlbums by remember(asked) { mutableStateOf(kept?.similarAlbums.orEmpty()) }
     var tab by rememberSaveable(asked) { mutableStateOf("overview") }   // every page opens on Overview
+    val sortPrefs = remember { context.getSharedPreferences("artist_page", android.content.Context.MODE_PRIVATE) }
+    var order by remember { mutableStateOf(ArtistSort.of(sortPrefs.getString("sort", null))) }   // item 76: the owner's order, kept on this phone
     var aboutDone by remember(asked) { mutableStateOf(kept?.about != null) }
     var bioDone by remember(asked) { mutableStateOf(kept?.bio != null) }
     fun keep(change: (ArtistPage) -> ArtistPage) = ArtistPages.kept.update(key, ArtistPage(), change)
@@ -98,11 +102,11 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
         }
         if (kept?.albums != null && ArtistPages.kept.fresh(key)) { whoTheyAre(); return@LaunchedEffect }   // the rest as it was, and recent
         // Asked again a few times when the server isn't reached (a dropped connection, the server restarting; item 133).
-        var got = withContext(Dispatchers.IO) { runCatching { lib.artistAlbums(asked) } }
+        var got = withContext(Dispatchers.IO) { runCatching { lib.artistAlbums(asked, order) } }
         var tries = 0
         while (got.isFailure && tries < 3 && got.exceptionOrNull()?.let(Failure::unreachable) == true) {
             delay(Retry.ms(++tries))
-            got = withContext(Dispatchers.IO) { runCatching { lib.artistAlbums(asked) } }
+            got = withContext(Dispatchers.IO) { runCatching { lib.artistAlbums(asked, order) } }
         }
         // Asked afresh: kept from now, the rest of what was kept drawn until its answer replaces it.
         got.onSuccess { albums = it; failed = null; ArtistPages.kept.put(key, (ArtistPages.kept.get(key) ?: ArtistPage()).copy(albums = it)) }
@@ -116,6 +120,15 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
                 withContext(Dispatchers.IO) { runCatching { lib.artistSimilarAlbums(name) }.getOrNull() }?.takeIf { it.error == null }?.albums?.let { got -> similarAlbums = got; keep { it.copy(similarAlbums = got) } }
             }
         }
+    }
+    // Another order chosen (item 76): the albums asked for again in it.
+    val orderSeen = remember { order }
+    LaunchedEffect(order) {
+        if (order == orderSeen && albums != null) return@LaunchedEffect
+        val c = client() ?: return@LaunchedEffect
+        val lib = LibraryClient { c.getJson(it) }
+        withContext(Dispatchers.IO) { runCatching { lib.artistAlbums(asked, order) }.getOrNull() }
+            ?.let { got -> albums = got; ArtistPages.kept.put(key, (ArtistPages.kept.get(key) ?: ArtistPage()).copy(albums = got)) }
     }
     // The biography: asked for only when About is opened, or for its portrait when the server has no picture of
     // their own; one of their own albums pins the lookup.
@@ -136,7 +149,7 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
         if (LibraryLive.moves == movesSeen) return@LaunchedEffect
         val c = client() ?: return@LaunchedEffect
         val lib = LibraryClient { c.getJson(it) }
-        withContext(Dispatchers.IO) { runCatching { lib.artistAlbums(asked) }.getOrNull() }
+        withContext(Dispatchers.IO) { runCatching { lib.artistAlbums(asked, order) }.getOrNull() }
             ?.let { got -> albums = got; ArtistPages.kept.put(key, (ArtistPages.kept.get(key) ?: ArtistPage()).copy(albums = got)) }
         withContext(Dispatchers.IO) { runCatching { lib.artistAbout(asked) }.getOrNull() }?.let { got -> about = got; keep { it.copy(about = got) } }
     }
@@ -196,6 +209,11 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
             ArtistHero(about, bio, client, onPlay = if (playable.isNotEmpty()) ::playArtist else null, onGenre = { onPage("genre", it) },
                 kept = kept?.portrait, onPortrait = { p -> keep { it.copy(portrait = p) } })
             ArtistTabRow(tab) { tab = it }
+            if (tab == "discography") androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
+                SelectBox(choiceWords(ArtistSort.CHOICES, order), ArtistSort.CHOICES, Modifier, Modifier.clickable {
+                    pickChoice(context, ArtistSort.CHOICES, order) { v -> order = v; sortPrefs.edit().putString("sort", v).apply() }
+                })
+            }
             when (tab) {
                 "overview" -> OverviewAlbums(playable, prefs, coverPx, client, onOpen = { i -> onAlbum(playable[i].offset, zone, NavList(playable.map { NavItem(it.offset, it.title) }, i)) },
                     onSeeAll = { tab = "discography" })

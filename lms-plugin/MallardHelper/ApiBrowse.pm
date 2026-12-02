@@ -63,7 +63,7 @@ sub _artistAlbums {
 				push @ids, map { "$_->{id}" } @{ $albums->getResult('albums_loop') || [] };
 			}
 		}
-		$done->(200, Plugins::MallardHelper::Browse::artistAlbums($ix, $artist, \@ids));
+		$done->(200, Plugins::MallardHelper::Browse::artistAlbums($ix, $artist, \@ids, _one($q->{sort})));   # item 76: the owner's order
 	});
 }
 

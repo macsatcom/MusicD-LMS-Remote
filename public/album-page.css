@@ -179,3 +179,6 @@
 /* The heart's place while the album's service hasn't it in its library: ⊕, which adds it (streaming-lib.js) */
 .modal:not(.np-mode) .modal-action-row .modal-fav.svc-add svg, .modal-fav.svc-add .lbl { display: none; }
 .modal:not(.np-mode) .modal-action-row .modal-fav.svc-add::after { content: "\2295"; font-size: 24px; line-height: 1; color: var(--accent-text, var(--accent)); }
+
+/* The artist page's Sort button beside its count (artist-sort.js, item 76): at the row's far end. */
+#content-count .artist-sort-btn { margin-left: auto; flex: 0 0 auto; }
