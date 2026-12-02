@@ -12,7 +12,7 @@ object UpdateWords {
     fun lyrion(j: JSONObject?): Boolean = j?.optString("via") == "lyrion"
 
     /** The row's name. */
-    fun title(j: JSONObject?): String = if (lyrion(j)) "Mallard in Lyrion" else "Server"
+    fun title(j: JSONObject?): String = if (lyrion(j)) "Mallard Plugin" else "Server"
 
     /** The line under it: the version, and whether a newer one is on offer (or why not). */
     fun note(j: JSONObject?): String {
@@ -32,6 +32,6 @@ object UpdateWords {
 
     /** Home's notice for version [v]: its headline and the line under it. */
     fun offer(j: JSONObject?, v: String): Pair<String, String> =
-        if (lyrion(j)) "Mallard in Lyrion $v is available" to "Update it from Settings → System: Lyrion fetches it and restarts."
+        if (lyrion(j)) "Mallard Plugin $v is available" to "Update it from Settings → System: Lyrion fetches it and restarts."
         else "Mallard server $v is available" to "Update the server from Settings → System."
 }

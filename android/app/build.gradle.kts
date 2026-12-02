@@ -27,7 +27,7 @@ android {
         val mallardBase = 8
         val testBuild = System.getenv("MALLARD_TEST_BUILD")?.toIntOrNull()?.takeIf { it in 1..998 }
         versionCode = mallardBase * 1000 + (testBuild ?: 999)
-        versionName = "0.8.0" + (testBuild?.let { "-t$it" } ?: "")
+        versionName = "0.7.1" + (testBuild?.let { "-t$it" } ?: "")
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=c++_static") } }
     }

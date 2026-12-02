@@ -1384,3 +1384,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     "- ", so a CHANGELOG entry wrapped onto indented lines lost the rest. It now joins an entry's wrapped lines back
     into one before it filters (a "Mallard" on a wrapped line counts) and keeps whole entries up to 1200 characters.
     lib/mallardnotes.test.js holds it. The published 0.7.0 offer keeps the cut notes until the next Mallard release.
+127. **"Mallard Plugin" and "Mallard App"** (owner, 2 Dec, a screenshot of Settings → System: "Change Mallard in Lyrion to
+    Mallard Plugin. Change Mallard to Mallard App"; the first item for Mallard App v0.7.1). The plugin's update row, its
+    version line and Home's offer say "Mallard Plugin" (core UpdateWords/SettingsLists.version = public/update-words.js
+    and app.js's version foot); the app's row, its version line, its update offer and download messages say "Mallard App"
+    (SettingsSystem, AppUpdate, core MallardRelease.offer). UpdateWordsTest, LyrionConnectTest, MallardReleaseTest and
+    lib/updatewords.test.js hold the words. Dev's app is 0.7.1 (versionName; mallardBase 8 keeps it over 0.7.0's 7999).

@@ -19,12 +19,12 @@ class UpdateWordsTest {
 
     @Test fun `in Lyrion it updates the plugin`() {
         val s = j("""{"current":"1.5.0","latest":"1.5.1","available":true,"channel":"release","via":"lyrion"}""")
-        assertEquals("Mallard in Lyrion", UpdateWords.title(s))
-        assertEquals("Mallard in Lyrion v1.5.0 · v1.5.1 is available", UpdateWords.note(s))
+        assertEquals("Mallard Plugin", UpdateWords.title(s))
+        assertEquals("Mallard Plugin v1.5.0 · v1.5.1 is available", UpdateWords.note(s))
         assertEquals("Updating — Lyrion downloads it and restarts by itself to finish", UpdateWords.applying(s))
-        assertEquals("Mallard in Lyrion 1.5.1 is available" to "Update it from Settings → System: Lyrion fetches it and restarts.", UpdateWords.offer(s, "1.5.1"))
-        assertEquals("Mallard in Lyrion v1.5.0 · up to date", UpdateWords.note(j("""{"current":"1.5.0","available":false,"via":"lyrion"}""")))
-        assertEquals("Mallard in Lyrion v1.5.0 · Accept Lyrion's warning about other people's plugins first",
+        assertEquals("Mallard Plugin 1.5.1 is available" to "Update it from Settings → System: Lyrion fetches it and restarts.", UpdateWords.offer(s, "1.5.1"))
+        assertEquals("Mallard Plugin v1.5.0 · up to date", UpdateWords.note(j("""{"current":"1.5.0","available":false,"via":"lyrion"}""")))
+        assertEquals("Mallard Plugin v1.5.0 · Accept Lyrion's warning about other people's plugins first",
             UpdateWords.note(j("""{"current":"1.5.0","available":false,"via":"lyrion","error":"Accept Lyrion's warning about other people's plugins first"}""")))
         assertEquals("…", UpdateWords.note(j("{}")))
     }

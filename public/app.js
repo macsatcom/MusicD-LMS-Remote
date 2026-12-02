@@ -6412,7 +6412,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       if (r.ok) {
         const s = await r.json();
         if (s && s.current) {
-          versionEl.textContent = (s.via === "lyrion" ? "Mallard in Lyrion v" : "Mallard server v") + s.current;   // Mallard's words (core SettingsLists.version)
+          versionEl.textContent = (s.via === "lyrion" ? "Mallard Plugin v" : "Mallard server v") + s.current;   // Mallard's words (core SettingsLists.version)
           versionLoaded = true;
         }
       }
