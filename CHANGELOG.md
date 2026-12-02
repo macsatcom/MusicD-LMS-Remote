@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Mallard away from home: losing the signal for a moment no longer stops the music (it was taken for coming home).
 - Changed - A Qobuz or TIDAL artist from Search opens Mallard's artist page, not the plugin's; an artist you don't have
   opens on their albums from your services (both apps; plugin 1.5.32).
 - Changed - Mallard: a Qobuz or TIDAL album's tracks no longer offer the plugin's own More menu.

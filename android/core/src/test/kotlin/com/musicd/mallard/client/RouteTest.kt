@@ -145,5 +145,12 @@ class RouteTest {
         assertNull(Route.notYet(away = false, viaEngine = false, engineForwarding = false, onVpn = false))
         assertNull(Route.notYet(away = false, viaEngine = true, engineForwarding = false, onVpn = false))
     }
+
+    @Test fun `a tunnel lost a moment while away stays away - the phone keeps playing (item 106)`() {
+        assertEquals(Route.TunnelStep.AWAY, Route.afterTunnelLook(up = true, wasAway = false))
+        assertEquals(Route.TunnelStep.AWAY, Route.afterTunnelLook(up = true, wasAway = true))
+        assertEquals(Route.TunnelStep.STAY_AWAY, Route.afterTunnelLook(up = false, wasAway = true))
+        assertEquals(Route.TunnelStep.HOME, Route.afterTunnelLook(up = false, wasAway = false))
+    }
 }
 

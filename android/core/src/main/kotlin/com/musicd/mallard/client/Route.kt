@@ -108,4 +108,20 @@ object Route {
      */
     fun awayBases(viaEngine: Boolean, engine: String, tailnet: String?): Pair<String?, List<String>> =
         (if (viaEngine) engine else tailnet) to listOfNotNull(engine, tailnet)
+
+    /** What a look away does with the tunnel's answer (owner, 2 Dec, item 106). */
+    enum class TunnelStep { AWAY, STAY_AWAY, HOME }
+    /** How soon the tunnel is looked at again after it didn't answer, away. */
+    const val TUNNEL_AGAIN_MS = 10_000L
+    /**
+     * The tunnel answered ([up]): away through it. It didn't, and the phone [wasAway] already: STILL AWAY — the phone's
+     * player keeps playing what it holds and the tunnel is looked at again (a mobile signal lost a minute used to mean
+     * "home": goodbye to Lyrion, the phone's player stopped with five tracks cached). It didn't, and the phone wasn't away
+     * yet: home, as before (nothing to keep playing).
+     */
+    fun afterTunnelLook(up: Boolean, wasAway: Boolean): TunnelStep = when {
+        up -> TunnelStep.AWAY
+        wasAway -> TunnelStep.STAY_AWAY
+        else -> TunnelStep.HOME
+    }
 }

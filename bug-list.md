@@ -1240,3 +1240,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     album's tracks; Play now / Play next / Add to queue stay.
 105. **A service's artist from Search opened the plugin's artist page**: it opens Mallard's artist page, as a library
     artist does (its albums from every service, item 32).
+106. **Away on mobile data, a signal lost for a moment stopped the music** (owner, 2 Dec, log 15:25: "I am not convinced it is
+    caching ahead … it could be detecting a poor signal … and cuts playback"). The cache was keeping tracks ahead; but when
+    the phone's Tailscale missed the server once (13:49), Away.kt set "home": goodbye to Lyrion and the phone's player
+    stopped (PhoneZone.goHome), five tracks cached, music back only at 13:54. Away, a tunnel that doesn't answer now keeps
+    the phone away and playing and is looked at again every 10 s (core Route.afterTunnelLook); only a phone not yet away is
+    left at home.
