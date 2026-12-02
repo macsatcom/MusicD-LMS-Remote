@@ -16,7 +16,10 @@
 .album-version-title { color: var(--text); font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .album-version-sub { color: var(--text-dim); font-size: 13px; }
 .album-version-row.is-current .album-version-sub { color: var(--accent-text, var(--accent)); }
-.version-add { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--text); font-size: 18px; cursor: pointer; }
+.version-add { flex: none; position: relative; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--text); cursor: pointer; }
+/* ＋ and − drawn as two bars at the circle's very centre (item 118: the typed signs sat off it) */
+.version-add::before, .version-add[data-sign="plus"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 2px; border-radius: 1px; background: currentColor; transform: translate(-50%, -50%); }
+.version-add[data-sign="plus"]::after { width: 2px; height: 14px; }
 @media (min-aspect-ratio: 9/10) and (min-width: 700px) and (min-height: 600px) {
   .modal:not(.np-mode) .album-versions:not(:empty) { display: block; grid-column: 1; grid-row: 8; }
 }

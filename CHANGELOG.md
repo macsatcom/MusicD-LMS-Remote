@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Web app, an album's Versions: the + and − sit at the centre of their circles (plugin 1.5.40).
 - Fixed - Web app, three-column album view on a tablet: About and the tracks end above the player and the bottom bar,
   so each column scrolls to its end on its own (plugin 1.5.39).
 - Fixed - A Qobuz album's details (Version, Genre, Duration, Released at…) are under About, not listed as numbered

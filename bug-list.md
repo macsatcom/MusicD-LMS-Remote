@@ -1292,3 +1292,6 @@ archives of 8 MB — was already in place on both the server and the plugin):
     release. The columns were sized for a 106px foot (album-page.css --av-foot), but in the touch layout the docked bar and
     the bottom row take 176 (touch-layout.css): their last 70px sat under them. The touch layout now gives the columns its
     own foot; lib/albumpage.test.js holds the two equal.
+118. **Versions' + and − off centre** (owner, 2 Dec, iPad, three-column album view): the signs were typed characters ("＋",
+    "−"), which each font places differently in the circle. Now drawn as two bars at its exact centre (artist-disc.css), the
+    button naming itself as before (aria-label).
