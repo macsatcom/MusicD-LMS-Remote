@@ -161,6 +161,13 @@ sub run {
 	list($pid, 0, sub { $go->() });
 }
 
+# A token's page read for the server's own screens (lib/apps.js browse): [cb]->(menu) or [cb]->(undef) (expired, no answer).
+sub browse {
+	my ($token, $pid, $start, $count, $cb) = @_;
+	my $act = _lookup($token) or return $cb->(undef);
+	run($act, $pid, $start, $count, sub { my $v = shift; $cb->($v ? $v->{menu} : undef) });
+}
+
 # The library album a row is (the MPP's per-plugin finders over the plugin's index [ix]).
 sub _albumOf {
 	my ($tag, $ix) = @_;

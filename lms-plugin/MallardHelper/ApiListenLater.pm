@@ -2,8 +2,9 @@ package Plugins::MallardHelper::ApiListenLater;
 
 # LISTEN LATER (SimonArnold002's Lyrion plugin), SERVED BY LYRION (bug-list item 70, Step 3), in lib/listenlater.js's shapes:
 #   GET  /mallard/api/listenlater                  { installed }: Lyrion's own `can listenlater add ?`, kept a minute
-#   GET  /mallard/api/listenlater/albums?list=     Home's Listen Later / Wish List / Played rows: the list's albums the library
-#                                                  holds, what it doesn't (`others`), and the plugin's own page (`page`)
+#   GET  /mallard/api/listenlater/albums?list=     Home's Listen Later / Wish List / Played rows: the list's saved albums in its
+#                                                  order (the library's tiles, else the plugin's own rows: MppLater::homeTiles),
+#                                                  what neither shows (`others`), and the plugin's own page (`page`)
 #   POST /mallard/api/listenlater/add  { offset, list }   an album page's "Add to Listen Later / Wish List"
 # The plugin's own verbs (`listenlater add`, no player) and menus are used as they are; nothing is written into it.
 
@@ -81,15 +82,19 @@ sub _albums {
 				my $ix = shift;
 				my $sec = Plugins::MallardHelper::MppLater::sectionsOf(Plugins::MallardHelper::MppLater::_loop($r))->{sections}[ $SECTION{$list} ];
 				my $find = Plugins::MallardHelper::MppLater::llAlbumFinder(sub { $ix ? $ix->{records} : [] }, sub { $ix ? Plugins::MallardHelper::Browse::findAlbumByName($ix, @_) : undef });
-				my (@albums, %seen);
-				my $others = 0;
-				for my $it (@{ $sec ? $sec->{rows} : [] }) {
-					my $rec = $find->('listenlater', $it);
-					unless ($rec) { $others++; next }
-					next if $seen{ $rec->{offset} }++;
-					push @albums, Plugins::MallardHelper::Views::albumOut($rec);
-				}
-				_folderPage($pid, $list, sub { $done->(200, { installed => \1, list => $list, albums => \@albums, others => $others, page => shift }) });
+				my $rows = $sec ? $sec->{rows} : [];
+				my @tiles = map { my $rec = $find->('listenlater', $_); $rec ? Plugins::MallardHelper::Views::albumOut($rec) : undef } @$rows;
+				_folderPage($pid, $list, sub {
+					my $page = shift;
+					my $answer = sub {
+						my $h = Plugins::MallardHelper::MppLater::homeTiles($rows, \@tiles, shift || []);
+						$done->(200, { installed => \1, list => $list, albums => $h->{albums}, others => $h->{others}, page => $page });
+					};
+					# the folder read only when a saved album isn't the library's: its rows carry the tokens that open the plugin's page
+					my $need = grep { !$tiles[$_] && ref $rows->[$_] eq 'HASH' && ($rows->[$_]{type} // '') eq 'playlist' } 0 .. $#$rows;
+					return $answer->([]) unless $page && $need;
+					Plugins::MallardHelper::ApiApps::browse($page->{go}, $pid, 0, Plugins::MallardHelper::MppLater::WHOLE, sub { my $m = shift; $answer->($m && $m->{rows}) });
+				});
 			});
 		});
 	});

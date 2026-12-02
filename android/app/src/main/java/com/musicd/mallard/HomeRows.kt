@@ -70,6 +70,8 @@ internal object HomeKept {
     var lbNewPage by mutableStateOf<String?>(null)
     /** Listen Later's lists' pages in Apps ("title\ntoken"), for their rows' titles (bug-list item 43). */
     val laterPages = androidx.compose.runtime.mutableStateMapOf<String, String?>()
+    /** Each list's saved albums the library hasn't: a tile's stand-in offset → the plugin's page for it ("title\ntoken", the newest answer's). */
+    val laterApps = androidx.compose.runtime.mutableStateMapOf<String, Map<Long, String>>()
     val genres = mutableStateListOf<GenreCard>()
     var genresNote by mutableStateOf<String?>(null)
     /** A row of the last visit's failed, worth asking again (item 157: Home asks again — [AskAgain] — rather than keep "Couldn’t load."). */
@@ -134,7 +136,8 @@ internal object HomeKept {
             scope.launch { hidingRow("favourites", lib) { it.favourites(30).albums } }
             scope.launch { hidingRow("history", lib) { it.history(30).albums } }
             // Listen Later's two lists (its LMS plugin, through the MPP): read every visit, so an album just added shows
-            for (list in listOf("later", "wishlist")) scope.launch { hidingRow(list, lib) { client.listenLaterRow(list).also { laterPages[list] = it.page }.albums } }
+            // (a saved album the library hasn't: the plugin's artwork, opening its page — laterApps, owner 2 Dec)
+            for (list in listOf("later", "wishlist")) scope.launch { hidingRow(list, lib) { client.listenLaterRow(list).also { laterPages[list] = it.page; laterApps[list] = it.apps }.albums } }
             // ListenBrainz For You: the plugin's own list for this room's player; kept as it was when the server can't say
             scope.launch {
                 val got = withContext(Dispatchers.IO) { runCatching { client.lbForYou(NativeShell.zone) } }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null }

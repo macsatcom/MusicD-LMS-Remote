@@ -1,7 +1,9 @@
 // @ts-check
 /*
  * home-later.js — Home's Listen Later and Wish List rows (owner request; Mallard's Home has the same two): the albums
- * on each of the Listen Later plugin's lists that the library holds, through the MPP's /api/listenlater/albums. Each
+ * on each of the Listen Later plugin's lists, through the MPP's /api/listenlater/albums: the library's open their album
+ * page, any other saved album (a release the library hasn't imported) carries the plugin's own artwork and opens the
+ * plugin's page for it, as Apps does (owner, 2 Dec: its `app`). Each
  * row hides itself while it has nothing (or LMS has no plugin), as Recently played does; switched off in Settings →
  * Home Screen it isn't asked at all. app.js's showHome calls window.__homeExtras(rowOn) on each visit.
  * Each title opens its list's own page as Apps shows it, the album grid (bug-list item 43: the answer's `page`). And the
@@ -23,6 +25,7 @@
       const j = await r.json();
       const albums = (j && j.albums) || [];
       pages[list] = (j && j.page) || null;
+      latest[id] = albums;   // a kept tile opens the newest answer's: tokens are new in every one (30 minutes each)
       draw(el, sec, albums);
     } catch (e) { /* the server away: what's painted stays */ }
   }
@@ -32,7 +35,11 @@
     sec.classList.remove("hidden");
     if (w.__showsAlready && w.__showsAlready(el, albums.map((a) => [a.offset, a.title, a.subtitle, a.image_key]))) return;
     el.innerHTML = "";
-    for (const a of albums) el.appendChild(w.__buildAlbumTile(a, () => w.__openAlbum(a, { source: "home", filter: null })));
+    albums.forEach((a, i) => el.appendChild(w.__buildAlbumTile(a, () => {
+      const now = (latest[el.id] && latest[el.id][i]) || a;
+      if (now.app) { if (w.__openAppPage) w.__openAppPage(now.app.title, now.app.go); }
+      else w.__openAlbum(now, { source: "home", filter: null });
+    })));
     if (w.__repaintFavMarks) w.__repaintFavMarks();
   }
   /** Favourites, the app's own (only those the library has: a tile that opens nothing would read as broken). */
@@ -47,6 +54,8 @@
     } catch (e) { /* the server away: what's painted stays */ }
   }
 
+  /** Each row's albums as last answered, by its element's id. @type {Record<string, any[]>} */
+  const latest = {};
   /** Each list's page in Apps (its title opens it). @type {Record<string, any>} */
   const pages = {};
   /** @param {string} id @param {() => void} go */

@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Home's Listen Later and Wish List rows also show saved albums that aren't in the library, with Listen
+  Later's own artwork; a tap opens Listen Later's page for that album (both apps; plugin 1.5.27).
+
 ## v1.5.26
 
 Mallard in Lyrion **v1.5.26** and the Mallard App **v0.6.0**. Update Mallard in Lyrion from Settings → System (or

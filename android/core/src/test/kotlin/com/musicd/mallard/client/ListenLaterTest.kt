@@ -28,6 +28,17 @@ class ListenLaterTest {
         assertEquals(null, ListenLaterRow.parse(JSONObject("""{"albums":[],"page":null}""")).page)
     }
 
+    @Test fun `a saved album the library hasn't is drawn with the plugin's artwork and opens its page`() {
+        val row = ListenLaterRow.parse(JSONObject("""{"albums":[{"offset":5,"title":"Both Sides of the Sky","subtitle":"Jimi Hendrix"},
+            {"title":"Only On Qobuz","subtitle":"Somebody","image_key":"url-abc","app":{"title":"Only On Qobuz","go":"t2"}},
+            {"title":"No token","app":{"title":"No token","go":""}}],"page":null}"""))
+        assertEquals(listOf(5L, ListenLaterRow.APP_BASE - 1), row.albums.map { it.offset })
+        assertEquals("url-abc", row.albums[1].imageKey)
+        assertEquals("Somebody", row.albums[1].subtitle)
+        assertEquals(mapOf(ListenLaterRow.APP_BASE - 1 to "Only On Qobuz\nt2"), row.apps)
+        assertTrue(row.albums[1].offset < -1_000_000L)   // never Music on device's -1, -2…
+    }
+
     @Test fun `the album page asks whether LMS has the plugin and remembers it`() {
         ListenLater.installed = false
         assertTrue(c.listenLaterInstalled())

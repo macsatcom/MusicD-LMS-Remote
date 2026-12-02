@@ -30,17 +30,40 @@ fun ServerClient.listenLaterAdd(offset: Long, list: String): String =
  */
 fun ServerClient.listenLaterAlbums(list: String): List<AlbumSummary> = listenLaterRow(list).albums
 
-/** A Listen Later list for Home: its albums, and its page in Apps ("title\ntoken", for the row's title; bug-list item 43). */
-data class ListenLaterRow(val albums: List<AlbumSummary>, val page: String?) { companion object }
+/**
+ * A Listen Later list for Home: its saved albums in the plugin's order, and its page in Apps ("title\ntoken", for the
+ * row's title; bug-list item 43). An album the library hasn't (owner, 2 Dec: a release not imported) is drawn with the
+ * plugin's own artwork under a stand-in offset ([APP_BASE] down, never a library's nor Music on device's) and opens the
+ * plugin's page for it: [apps] maps that offset to "title\ntoken".
+ */
+data class ListenLaterRow(val albums: List<AlbumSummary>, val page: String?, val apps: Map<Long, String> = emptyMap()) {
+    companion object {
+        /** Where the stand-in offsets start (Music on device's are -1, -2…). */
+        const val APP_BASE = -1_000_000_000L
+    }
+}
 
 /** The row for [list], as /api/listenlater/albums answers it. */
 fun ServerClient.listenLaterRow(list: String): ListenLaterRow = ListenLaterRow.parse(getJson("/api/listenlater/albums?list=" + list))
 
-/** [j] as the row: the albums the library holds, and the list's page when the server could name it. */
+/** [j] as the row: the saved albums (the library's, and the plugin's own for the rest), and the list's page when the server could name it. */
 fun ListenLaterRow.Companion.parse(j: JSONObject): ListenLaterRow {
     val a = j.optJSONArray("albums")
-    val albums = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let { o -> runCatching { AlbumSummary.parse(o) }.getOrNull() } }
+    val albums = mutableListOf<AlbumSummary>()
+    val apps = mutableMapOf<Long, String>()
+    if (a != null) for (i in 0 until a.length()) {
+        val o = a.optJSONObject(i) ?: continue
+        val app = o.optJSONObject("app")
+        val go = app?.optString("go").orEmpty()
+        if (app != null) {
+            if (go.isEmpty()) continue
+            val at = APP_BASE - i
+            val title = o.optString("title", "")
+            albums += AlbumSummary(at, title, o.optString("subtitle", ""), o.optString("image_key").takeIf { it.isNotEmpty() && !o.isNull("image_key") }, null, null, null, null)
+            apps[at] = app.optString("title").ifEmpty { title } + "\n" + go
+        } else runCatching { AlbumSummary.parse(o) }.getOrNull()?.let { albums += it }
+    }
     val p = j.optJSONObject("page")
     val page = p?.optString("go")?.takeIf { it.isNotEmpty() }?.let { (p.optString("title").ifEmpty { "Listen Later" }) + "\n" + it }
-    return ListenLaterRow(albums, page)
+    return ListenLaterRow(albums, page, apps)
 }

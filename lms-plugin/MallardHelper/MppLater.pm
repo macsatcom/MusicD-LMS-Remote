@@ -73,6 +73,34 @@ sub llAsAlbum {
 	return $out;
 }
 
+# Home's tiles for one list, in the plugin's order (lib/listenlater.js homeTiles; owner, 2 Dec): [rows] the section's saved
+# rows, [tiles] beside each the library's tile (an `offset`) or undef, [folder] the engine's rows of the list's folder. A
+# library album once; another saved album as its folder row, { title, subtitle, image_key, app => { title, go } }; a row
+# with neither counted in `others`.
+sub homeTiles {
+	my ($rows, $tiles, $folder) = @_;
+	my (@albums, %seen, %used);
+	my $others = 0;
+	for my $i (0 .. $#$rows) {
+		my ($it, $t) = ($rows->[$i], $tiles->[$i]);
+		if ($t) { push @albums, $t unless $seen{ _s($t->{offset}) }++; next }
+		unless (ref $it eq 'HASH' && _type($it) eq 'playlist') { $others++; next }
+		my $a = llAsAlbum($it);
+		my $title = _t($a->{mpp_title}) ? _s($a->{mpp_title}) : _first(_text($it));
+		my $sub = _t($a->{mpp_subtitle}) ? _s($a->{mpp_subtitle}) : '';
+		my ($j) = grep {
+			my $r = $folder->[$_];
+			!$used{$_} && ref $r eq 'HASH' && !_t($r->{album}) && _t($r->{go}) && _s($r->{title} // '') eq $title && _s($r->{subtitle} // '') eq $sub
+		} 0 .. $#$folder;
+		unless (defined $j) { $others++; next }
+		$used{$j} = 1;
+		my $r = $folder->[$j];
+		my ($cover) = _s($r->{image_path} // '') =~ m{^/music/([0-9a-f]+)/cover}i;   # a Lyrion cover id the image route serves
+		push @albums, { title => $title, subtitle => $sub, image_key => (_t($r->{image_key}) ? $r->{image_key} : $cover), app => { title => $title, go => $r->{go} } };
+	}
+	return { albums => \@albums, others => 0 + $others };
+}
+
 sub _loop { my $r = shift; ref $r eq 'HASH' && ref $r->{item_loop} eq 'ARRAY' ? $r->{item_loop} : [] }
 sub _win { my $r = shift; ref $r eq 'HASH' && ref $r->{window} eq 'HASH' ? $r->{window} : {} }
 
