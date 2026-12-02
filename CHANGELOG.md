@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed: an album has EVERY genre its tracks carry (Lyrion keeps several per track — Roon's Style, as Picard writes it),
+  its main one first: the Shelf's Genres and the Library's Focus count it under each, and the album page shows the main
+  genre beside its total time (Mallard's About lists them all). Mallard in Lyrion 1.5.3 (items 74, 78).
 - Fixed: Now playing's artwork no longer changes size with the track's name — the title always takes two lines (a
   longer one ends in …), in Mallard and the web page (item 81). Mallard in Lyrion 1.5.2.
 - Fixed: an album a plugin names (Listen Later, Listening History, Pitchfork Reviews, ListenBrainz Fresh Releases, a

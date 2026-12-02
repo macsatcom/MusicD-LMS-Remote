@@ -87,7 +87,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.5.2' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.5.3' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -248,8 +248,8 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 		[7, 30, 'c1', 1, 'aac', 256000, 1, 44100, undef, 1, 1, 1720000000]);
 	$dbh->do('INSERT INTO tracks_persistent (urlmd5, playcount, lastplayed) VALUES (?,?,?)', undef, @$_)
 		for (['a1', 3, 1730000000], ['a2', 4, 1731000000], ['b2', 1, 1725000000]);
-	$dbh->do('INSERT INTO genres VALUES (?,?)', undef, @$_) for ([1, 'Electronic'], [2, 'Ambient'], [3, 'Jazz']);
-	$dbh->do('INSERT INTO genre_track VALUES (?,?)', undef, @$_) for ([2, 2], [1, 2], [3, 6], [3, 7]);   # track 2 Ambient+Electronic: the lowest id
+	$dbh->do('INSERT INTO genres VALUES (?,?)', undef, @$_) for ([1, 'Electronic'], [2, 'Ambient'], [3, 'Jazz'], [4, 'Rock'], [5, 'Spoken']);
+	$dbh->do('INSERT INTO genre_track VALUES (?,?)', undef, @$_) for ([2, 2], [1, 2], [3, 6], [3, 7], [4, 1], [4, 2], [5, 3]);   # track 2 Ambient+Electronic: the lowest id
 
 	no warnings 'once';
 	*Slim::Schema::dbh = sub { $dbh };
@@ -276,6 +276,8 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 	ok('added: the earliest TRACK (a playlist file in the folder is not one)', $a->{added} == 1700000500);
 	ok('the first track\'s format: track 1, whatever order the rows come in', $a->{type} eq 'flc' && $a->{samplerate} == 44100 && $a->{samplesize} == 16 && $a->{tracknum} == 1 && $a->{bitrate} eq '1411kbps CBR');
 	ok('its genre as Lyrion names a track\'s: the lowest genre id (Electronic, not Ambient)', $a->{genre} eq 'Electronic');
+	ok('every genre of its tracks: the main one, then those on most tracks (Rock on two), never a playlist file\'s (' . join(',', @{ $a->{genres} || [] }) . ')',
+		join(',', @{ $a->{genres} || [] }) eq 'Electronic,Rock,Ambient');
 	ok('plays: its tracks\' summed, and the latest', $a->{playcount} == 7 && $a->{lastplayed} == 1731000000);
 	my $b = $by{20}{facts};
 	ok('a numbered track beats an unnumbered one, and disc 1 its disc 2 namesake', $b->{type} eq 'flc' && $b->{samplerate} == 96000 && $b->{samplesize} == 24 && $b->{genre} eq 'Jazz');   # track 6 (disc 1) is Jazz; track 5 (disc 2) has none

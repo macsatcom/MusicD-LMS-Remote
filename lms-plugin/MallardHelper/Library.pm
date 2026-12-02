@@ -18,6 +18,7 @@ use strict;
 
 use Slim::Control::Request;
 use Slim::Utils::Log;
+use Plugins::MallardHelper::AlbumGenres;
 
 use constant MAX  => 1000;
 use constant TAGS => 'laySjeEMKgGwW';
@@ -63,7 +64,7 @@ sub _albums {
 
 my $AUDIO = q{tracks.audio = 1 AND tracks.content_type NOT IN ('cpl', 'src', 'ssp', 'dir')};
 
-# Albums [ids] → { id => { added, type, bitrate, samplerate, samplesize, tracknum, genre, playcount, lastplayed } }.
+# Albums [ids] → { id => { added, type, bitrate, samplerate, samplesize, tracknum, genre, genres, playcount, lastplayed } }.
 sub facts {
 	my $ids = shift;
 	return {} unless $ids && @$ids;
@@ -113,6 +114,18 @@ sub facts {
 			next if $had{$r->[0]}++;   # the lowest genre id, as Track::genrename (tag g) picks it
 			$f{$trackOf{$r->[0]}}{genre} = $r->[1];
 		}
+	}
+	# EVERY genre of its tracks (items 74/78): the main one first, then those on most tracks (AlbumGenres.pm)
+	my $all = eval { $dbh->selectall_arrayref(qq{
+		SELECT tracks.album, genres.name, COUNT(*) FROM tracks JOIN genre_track ON genre_track.track = tracks.id
+		JOIN genres ON genres.id = genre_track.genre WHERE tracks.album IN ($in) AND $AUDIO
+		GROUP BY tracks.album, genres.id ORDER BY tracks.album, genres.id
+	}, undef, @$ids) } || [];
+	my %counts;
+	push @{ $counts{$_->[0]} }, [ $_->[1], 0 + $_->[2] ] for @$all;
+	for my $album (keys %counts) {
+		my $a = $f{$album} ||= {};
+		$a->{genres} = Plugins::MallardHelper::AlbumGenres::orderGenres($a->{genre}, $counts{$album});
 	}
 	return \%f;
 }

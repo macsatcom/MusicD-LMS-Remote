@@ -568,9 +568,9 @@ function readAddedCache(sig) {
   try {
     const j = JSON.parse(fs.readFileSync(ADDED_CACHE_FILE, "utf8"));
     if (!j || j.sig !== sig || !j.added) return null;
-    // `format` (with each album's genre, `withGenre`) came later than `added`: an older cache re-sweeps for them.
+    // `format` (with each album's genres, `withGenres`) came later than `added`: an older cache re-sweeps for them.
     return { added: new Map(Object.entries(j.added)),
-             format: j.format && j.withGenre ? new Map(Object.entries(j.format)) : null };
+             format: j.format && j.withGenres ? new Map(Object.entries(j.format)) : null };
   } catch (e) { return null; }
 }
 function writeAddedCache(sig, added, format) {
@@ -580,7 +580,7 @@ function writeAddedCache(sig, added, format) {
     const tmp = ADDED_CACHE_FILE + ".tmp";
     fs.writeFileSync(tmp, JSON.stringify({ sig, at: Date.now(),
       added: Object.fromEntries(added),
-      format: format ? Object.fromEntries(format) : undefined, withGenre: true }));
+      format: format ? Object.fromEntries(format) : undefined, withGenres: true }));
     fs.renameSync(tmp, ADDED_CACHE_FILE);
   } catch (e) { if (DEBUG) console.error("[index] added-time cache write failed:", e.message); }
 }
@@ -600,7 +600,7 @@ function stampAlbumFormats(map) {
     // one release and share it.
     const f = map.get(String(rec.id));
     if (!f) continue;
-    if (f.genre && !rec.genre) rec.genre = f.genre;   // LMS's albums query has no genre: the first track's (lib/lms.js)
+    require("./lib/albumgenres").stamp(rec, (id) => map.get(id));   // its genres, main first, a merged set's parts too (items 74/78)
     const q = albumQualityLabel(f);
     if (!q) continue;
     rec.quality = q;

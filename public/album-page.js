@@ -29,8 +29,8 @@
   }
 
   /**
-   * The facts line, as Mallard's CentredFacts: the year, the rate (hi-res marked) and the whole length, each only when
-   * known. @param {any} album /api/album's album @param {any[]} tracks its tracks
+   * The facts line, as Mallard's CentredFacts: the year, the rate (hi-res marked), the whole length and the main genre,
+   * each only when known. @param {any} album /api/album's album @param {any[]} tracks its tracks
    * @returns {{ text: string, q?: boolean }[]} the parts in order; q marks the rate's chip
    */
   function facts(album, tracks) {
@@ -39,6 +39,8 @@
     if (album && album.quality) out.push({ text: String(album.quality), q: true, hires: !!album.hires });
     const secs = (tracks || []).reduce((n, t) => n + (Number(t.length) > 0 ? Number(t.length) : 0), 0);
     if (secs > 0) out.push({ text: clock(secs) });
+    const genre = album && (album.genre || (Array.isArray(album.genres) && album.genres[0]));   // its main genre, beside the time (item 78)
+    if (genre) out.push({ text: String(genre) });
     return out;
   }
 

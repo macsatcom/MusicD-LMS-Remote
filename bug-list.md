@@ -1063,15 +1063,17 @@ The owner's list of 2 Dec (their numbers in brackets; 12 and 13 were done, 14 �
 archives of 8 MB — was already in place on both the server and the plugin):
 
 73. **[1] ListenBrainz Fresh Releases → Created for you → For You generates nothing; its Genre list is empty.**
-74. **[2] The Shelf's Genres look short under Rock, Metal…** Mallard keeps ONE genre per album (its first track's first);
-    see 78.
+74. **[2] The Shelf's Genres look short under Rock, Metal…** Mallard kept ONE genre per album (its first track's first);
+    fixed with 78: *on dev (testing).*
 75. **[3] ListenBrainz Fresh Releases → Created for you → playlists**: a playlist's cover is a grid of its first four
     albums' covers, small in the list and large on its page (the album view).
 76. **[4] An artist's albums in a chosen order** (selectable, or by date).
 77. **[5] The year under album tiles**, as an option — and further optional fields on album grids.
 78. **[6] Every genre of an album** (owner's question: one genre or several? Lyrion keeps several per track, split on
     ";" — Roon's Style, as Picard writes it; Mallard used one): the Shelf and the Library's Focus see them all, and the
-    album page shows the main genre beside the total time.
+    album page shows the main genre beside the total time. Each album now carries every genre of its tracks
+    (`genres`, lib/albumgenres.js = AlbumGenres.pm; the plugin reads genre_track for all its tracks), its main genre
+    first: *on dev (testing).*
 79. **[7] Multi-disc albums show split** (a user's screenshots): Mallard shows an album as Lyrion groups it — Mandarin's
     handling of multi-disc albums to be compared.
 80. **[8] Versions: better disambiguation, and TIDAL's copies missing** (screenshots).

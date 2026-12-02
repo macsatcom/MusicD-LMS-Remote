@@ -7,6 +7,7 @@ package Plugins::MallardHelper::Album;
 # pure half to the server's. Change one, change both.
 
 use strict;
+use Plugins::MallardHelper::AlbumGenres;
 use Plugins::MallardHelper::Layers;
 use Plugins::MallardHelper::Rows;
 
@@ -35,7 +36,8 @@ sub albumDetail {
 	return {
 		album => { offset => 0 + $rec->{offset}, title => $rec->{title}, subtitle => $rec->{subtitle}, image_key => $rec->{image_key}, year => $rec->{year},
 			merge_id => $rec->{mergeId} || undef, part_count => $rec->{partCount} || undef, main => (defined $rec->{versionOf} ? \0 : \1), versions => 0 + $versions,
-			quality => $rec->{quality} || undef, hires => ($rec->{hires} ? \1 : \0), edited => ($rec->{edited} ? \1 : \0), source => $rec->{source} || undef },
+			quality => $rec->{quality} || undef, hires => ($rec->{hires} ? \1 : \0), edited => ($rec->{edited} ? \1 : \0), source => $rec->{source} || undef,
+			genre => $rec->{genre} || undef, genres => Plugins::MallardHelper::AlbumGenres::genresOf($rec) },
 		tracks => [ map {
 			my $t = $_;
 			my $o = { track_id => $i++, title => $t->{title}, subtitle => $t->{artist} || '' };

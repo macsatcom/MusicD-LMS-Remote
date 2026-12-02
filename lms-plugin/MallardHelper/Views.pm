@@ -7,6 +7,7 @@ package Plugins::MallardHelper::Views;
 # the time are handed in.
 
 use strict;
+use Plugins::MallardHelper::AlbumGenres;
 use utf8;
 use POSIX qw(floor);
 use Plugins::MallardHelper::Fold;
@@ -49,7 +50,7 @@ sub _num { my $v = shift; return defined $v && $v ne '' ? $v + 0 : undef }
 sub facetDefs {
 	my ($now, $labelName) = @_;
 	return [
-		{ id => 'genre', label => 'Genre', values => sub { my $r = shift; $r->{genre} ? ["$r->{genre}"] : [] }, sort => 'count' },
+		{ id => 'genre', label => 'Genre', values => \&Plugins::MallardHelper::AlbumGenres::genresOf, sort => 'count' },   # every genre
 		{ id => 'source', label => 'Source', values => sub { [ '' . ($_[0]{source} || 'local') ] }, order => [qw(local qobuz tidal)], labels => sub { $SRC{$_[0]} || $_[0] } },
 		{ id => 'decade', label => 'Decade', values => sub { my $y = _num($_[0]{year}); defined $y && $y >= 1000 ? [ '' . floor($y / 10) * 10 ] : [] },
 			sort => 'numeric-desc', labels => sub { "$_[0]s" } },

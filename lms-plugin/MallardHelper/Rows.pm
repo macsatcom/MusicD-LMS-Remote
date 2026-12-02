@@ -11,6 +11,7 @@ use utf8;
 use Encode ();
 use MIME::Base64 ();
 use Plugins::MallardHelper::Albums;
+use Plugins::MallardHelper::AlbumGenres;
 
 sub _num { my $v = shift; return (defined $v && $v ne '' && $v =~ /^\s*-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?\s*$/i) ? $v + 0 : undef }
 
@@ -71,15 +72,15 @@ sub albumRecord {
 }
 
 # Each record's facts ([facts]: Lyrion album id → `mallard albums` facts) stamped on, as index.js stampAddedTimes and
-# stampAlbumFormats do: the added time; the genre when the record has none; the format and its badge when it has one.
+# stampAlbumFormats do: the added time; its genres (AlbumGenres.pm stamp); the format and its badge when it has one.
 sub stampFacts {
 	my ($records, $facts) = @_;
 	for my $rec (@$records) {
 		my $f = $facts->{ $rec->{id} } or next;
 		$rec->{addedAt} = $f->{added} + 0 if defined $f->{added};
-		next unless $f->{type} || $f->{samplerate} || $f->{genre};
+		Plugins::MallardHelper::AlbumGenres::stamp($rec, sub { $facts->{ $_[0] } });   # every genre, a merged set's parts too
+		next unless $f->{type} || $f->{samplerate};
 		my $fmt = { type => $f->{type} || undef, bitrate => $f->{bitrate} || undef, rate => _num($f->{samplerate}), bits => _num($f->{samplesize}) };
-		$rec->{genre} = $f->{genre} if $f->{genre} && !$rec->{genre};
 		my $q = Plugins::MallardHelper::Albums::albumQualityLabel($fmt) or next;
 		$rec->{quality} = $q;
 		$rec->{hires} = Plugins::MallardHelper::Albums::albumIsHiRes($fmt) ? 1 : 0;   # plain 1/0: a reference is always true

@@ -76,7 +76,7 @@ import com.musicd.mallard.client.albumLength
 /** The tabs, by the place their labels have in the contract: Mallard shows Tracks and About. */
 internal val ALBUM_TABS = listOf("tracks", "credits", "about", "versions")
 
-/** The date, the rate (its chip, hi-res in brass) and the length, centred under the cover. */
+/** The date, the rate (its chip, hi-res in brass), the length and the main genre, centred under the cover. */
 @Composable
 internal fun CentredFacts(a: Album, extras: AlbumExtras?) {
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
@@ -94,6 +94,7 @@ internal fun CentredFacts(a: Album, extras: AlbumExtras?) {
             }
         }
         if (length.isNotEmpty()) parts += { Text(length, color = dim, fontSize = 14.sp, lineHeight = 19.sp) }
+        a.genres.firstOrNull()?.let { g -> parts += { Text(g, Modifier.parity("album.genre.main"), color = dim, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1) } }   // its main genre, beside the time (item 78)
         parts.forEachIndexed { i, part -> if (i > 0) Text("·", color = dim, fontSize = 14.sp); part() }
     }
 }
