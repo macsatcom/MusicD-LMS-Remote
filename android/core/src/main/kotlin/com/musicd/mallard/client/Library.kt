@@ -154,8 +154,8 @@ data class AlbumPage(val albums: List<AlbumSummary>, val offset: Int, val total:
     }
 }
 
-/** One of an album's tracks: [length] in seconds, [subtitle] as the page shows it ("0:03"). */
-data class Track(val id: Long, val title: String, val subtitle: String, val length: Double, val quality: String?) {
+/** One of an album's tracks: [length] in seconds, [subtitle] as the page shows it ("0:03"); [disc] its disc, 0 where not said. */
+data class Track(val id: Long, val title: String, val subtitle: String, val length: Double, val quality: String?, val disc: Int = 0) {
     /** Its subtitle as the page splits it: who else is on it ("Artist B · 4:05" → "Artist B"), and its length ("4:05"). */
     val sub: String get() = split().first
     val lengthText: String get() = split().second
@@ -174,7 +174,7 @@ data class Track(val id: Long, val title: String, val subtitle: String, val leng
             val length = j.optDouble("length", 0.0).let { if (it.isNaN()) 0.0 else it }
             val artist = j.optString("subtitle", "")
             val sub = if (length > 0 && !Regex("\\d+:\\d{2}$").containsMatchIn(artist)) listOf(artist, NowPlayingView.clock(length)).filter { it.isNotEmpty() }.joinToString(" · ") else artist
-            return Track(j.optLong("track_id", at.toLong()), j.optString("title", ""), sub, length, j.str("quality"))
+            return Track(j.optLong("track_id", at.toLong()), j.optString("title", ""), sub, length, j.str("quality"), j.optInt("disc", 0))
         }
     }
 }

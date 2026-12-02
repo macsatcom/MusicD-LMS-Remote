@@ -772,6 +772,8 @@ tags, no automatic releases, no cluttered history.
   `AlbumWords.wide`/`columns` hold the same numbers, `shelf-open.css` too, and `lib/albumpage.test.js` /
   `AlbumWordsTest` run one table of screens. The 960px card and v1.0.85's full-bleed hero are GONE, so the two notes
   below (the split pill, the hero) describe history: the split pill survives only as app.js's fallback.
+  A set's DISCS tab (item 91; web `album-discs.js` hides the Tracks list's own rows, Mallard `AlbumDiscPills.kt` + core
+  `AlbumDiscs`, one table): shown only for two discs or more; a merged set's disc is its part's place (albumDetail `_disc`).
   A grid trap the e2e caught: a grid item sized by `aspect-ratio` alone, or a `-webkit-box` clamped title, tells the
   grid it is no height and everything below it slides up under it — say the cover's height outright.
 - The album screen's PLAYBACK ROW is the app-Favourite heart plus one split

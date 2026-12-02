@@ -1120,3 +1120,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     (before) showed its own Open in front of the app. Now, once the download checks out, Android's Downloads opens in
     front of Mallard (or when Mallard is next on screen) with the file at the top: one tap installs it. Android's
     Downloads/Files app does the install, never Mallard (no REQUEST_INSTALL_PACKAGES): *on dev (testing).*
+91. **A Discs tab for a set of discs** (owner, 2 Dec, Crossroads: "like versions, multi disc albums need a disc tab to
+    show each disc. Disc 1, Disc 2 etc."): Tracks keeps the whole list; a Discs tab (after Tracks, shown only when the
+    tracks span two discs or more) has pills Disc 1, Disc 2… and the chosen disc's tracks as Tracks draws them, numbered
+    from 1. A merged set's disc is its part's place (the server's and the plugin's albumDetail); a track whose disc isn't
+    said is on the one before it. Web `album-discs.js`, Mallard core `AlbumDiscs` (one table, lib/albumdiscs.test.js and
+    AlbumDiscsTest). Three columns (no tabs) still list every track: *on dev (testing).*

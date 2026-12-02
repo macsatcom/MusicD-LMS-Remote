@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.serviceLibrary
 import com.musicd.mallard.client.setServiceLibrary
 import com.musicd.mallard.client.Album
+import com.musicd.mallard.client.AlbumDiscs
 import com.musicd.mallard.client.AlbumWords
 import com.musicd.mallard.client.AlbumExtras
 import com.musicd.mallard.client.ArtistAct
@@ -91,6 +92,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
     val scope = rememberCoroutineScope()
     var zone by remember(offset) { mutableStateOf(zoneId) }
     var tab by remember(offset) { mutableStateOf("tracks") }
+    var discChosen by remember(offset) { mutableStateOf(0) }   // the Discs tab's disc (item 91): 0 = its first
     // Versions (item 33; AlbumVersions.kt): read when first shown, the Versions tab or three columns
     var versions by remember(offset) { mutableStateOf<List<com.musicd.mallard.client.AlbumVersion>?>(null) }
     var versionsFailed by remember(offset) { mutableStateOf<String?>(null) }
@@ -228,13 +230,13 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                     }
                 }
             }
-            fun LazyListScope.trackItems(a: Album, head: Boolean = true) {
+            fun LazyListScope.trackItems(a: Album, head: Boolean = true, only: List<Int>? = null) {
                 // The track playing, found by its title on this album (MusicD LMS says no track id for what plays).
                 val v = room.view
                 val playingId = if (v != null && v.album == a.album.title) a.tracks.indexOfFirst { it.title == v.title }.takeIf { it >= 0 }?.toLong() else null
                 val onPick = { i: Int -> val p = picks; picks = if (p == null) listOf(i) else if (i in p) (p - i).ifEmpty { null } else p + i }
                 val onPlay = { i: Int, kind: String, said: String -> play("$said: ${a.tracks[i].title}") { it.playTrack(offset, i, zone, kind) } }
-                albumTracks(a, playingId, room.view?.playing == true, picks, onPick, onPlay, head)
+                albumTracks(a, playingId, room.view?.playing == true, picks, onPick, onPlay, head, only)
             }
             val a = album
             // The foot keeps room for the mini player and the row; the head starts below the corner discs.
@@ -272,19 +274,26 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 val tabsScroll = androidx.compose.foundation.rememberScrollState()
                 val topPx = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.roundToPx() }   // pad's top: the corner buttons' room
                 val held = rememberHeldTabs(listState, topPx)
+                val discList = AlbumDiscs.list(a.tracks.map { it.disc })   // a set's discs: the Discs tab (item 91)
+                val shown = discChosen.takeIf { it in discList } ?: discList.firstOrNull() ?: 0
+                LaunchedEffect(discList.isEmpty()) { if (discList.isEmpty() && tab == "discs") tab = "tracks" }
                 LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = listState, contentPadding = pad) {
                     item { PhoneHead(a, cover, minOf(maxWidth * 0.67f, 300.dp), extras, onPage, badges = {
                         SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart))
                     }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
                     actionItem(a)
-                    phoneTabs(tab, versions?.size ?: 0, tabsScroll) { tab = it }
+                    phoneTabs(tab, versions?.size ?: 0, tabsScroll, discList.isNotEmpty()) { tab = it }
                     when (tab) {
                         "versions" -> albumVersions(versions, versionsFailed, client, onAlbum = { id -> onAlbum(id, zone) }, onPage = onPage)
                         "about" -> { aboutHead(a, extras, onPage); albumAbout(extras?.review, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl) }
+                        "discs" -> if (discList.isEmpty()) trackItems(a, head = false) else {
+                            discPills(discList, shown) { discChosen = it }
+                            trackItems(a, head = false, only = AlbumDiscs.tracks(a.tracks.map { it.disc }, shown))
+                        }
                         else -> trackItems(a, head = false)
                     }
                 }
-                HeldTabs(held, topPx, 64.dp, tab, versions?.size ?: 0, tabsScroll) { tab = it }
+                HeldTabs(held, topPx, 64.dp, tab, versions?.size ?: 0, tabsScroll, discList.isNotEmpty()) { tab = it }
             }
             // Back at the corner, over the glow.
             FilledIconButton(onClick = onBack, colors = disc, modifier = Modifier.parity("album.back", Contract.label("album.back")).padding(start = 12.dp, top = 12.dp).size(40.dp).align(Alignment.TopStart)) {

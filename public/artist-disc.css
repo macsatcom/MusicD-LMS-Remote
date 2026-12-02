@@ -30,3 +30,16 @@
 .backup-sub { color: var(--text-dim); font-size: 12px; }
 .backup-del { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: none; color: var(--text-dim); cursor: pointer; }
 .album-versions-line { color: var(--text-faint, var(--text-dim)); font-size: 11px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* "N versions" under a tile (item 64) */
+
+/* An album's Discs tab (album-discs.js, item 91): its pills over the Tracks list's own rows, the other discs' rows hidden.
+   One column only: three columns have no tabs and list every track. */
+.album-discs { display: none; }
+@media not all and (min-aspect-ratio: 9/10) and (min-width: 700px) and (min-height: 600px) {
+  .modal.album-tab-discs:not(.np-mode) .album-discs { display: flex; gap: 8px; overflow-x: auto; padding: 14px 0 6px; }
+  .modal.album-tab-discs:not(.np-mode) #modal-tracks li.disc-off { display: none; }
+}
+.album-disc {
+  flex: 0 0 auto; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: transparent;
+  color: var(--text-dim); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.album-disc.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }

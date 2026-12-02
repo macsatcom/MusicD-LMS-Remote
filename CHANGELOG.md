@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added: a Discs tab on the album page of a set of discs — Disc 1, Disc 2… each with its own tracks, numbered from 1;
+  Tracks still lists them all. A set Mallard merged by itself counts each part as a disc. Mallard in Lyrion 1.5.11
+  (item 91).
 - Fixed: Mallard's Update Now opens Android's Downloads in front of the app once the new version has downloaded and
   checked out, so one tap installs it — no hunting in Files (item 92).
 - Changed: Mallard's settings pages look alike — every row the same height with its switch, button or list centred,
