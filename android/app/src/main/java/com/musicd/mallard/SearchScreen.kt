@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -103,12 +104,15 @@ internal object SearchKept {
     var apps by mutableStateOf<List<com.musicd.mallard.client.SearchableApp>>(emptyList())
     val appHits = mutableStateMapOf<String, com.musicd.mallard.client.AppSearchHit>()
     var appsFor = ""
+    /** The words the grid was last taken to the top for, and whether it was dragged since (item 101). */
+    var topFor = ""
+    var dragged = false
     /** The apps still asked for the words typed (said under the field: "Searching Qobuz, TIDAL…"). */
     val asking = androidx.compose.runtime.mutableStateListOf<String>()
     /** The app whose own Search row opened the search: its section first. */
     var first: String? = null
 
-    fun reset(q: String) { typed = q; stop(); grid = LazyGridState(); focus = true; first = null }
+    fun reset(q: String) { typed = q; stop(); grid = LazyGridState(); focus = true; first = null; topFor = ""; dragged = false }
 
     /** The field emptied (the page's stopSearch): nothing found, nothing said. */
     fun stop() { lib = null; libFor = ""; status = ""; trouble = null; ext = null; favs.clear(); appHits.clear(); appsFor = ""; asking.clear() }
@@ -249,9 +253,15 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
         }
     }
 
-    // The keyboard goes when the results are dragged (item 99: with it up, the results sat under it until Enter was pressed)
-    val dragging = SearchKept.grid.isScrollInProgress
-    LaunchedEffect(dragging) { if (dragging) keyboard?.hide() }
+    // The results are dragged: the keyboard goes (item 99: with it up, the results sat under it until Enter was pressed),
+    // and they stay where they were taken (item 101)
+    LaunchedEffect(SearchKept.grid) {
+        SearchKept.grid.interactionSource.interactions.collect { if (it is androidx.compose.foundation.interaction.DragInteraction.Start) { keyboard?.hide(); SearchKept.dragged = true } }
+    }
+    // A search always starts at the top (owner, 2 Dec, item 101: "carl orf", "king" showed part way down the grid): a new
+    // search goes to the top, and stays there as its sections land (each lands where the grid was) until it is dragged.
+    LaunchedEffect(q) { if (SearchKept.topFor != q) { SearchKept.topFor = q; SearchKept.dragged = false; SearchKept.grid.scrollToItem(0) } }
+    LaunchedEffect(SearchKept.lib, SearchKept.appHits.size, SearchKept.ext, SearchKept.trouble) { if (!SearchKept.dragged && SearchKept.topFor == q) SearchKept.grid.scrollToItem(0) }
 
     fun openAlbum(albums: List<com.musicd.mallard.client.AlbumSummary>, i: Int) =
         onAlbum(albums[i].offset, zone, NavList(albums.map { NavItem(it.offset, it.title) }, i))
@@ -262,10 +272,14 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
         val stale = ext != null && ext.query != q
         val noMatch = q.isNotEmpty() && lib != null && SearchKept.libFor == q && lib.empty && ext == null && SearchKept.appHits.isEmpty()
         val banner = SearchKept.trouble ?: if (noMatch) "No matches for “$q”." to false else null
+        // The results start under the bar whatever it holds (item 101: its count line made it taller than the 79 kept for it,
+        // and the first row sat under it): its measured height, and the 15 below it the grid always had.
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        var barTop by remember { mutableStateOf(79.dp) }
         // A plugin's album opened from the results takes the screen, as in Apps (owner, 2 Dec: drawn over the results it
         // showed them through); the results' place is kept in SearchKept.grid for Back.
         val open = albumRow
-        if (open == null) LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize(), state = SearchKept.grid, contentPadding = PaddingValues(start = 14.dp, top = 79.dp, end = 14.dp, bottom = 164.dp),
+        if (open == null) LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize(), state = SearchKept.grid, contentPadding = PaddingValues(start = 14.dp, top = barTop, end = 14.dp, bottom = 164.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (banner != null || prefs.greeting) item("head", span = { GridItemSpan(maxLineSpan) }) {
                 Column {
@@ -320,7 +334,7 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
         if (open != null) { AppAlbumPage(open, zone, client, onAct = ::act, onMore = { t -> onPage("app-page", open.title + "\n" + t) }); WallBack { albumRow = null } }
         // the count, and the apps still asked, under the field (item 99: a service's answer can take seconds)
         val searching = SearchKept.asking.toList().takeIf { it.isNotEmpty() && q.isNotEmpty() }?.let { "Searching " + it.joinToString(", ") + "…" }
-        if (open == null) FieldBar(SearchKept.typed, listOfNotNull(SearchKept.status.ifEmpty { null }, searching).joinToString(" · "), onTyped = { SearchKept.typed = it }, onTyping = { typing = it }, onSearch = { keyboard?.hide() },
+        if (open == null) FieldBar(Modifier.onSizeChanged { with(density) { barTop = it.height.toDp() + 15.dp } }, SearchKept.typed, listOfNotNull(SearchKept.status.ifEmpty { null }, searching).joinToString(" · "), onTyped = { SearchKept.typed = it }, onTyping = { typing = it }, onSearch = { keyboard?.hide() },
             onClear = { if (SearchKept.typed.isEmpty()) onBack() else SearchKept.typed = "" })
         // Out of the keyboard's way while the field has it, as the page's (android.css, html.is-typing).
         if (!typing) Column(Modifier.align(Alignment.BottomCenter)) {
@@ -336,13 +350,13 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
  * under it once there is one (item 372: beside it, it took the field's width as it grew).
  */
 @Composable
-private fun FieldBar(typed: String, status: String, onTyped: (String) -> Unit, onTyping: (Boolean) -> Unit, onSearch: () -> Unit, onClear: () -> Unit) {
+private fun FieldBar(modifier: Modifier, typed: String, status: String, onTyped: (String) -> Unit, onTyping: (Boolean) -> Unit, onSearch: () -> Unit, onClear: () -> Unit) {
     val focus = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (SearchKept.focus) { SearchKept.focus = false; focus.requestFocus() } }
     val brass = MaterialTheme.colorScheme.primary
     val ring = Color(0x388B6FB0)   // the page's rgba(139,111,176,.22), three wide round the field
-    Column(Modifier.fillMaxWidth().background(paletteColor(Palette.BG_VEIL))) {
+    Column(modifier.fillMaxWidth().background(paletteColor(Palette.BG_VEIL))) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.parity("search.field").weight(1f).height(40.dp)
                 .drawBehind { if (focused) { val w = 3.dp.toPx(); drawRoundRect(ring, Offset(-w, -w), Size(size.width + 2 * w, size.height + 2 * w), CornerRadius(size.height)) } }

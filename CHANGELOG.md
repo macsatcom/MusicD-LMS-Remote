@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Mallard: a search's results start at the top, under the search bar, and stay there while they come in.
 - Changed - Search: each streaming service's artists come first, as round photos, then its albums; its results come sooner
   (its folders are read together). Mallard says which services are still searching, keeps what it shows when a request
   fails (away on mobile data) and asks again, and puts the keyboard away when you scroll the results (plugin 1.5.29).

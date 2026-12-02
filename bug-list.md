@@ -1221,3 +1221,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
     page, offers "Add to Listen Later" / "Add to Wish List" in its ⋯ as a library album does — POST
     /api/listenlater/add-album (lib/listenlater.js albumWords = MppLater::albumWords): the library's copy when it has it,
     else the album on its service, by its id where the row has one (TIDAL), else by names.
+101. **A search showed its results part way down** (owner, 2 Dec, "carl orf", "king": "search should just start at the top
+    of the screen all the time"): Mallard kept the grid's place from the last search, each section landed where the grid
+    was, and the count under the field made the bar taller than the 79 dp the grid left for it, so the first row sat under
+    it. A new search now goes to the top and stays there as its sections land until it is dragged, and the grid starts
+    under the bar's measured height.
+102. **Qobuz's ⊕ on a found album: "Qobuz didn't find that album"; ⋯ More is the plugin's own album screen** (owner, 2 Dec,
+    Carl Orff, Carmina Burana (Hi-Res)): a Qobuz search row has no id, so the album was looked for by its display names
+    (the plugin's " (Hi-Res)" title, every performer as the artist) and wasn't found; after adding it through ⋯ More (the
+    plugin's screen) the page still said ⊕. The album is now found by its Qobuz ID (Mallard helper's own Qobuz search,
+    title without the plugin's marks, one of the artists), so ⊕ adds it and the state is right. ⋯ More (the plugin's
+    album info, a second Add to favourites) is not offered on a Qobuz or TIDAL album: Mallard's ⊕ and artist link do it.
