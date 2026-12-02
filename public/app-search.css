@@ -4,3 +4,10 @@
 .app-search-wrap, .app-search-section { grid-column: 1 / -1; min-width: 0; }
 .app-search-section .album-grid { margin: 4px 0 10px; }
 .app-search-section .qb-nodes { margin: 0 0 14px; }
+/* a service's artists first (item 99, Mandarin's search): round photos 56 across in a sideways row, each name under it */
+.app-artists { display: flex; gap: 12px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; }
+.app-artists::-webkit-scrollbar { display: none; }
+.app-artist { flex: 0 0 68px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
+.app-artist-pic { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: var(--bg-elev-2); border: 1px solid var(--border); }
+.app-artist-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.app-artist-name { width: 68px; font-size: 12px; line-height: 15px; text-align: center; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

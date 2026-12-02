@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Search: each streaming service's artists come first, as round photos, then its albums; its results come sooner
+  (its folders are read together). Mallard says which services are still searching, keeps what it shows when a request
+  fails (away on mobile data) and asks again, and puts the keyboard away when you scroll the results (plugin 1.5.29).
 - Added - Add to Listen Later and Add to Wish List in ⋯ for a Qobuz or TIDAL album not in the library: on a search's album
   and on its album page (both apps; plugin 1.5.28).
 - Fixed - Mallard: a Qobuz or TIDAL album opened from Search no longer shows the results through it; Back returns to them.

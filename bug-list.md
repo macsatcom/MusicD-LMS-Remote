@@ -1212,6 +1212,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
     at a time (TIDAL's Everything, Playlists, Artists, Albums, Songs) — so with nothing in the library it looked as if
     Enter were needed. Each service's folders are now read at once, and its ARTISTS (Qobuz's folder by its artists.png,
     TIDAL's by its rows: a photo, one line, no url) lead its section as Mandarin's round photos, then its albums.
+    Owner, 2 Dec, away on mobile data with a log ("live, then nothing, then having to hit enter"): every search reached the
+    plugin and was answered in under 0.4 s; the phone's tunnel was down for a minute at 13:49. But Mallard BLANKED its
+    results when a request failed and never asked a service again, and the keyboard hid what was found until Enter put it
+    away. Now a failed request keeps what is shown ("Can't reach the server — trying again"), a service is asked twice more,
+    the services still searching are said under the field, and dragging the results puts the keyboard away.
 100. **Listen Later and Wish List for an album not in the library** (owner, 2 Dec): a search's album, or a plugin's album
     page, offers "Add to Listen Later" / "Add to Wish List" in its ⋯ as a library album does — POST
     /api/listenlater/add-album (lib/listenlater.js albumWords = MppLater::albumWords): the library's copy when it has it,

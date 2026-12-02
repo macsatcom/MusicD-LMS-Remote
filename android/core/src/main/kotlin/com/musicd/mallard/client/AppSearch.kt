@@ -13,9 +13,14 @@ import java.net.URLEncoder
 /** An app that may be searched: its tag and its name. */
 data class SearchableApp(val tag: String, val name: String)
 
-/** One app's answer to a search: [albums] as tiles (its album folder, peeked by the server, or its own album rows), [folders] as rows. */
-data class AppSearchHit(val tag: String, val name: String, val albums: List<AppRow>, val folders: List<AppRow>, val albumsTitle: String?, val albumsGo: String?) {
-    val empty: Boolean get() = albums.isEmpty() && folders.isEmpty()
+/**
+ * One app's answer to a search: [artists] first (the server's `artists`, lib/appsearch.js artistsOf; owner, 2 Dec, item 99,
+ * as Mandarin's: round photos in a row), then [albums] as tiles (its album folder, peeked by the server, or its own album
+ * rows), then [folders] as rows — the artists' folder not again (its strip is drawn).
+ */
+data class AppSearchHit(val tag: String, val name: String, val albums: List<AppRow>, val folders: List<AppRow>, val albumsTitle: String?, val albumsGo: String?,
+                        val artists: List<AppRow> = emptyList()) {
+    val empty: Boolean get() = albums.isEmpty() && folders.isEmpty() && artists.isEmpty()
 
     companion object {
         /** An album: the engine's album page, or a library album the MPP knows (lib/appsearch.js isAlbum). */
@@ -28,8 +33,11 @@ data class AppSearchHit(val tag: String, val name: String, val albums: List<AppR
             val rows = menu.rows.filter { !it.line && (it.kind != "text" || menu.rows.size == 1) }
             val peeked = j.optJSONObject("albums")
             val albums = peeked?.let { p -> AppMenu.parse(JSONObject().put("rows", p.optJSONArray("rows"))).rows.filter(::isAlbum) } ?: rows.filter(::isAlbum)
-            val hit = AppSearchHit(j.optString("tag"), j.optString("name", j.optString("tag")), albums.take(12), rows.filter { !isAlbum(it) },
-                peeked?.optString("title")?.ifEmpty { null }, peeked?.optString("go")?.ifEmpty { null })
+            val found = j.optJSONObject("artists")
+            val artists = found?.let { p -> AppMenu.parse(JSONObject().put("rows", p.optJSONArray("rows"))).rows.filter { it.go != null } }.orEmpty()
+            val shown = setOfNotNull(found?.optString("go")?.ifEmpty { null })   // the artists' folder: its strip is above (the albums' stays: all of them)
+            val hit = AppSearchHit(j.optString("tag"), j.optString("name", j.optString("tag")), albums.take(12), rows.filter { !isAlbum(it) && it.go !in shown },
+                peeked?.optString("title")?.ifEmpty { null }, peeked?.optString("go")?.ifEmpty { null }, artists.take(12))
             return hit.takeIf { !it.empty }
         }
 

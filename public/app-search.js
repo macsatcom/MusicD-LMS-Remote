@@ -5,7 +5,8 @@
  * results (app.js's search), every app LMS offers this room's player is searched with its OWN search, found by the server
  * (/api/search/apps, /api/search/app; lib/appsearch.js): each app a section of its own, drawn as it answers (a slow plugin
  * holds nothing up) with the Apps screen's own rows and tiles (apps-browser.js window.__appRows): the albums it found as
- * the Library's tiles, then its other folders (Artists, Tracks, Playlists…) as rows that open in the Apps sheet.
+ * the Library's tiles, then its other folders (Tracks, Playlists…) as rows that open in the Apps sheet. Its artists
+ * lead it (item 99, as Mandarin's): a row of round photos, the server's `artists` (lib/appsearch.js artistsOf).
  */
 (() => {
   "use strict";
@@ -28,7 +29,8 @@
     const isAlbum = (/** @type {any} */ r) => !!r.album_page || !!(r.album && Number.isInteger(r.album.offset));
     const albums = (res.albums ? res.albums.rows : rows.filter(isAlbum)).slice(0, 12);
     const folders = rows.filter((/** @type {any} */ r) => !isAlbum(r));
-    if (!albums.length && !folders.length) return null;
+    const artists = (res.artists && res.artists.rows) || [];
+    if (!albums.length && !folders.length && !artists.length) return null;
     const sec = document.createElement("div");
     sec.className = "app-search-section";
     sec.dataset.app = a.tag;
@@ -36,6 +38,7 @@
     hdr.className = "search-section-header app-search-head";
     hdr.textContent = a.name;
     sec.appendChild(hdr);
+    if (artists.length) sec.appendChild(artistRow(artists));   // its artists first, then its albums (item 99, Mandarin's)
     if (albums.length && w.__appRows) {
       const grid = document.createElement("div"); grid.className = "album-grid app-albums";
       for (const r of albums) grid.appendChild(w.__appRows.albumTile(r));
@@ -49,10 +52,29 @@
     }
     if (folders.length && w.__appRows) {
       const box = document.createElement("div"); box.className = "qb-nodes";
-      for (const r of folders) if (!(res.albums && r.go === res.albums.go)) box.appendChild(w.__appRows.line(r));
+      for (const r of folders) if (!(res.albums && r.go === res.albums.go) && !(res.artists && r.go === res.artists.go)) box.appendChild(w.__appRows.line(r));
       if (box.childNodes.length) sec.appendChild(box);
     }
     return sec;
+  }
+
+  /**
+   * A service's artists as Mandarin's search draws them (owner, 2 Dec, item 99): a row of round photos, each name under its
+   * own, scrolling sideways; a tap opens the plugin's page for the artist in the Apps sheet. @param {any[]} artists
+   */
+  function artistRow(artists) {
+    const row = document.createElement("div"); row.className = "app-artists";
+    for (const r of artists) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "app-artist";
+      const pic = document.createElement("span"); pic.className = "app-artist-pic";
+      const src = r.image_key ? "/api/image/" + encodeURIComponent(r.image_key) + "?size=112" : r.image_path || "";
+      if (src) { const img = document.createElement("img"); img.alt = ""; img.loading = "lazy"; img.src = src; img.onerror = () => img.remove(); pic.appendChild(img); }
+      const name = document.createElement("span"); name.className = "app-artist-name"; name.textContent = r.title || "";
+      b.append(pic, name);
+      b.addEventListener("click", () => { if (w.__appRows && r.go) w.__appRows.open(r.title || "", r.go); });
+      row.appendChild(b);
+    }
+    return row;
   }
 
   /**

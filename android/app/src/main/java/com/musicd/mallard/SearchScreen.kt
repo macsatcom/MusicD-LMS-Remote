@@ -103,13 +103,15 @@ internal object SearchKept {
     var apps by mutableStateOf<List<com.musicd.mallard.client.SearchableApp>>(emptyList())
     val appHits = mutableStateMapOf<String, com.musicd.mallard.client.AppSearchHit>()
     var appsFor = ""
+    /** The apps still asked for the words typed (said under the field: "Searching Qobuz, TIDAL…"). */
+    val asking = androidx.compose.runtime.mutableStateListOf<String>()
     /** The app whose own Search row opened the search: its section first. */
     var first: String? = null
 
     fun reset(q: String) { typed = q; stop(); grid = LazyGridState(); focus = true; first = null }
 
     /** The field emptied (the page's stopSearch): nothing found, nothing said. */
-    fun stop() { lib = null; libFor = ""; status = ""; trouble = null; ext = null; favs.clear(); appHits.clear(); appsFor = "" }
+    fun stop() { lib = null; libFor = ""; status = ""; trouble = null; ext = null; favs.clear(); appHits.clear(); appsFor = ""; asking.clear() }
 }
 
 /**
@@ -152,8 +154,9 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
             val got = r.getOrNull()
             if (got == null) {
                 val busy = (r.exceptionOrNull() as? ServerClient.ServerException)?.status == 503
-                SearchKept.lib = null; SearchKept.libFor = q
-                if (busy) { SearchKept.status = ""; SearchKept.trouble = "Reading your music library…" to true } else SearchKept.status = "search error"
+                // what is shown stays (owner, 2 Dec, away on mobile data: a dropped answer blanked the results), said under the field
+                if (busy) { SearchKept.lib = null; SearchKept.libFor = q; SearchKept.status = ""; SearchKept.trouble = "Reading your music library…" to true }
+                else SearchKept.status = "Can't reach the server — trying again"
                 failed = r.exceptionOrNull()?.let { com.musicd.mallard.client.Failure.worthAgain(it) } == true
                 return@LaunchedEffect
             }
@@ -184,27 +187,40 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
         if (added == 0 && SearchKept.ext?.query != q) SearchKept.ext = null
     }
 
-    // Every app's own search (item 55; the page's app-search.js): 500 ms after the last letter (each is a plugin's call
-    // through LMS), two apps at a time, each section landing as it answers; this query's replace the last one's.
+    // Every app's own search (item 55; the page's app-search.js): 250 ms after the last letter (each is a plugin's call
+    // through LMS; item 99: 500 left the screen empty too long), two apps at a time, each section landing as it answers;
+    // this query's replace the last one's. Those still asked are said under the field ("Searching TIDAL…").
     LaunchedEffect(q) {
-        if (q.isEmpty()) return@LaunchedEffect
-        delay(500)
+        if (q.isEmpty()) { SearchKept.asking.clear(); return@LaunchedEffect }
+        delay(250)
         val c = client() ?: return@LaunchedEffect
         val apps = withContext(Dispatchers.IO) { runCatching { c.searchApps(zone) }.getOrNull() } ?: return@LaunchedEffect
         SearchKept.apps = com.musicd.mallard.client.AppSearchHit.order(apps, SearchKept.first)
         if (SearchKept.appsFor != q) { SearchKept.appHits.clear(); SearchKept.appsFor = q }
+        SearchKept.asking.clear(); SearchKept.asking.addAll(SearchKept.apps.map { it.name })
         val queue = java.util.concurrent.ConcurrentLinkedQueue(SearchKept.apps)
-        coroutineScope {
-            repeat(2) {
-                launch {
-                    while (true) {
-                        val a = queue.poll() ?: break
-                        val hit = withContext(Dispatchers.IO) { runCatching { c.searchApp(a.tag, q, zone) }.getOrNull() }
-                        if (hit != null) SearchKept.appHits[a.tag] = hit else SearchKept.appHits.remove(a.tag)
+        try {
+            coroutineScope {
+                repeat(2) {
+                    launch {
+                        while (true) {
+                            val a = queue.poll() ?: break
+                            // an answer that didn't come (away, a dropped request) is asked again twice; it never takes away
+                            // a section already shown — only an answer saying "nothing" does
+                            var got: Result<com.musicd.mallard.client.AppSearchHit?>? = null
+                            for (t in 0 until 3) {
+                                got = withContext(Dispatchers.IO) { runCatching { c.searchApp(a.tag, q, zone) } }
+                                if (got.isSuccess) break
+                                delay(1_500L * (t + 1))
+                            }
+                            val hit = got?.getOrNull()
+                            if (hit != null) SearchKept.appHits[a.tag] = hit else if (got?.isSuccess == true) SearchKept.appHits.remove(a.tag)
+                            SearchKept.asking.remove(a.name)
+                        }
                     }
                 }
             }
-        }
+        } finally { if (SearchKept.appsFor == q) SearchKept.asking.clear() }
     }
     // Listen Later and its Wish List in a found album's ⋯, the library's or not (owner, 2 Dec, item 100)
     val later = rememberAppLater(client)
@@ -232,6 +248,10 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
             else -> row.go?.let { onPage("app-page", row.title + "\n" + it) }
         }
     }
+
+    // The keyboard goes when the results are dragged (item 99: with it up, the results sat under it until Enter was pressed)
+    val dragging = SearchKept.grid.isScrollInProgress
+    LaunchedEffect(dragging) { if (dragging) keyboard?.hide() }
 
     fun openAlbum(albums: List<com.musicd.mallard.client.AlbumSummary>, i: Int) =
         onAlbum(albums[i].offset, zone, NavList(albums.map { NavItem(it.offset, it.title) }, i))
@@ -272,6 +292,10 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
             for (a in SearchKept.apps) {
                 val hit = SearchKept.appHits[a.tag] ?: continue
                 section("h-app-${a.tag}", hit.name)
+                // its artists first, then its albums (owner, 2 Dec, item 99: Mandarin's search)
+                if (hit.artists.isNotEmpty()) item("ar-${a.tag}", span = { GridItemSpan(maxLineSpan) }) {
+                    ServiceArtistStrip(hit.artists, client) { r -> r.go?.let { onPage("app-page", r.title + "\n" + it) } }
+                }
                 items(hit.albums.size, key = { "ap-${a.tag}-$it" }) { i ->
                     val r = hit.albums[i]
                     AppAlbumTile(r, prefs, coverPx, client, onTap = { tapApp(r) }, onAct = ::act, onMore = { t -> onPage("app-page", r.title + "\n" + t) },
@@ -294,7 +318,9 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
             }
         }
         if (open != null) { AppAlbumPage(open, zone, client, onAct = ::act, onMore = { t -> onPage("app-page", open.title + "\n" + t) }); WallBack { albumRow = null } }
-        if (open == null) FieldBar(SearchKept.typed, SearchKept.status, onTyped = { SearchKept.typed = it }, onTyping = { typing = it }, onSearch = { keyboard?.hide() },
+        // the count, and the apps still asked, under the field (item 99: a service's answer can take seconds)
+        val searching = SearchKept.asking.toList().takeIf { it.isNotEmpty() && q.isNotEmpty() }?.let { "Searching " + it.joinToString(", ") + "…" }
+        if (open == null) FieldBar(SearchKept.typed, listOfNotNull(SearchKept.status.ifEmpty { null }, searching).joinToString(" · "), onTyped = { SearchKept.typed = it }, onTyping = { typing = it }, onSearch = { keyboard?.hide() },
             onClear = { if (SearchKept.typed.isEmpty()) onBack() else SearchKept.typed = "" })
         // Out of the keyboard's way while the field has it, as the page's (android.css, html.is-typing).
         if (!typing) Column(Modifier.align(Alignment.BottomCenter)) {
