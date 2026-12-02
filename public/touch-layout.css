@@ -1,0 +1,62 @@
+/*
+ * touch-layout.css — the web page on a phone or a tablet drawn as Mallard draws each screen (owner, 2 Dec, bug-list
+ * item 86: "the web page on phones and tablets matches the app, screen by screen"; desktops later). Only the Mallard
+ * theme (hifi) and only the touch layout (the media test touch-nav.js's row uses), so a desktop and the Roon palettes
+ * are as they were. Loaded after style.css and hifi.css, so equal selectors here win.
+ *
+ * THE MINI PLAYER IS DOCKED (Mallard's MiniPlayer.kt): full width on the page's own ground, a hairline along its top,
+ * the level meter UNDER that line (9 down, 14 in), the row 20 under the line and 12 above the foot, a 48 brass disc, a
+ * 64 cover, "ROOM · FORMAT" above the title (mt-kicker.js), Play on and Volume 46 with nothing between. It sits straight
+ * on the bottom row, with no gap: --mt-gap 0 in the base rule's ONE `bottom`, so the inset is still applied exactly once
+ * (LIFT OR PAD, NEVER BOTH: nothing here pads for the home indicator — the row below does).
+ *
+ * THE BOTTOM ROW STAYS over an album's page and Now playing, as Mallard's does (AlbumScreen, NowPlayingScreen): the row
+ * is root-level (z 69) and the album page lives inside .app, so the page keeps room for the row (and the mini player)
+ * at its foot. The open side menu still puts the row away (body.menu-open, CLAUDE.md: no z-index can put the menu over it).
+ *
+ * NO TOP INSET anywhere in this file: the modal family must never carry one (lib/safearea.test.js reads this file too).
+ */
+@media (hover: none), (pointer: coarse) {
+  html[data-palette="hifi"] {
+    --mt-gap: 0px;
+    --mt-h: 97px;   /* the docked bar: 1 hairline + 20 + the 64 cover + 12 */
+    --mt-reach: calc(var(--mt-h) + 8px);   /* the volume sheet just above the bar */
+  }
+  html[data-palette="hifi"].tn-over { --tnav-lift: var(--tnav-h); }
+  html[data-palette="hifi"].tn-over .touch-nav { display: grid; }
+  html[data-palette="hifi"] body.menu-open .touch-nav { display: none; }
+
+  [data-palette="hifi"] .mini-transport {
+    left: 0; right: 0; border-radius: 0;
+    border-width: 1px 0 0; border-color: var(--border);
+    box-shadow: none; background: var(--bg);
+    padding: 20px 14px 12px; gap: 10px;
+  }
+  [data-palette="hifi"] .mt-progress { inset: 9px 14px auto 14px; }
+  [data-palette="hifi"] .mt-info { gap: 10px; }
+  [data-palette="hifi"] .mt-controls { gap: 0; }
+  [data-palette="hifi"] .mt-btn { width: 46px; height: 46px; }
+  [data-palette="hifi"] .mt-btn svg { width: 28px; height: 28px; }
+  [data-palette="hifi"] .mt-playpause { width: 48px; height: 48px; }
+  [data-palette="hifi"] .mt-playpause svg { width: 30px; height: 30px; }
+  [data-palette="hifi"] .mt-art { width: 64px; height: 64px; border-radius: 10px; }
+  [data-palette="hifi"] .mt-kicker:not(:empty) {
+    font-size: 11.5px; line-height: 15.7px; letter-spacing: .16em; margin-bottom: 1px; color: var(--accent-text);
+  }
+  [data-palette="hifi"] .mt-title { font-size: 17px; line-height: 23.2px; }
+  [data-palette="hifi"] .mt-artist { font-size: 14px; line-height: 19.1px; }
+
+  /* The page's foot keeps room for the bar and the row (Mallard's grids: 164). */
+  [data-palette="hifi"] main { padding-bottom: calc(164px + env(safe-area-inset-bottom)); }
+  /* An album's page: its foot clear of the bar and the row (Mallard's AlbumScreen: 176). */
+  [data-palette="hifi"] .modal:not(.np-mode) .modal-body { padding-bottom: calc(176px + env(safe-area-inset-bottom)); }
+  /* Now playing as NowPlayingScreen.kt spaces it: the tab line, 22, the cover, 14 + 6, the title; transport 14 apart. */
+  [data-palette="hifi"] .modal.np-mode.tab-album .modal-body { gap: 0; }
+  [data-palette="hifi"] .modal.np-mode.tab-album .modal-tabs { margin-bottom: 0; }
+  [data-palette="hifi"] .np-transport { gap: 14px; }
+  /* Now playing (no mini player there): the transport ends 14 above the row. */
+  [data-palette="hifi"] .modal.np-mode.tab-album .modal-body,
+  [data-palette="hifi"] .modal.np-mode.tab-queue .modal-body {
+    padding-bottom: calc(var(--tnav-h) + 14px + env(safe-area-inset-bottom));
+  }
+}

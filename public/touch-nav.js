@@ -6,7 +6,8 @@
  * Library is Home's "Library" heading's, Shelf is the side menu's own, Search is Home's field.
  *
  * It tells the layout, on <html>, where the page is (tn-home, tn-lib: that button in brass), when something covers
- * the screen (tn-over: an album's page or Now playing; the row steps aside, as the mini player then does), and when the
+ * the screen (tn-over: an album's page or Now playing; the row steps aside, except in the Mallard theme, where it stays
+ * as Mallard's does and a tap on it leaves that page first), and when the
  * search is open (tn-search: Home's field shown, which otherwise stays out of sight on a touch screen).
  *
  * Copyright (c) 2026 Lewis Menzies (Music Duck / MusicD)
@@ -29,7 +30,14 @@
   sync();
 
   const toTop = () => { const m = document.querySelector("main"); if (m) m.scrollTo({ top: 0, behavior: "smooth" }); };
-  const on = (id, fn) => { const b = byId(id); if (b) b.addEventListener("click", fn); };
+  // In the Mallard theme the row stays over an album's page and Now playing (touch-layout.css, item 86): a tap on it
+  // leaves that page first, as Mallard's row does, then does what it does from the screen beneath.
+  const leaveOver = () => {
+    if (!shown(modal)) return;
+    const close = modal.querySelector("[data-close]");
+    if (close instanceof HTMLElement) close.click();
+  };
+  const on = (id, fn) => { const b = byId(id); if (b) b.addEventListener("click", (e) => { leaveOver(); fn(e); }); };
   on("tnav-menu", () => { const m = byId("menu-toggle"); if (m) m.click(); });
   on("tnav-home", () => { if (shown(home)) toTop(); else if (window.__showHome) window.__showHome(); });
   on("tnav-library", () => {

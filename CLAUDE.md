@@ -1484,6 +1484,11 @@ tags, no automatic releases, no cluttered history.
   (backdrop or Escape only); both have a close button now, and the
   `data-settings-close` handler had to move from `hasAttribute` to `closest`
   because a tap lands on the SVG inside the button.
+- ON A PHONE OR TABLET IN THE MALLARD THEME THE WEB PAGE IS MALLARD'S, SCREEN BY SCREEN (item 86):
+  `public/touch-layout.css` (touch media query + hifi only; loaded last). The mini player there is DOCKED on the bottom
+  row (--mt-gap 0, still lifted by the base rule's one `bottom`: no inset in that file — lib/safearea.test.js reads it),
+  its kicker "ROOM · FORMAT" from `mt-kicker.js` (= core formatWord); the bottom row stays over the album page and Now
+  playing (touch-nav.js leaves the page on a tap). The floating pill below is the other palettes' and the desktop's.
 - THE TRANSPORT IS A FLOATING PILL (v1.0.84). LIFT OR PAD, NEVER BOTH: its
   `bottom` carries `env(safe-area-inset-bottom)`, which moves the whole pill
   clear of the home indicator; the old full-bleed bar padded instead, and doing

@@ -7,6 +7,11 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed: the web page on a phone or a tablet, in the Mallard theme, draws the mini player as Mallard does — a solid
+  bar docked on the bottom row, the meter along its top, a bigger cover and buttons, and the room and the format above
+  the title ("KITCHEN · FLAC 24/96"). The bottom row stays on an album's page and on Now playing, as in Mallard (a tap
+  on it leaves the page first); Now playing's cover sits right under the tabs. The volume slider no longer opens on
+  top of the mini player. Mallard in Lyrion 1.5.18 (item 86, part 1).
 - Added: ListenBrainz Fresh Releases' Created for You playlists show their first four albums' covers as a 2 × 2 — small
   in the list, large on the playlist's page — named Weekly Jams, Weekly Exploration, Daily Jams. Mallard in Lyrion 1.5.17
   (item 75).

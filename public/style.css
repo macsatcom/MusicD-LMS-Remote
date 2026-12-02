@@ -1266,7 +1266,7 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
   left: 10px; right: 10px;
   /* --tnav-lift: the bottom row's height while it shows (the touch layout, at the foot of this file); 0 otherwise.
      A variable rather than a second `bottom` so the inset is still applied exactly once. */
-  bottom: calc(8px + var(--tnav-lift, 0px) + env(safe-area-inset-bottom));
+  bottom: calc(var(--mt-gap, 8px) + var(--tnav-lift, 0px) + env(safe-area-inset-bottom));
   border-radius: 18px;
   /* Both of these are load-bearing, not decoration. --bg-veil is the ground
      with alpha, so where nothing is scrolled behind the pill — the very bottom
@@ -1964,7 +1964,7 @@ main { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
   /* Sit just above the mini transport, span the full width. */
   position: fixed;
   left: 0; right: 0;
-  bottom: calc(88px + env(safe-area-inset-bottom));
+  bottom: calc(var(--mt-reach, 88px) + var(--tnav-lift, 0px) + env(safe-area-inset-bottom));
   margin: 0 10px;
   z-index: 71;   /* one above .mini-transport (70) */
   border-radius: 16px;
