@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added: a Channels group in the Library's Focus (Mono, Stereo, 5.1…), from each album's first track as its format is;
+  the Shelf's Formats tiles tell multichannel albums apart. Mallard in Lyrion 1.5.14 (item 84).
 - Added: Settings → Appearance → Under album tiles — the line under every album's title says the artist (as before),
   the artist and the year, or the artist, the year and the sample rate; on every album grid, in both apps, saved on the
   device. Mallard in Lyrion 1.5.13 (item 77).

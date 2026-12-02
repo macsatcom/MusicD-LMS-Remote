@@ -35,7 +35,7 @@ sub factsOf {
 	my $streaming = ($al->{source} // '') =~ /^(?:qobuz|tidal)$/ ? 1 : 0;
 	if (!$file && !$al->{fmtRate} && !$al->{fmtBits}) { return $streaming ? [($al->{source} eq 'qobuz' ? 15 : 12), undef, undef, undef, undef, undef, 1, 0] : undef }
 	my $n = sub { my $v = shift; my $x = defined $v ? 0 + $v : 0; $x || undef };
-	return [$file, $n->($al->{fmtRate}), $n->($al->{fmtBits}), undef, undef, undef, $streaming, 0];
+	return [$file, $n->($al->{fmtRate}), $n->($al->{fmtBits}), $n->($al->{fmtChans}), undef, undef, $streaming, 0];   # channels: item 84
 }
 
 sub _jsround { my $x = shift; my $r = int($x); $r += 1 if $x - $r >= 0.5; $r }

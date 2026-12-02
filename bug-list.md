@@ -1093,7 +1093,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
 81. **[9] Now playing: the artwork's size changes with the track name's length** — fixed to two lines of text.
 82. **[10] Bookmarks**, Roon's logic and style (the Roon build's).
 83. **[11] Tags**, Roon's logic and style.
-84. **[15] Channel count** in the Library's and the Shelf's Focus.
+84. **[15] Channel count** in the Library's and the Shelf's Focus. Lyrion knows each track's channels (tag H, tracks.channels):
+    the album's is its first track's, as its format is — swept by the server, read by the plugin — and the Library's
+    Focus has a Channels group (Mono, Stereo, 5.1, 7.1…, both apps, Dynamic Playlists keep it); the Shelf's Formats
+    tiles now say Multichannel (and a stereo DSD album "DSD64 2CH", Mandarin's words): *on dev (testing).*
 85. **[16] Sort by release date, the exact date** (day/month/year), newest or oldest first. Lyrion keeps a year only, and
     Music & Artist Information has no release date (its album menu is the review and the cover); the date can come from
     MusicBrainz by the album's release id (Lyrion's tag M), through the one MusicBrainz gate.

@@ -101,6 +101,12 @@ my %LABEL = (flc => 'FLAC', flac => 'FLAC', alc => 'ALAC', alac => 'ALAC', aif =
 
 sub _jsround { my $x = shift; my $r = int($x); $r += 1 if $x - $r >= 0.5; $r -= 1 if $x - $r < -0.5; $r }   # Math.round: .5 up
 
+# A channel count as the Focus sheet says it (item 84; lib/nowquality.js channelsLabel).
+sub channelsLabel {
+	my $n = 0 + (shift // 0);
+	return $n == 1 ? 'Mono' : $n == 2 ? 'Stereo' : $n == 6 ? '5.1' : $n == 8 ? '7.1' : "$n channels";
+}
+
 sub rateShort {
 	my $hz = shift;
 	return undef unless $hz;

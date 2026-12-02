@@ -1164,7 +1164,7 @@ tags, no automatic releases, no cluttered history.
 - Album genre is its FIRST TRACK's, read in the background track sweep (`albumAddedTimes`, `titles … tags:…g`) beside
   its format. LMS's `albums` query has NO genre tag (verified in Slim/Control/Queries.pm albumsQuery) — the old belief
   that tags g/G carried it left every album genre-less, the Shelf's Genres tab and the genre facet empty. The
-  added-times cache marks `withGenre`, so an older cache re-sweeps. An album LMS gives no genre drops out of the facet.
+  added-times cache marks `withGenres` (and `withChannels`), so an older cache re-sweeps. An album LMS gives no genre drops out of the facet.
 - Qobuz albums' RECORD LABELS come from LMS's own album info first (`lib/lmslabels.js`: `albuminfo items` → the Qobuz
   plugin's "On Qobuz" section → "Music Label: …"), owner request; the public qobuz.com scrape stays the fallback.
 - Live Playlists (`lib/liveplaylists.js`) store a saved LIBRARY VIEW, never a
@@ -1826,10 +1826,12 @@ tags, no automatic releases, no cluttered history.
   probe element.
 - Format / Sample rate / Bit depth facets ride in on the added-time sweep
   (v1.0.62): `stampAlbumFormats()` keeps `fmtType`/`fmtRate`/`fmtBits` beside
-  the derived `quality` badge, so they cost no extra LMS traffic. There is NO
-  Channels facet — the `titles` sweep carries no channel count and asking per
-  track would be a query per track. `lib/liveplaylists.js` FACET_IDS must be
-  kept in step or a saved playlist silently drops the new rules.
+  the derived `quality` badge, so they cost no extra LMS traffic. CHANNELS too (item 84): the sweep asks LMS tag H
+  (`channels`), the plugin reads `tracks.channels`, records carry `fmtChans`, the facet is `chan` (Mono / Stereo /
+  5.1, `channelsLabel` in nowquality.js and Albums.pm), and the Shelf's fx slot 3 files more than two as Multichannel;
+  the added-times cache marks `withChannels`, so an older one re-sweeps. Every FACET_IDS list (lib/liveplaylists.js,
+  LivePlaylists.pm, app.js LIB_FACET_IDS, Mallard LibraryView) must be kept in step or a saved playlist silently drops
+  the new rules.
 - SMART PICKS (v1.0.63) is six albums a day by artists NOT in the library:
   five "adjacent" from the neighbourhood it lives in, one "stretch" from a
   genre it barely touches. `lib/smartpickalgo.js` holds the CHOOSING as pure

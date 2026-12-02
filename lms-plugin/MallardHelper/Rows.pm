@@ -87,6 +87,7 @@ sub stampFacts {
 		$rec->{fmtType} = $fmt->{type} ? lc $fmt->{type} : undef;
 		$rec->{fmtRate} = $fmt->{rate} ? 0 + $fmt->{rate} : undef;   # 0 +: the label above wrote them as text (JSON::XS would quote them)
 		$rec->{fmtBits} = $fmt->{bits} ? 0 + $fmt->{bits} : undef;
+		$rec->{fmtChans} = $f->{channels} ? 0 + $f->{channels} : undef;   # the Channels facet, the Shelf's Multichannel (item 84)
 	}
 	return $records;
 }

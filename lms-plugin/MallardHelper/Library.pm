@@ -87,13 +87,13 @@ sub facts {
 
 	# the first track: its format, and (below) its genre
 	my $first = $dbh->selectall_arrayref(qq{
-		SELECT tracks.album, tracks.id, tracks.content_type, tracks.bitrate, tracks.vbr_scale, tracks.samplerate, tracks.samplesize, tracks.tracknum
+		SELECT tracks.album, tracks.id, tracks.content_type, tracks.bitrate, tracks.vbr_scale, tracks.samplerate, tracks.samplesize, tracks.tracknum, tracks.channels
 		FROM tracks WHERE tracks.album IN ($in) AND $AUDIO
 		ORDER BY tracks.album, tracks.tracknum IS NULL, tracks.tracknum, tracks.disc, tracks.id
 	}, undef, @$ids);
 	my (%seen, %trackOf);
 	for my $r (@$first) {
-		my ($album, $track, $ct, $br, $vbr, $rate, $bits, $tn) = @$r;
+		my ($album, $track, $ct, $br, $vbr, $rate, $bits, $tn, $ch) = @$r;
 		next if $seen{$album}++;
 		my $a = $f{$album} ||= {};
 		$a->{type} = $ct;
@@ -101,6 +101,7 @@ sub facts {
 		$a->{samplerate} = _num($rate);
 		$a->{samplesize} = _num($bits);
 		$a->{tracknum} = _num($tn);
+		$a->{channels} = _num($ch) if defined $ch;   # the Channels facet (item 84)
 		$trackOf{$track} = $album;
 	}
 	if (my @tracks = keys %trackOf) {

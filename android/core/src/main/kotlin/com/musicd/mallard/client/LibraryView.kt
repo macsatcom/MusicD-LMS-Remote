@@ -84,7 +84,7 @@ data class LibraryView(
 
     companion object {
         /** The facets, in the sheet's order: MusicD LMS Remote's own (libFacetDefs in index.js). */
-        val FACET_IDS = listOf("genre", "source", "decade", "label", "format", "rate", "bits", "letter", "added")
+        val FACET_IDS = listOf("genre", "source", "decade", "label", "format", "rate", "bits", "chan", "letter", "added")   // chan: channels (item 84)
         val SORTS = listOf(
             Sort("album", "Album name", "asc", "A → Z", "Z → A"),
             Sort("artist", "Artist", "asc", "A → Z", "Z → A"),

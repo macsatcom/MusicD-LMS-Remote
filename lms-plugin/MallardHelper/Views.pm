@@ -60,6 +60,8 @@ sub facetDefs {
 		{ id => 'rate', label => 'Sample rate', values => sub { $_[0]{fmtRate} ? ['' . $_[0]{fmtRate}] : [] }, sort => 'numeric-desc',
 			labels => sub { Plugins::MallardHelper::Albums::rateShort($_[0] + 0) . ' kHz' } },
 		{ id => 'bits', label => 'Bit depth', values => sub { $_[0]{fmtBits} ? ['' . $_[0]{fmtBits}] : [] }, sort => 'numeric-desc', labels => sub { "$_[0]-bit" } },
+		{ id => 'chan', label => 'Channels', values => sub { $_[0]{fmtChans} ? ['' . $_[0]{fmtChans}] : [] }, sort => 'numeric-desc',
+			labels => sub { Plugins::MallardHelper::Albums::channelsLabel($_[0]) } },   # item 84
 		{ id => 'letter', label => 'Starts with', values => sub {
 			my $c = uc substr($_[0]{sortTitle} // '', 0, 1);
 			length $c ? [ $c =~ /^[A-Z]$/ ? $c : '#' ] : [];

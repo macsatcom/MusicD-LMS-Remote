@@ -1074,11 +1074,11 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // Every facet id the server can offer — the client's half of libFacetDefs().
   // Held generically so adding a facet is a server-side change only; a value
   // prefixed "!" means EXCLUDE. Order matters only for the query string and the
-  // active-filter count; the sheet renders in the order the server sends. No
-  // "chan": the titles sweep carries no channel count, so it would always be
-  // empty.
+  // active-filter count; the sheet renders in the order the server sends.
+  // "chan": the album's channel count (its first track's, LMS tag H; item 84),
+  // shown as Mono / Stereo / 5.1.
   const LIB_FACET_IDS = ["genre", "source", "decade", "label", "format",
-                         "rate", "bits", "letter", "added"];
+                         "rate", "bits", "chan", "letter", "added"];
   const emptyFacets = () => { const o = {}; for (const id of LIB_FACET_IDS) o[id] = []; return o; };
   // `prefix` is deliberately NOT in the persisted view: a filter you set to
   // find one album should not still be narrowing the Library next time you

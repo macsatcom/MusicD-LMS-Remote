@@ -570,7 +570,7 @@ function readAddedCache(sig) {
     if (!j || j.sig !== sig || !j.added) return null;
     // `format` (with each album's genres, `withGenres`) came later than `added`: an older cache re-sweeps for them.
     return { added: new Map(Object.entries(j.added)),
-             format: j.format && j.withGenres ? new Map(Object.entries(j.format)) : null };
+             format: j.format && j.withGenres && j.withChannels ? new Map(Object.entries(j.format)) : null };   // channels: item 84
   } catch (e) { return null; }
 }
 function writeAddedCache(sig, added, format) {
@@ -580,7 +580,7 @@ function writeAddedCache(sig, added, format) {
     const tmp = ADDED_CACHE_FILE + ".tmp";
     fs.writeFileSync(tmp, JSON.stringify({ sig, at: Date.now(),
       added: Object.fromEntries(added),
-      format: format ? Object.fromEntries(format) : undefined, withGenres: true }));
+      format: format ? Object.fromEntries(format) : undefined, withGenres: true, withChannels: true }));
     fs.renameSync(tmp, ADDED_CACHE_FILE);
   } catch (e) { if (DEBUG) console.error("[index] added-time cache write failed:", e.message); }
 }
@@ -611,7 +611,7 @@ function stampAlbumFormats(map) {
     // container deliberately prints no depth at all).
     rec.fmtType = f.type ? String(f.type).toLowerCase() : null;
     rec.fmtRate = f.rate || null;
-    rec.fmtBits = f.bits || null;
+    rec.fmtBits = f.bits || null; rec.fmtChans = f.channels || null;   // channels: the Channels facet, the Shelf's Multichannel (item 84)
     hit++;
   }
   return hit;
