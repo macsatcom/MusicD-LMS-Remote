@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added: Bookmarks in the Library, as Roon's — a bookmark button beside Focus and Sort saves the Library's Focus and
+  sort under a name and opens it again in one tap; rename or delete it there. In both apps, kept by Mallard in Lyrion
+  1.5.23 with your other data (and in backups) (item 82).
 - Changed: an artist's page on the web page (phone or tablet, Mallard theme) is Mallard's — their picture, round and
   centred, Play and Shuffle, and Overview / Discography / About tabs (item 86, part 4).
 - Fixed: Shuffle on an artist's page did nothing in Mallard (the server refused it): it now plays their albums with

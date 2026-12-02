@@ -2715,7 +2715,7 @@ const livePlaylists = makeLivePlaylists({
   // reference a sort or filter the Library doesn't implement.
   sorts:   [...LIB_SORTS],
   playeds: ["any", "never", "6", "12"],
-});
+}); require("./lib/bookmark-routes").mountBookmarks(app, { bookmarks: require("./lib/bookmarks")({ dataDir: DATA_DIR, sorts: [...LIB_SORTS], playeds: ["any", "never", "6", "12"] }) });   // the Library's bookmarks (item 82)
 
 // Every album a saved playlist matches, in the order it asks for. One function
 // so the screen that LISTS a playlist and the button that PLAYS it can never

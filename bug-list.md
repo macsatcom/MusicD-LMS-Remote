@@ -1102,7 +1102,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
     library's own TIDAL import is told by the album's id when both say one, so TIDAL's other releases and its explicit or
     clean twin stay versions: *on dev (testing).*
 81. **[9] Now playing: the artwork's size changes with the track name's length** — fixed to two lines of text.
-82. **[10] Bookmarks**, Roon's logic and style (the Roon build's).
+82. **[10] Bookmarks**, Roon's logic and style (the Roon build's). The Roon build has none, so Roon's own app (owner, 2 Dec: "Library
+    shortcuts"): a bookmark saves the Library's Focus + sort under a name; a bookmark button beside Focus and Sort opens
+    "Bookmark this view" and the list — a tap reopens the Library as it was, Rename and Delete beside. Both apps; the
+    server keeps them (lib/bookmarks.js, /api/bookmarks; the plugin's Bookmarks.pm, ApiBookmarks.pm, store "bookmarks").
 83. **[11] Tags**, Roon's logic and style.
 84. **[15] Channel count** in the Library's and the Shelf's Focus. Lyrion knows each track's channels (tag H, tracks.channels):
     the album's is its first track's, as its format is — swept by the server, read by the plugin — and the Library's
@@ -1180,3 +1183,8 @@ archives of 8 MB — was already in place on both the server and the plugin):
 95. **Now playing said FLAC for a track the phone plays as Opus** (owner, 2 Dec, Metal Church away: "FLAC 16/44.1").
     The plugin's zone answer never passed what the phone plays (the server's quality-routes did): now "Opus 256 kbps ·
     24/48 · from FLAC 16/44.1" — what plays, and the file it is made from.
+96. **The Mallard logo is missing from the README and the website** (owner, 2 Dec): put it back on both.
+97. **A splash screen for Mallard** (owner, 2 Dec): when the app opens, an animated logo for 2.5 s — Lyrion's waveform
+    scrolls in from the left while the brass duck head scrolls in from the right, and they merge into the Mallard mark —
+    so the app can reconnect behind it after sleeping, being unused a while, or an app or plugin update. Settings →
+    Appearance can switch it off.

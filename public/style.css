@@ -4443,6 +4443,20 @@ body.show-quality .album-quality.hidden { display: none; }
 /* ------------------------------------------------------------------ */
 /* Collapsed to a magnifier until used — the row already carries Focus and
    Sort, and a permanently open text field would crowd both off a phone. */
+/* The Library's bookmarks (bookmarks.js, item 82): a button beside Sort, and the Library's own sheet. */
+.lib-ctl-bookmarks { flex: 0 0 auto; display: inline-flex; align-items: center; }
+.lib-ctl-bookmarks svg { width: 18px; height: 18px; }
+.bm-add, .bm-open { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left;
+  background: none; border: 0; padding: 12px 4px; font: inherit; color: var(--text); cursor: pointer; }
+.bm-add { color: var(--accent-text); font-weight: 600; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.bm-name { font-size: 15px; font-weight: 600; }
+.bm-sub { font-size: 12.5px; font-weight: 400; color: var(--text-dim); }
+.bm-row { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); }
+.bm-row .bm-open { flex: 1 1 auto; min-width: 0; }
+.bm-act { flex: 0 0 auto; background: none; border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px;
+  font: inherit; font-size: 12.5px; color: var(--text-dim); cursor: pointer; }
+.bm-act.is-del { color: var(--danger); }
+.bm-empty { color: var(--text-dim); font-size: 14px; line-height: 1.45; margin: 12px 4px; }
 .lib-filter-wrap { display: flex; align-items: center; margin-left: auto; min-width: 0; }
 .lib-filter-btn { flex: 0 0 auto; display: inline-flex; align-items: center; }
 .lib-filter-btn svg { width: 18px; height: 18px; }

@@ -1259,7 +1259,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     else if (!homeView.classList.contains("hidden")) { homeLibraryStale = true; showHome(); }
     else loadRandom();
   };
-  window.__showLibraryWall = showLibraryWall;
+  window.__showLibraryWall = showLibraryWall; window.__libViewNow = () => currentLibViewSnapshot(); window.__openLibraryView = (v) => { applyViewToLibView(v); return showLibraryWall(); };   // the Library's bookmarks (bookmarks.js, item 82)
 
   async function loadLibFacets() {
     try {

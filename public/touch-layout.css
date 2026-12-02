@@ -82,6 +82,11 @@
     background: var(--accent); color: var(--on-accent); font-size: 12.5px; font-weight: 600;
   }
   html[data-palette="hifi"] .library-controls .lib-ctl-focus .lib-ctl-text { color: var(--on-accent); }
+  html[data-palette="hifi"] .library-controls .lib-ctl-bookmarks {
+    width: 32px; height: 32px; min-height: 32px; padding: 0; justify-content: center; border-radius: 999px;
+    background: var(--accent); color: var(--on-accent);
+  }
+  html[data-palette="hifi"] .library-controls .lib-ctl-bookmarks svg { width: 16px; height: 16px; }
   html[data-palette="hifi"] .library-controls .lib-ctl-chevron,
   html[data-palette="hifi"] .library-controls .lib-ctl-sort .lib-ctl-text,
   html[data-palette="hifi"] .library-controls .lib-ctl-arrow { display: none; }
@@ -96,7 +101,8 @@
   html[data-palette="hifi"] .library-controls .lib-filter-wrap { display: none; }
   html[data-palette="hifi"] .library-controls.is-filtering { left: 64px; }
   html[data-palette="hifi"] .library-controls.is-filtering > .lib-ctl-focus,
-  html[data-palette="hifi"] .library-controls.is-filtering > .lib-ctl-sort { display: none; }
+  html[data-palette="hifi"] .library-controls.is-filtering > .lib-ctl-sort,
+  html[data-palette="hifi"] .library-controls.is-filtering > .lib-ctl-bookmarks { display: none; }
   html[data-palette="hifi"] .library-controls .lib-filter-wrap.is-open {
     display: flex; flex: 1 1 auto; position: relative; height: 40px; margin: 0;
   }
