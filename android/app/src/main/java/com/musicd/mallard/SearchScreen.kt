@@ -224,7 +224,7 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
     fun tapApp(row: com.musicd.mallard.client.AppRow) {
         when (row.tap) {
             "album" -> row.albumOffset?.let { onPage("album-over", it.toString()) }
-            "album-page" -> albumRow = row
+            "album-page" -> { keyboard?.hide(); typing = false; albumRow = row }   // the field leaves with the results
             "open" -> row.go?.let { onPage("app-page", row.title + "\n" + it) }
             "play" -> act(row.play, null)
             else -> row.go?.let { onPage("app-page", row.title + "\n" + it) }
@@ -240,7 +240,10 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
         val stale = ext != null && ext.query != q
         val noMatch = q.isNotEmpty() && lib != null && SearchKept.libFor == q && lib.empty && ext == null && SearchKept.appHits.isEmpty()
         val banner = SearchKept.trouble ?: if (noMatch) "No matches for “$q”." to false else null
-        LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize(), state = SearchKept.grid, contentPadding = PaddingValues(start = 14.dp, top = 79.dp, end = 14.dp, bottom = 164.dp),
+        // A plugin's album opened from the results takes the screen, as in Apps (owner, 2 Dec: drawn over the results it
+        // showed them through); the results' place is kept in SearchKept.grid for Back.
+        val open = albumRow
+        if (open == null) LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize(), state = SearchKept.grid, contentPadding = PaddingValues(start = 14.dp, top = 79.dp, end = 14.dp, bottom = 164.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (banner != null || prefs.greeting) item("head", span = { GridItemSpan(maxLineSpan) }) {
                 Column {
@@ -287,8 +290,8 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
                 }
             }
         }
-        albumRow?.let { open -> AppAlbumPage(open, zone, client, onAct = ::act, onMore = { t -> onPage("app-page", open.title + "\n" + t) }) }
-        if (albumRow == null) FieldBar(SearchKept.typed, SearchKept.status, onTyped = { SearchKept.typed = it }, onTyping = { typing = it }, onSearch = { keyboard?.hide() },
+        if (open != null) { AppAlbumPage(open, zone, client, onAct = ::act, onMore = { t -> onPage("app-page", open.title + "\n" + t) }); WallBack { albumRow = null } }
+        if (open == null) FieldBar(SearchKept.typed, SearchKept.status, onTyped = { SearchKept.typed = it }, onTyping = { typing = it }, onSearch = { keyboard?.hide() },
             onClear = { if (SearchKept.typed.isEmpty()) onBack() else SearchKept.typed = "" })
         // Out of the keyboard's way while the field has it, as the page's (android.css, html.is-typing).
         if (!typing) Column(Modifier.align(Alignment.BottomCenter)) {

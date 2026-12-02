@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Mallard: a Qobuz or TIDAL album opened from Search no longer shows the results through it; Back returns to them.
 - Changed - Home's Listen Later and Wish List rows also show saved albums that aren't in the library, with Listen
   Later's own artwork; a tap opens Listen Later's page for that album (both apps; plugin 1.5.27).
 

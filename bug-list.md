@@ -1203,3 +1203,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
     `tools/make-icons.py --splash`: splash_lyrion, splash_duck (the mark's half and its mirror — the duck is a face from
     the front cut down its middle — made solid inside its outline so the word goes INTO the head), splash_wave; it ends on
     exactly the mark (rendered frame by frame: within 0.6/255).
+98. **A plugin's album opened from Search showed the results through it** (owner, 2 Dec, three screenshots: Carl Orff,
+    Qobuz and TIDAL sections): the album page was drawn OVER the search's grid with no ground of its own and no Back. It
+    now takes the screen as in Apps (the results' place kept for Back), with the walls' Back corner.
+99. **Search as you type, artists first, as Mandarin's** (owner, 2 Dec: "As soon as I type search should start showing
+    options artist names at the top followed by albums below. Look at how Mandarin does this"): the library already
+    answered 120 ms after a letter, but each service's section came only once its whole answer was read — its folders one
+    at a time (TIDAL's Everything, Playlists, Artists, Albums, Songs) — so with nothing in the library it looked as if
+    Enter were needed. Each service's folders are now read at once, and its ARTISTS (Qobuz's folder by its artists.png,
+    TIDAL's by its rows: a photo, one line, no url) lead its section as Mandarin's round photos, then its albums.
+100. **Listen Later and Wish List for an album not in the library** (owner, 2 Dec): a search's album, or a plugin's album
+    page, offers "Add to Listen Later" / "Add to Wish List" in its ⋯ as a library album does — POST
+    /api/listenlater/add-album (lib/listenlater.js albumWords = MppLater::albumWords): the library's copy when it has it,
+    else the album on its service, by its id where the row has one (TIDAL), else by names.
