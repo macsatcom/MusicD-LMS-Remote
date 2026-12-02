@@ -1295,3 +1295,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
 118. **Versions' + and − off centre** (owner, 2 Dec, iPad, three-column album view): the signs were typed characters ("＋",
     "−"), which each font places differently in the circle. Now drawn as two bars at its exact centre (artist-disc.css), the
     button naming itself as before (aria-label).
+116. **Random albums on a tablet: a 3×3 grid, names overlapping** (owner, 2 Dec, iPad sideways in Safari): the wall took its
+    phone layout (three fixed columns sized to fit) whenever the window's smaller side was under 768 — and Safari's bars
+    leave an iPad held sideways about 740 high. A phone is now one by its screen too (its smaller side under 600), at the
+    three places that decide it (app.js applyWallGridSizing, computeAlbumCount, the resize watch); lib/tablet.test.js holds it.

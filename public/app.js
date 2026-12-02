@@ -228,7 +228,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // the album wall only — the labels browser removes it so it keeps its own
   // layout. Returns the album count for the wall, or null off-phone.
   function applyWallGridSizing() {
-    if (Math.min(window.innerWidth, window.innerHeight) >= 768) {
+    if (Math.min(window.innerWidth, window.innerHeight) >= 768 || Math.min(screen.width, screen.height) >= 600) {   // a tablet's screen, though its browser leaves less (item 116)
       grid.classList.remove("phone-fit");
       grid.style.removeProperty("--phone-art");
       return null;
@@ -247,7 +247,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
     // Phone (narrowest side < 768 px): 3 columns, rows measured to fill the
     // screen (target 4) — see measurePhoneWall. Landscape is blocked via CSS.
-    if (minDim < 768) {
+    if (minDim < 768 && Math.min(screen.width, screen.height) < 600) {   // a phone by its screen too: an iPad sideways in Safari is ~740 high (item 116)
       return Math.min(96, PHONE_WALL.COLS * measurePhoneWall().rows);  // 96 = server max
     }
 
@@ -270,7 +270,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       if (labelsActive || unplayedWallActive) return;
       if (homeView && !homeView.classList.contains("hidden")) return;
       if (window.__searchActive && window.__searchActive()) return;
-      if (Math.min(window.innerWidth, window.innerHeight) >= 768) return;
+      if (Math.min(window.innerWidth, window.innerHeight) >= 768 || Math.min(screen.width, screen.height) >= 600) return;
       const next = computeAlbumCount();
       if (next !== albumCount) loadRandom();   // rows changed → refetch to fill exactly
       else applyWallGridSizing();              // same rows → rescale art in place

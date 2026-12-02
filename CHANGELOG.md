@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Web app on an iPad held sideways: Random albums opens as the tablet's grid, not the phone's three columns
+  with names running into each other (plugin 1.5.41).
 - Fixed - Web app, an album's Versions: the + and − sit at the centre of their circles (plugin 1.5.40).
 - Fixed - Web app, three-column album view on a tablet: About and the tracks end above the player and the bottom bar,
   so each column scrolls to its end on its own (plugin 1.5.39).
