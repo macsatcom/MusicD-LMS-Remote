@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Mallard: a Qobuz or TIDAL album's tracks no longer offer the plugin's own More menu.
 - Fixed - Web search: Qobuz and TIDAL are searched at once, no longer after the Pitchfork lookup (plugin 1.5.31).
 - Fixed - ⊕ on a Qobuz album found by a search added nothing ("Qobuz didn't find that album"), and the page kept ⊕ after the
   album was added: the album is now found by its Qobuz id. A Qobuz or TIDAL album's ⋯ no longer offers the plugin's own

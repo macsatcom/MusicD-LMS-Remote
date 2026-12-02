@@ -263,10 +263,12 @@ private fun LazyListScope.trackLines(rows: List<AppRow>, album: AppRow, note: St
                     Text(t.title, color = paletteColor(Palette.MODAL_TEXT), fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     t.subtitle?.takeIf { it != album.subtitle }?.let { Text(it, Modifier.padding(top = 1.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
-                if (t.insert != null || t.add != null || t.more != null) Box {
+                // a Qobuz or TIDAL album's tracks: no plugin More (item 104), Play now / Play next / Add to queue stay
+                val shown = if (album.streamingAlbum) t.copy(more = null) else t
+                if (shown.insert != null || shown.add != null || shown.more != null) Box {
                     Icon(painterResource(R.drawable.np_more), contentDescription = "More", tint = paletteColor(Palette.TEXT_DIM),
                         modifier = Modifier.clip(CircleShape).clickable { open = true }.size(20.dp))
-                    RowMenu(t, open, { open = false }, onAct, onMore)
+                    RowMenu(shown, open, { open = false }, onAct, onMore)
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
