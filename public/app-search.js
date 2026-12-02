@@ -6,7 +6,8 @@
  * (/api/search/apps, /api/search/app; lib/appsearch.js): each app a section of its own, drawn as it answers (a slow plugin
  * holds nothing up) with the Apps screen's own rows and tiles (apps-browser.js window.__appRows): the albums it found as
  * the Library's tiles, then its other folders (Tracks, Playlists…) as rows that open in the Apps sheet. Its artists
- * lead it (item 99, as Mandarin's): a row of round photos, the server's `artists` (lib/appsearch.js artistsOf).
+ * lead it (item 99, as Mandarin's): a row of round photos, the server's `artists` (lib/appsearch.js artistsOf); a tap opens
+ * Mallard's artist page (item 105).
  */
 (() => {
   "use strict";
@@ -60,7 +61,7 @@
 
   /**
    * A service's artists as Mandarin's search draws them (owner, 2 Dec, item 99): a row of round photos, each name under its
-   * own, scrolling sideways; a tap opens the plugin's page for the artist in the Apps sheet. @param {any[]} artists
+   * own, scrolling sideways; a tap opens Mallard's artist page (item 105). @param {any[]} artists
    */
   function artistRow(artists) {
     const row = document.createElement("div"); row.className = "app-artists";
@@ -71,7 +72,8 @@
       if (src) { const img = document.createElement("img"); img.alt = ""; img.loading = "lazy"; img.src = src; img.onerror = () => img.remove(); pic.appendChild(img); }
       const name = document.createElement("span"); name.className = "app-artist-name"; name.textContent = r.title || "";
       b.append(pic, name);
-      b.addEventListener("click", () => { if (w.__appRows && r.go) w.__appRows.open(r.title || "", r.go); });
+      // Mallard's own artist page, as a library artist's (item 105: every service's albums of them, item 32), not the plugin's
+      b.addEventListener("click", () => { if (w.__showArtistAlbums) w.__showArtistAlbums(r.title || ""); else if (w.__appRows && r.go) w.__appRows.open(r.title || "", r.go); });
       row.appendChild(b);
     }
     return row;

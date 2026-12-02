@@ -56,6 +56,7 @@
         frag.appendChild(t);
       }
       here.replaceWith(frag);
+      const empty = grid.querySelector(".artist-view-empty"); if (empty) empty.remove();   // an artist the library hasn't (item 105): their services' albums say it
     } catch (e) { /* the services away: the library's stand alone */ }
   };
 })();

@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - A Qobuz or TIDAL artist from Search opens Mallard's artist page, not the plugin's; an artist you don't have
+  opens on their albums from your services (both apps; plugin 1.5.32).
 - Changed - Mallard: a Qobuz or TIDAL album's tracks no longer offer the plugin's own More menu.
 - Fixed - Web search: Qobuz and TIDAL are searched at once, no longer after the Pitchfork lookup (plugin 1.5.31).
 - Fixed - ⊕ on a Qobuz album found by a search added nothing ("Qobuz didn't find that album"), and the page kept ⊕ after the

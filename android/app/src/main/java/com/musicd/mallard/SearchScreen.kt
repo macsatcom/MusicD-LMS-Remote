@@ -308,7 +308,7 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
                 section("h-app-${a.tag}", hit.name)
                 // its artists first, then its albums (owner, 2 Dec, item 99: Mandarin's search)
                 if (hit.artists.isNotEmpty()) item("ar-${a.tag}", span = { GridItemSpan(maxLineSpan) }) {
-                    ServiceArtistStrip(hit.artists, client) { r -> r.go?.let { onPage("app-page", r.title + "\n" + it) } }
+                    ServiceArtistStrip(hit.artists, client) { r -> onPage("artist", r.title) }   // Mallard's artist page (item 105)
                 }
                 items(hit.albums.size, key = { "ap-${a.tag}-$it" }) { i ->
                     val r = hit.albums[i]

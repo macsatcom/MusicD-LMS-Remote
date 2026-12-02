@@ -180,7 +180,7 @@ internal fun ReviewRow(r: PitchforkHit, onOpen: () -> Unit) {
 
 /**
  * A service's artists as Mandarin's search draws them (its ServiceArtistStrip; owner, 2 Dec, item 99): a photo of 56, round,
- * over the name, 68 wide, 12 apart, sideways; a tap opens the plugin's page for the artist (the row's go).
+ * over the name, 68 wide, 12 apart, sideways; a tap opens Mallard's artist page (item 105).
  */
 @Composable
 internal fun ServiceArtistStrip(artists: List<com.musicd.mallard.client.AppRow>, client: () -> com.musicd.mallard.client.ServerClient?, onTap: (com.musicd.mallard.client.AppRow) -> Unit) {
