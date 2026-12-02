@@ -5,72 +5,50 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
-## Unreleased
+## v1.6.0
 
-- Changed - Mallard's opening animation is slower (4.5 s): the Lyrion logo shows whole and holds so the word can be
-  read, then runs into the duck. At the end the duck's near half is wiped away softly onto the Mallard waveform, with
-  no cross-faded bars, and the whole thing fades out over the app.
-- Fixed - Listen Later and Home's Listen Later row: albums saved before covers were added (item 110) now show their
-  cover too, looked up on Qobuz or TIDAL by the album's id (plugin 1.5.48).
-- Changed - Now playing in the album page's type: the track's name in the serif, the artist in brass, still a link (both
-  apps). The artist is brass in every album view, the three columns and the Shelf's too, and the share card's title is
-  in the serif with the artist in brass (plugin 1.5.47).
-- Fixed - Mallard could stop as it opened (0.7.0-t587, "Reading a state that was created after the snapshot was
-  taken"): the screens' shared state is now made when the app starts, before any screen or the lock screen's player.
-- Fixed - Versions (owner's rule): one artist's albums with the same name are one album whatever is in brackets — (),
-  [] or {} — so MC5's "10 More (Live)" is a version of "10 More"; a bracket that names a disc is never ignored. Disc
-  sets join by themselves up to disc 240, written any way ("Disc 2", "Discs 2", "CD2", "cd 2", "Disc 2 of 4", with or
-  without brackets), and "Title 1", "Title 2"… is a set when its 1 and 2 are there and every part is the same year
-  (Bon Jovi's "100,000,000 Bon Jovi Fans Can't Be Wrong 1" to "4") — never after "Vol" or "Part", nor on the artist's
-  own name ("Peter Gabriel 2"). As Mandarin does, MusicBrainz's release group comes first where your files carry a
-  MusicBrainz id: one release group is one album whatever its title or year, two release groups are two albums (each
-  album's release is asked of MusicBrainz once more, in the background, to learn it) (plugin 1.5.46).
-- Changed - Now playing: the artist and album a little bigger (20 and 16), the title's size and its two lines kept (both
-  apps; plugin 1.5.45).
-- Changed - Share card: a title that wraps breaks at its phrases — after " / ", and before a closing "(…)" — so
-  "And She Was / And She Was (E.T. Version)" reads in three lines (both apps; plugin 1.5.44).
-- Fixed - Web app on an iPad: album names no longer run into the next tile and push the page sideways (Rouen's rule
-  for older iPad Safari; plugin 1.5.43).
-- Changed - Smart Picks: every card has Queue, in the library or not (both apps); on a tablet or desktop the web page shows
-  the six cards two by two, each card's buttons in a row under its words (plugin 1.5.42).
-- Fixed - Web app on an iPad held sideways: Random albums opens as the tablet's grid, not the phone's three columns
-  with names running into each other (plugin 1.5.41).
-- Fixed - Web app, an album's Versions: the + and − sit at the centre of their circles (plugin 1.5.40).
-- Fixed - Web app, three-column album view on a tablet: About and the tracks end above the player and the bottom bar,
-  so each column scrolls to its end on its own (plugin 1.5.39).
-- Fixed - A Qobuz album's details (Version, Genre, Duration, Released at…) are under About, not listed as numbered
-  tracks; only tracks are numbered (both apps; plugin 1.5.38).
-- Fixed - Versions: more copies of one album share its tile — titles with no Latin letters ("懐かしい名曲", Sigur Rós's
-  "( )"), a compilation's copies of the same year, Japanese pressings (SHM-CD, HDCD), discs named "Disc One" or "Disc A",
-  and a bracket that repeats the title (plugin 1.5.37).
-- Fixed - The diagnostic log downloads again: Download is the live log (8 MB at most) with the newest of Lyrion's own
-  logs, and each older log is its own download under Older logs. Lyrion keeps playing and answering while it is made,
-  and lines are written without private details (both apps; plugin 1.5.36).
-- Fixed - Listen Later: an album saved from Search, a Qobuz or TIDAL page or Smart Picks now keeps its cover, and its
-  name without "[E]" or "(Hi-Res)" (both apps; plugin 1.5.35). Albums saved before keep the blank tile until saved again.
-- Fixed - Versions: an album whose title ends in a format ("(AC3 24/48)", "(DTS 24/48)", "[5.1 Surround]", "(96kHz)")
-  or an instrumental ("(Instrumental Mix)") is a version of that album, under its one tile (plugin 1.5.34).
-- Added - Mallard away from home: when Lyrion can't be reached, the phone plays on through the tracks it has cached, in
-  Lyrion's order; back in touch, Lyrion carries on from where the phone is (plugin 1.5.33).
-- Fixed - Mallard: for this phone, the play button, Now playing and the lock screen follow the phone's own player, so a
-  silent phone shows Play; a tap plays it even offline.
-- Fixed - Mallard away from home: losing the signal for a moment no longer stops the music (it was taken for coming home).
-- Changed - A Qobuz or TIDAL artist from Search opens Mallard's artist page, not the plugin's; an artist you don't have
-  opens on their albums from your services (both apps; plugin 1.5.32).
-- Changed - Mallard: a Qobuz or TIDAL album's tracks no longer offer the plugin's own More menu.
-- Fixed - Web search: Qobuz and TIDAL are searched at once, no longer after the Pitchfork lookup (plugin 1.5.31).
-- Fixed - ⊕ on a Qobuz album found by a search added nothing ("Qobuz didn't find that album"), and the page kept ⊕ after the
-  album was added: the album is now found by its Qobuz id. A Qobuz or TIDAL album's ⋯ no longer offers the plugin's own
-  More screen; its artist line opens the artist (Mallard). Plugin 1.5.30.
-- Fixed - Mallard: a search's results start at the top, under the search bar, and stay there while they come in.
-- Changed - Search: each streaming service's artists come first, as round photos, then its albums; its results come sooner
-  (its folders are read together). Mallard says which services are still searching, keeps what it shows when a request
-  fails (away on mobile data) and asks again, and puts the keyboard away when you scroll the results (plugin 1.5.29).
-- Added - Add to Listen Later and Add to Wish List in ⋯ for a Qobuz or TIDAL album not in the library: on a search's album
-  and on its album page (both apps; plugin 1.5.28).
-- Fixed - Mallard: a Qobuz or TIDAL album opened from Search no longer shows the results through it; Back returns to them.
-- Changed - Home's Listen Later and Wish List rows also show saved albums that aren't in the library, with Listen
-  Later's own artwork; a tap opens Listen Later's page for that album (both apps; plugin 1.5.27).
+Mallard in Lyrion **v1.6.0** and the Mallard App **v0.7.0**. Update Mallard in Lyrion from Settings → System (or
+Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- **Plays on with no signal**: away from home, when Lyrion can't be reached, the phone plays on through the tracks it
+  has cached, in Lyrion's order; back in touch, Lyrion carries on from where the phone is.
+- **Listen Later and Wish List for any Qobuz or TIDAL album**: Add to Listen Later / Wish List in ⋯ on an album you
+  don't have, from Search or its album page.
+- **Home's Listen Later and Wish List rows** show saved albums that aren't in the library too, with their covers.
+
+### What's changed
+
+- Search: each service's artists come first, then its albums, and results come sooner. A Qobuz or TIDAL artist opens
+  Mallard's artist page.
+- Versions: one artist's albums with the same name are one album whatever is in brackets; MusicBrainz's release group
+  decides first where your files carry one. More copies join their album: formats, instrumentals, Japanese pressings,
+  titles with no Latin letters. Disc sets join up to disc 240, however the disc is written.
+- Now playing in the album page's type: the title in the serif, the artist in brass and a little bigger.
+- Share card: title in the serif, artist in brass, long titles break at their phrases.
+- Smart Picks: Queue on every card; two by two on a tablet or desktop.
+- The opening animation is slower and smoother: Lyrion's name can be read before it turns into the duck.
+
+### What's fixed
+
+- Listen Later covers, for new saves and old ones.
+- Away from home, a moment without signal no longer stops the music; the play button follows the phone's own player.
+- ⊕ on a Qobuz album found by search adds it.
+- A Qobuz album's details sit under About, not among its tracks.
+- The diagnostic log downloads again.
+- Web search no longer waits for Pitchfork.
+- iPad: the three-column album view scrolls to its end, names no longer push the page sideways, Random albums is a grid.
+- Mallard could stop as it opened.
+
+## Mallard v0.7.0
+
+- Added - Plays on from its cache when Lyrion can't be reached away from home; Add to Listen Later / Wish List for
+  albums you don't have.
+- Changed - Search (services' artists first, sooner); Now playing's type; share card; Queue on every Smart Pick; a slower,
+  smoother opening animation.
+- Fixed - A start-up crash; a brief signal loss away stopping the music; the play button for this phone; search results
+  start at the top; a Qobuz or TIDAL album from Search no longer shows the results through it.
 
 ## v1.5.26
 
