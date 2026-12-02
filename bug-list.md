@@ -1287,3 +1287,8 @@ archives of 8 MB — was already in place on both the server and the plugin):
     Adjustment: …", "Released at: …" — and both apps listed them as numbered tracks. A text row "Label: value" with nothing
     to play is a fact: it goes under About (label and value), atop the About column in three columns; only what plays is
     numbered. Mallard core AppAlbumFacts = the web's app-album.js FACT.
+114. **Three-column album view: the middle and right columns' ends hidden** (owner, 2 Dec, iPad): unless the left column was
+    scrolled to its end, About's and the tracks' last rows showed only while the page was pulled up, springing back on
+    release. The columns were sized for a 106px foot (album-page.css --av-foot), but in the touch layout the docked bar and
+    the bottom row take 176 (touch-layout.css): their last 70px sat under them. The touch layout now gives the columns its
+    own foot; lib/albumpage.test.js holds the two equal.

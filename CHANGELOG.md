@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Web app, three-column album view on a tablet: About and the tracks end above the player and the bottom bar,
+  so each column scrolls to its end on its own (plugin 1.5.39).
 - Fixed - A Qobuz album's details (Version, Genre, Duration, Released at…) are under About, not listed as numbered
   tracks; only tracks are numbered (both apps; plugin 1.5.38).
 - Fixed - Versions: more copies of one album share its tile — titles with no Latin letters ("懐かしい名曲", Sigur Rós's
