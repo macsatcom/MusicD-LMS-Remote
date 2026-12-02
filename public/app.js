@@ -3912,7 +3912,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       // before the library fetch so external results appear even when the
       // library search errors or has zero matches.
       clearTimeout(extTimer);
-      extTimer = setTimeout(() => runExternal(q, mySeq), 600);
+      extTimer = setTimeout(() => runExternal(q, mySeq), 300);
       extAllowBannerClear = false;
       try {
         const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=60`,
@@ -4035,14 +4035,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
     async function runExternal(q, mySeq) {
       try {
+        const wrap = document.createElement("div"); wrap.className = "ext-search-wrap"; let added = 0;   // item 106: every app's own search starts at once, never behind Pitchfork's answer
+        const shown = () => { if (extWrapSeq !== mySeq) { extWrap = wrap; extWrapSeq = mySeq; if (extAllowBannerClear) setBanner(null); grid.appendChild(wrap); } };
+        if (window.__appSearch) window.__appSearch(q, wrap, () => mySeq === seq, shown);   // each section as it answers (app-search.js)
         const r = await fetch(`/api/search/external?q=${encodeURIComponent(q)}${window.__appSearch ? "&qobuz=0" : ""}`, { cache: "no-store" });
         if (mySeq !== seq || !r.ok) return;
         const j = await r.json();
         if (mySeq !== seq) return;
-        const wrap = document.createElement("div");
-        wrap.className = "ext-search-wrap";
-        let added = 0;
-        added += extPitchforkSection(wrap, j.pitchfork) + (window.__appSearch ? window.__appSearch(q, wrap, () => mySeq === seq, () => { if (extWrapSeq !== mySeq) { extWrap = wrap; extWrapSeq = mySeq; if (extAllowBannerClear) setBanner(null); grid.appendChild(wrap); } }) : extQobuzSection(wrap, j.qobuz));   // every app's own search, each as it answers (app-search.js)
+        added += extPitchforkSection(wrap, j.pitchfork) + (window.__appSearch ? 0 : extQobuzSection(wrap, j.qobuz));
         if (!added) return;
         extWrap = wrap;
         extWrapSeq = mySeq;

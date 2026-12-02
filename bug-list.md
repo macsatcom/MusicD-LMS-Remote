@@ -1232,3 +1232,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
     plugin's screen) the page still said ⊕. The album is now found by its Qobuz ID (Mallard helper's own Qobuz search,
     title without the plugin's marks, one of the artists), so ⊕ adds it and the state is right. ⋯ More (the plugin's
     album info, a second Add to favourites) is not offered on a Qobuz or TIDAL album: Mallard's ⊕ and artist link do it.
+103. **The web page's search waited for Pitchfork before searching the services** (owner, 2 Dec): every app's own search
+    started only once the Pitchfork lookup had answered (up to 12 s in the owner's log), 600 ms after the last letter.
+    Now the services are asked at once, 300 ms after the last letter, and Pitchfork's section follows when it answers.
+104. **A Qobuz or TIDAL album's track ⋯ opened the plugin's track menu** (owner, 2 Dec: "Mallard gives any streaming service
+    the same look, feel, buttons and functions — a unified library, like Roon"): its More is not offered on a streaming
+    album's tracks; Play now / Play next / Add to queue stay.
+105. **A service's artist from Search opened the plugin's artist page**: it opens Mallard's artist page, as a library
+    artist does (its albums from every service, item 32).
