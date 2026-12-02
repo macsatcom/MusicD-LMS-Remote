@@ -182,8 +182,10 @@
 
   /* The page's foot keeps room for the bar and the row (Mallard's grids: 164). */
   [data-palette="hifi"] main { padding-bottom: calc(164px + env(safe-area-inset-bottom)); }
-  /* An album's page: its foot clear of the bar and the row (Mallard's AlbumScreen: 176). */
-  [data-palette="hifi"] .modal:not(.np-mode) .modal-body { padding-bottom: calc(176px + env(safe-area-inset-bottom)); }
+  /* An album's page: its foot clear of the bar and the row (Mallard's AlbumScreen: 176) — and in three columns, About's
+     and the tracks' too: they are as tall as the view less this foot (album-page.css --av-foot), and at the base 106 their
+     last rows sat under the bar, seen only while the page was pulled up (item 114) */
+  [data-palette="hifi"] .modal:not(.np-mode) .modal-body { padding-bottom: calc(176px + env(safe-area-inset-bottom)); --av-foot: calc(176px + env(safe-area-inset-bottom)); }
   /* Now playing as NowPlayingScreen.kt spaces it: the tab line, 22, the cover, 14 + 6, the title; transport 14 apart. */
   [data-palette="hifi"] .modal.np-mode.tab-album .modal-body { gap: 0; }
   [data-palette="hifi"] .modal.np-mode.tab-album .modal-tabs { margin-bottom: 0; }

@@ -17,6 +17,7 @@ import java.io.StringWriter
 class MusicDApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        ComposeState.create()
         AppLog.start(this)
         AppLog.follow(this)   // the diagnostic log: sent to the server while its switch is on
         CrashLog.install(this)
@@ -40,6 +41,19 @@ class MusicDApp : Application() {
     companion object {
         /** This phone's own volume (the volume buttons on its own player). */
         @Volatile internal var phoneVolume: PhoneVolume? = null
+    }
+}
+
+/**
+ * Every object that holds the screens' Compose state, made here on the main thread before any screen or service runs
+ * (item 122). Made first on another thread (the lock screen's poll read PhoneNow) while a frame was being drawn, its
+ * state was newer than the frame's snapshot and reading it crashed Mallard as it opened. A new object holding Compose
+ * state goes in this list (lib/mallard-state.test.js checks it).
+ */
+internal object ComposeState {
+    fun create() {
+        listOf<Any>(AppUpdate, Reach, HomeKept, LibraryLive, LocalNow, MenuKept, MoveFollow, NativeShell, Notices, PhoneNow,
+            PlaylistAdd, RoomPoke, RoomAsk, SearchKept, TagsAsk, NavShelf)
     }
 }
 

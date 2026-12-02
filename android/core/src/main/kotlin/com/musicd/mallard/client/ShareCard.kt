@@ -94,6 +94,12 @@ object CardLayout {
     const val BLOCK_GAP = 18
     private val TITLE_SIZES = listOf(56, 48, 42, 36, 31, 27)
     private val ARTIST_SIZES = listOf(37, 32, 28, 24, 21)
+    /** The words as the album page sets them (item 123): the title in the serif (a "weight" of [SERIF]), the artist in Manrope 600, brass. */
+    const val SERIF = 1
+    const val TITLE_WEIGHT = SERIF
+    const val ARTIST_WEIGHT = 600
+    /** The artist's brass: the album page's (Palette ACCENT_TEXT, --accent-text). */
+    const val BRASS = Palette.ACCENT_TEXT.toInt()
     private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
     /** Lines of text at one size, and their height each. */
@@ -139,13 +145,39 @@ object CardLayout {
         return lines to overflow
     }
 
-    /** [text] fitted in [maxLines]: each of [sizes] tried until it fits; at the smallest, the last line cut with "…". */
-    fun fit(measure: (String, Int, Int) -> Float, text: String, maxWidth: Int, maxLines: Int, weight: Int, sizes: List<Int>, lhRatio: Double): Fit {
+    /**
+     * A title's phrases (item 119; sharecard-layout.js phrases, the same): it breaks after each " / ", the slash kept at
+     * the line's end, and a bracket at its very end is a phrase of its own.
+     */
+    fun phrases(text: String): List<String> {
+        val out = text.trim().split(Regex("(?<= /)\\s+")).filter { it.isNotEmpty() }.toMutableList()
+        val m = out.lastOrNull()?.let { Regex("^(.*\\S)\\s+(\\([^()]*\\)|\\[[^\\[\\]]*\\])$").find(it) }
+        if (m != null) { out.removeAt(out.size - 1); out.add(m.groupValues[1]); out.add(m.groupValues[2]) }
+        return out
+    }
+
+    /** A title wrapped: on one line when it fits; else each phrase starts a line of its own, as long as that fits — else the plain wrap. */
+    fun wrapTitle(width: (String) -> Float, text: String, maxWidth: Int, maxLines: Int): Pair<List<String>, Boolean> {
+        val plain = wrap(width, text, maxWidth, maxLines)
+        val ps = phrases(text)
+        if ((plain.first.size <= 1 && !plain.second) || ps.size < 2) return plain
+        val lines = mutableListOf<String>()
+        for (p in ps) {
+            if (lines.size >= maxLines) return plain
+            val r = wrap(width, p, maxWidth, maxLines - lines.size)
+            if (r.second) return plain
+            lines.addAll(r.first)
+        }
+        return lines to false
+    }
+
+    /** [text] fitted in [maxLines]: each of [sizes] tried until it fits; at the smallest, the last line cut with "…". A title ([phrased]) breaks at its phrases. */
+    fun fit(measure: (String, Int, Int) -> Float, text: String, maxWidth: Int, maxLines: Int, weight: Int, sizes: List<Int>, lhRatio: Double, phrased: Boolean = false): Fit {
         var r: Pair<List<String>, Boolean> = emptyList<String>() to false
         var size = sizes[0]
         for (s in sizes) {
             size = s
-            r = wrap({ measure(it, weight, s) }, text, maxWidth, maxLines)
+            r = if (phrased) wrapTitle({ measure(it, weight, s) }, text, maxWidth, maxLines) else wrap({ measure(it, weight, s) }, text, maxWidth, maxLines)
             if (!r.second) break
         }
         val lines = r.first.toMutableList()
@@ -160,8 +192,8 @@ object CardLayout {
     /** The card measured: [measure] a width at a weight and a size; the review dropped below two lines' room. */
     fun measure(measure: (String, Int, Int) -> Float, title: String, artist: String, releaseRaw: String, review: String, reviewSource: String): Layout {
         val metaText = releaseDate(releaseRaw)?.let { "Released $it" }
-        val t = fit(measure, title, TEXT_W, 4, 700, TITLE_SIZES, 68.0 / 56)
-        val a = fit(measure, "by $artist", TEXT_W, 4, 400, ARTIST_SIZES, 48.0 / 37)
+        val t = fit(measure, title, TEXT_W, 4, TITLE_WEIGHT, TITLE_SIZES, 68.0 / 56, phrased = true)
+        val a = fit(measure, "by $artist", TEXT_W, 4, ARTIST_WEIGHT, ARTIST_SIZES, 48.0 / 37)
         val headerTextH = (if (metaText != null) META_H + META_GAP else 0) + t.lines.size * t.lh + BLOCK_GAP + a.lines.size * a.lh
         val headerH = maxOf(ART, headerTextH)
         val src = reviewSource.trim()

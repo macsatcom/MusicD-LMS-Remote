@@ -18,7 +18,7 @@ use Plugins::MallardHelper::JS;
 
 my ($W, $WS) = ($Plugins::MallardHelper::JS::W, $Plugins::MallardHelper::JS::WS);
 
-my $VERSION_WORDS = qr/(?<![$W])(?:deluxe|edition|editions|remaster|remastered|remasters|remastering|expanded|anniversary|limited|special|collector'?s|bonus|reissue|reissued|version|mono|stereo|legacy|centenary|definitive|super|box$WS+set|hi-?res|24[- ]?bit|bit|mqa|sacd|vinyl|soundtrack|motion$WS+picture|original$WS+score|ost|remix|remixes|remixed)(?![$W])/i;
+my $VERSION_WORDS = qr/(?<![$W])(?:deluxe|edition|editions|remaster|remastered|remasters|remastering|expanded|anniversary|limited|special|collector'?s|bonus|reissue|reissued|version|mono|stereo|legacy|centenary|definitive|super|box$WS+set|hi-?res|24[- ]?bit|bit|mqa|sacd|vinyl|soundtrack|motion$WS+picture|original$WS+score|ost|remix|remixes|remixed|instrumental|instrumentals|ac3|e-?ac-?3|dts|dts-hd|dolby|atmos|dsd[0-9]*|dxd|flac|alac|l?pcm|surround|multi-?channel|quad|quadraphonic|[0-9]+ch|[57]\.1|(?:16|24|32)[\/-](?:44|48|88|96|176|192|352|384)(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?$WS?khz|shm-?cd|shm|hdcd|blu-?spec(?:(?:$WS|-)?cd2?)?|xrcd|uhqcd|k2hd|import|pressing)(?![$W])/i;
 
 sub _trim { my $s = shift // ''; $s =~ s/^\s+|\s+$//g; $s }
 
@@ -38,6 +38,16 @@ sub _repeats {
 	return @its && !grep { !$had{$_} } @its;
 }
 
+# A bracket that starts by saying the whole title again (album-version.js leads, item 112).
+sub _leads {
+	my ($inner, $before) = @_;
+	my @t = _words($before);
+	my @its = _words($inner);
+	return 0 unless @t && @its > @t;
+	for my $i (0 .. $#t) { return 0 unless $its[$i] eq $t[$i] }
+	return 1;
+}
+
 sub splitVersion {
 	my $rest = _trim(shift);
 	my @parts;
@@ -48,7 +58,7 @@ sub splitVersion {
 		elsif ($rest =~ $BARE) { $inner = $1; $at = $-[0] }
 		else { last }
 		$inner = _trim($inner);
-		last unless length $inner && ($inner =~ $VERSION_WORDS || _repeats($inner, substr($rest, 0, $at)));
+		last unless length $inner && ($inner =~ $VERSION_WORDS || _repeats($inner, substr($rest, 0, $at)) || _leads($inner, substr($rest, 0, $at)));
 		unshift @parts, $inner;
 		$rest = _trim(substr($rest, 0, $at));
 	}
@@ -75,8 +85,29 @@ sub baseOf {
 		$edition = $v->{version} . (length $edition ? " · $edition" : '');
 		$t = $v->{base};
 	}
+	# every other bracket, anywhere, is the record's edition too, except one that names a disc (item 121, discography.js)
+	my @kept;
+	my $rest = $t;
+	for (1 .. 3) {
+		$rest =~ s{$WS*(?:\(([^()]*)\)|\[([^\[\]]*)\]|\{([^{}]*)\})}{ _bracket($&, defined $1 ? $1 : defined $2 ? $2 : $3, \@kept) }ge;
+	}
+	$rest =~ s/$WS+/ /g;
+	$rest = Plugins::MallardHelper::JS::trim($rest);
+	if (@kept && length $rest) { $t = $rest; $edition = join(' · ', @kept) . (length $edition ? " · $edition" : '') }
 	return { base => $t, edition => $edition };
 }
+sub _bracket {
+	my ($all, $inner, $kept) = @_;
+	$inner = Plugins::MallardHelper::JS::trim($inner);
+	return $all if isDiscMark($inner);
+	push @$kept, $inner if length $inner;
+	return ' ';
+}
+
+# A bracket's words that name a disc, or a bare number (discsets.js isDiscMark).
+my $WSC = $Plugins::MallardHelper::JS::WSC;
+my $DISC_WORDS = qr/^(?:(?:discs?|disks?|cd)[$WSC]*\.?[$WSC]*(?:[0-9]{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|[a-h])(?:[$WSC]*(?:of|\/)[$WSC]*[0-9]{1,3})?|[0-9]{1,3})\z/i;
+sub isDiscMark { Plugins::MallardHelper::JS::trim(defined $_[0] ? $_[0] : '') =~ $DISC_WORDS ? 1 : 0 }
 
 my %TYPE_KIND = (ALBUM => 'album', LP => 'album', EP => 'ep', EPMINI => 'ep', SINGLE => 'single', COMPILATION => 'compilation',
 	BESTOF => 'compilation', 'BEST OF' => 'compilation', COLLECTION => 'compilation', LIVE => 'live', SOUNDTRACK => 'soundtrack',

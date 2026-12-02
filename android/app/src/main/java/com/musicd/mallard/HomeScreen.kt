@@ -193,7 +193,8 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                                         SectionTitle(Modifier.parity("home.${row.id}-title").clickable(enabled = page != null) { page?.let { onPage("app-page", it) } }, if (row.id == "later") "Listen Later" else "Wish List", page != null)
                                     }
                                 }
-                                AlbumRowItems(kept, prefs, coverPx, client, badges = false, onOpen = { list, i -> open(list, i) })
+                                // a Listen Later album the library hasn't opens the plugin's page for it, as in Apps
+                                AlbumRowItems(kept, prefs, coverPx, client, badges = false, onOpen = { list, i -> HomeKept.laterApps[row.id]?.get(list[i].offset)?.let { onPage("app-page", it) } ?: open(list, i) })
                             }
                         }
                     }

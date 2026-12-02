@@ -40,6 +40,16 @@ internal object PhoneZone {
         play(c)
     }
 
+    /**
+     * Hello again for the player that plays (item 107): Lyrion let it go while the phone couldn't be reached for a long while
+     * (its channel answers "no such player"). Its player keeps playing; only Lyrion's side is started again. Blocking.
+     */
+    fun helloAgain(c: Context): Boolean {
+        val client = Store.client(c) ?: return false
+        return runCatching { client.phoneHello(Store.deviceId(c), phoneName(c), maxRate(c)) }
+            .onSuccess { AppLog.line("AWAY", "Lyrion had let this phone's player go: hello again (${it.name})") }.isSuccess
+    }
+
     /** The phone's sound: its player's tracks, played here (PhoneStreamService). */
     fun play(c: Context) {
         val p = id ?: return

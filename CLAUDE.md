@@ -43,12 +43,10 @@ tags, no automatic releases, no cluttered history.
   version on `main` is invisible to every install until it is marked — if the
   workflow fails, fix it and re-run it.
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
-  publishes the server image `:dev` + `:<test version>` (`server-dev.yml`;
-  `tools/test-version.js` gives e.g. `1.0.87-t3`) and Mallard's
-  `mallard-test.apk` on the rolling `mallard-test` PRE-release (`mallard.yml`,
-  `0.4.0-tN`). Neither is ever "latest". A `:dev` server knows it is one
-  (`APP_CHANNEL=dev`, `lib/build.js`) and its updater says "pull :dev again"
-  instead of offering a release.
+  publishes Mallard's `mallard-test.apk` on the rolling `mallard-test`
+  PRE-release (`mallard.yml`, `0.7.0-tN`) and, when the plugin changed, the
+  plugin at its own version on `mallard-helper-test` (`helper-test.yml`).
+  Neither is ever "latest". No Docker image is built any more (owner, 2 Dec).
 
 ## 3. Commits and pull requests
 
@@ -67,9 +65,9 @@ tags, no automatic releases, no cluttered history.
    goes in CHANGELOG.md under `## Unreleased`.
 3. The owner updates from `dev`. After every merge, tell them how, with both
    links:
-   - server: `docker pull ghcr.io/meltface-80/musicd-lms-remote:dev`, then
-     recreate the container (`docker compose up -d`, or `docker rm -f` and the
-     same `docker run` with `:dev`), and say which test version it is;
+   - the plugin (when it changed): Lyrion's test repository
+     https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml,
+     and which version it is;
    - Mallard: https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-test/mallard-test.apk
      (page: https://github.com/meltface-80/MusicD-LMS-Remote/releases/tag/mallard-test).
    Check that both workflows actually published before saying so.
@@ -91,7 +89,7 @@ tags, no automatic releases, no cluttered history.
   gates`: file length, `@ts-check` + `tsc`, ESLint) and the whole suite. The
   pre-commit hook (`.githooks/`, enabled by the SessionStart hook in
   `.claude/settings.json`) runs the gates; CI (`ci.yml`) runs all of it on
-  every push and PR, and the release and the `:dev` image wait for it. Never
+  every push and PR, and the release waits for it. Never
   `--no-verify`, never a hook or workflow edit that skips a gate. First run in
   a fresh checkout: `npm install && npm run tools`.
 - **Baselines only shrink.** A file in `tools/quality/allowance.json`, or
@@ -372,7 +370,7 @@ tags, no automatic releases, no cluttered history.
   folder; the artist's page; its album folders judged by their ROWS), kept 15 min per artist and player. The artist page
   adds those the library hasn't (a row the MPP knows as the library's, `album_offset`, is out; one edition each, the
   plain one; an album two services have, under the first). Versions group by `baseOf()`: lib/album-version.js's edition
-  words, a bracketed year and bareTitle's marks off — "Live" stays another record; a remix, a soundtrack and a bracket that only repeats the title are versions (owner, 2 Dec). ＋/− go through item 30's
+  words, a bracketed year and bareTitle's marks off, then EVERY other bracket but a disc's (owner, item 121: "10 More (Live)" is "10 More"; an unbracketed "Live" stays another record); a remix, a soundtrack and a bracket that only repeats the title are versions (owner, 2 Dec). ＋/− go through item 30's
   `/api/streaming/library`.
   VERSIONS SEARCH "artist title" on each service (item 63: the artist-page walk found none on real pages), all at
   once, 15 s each; MANDARIN'S RULE: the same title, another year, no edition words is ANOTHER record (Peter Gabriel's).
@@ -381,6 +379,8 @@ tags, no automatic releases, no cluttered history.
   ONE TILE PER ALBUM (item 64, `lib/albumversions.js`): the library's copies grouped by Mandarin's rules; `index.shown`
   (the main versions) is what every LIST reads (`index.shown || index.records`), `index.records`/`byId`/`byOffset` keep
   EVERY copy (opening, playing, matching, Smart Picks' owned checks, MPP's album_offset, merges must see them all).
+  MANDARIN'S RELEASE GROUP FIRST (item 121): `mbGroup` (lib/releasedates.js `groups` = ReleaseDates.pm, from the release
+  answer's release-group id): both known → one album iff equal, whatever title or year says. Regrouped when they land.
   Regrouped after loadRecords, when the formats land (the main is the best copy) and after an edit; a list that maps an
   LMS row or a name to a record maps a non-main copy to its main (`versionOf`). The choice: data/album-versions.json.
 - **Backup and restore** (`lib/backup.js`; owner, item 41): ONE JSON file per backup in data/backups (the volume), the
@@ -673,6 +673,12 @@ tags, no automatic releases, no cluttered history.
   the server; `/api/zone-state` for it carries the phone's level. Never send it to LMS. AT HOME, Mallard names itself
   (`X-Mallard-Device`) and `/api/zones` lists its own player (`macFor`, = core `ThisPhone.playerId`) as "This phone",
   last; choosing it says hello (`PhoneZone.here`), choosing a room says goodbye (`leaveHere`).
+  OFFLINE, THE PHONE PLAYS ON (items 106-108): away, a tunnel that misses is NOT "home" (core Route.afterTunnelLook — home
+  stopped the player); with the event channel down, PhoneRelay appends the next of Lyrion's queue that the cache holds WHOLE
+  (core OfflineQueue: the order PhoneAhead asked, never skipping one; its own items have NEGATIVE numbers, never reported);
+  back in touch it POSTs /phone/at (track, ms, playing) and Lyrion goes there; for RESYNC_MS Lyrion's stop and its restarts
+  of that track are its jump, and the restart at the phone's place is taken up (alias), never started again. The screens
+  for this phone's room show its OWN player (PhoneNow over RoomState.polled; ThisPhone.transport acts on it first).
   A NETWORK CHANGE NEVER STARTS PLAYBACK (item 60): a goodbye while LMS thinks the player plays makes LMS keep
   `playingAtPowerOff` and resume on the next hello. So `bye` PAUSES it in LMS first (`quiet`, at most `QUIET_MS` 2 s),
   `playerUp` sets `powerOnResume PauseOff-NoneOn`, relayrecover asks `mode ?` and starts nothing unless it plays, and
@@ -872,7 +878,8 @@ tags, no automatic releases, no cluttered history.
   carries no disc number (only tracks do, tag `i`). The merged title comes from
   `stripDiscSuffix()` on the primary part.
 - DISC SETS MERGE BY THEMSELVES (owner, 2 Dec, item 79; `lib/discsets.js` = `DiscSets.pm`): one artist's albums whose
-  titles differ only by a disc marker ("(Disc N)", "[CD N]", " - Disc N", "(Disc N) (catalogue)", "(N)" with its 1 and 2),
+  titles differ only by a disc marker ("(Disc N)", "[CD N]", " - Disc N", "cd N", "Discs N of M", "(Disc N) (catalogue)", N up to 240; "(N)" or a bare
+  trailing " N" with its 1 and 2 — the bare one only in one year, never after Vol/Part, never on the artist's own name — item 121),
   each number once, become a merge "auto:<style|artist|title>" at every build — never stored; `list()`/Merged albums show
   them, Unmerge puts the set in the merges document's `refused` (every writer of that document KEEPS it: ApiWrites
   `_mergesDoc`, albummerges `save`), renaming one stores it as the owner's merge, a disc in an owner's merge is left to it.

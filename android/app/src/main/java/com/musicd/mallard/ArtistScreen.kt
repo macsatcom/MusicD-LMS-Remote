@@ -191,6 +191,10 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
     ) + bands.map { GridBlock("With ${it.band}", it.albums) } + listOfNotNull(if (credited.isNotEmpty()) GridBlock("Credited on", credited) else null)
     // The default service's albums of theirs the library hasn't (item 522), right after its own: ahead of what follows "Albums", else first.
     val shelf = serviceShelf(asked, albums != null, blocks.indexOfFirst { it.title == "Albums" } + 1, prefs, client, onPage)
+    // An artist the library hasn't (item 105: from a service's search): the page opens on their services' albums, as soon as
+    // there are some — Overview would say only "No albums found"
+    val noneHere = a != null && a.primary.isEmpty() && a.featured.isEmpty() && bands.all { it.albums.isEmpty() } && credited.isEmpty()
+    LaunchedEffect(noneHere, shelf != null) { if (noneHere && shelf != null && tab == "overview") tab = "discography" }
 
     // A similar album (the library's alone) opens with the others as its list.
     fun openSimilar(i: Int) {
@@ -219,7 +223,7 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
                     onSeeAll = { tab = "discography" })
                 "about" -> ArtistAboutPane(about, bio, bioDone, client, onArtist)
             }
-            if (tab != "about" && a != null && n == 0 && credited.isEmpty() && failed == null) Text("No albums found for \"$name\"", Modifier.parity("artist.empty").fillMaxWidth().padding(vertical = 48.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp, lineHeight = 20.5.sp, textAlign = TextAlign.Center)
+            if (tab != "about" && a != null && n == 0 && credited.isEmpty() && failed == null && shelf == null) Text("No albums found for \"$name\"", Modifier.parity("artist.empty").fillMaxWidth().padding(vertical = 48.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp, lineHeight = 20.5.sp, textAlign = TextAlign.Center)
         }
         WallBack(onBack)
         if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, ::act, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks)

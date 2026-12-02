@@ -1,7 +1,9 @@
 package com.musicd.mallard
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -52,7 +54,8 @@ private val WORDS = TextStyle(fontSize = 14.sp, lineHeight = 22.4.sp)
  * column scrolling on its own as the Shelf's does (and the web page's). [onUrl] opens the review's page.
  */
 @Composable
-internal fun AlbumWordsColumn(title: String, artist: String, review: Review?, client: () -> ServerClient?, onUrl: (String) -> Unit, modifier: Modifier) {
+internal fun AlbumWordsColumn(title: String, artist: String, review: Review?, client: () -> ServerClient?, onUrl: (String) -> Unit, modifier: Modifier,
+                               facts: List<Pair<String, String>> = emptyList()) {
     var bio by remember(title, artist) { mutableStateOf<ArtistBio?>(null) }
     LaunchedEffect(title, artist) {
         val c = client() ?: return@LaunchedEffect
@@ -62,6 +65,7 @@ internal fun AlbumWordsColumn(title: String, artist: String, review: Review?, cl
     val reviewText = review?.text.orEmpty()
     val bioText = bio?.text.orEmpty()
     Column(modifier.verticalScroll(rememberScrollState())) {
+        if (facts.isNotEmpty()) AlbumFactLines(facts, Modifier.padding(bottom = 18.dp))   // a plugin album's facts (item 113)
         if (reviewText.isNotEmpty()) Words("About this album", reviewText, review?.attribution, Modifier.parity("album.review"))
         if (review != null) {
             val link = review.linkText
@@ -83,5 +87,16 @@ private fun Words(head: String, text: String, from: String?, modifier: Modifier)
         HorizontalDivider(Modifier.padding(bottom = 10.dp), color = MaterialTheme.colorScheme.outline)
         Text(text, color = paletteColor(Palette.MODAL_TEXT), style = WORDS)
         from?.let { Text(it, Modifier.padding(top = 6.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.5.sp) }
+    }
+}
+
+/** A plugin album's facts (item 113: Qobuz's "Genre", "Duration", "Released at"…), a label and its value on each line. */
+@Composable
+internal fun AlbumFactLines(facts: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        for ((label, value) in facts) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(label, Modifier.weight(0.45f), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(value, Modifier.weight(0.55f), color = paletteColor(Palette.MODAL_TEXT), fontSize = 13.sp, lineHeight = 18.sp)
+        }
     }
 }

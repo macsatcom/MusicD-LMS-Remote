@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="mallard-mark.png">
-<title>What's new in v1.5.26 · Mallard</title>
-<meta name="description" content="Mallard v1.5.26 and the Mallard App v0.6.0: tags, bookmarks, release dates, a Discs tab and more.">
+<title>What's new in v1.6.0 · Mallard</title>
+<meta name="description" content="Mallard v1.6.0 and the Mallard App v0.7.0: plays on with no signal, Listen Later for any album and more.">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -20,50 +20,48 @@
 </header>
 
 <main class="wrap page">
-<h1>What's new in v1.5.26</h1>
-  <p class="lead">Mallard in Lyrion v1.5.26 and the Mallard App v0.6.0. Update Mallard in Lyrion from Settings → System
+<h1>What's new in v1.6.0</h1>
+  <p class="lead">Mallard in Lyrion v1.6.0 and the Mallard App v0.7.0. Update Mallard in Lyrion from Settings → System
      (or Lyrion's plugin list), and the app from its update banner on Home.</p>
   <h2>What's new</h2>
   <ul class="plain">
-    <li><b>Tags</b> on albums: from an album's ⋯ menu or a selection. The side menu's Tags lists them; a tap opens the
-        Library on that tag. Focus has a Tags group, so Dynamic Playlists and bookmarks can use them.</li>
-    <li><b>Bookmarks</b>: save the Library's Focus and sort under a name and reopen it in one tap, from the Library or the
-        side menu.</li>
-    <li><b>Sort by release date</b>: the day each album came out, from MusicBrainz, else Qobuz. The album page and share
-        card show it.</li>
-    <li><b>Discs tab</b> on the album page of a multi-disc set.</li>
-    <li><b>Disc sets join up by themselves</b>: "Album (Disc 1)", "(Disc 2)"… become one album. Unmerge keeps them apart.</li>
-    <li><b>Channels</b> in the Library's Focus: Mono, Stereo, 5.1…</li>
-    <li><b>Under album tiles</b> (Settings → Appearance): artist; artist and year; or artist, year and sample rate.</li>
-    <li><b>An artist's albums in your order</b>: newest first, oldest first or A–Z.</li>
-    <li><b>ListenBrainz Created for You playlists</b> show their first four covers.</li>
-    <li><b>Opening animation</b> in the app, while it reconnects to Lyrion. Settings → Appearance turns it off.</li>
+    <li><b>Plays on with no signal</b>: away from home, when Lyrion can't be reached, the phone plays on through the
+        tracks it has cached, in Lyrion's order; back in touch, Lyrion carries on from where the phone is.</li>
+    <li><b>Listen Later and Wish List for any Qobuz or TIDAL album</b>: Add to Listen Later / Wish List in ⋯ on an album
+        you don't have, from Search or its album page.</li>
+    <li><b>Home's Listen Later and Wish List rows</b> show saved albums that aren't in the library too, with their
+        covers.</li>
   </ul>
   <h2>What's changed</h2>
   <ul class="plain">
-    <li>Side menu: Bookmarks and Tags sit under Smart Picks.</li>
-    <li>The web page on phones and tablets matches the app: docked mini player, wall headings, Library buttons, search
-        screen, artist page.</li>
-    <li>An album counts under every genre its tracks carry; the album page shows the main one.</li>
-    <li>Versions group more copies of an album: remixes, soundtracks, editions without brackets.</li>
-    <li>Settings pages are laid out alike. Settings → Artwork &amp; metadata is gone; its share-card review switch is in
-        Appearance.</li>
-    <li>Radio shows only while Lyrion lists radio stations. The Beta marks are gone.</li>
-    <li>Away from home, Now playing says what the phone plays: "Opus 256 kbps · 24/48 · from FLAC 16/44.1".</li>
+    <li>Search: each service's artists come first, then its albums, and results come sooner. A Qobuz or TIDAL artist
+        opens Mallard's artist page.</li>
+    <li>Versions: one artist's albums with the same name are one album whatever is in brackets; MusicBrainz's release
+        group decides first where your files carry one. More copies join their album: formats, instrumentals, Japanese
+        pressings, titles with no Latin letters. Disc sets join up to disc 240, however the disc is written.</li>
+    <li>Now playing in the album page's type: the title in the serif, the artist in brass and a little bigger.</li>
+    <li>Share card: title in the serif, artist in brass, long titles break at their phrases.</li>
+    <li>Smart Picks: Queue on every card; two by two on a tablet or desktop.</li>
+    <li>The opening animation is slower and smoother: Lyrion's name can be read before it turns into the duck.</li>
   </ul>
   <h2>What's fixed</h2>
   <ul class="plain">
-    <li>Away from home, a track that failed to convert stalled playback. It is now made again, and an album's first track
-        starts at once.</li>
-    <li>App updates: Update Now opens Android's Downloads when the download is done; one tap installs.</li>
-    <li>Plugin settings pages look as they did with the Docker server.</li>
-    <li>Shuffle on an artist's page.</li>
-    <li>Now playing's artwork no longer changes size with the track name.</li>
-    <li>Versions list TIDAL's copies again.</li>
-    <li>A plugin's album is shown as a library album only when the artist matches too.</li>
-    <li>On a phone, the Library's buttons covered the selection menu.</li>
-    <li>Settings' notes give Lyrion's own addresses for the wall display and the Shelf, not the old server's ports.</li>
+    <li>Listen Later covers, for new saves and old ones.</li>
+    <li>Away from home, a moment without signal no longer stops the music; the play button follows the phone's own
+        player.</li>
+    <li>⊕ on a Qobuz album found by search adds it.</li>
+    <li>A Qobuz album's details sit under About, not among its tracks.</li>
+    <li>The diagnostic log downloads again.</li>
+    <li>Web search no longer waits for Pitchfork.</li>
+    <li>iPad: the three-column album view scrolls to its end, names no longer push the page sideways, Random albums is a
+        grid.</li>
+    <li>Mallard could stop as it opened.</li>
   </ul>
+
+  <h2>v1.5.26</h2>
+  <p>With the Mallard App v0.6.0: <b>tags</b>, <b>bookmarks</b>, <b>sort by release date</b>, a <b>Discs tab</b>, disc
+     sets that join up by themselves, Channels in Focus, a choice of line under album tiles, an artist's albums in your
+     order, and the opening animation.</p>
 
   <h2>v1.5.0</h2>
   <p><b>Mallard moved into Lyrion</b>: a Lyrion plugin, with the Mallard App v0.5.0. The Docker server's last release,

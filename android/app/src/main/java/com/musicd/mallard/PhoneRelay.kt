@@ -8,10 +8,13 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MediaSource
 import com.musicd.mallard.client.CachePlan
+import com.musicd.mallard.client.OfflineQueue
+import com.musicd.mallard.client.PhoneOwn
 import com.musicd.mallard.client.PhoneStream
 import com.musicd.mallard.client.RelayCommand
 import com.musicd.mallard.client.ServerClient
 import com.musicd.mallard.client.ThisPhone
+import com.musicd.mallard.client.phoneAt
 import com.musicd.mallard.client.phoneNote
 import com.musicd.mallard.client.phoneReport
 import java.io.BufferedReader
@@ -36,7 +39,9 @@ internal class PhoneRelay(
     /** A kept track let go (StreamCache.remove): one that wouldn't play by its id isn't tried from the phone's cache again. */
     private val drop: (String) -> Unit = {},
     /** The server's words for the person (`say`: Lyrion sent no audio, and why), shown by the service. */
-    private val onSay: (String) -> Unit = {}
+    private val onSay: (String) -> Unit = {},
+    /** Hello again (PhoneZone.helloAgain): Lyrion let this phone's player go during a long outage (item 107). Blocking. */
+    private val rehello: () -> Boolean = { false }
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val reports = Executors.newSingleThreadExecutor()
@@ -57,17 +62,36 @@ internal class PhoneRelay(
     /** The cache key a by-id item plays under ("t<id>:opus|orig"), to let it go when it won't play. */
     private val keys = HashMap<Int, String>()
 
+    // PLAYING ON FROM THE PHONE'S CACHE (owner, 2 Dec, item 107; core OfflineQueue): while Lyrion can't be reached its next track
+    // never comes, so the phone plays on by itself, in Lyrion's queue order, tracks it holds whole — its own items, under
+    // negative numbers, which reports leave out; back in touch it says where it is and Lyrion goes there.
+    /** Each item's track id: Lyrion's by their number, the phone's own (negative) too. */
+    private val trackIds = HashMap<Int, String>()
+    /** A phone's own item Lyrion took up (its number for it), once Lyrion is back on the track the phone plays. */
+    private val alias = HashMap<Int, Int>()
+    private var ownSeq = 0
+    @Volatile private var channelUp = false
+    private var downSince = 0L
+    private var playedOwn = false
+    /** After saying where it is: until when, and for which track, Lyrion's stop and restarts of it don't touch the player. */
+    private var resyncUntil = 0L
+    private var resyncId: String? = null
+    private var resyncPlaying = true
+    @Volatile private var playingNow = false
+
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (LocalNow.on) return   // Music on device has the player (LocalNow): nothing of Lyrion's to report
-            note("now on #${seq()} (${mediaItem?.localConfiguration?.uri})"); gains(); ahead.soon(); if (player.isPlaying) startedNow()
+            note("now on #${seq()} (${mediaItem?.localConfiguration?.uri})"); gains(); ahead.soon(); if (player.isPlaying) startedNow(); publish()
         }
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) { if (!LocalNow.on) publish() }
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (LocalNow.on) return
             note((if (isPlaying) "playing" else "not playing") + " #${seq()} at ${player.currentPosition} ms" +
                 (if (isPlaying) ", ${player.audioFormat?.let { "${it.sampleMimeType} ${it.sampleRate} Hz ${it.channelCount} ch" } ?: "no format"}, gain ${"%.2f".format(TrackGain.gain)}, volume ${player.volume}, phone volume ${ThisPhone.volume?.level()}" else "") +
                 (if (!isPlaying && player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) ", suppressed (${player.playbackSuppressionReason})" else ""))
-            if (isPlaying) startedNow(); pos()
+            playingNow = isPlaying
+            if (isPlaying) startedNow(); pos(); publish()
         }
         // The phone stopped itself (headphones or Bluetooth gone, another app took the sound): Lyrion told, so it doesn't go
         // on thinking this player plays — and resume it when the player next says hello (owner, bug-list item 60).
@@ -80,7 +104,8 @@ internal class PhoneRelay(
         override fun onPlaybackStateChanged(state: Int) {
             if (LocalNow.on) return
             note("#${seq()}: " + when (state) { Player.STATE_BUFFERING -> "buffering"; Player.STATE_READY -> "ready"; Player.STATE_ENDED -> "ended"; else -> "idle" } + " at ${player.currentPosition} ms")
-            if (state == Player.STATE_ENDED) { val s = seq(); report("drained", s, 0, false) }
+            if (state == Player.STATE_ENDED) { val s = seq(); report("drained", s, 0, false); carryOn() }
+            publish()
         }
         override fun onPlayerError(error: PlaybackException) {
             if (LocalNow.on) return
@@ -106,12 +131,17 @@ internal class PhoneRelay(
     private val ticker = object : Runnable {
         override fun run() {
             if (player.isPlaying && !LocalNow.on) pos()
+            if (!LocalNow.on) carryOn()
             main.postDelayed(this, 1000)
         }
     }
 
     fun start() {
         player.addListener(listener)
+        ahead.current = { player.currentMediaItem?.mediaId?.toIntOrNull()?.let { trackIds[it] } }
+        PhoneNow.playerId = playerId
+        // play/pause of this phone's own room: the phone acts first, Lyrion is told after (core ThisPhone.transport, item 108)
+        com.musicd.mallard.client.ThisPhone.transport = { zone, cmd -> if (zone != playerId || LocalNow.on) null else transport(cmd) }
         main.postDelayed(ticker, 1000)
         reader = Thread({ listen() }, "relay-events").apply { isDaemon = true; start() }
         note("this phone plays Lyrion's tracks, one item each; phone volume ${ThisPhone.volume?.level()}, USB DAC ${if (UsbDriver.active) "on" else "off"}")
@@ -123,16 +153,97 @@ internal class PhoneRelay(
         reader?.interrupt()
         main.removeCallbacks(ticker)
         player.removeListener(listener)
+        if (PhoneNow.playerId == playerId) { PhoneNow.playerId = null; PhoneNow.own = null }
+        com.musicd.mallard.client.ThisPhone.transport = null
         reports.shutdownNow()
         ahead.stop()
     }
 
-    private fun seq(): Int = player.currentMediaItem?.mediaId?.toIntOrNull() ?: 0
+    private fun seq(): Int = (player.currentMediaItem?.mediaId?.toIntOrNull() ?: 0).let { alias[it] ?: it }
+
+    /** The track playing, by its id (Lyrion's or the phone's own item). */
+    private fun currentTrackId(): String? = player.currentMediaItem?.mediaId?.toIntOrNull()?.let { trackIds[it] }
+
+    /** What the screens show of this phone's own player (PhoneNow, item 108); on its own item, that track's names. */
+    private fun publish() {
+        if (LocalNow.on) return
+        val m = player.currentMediaItem?.mediaId?.toIntOrNull()
+        val own = m != null && m < 0 && alias[m] == null
+        PhoneNow.own = if (player.mediaItemCount == 0) null else PhoneOwn(player.isPlaying, player.currentPosition, System.currentTimeMillis(),
+            player.duration.takeIf { it > 0 }, if (own) ahead.track(trackIds[m]) else null)
+    }
+
+    /** A play or pause for this phone's room, on any thread: done on the player; what Lyrion is to be told (item 108). */
+    private fun transport(cmd: String): String? {
+        val play = when (cmd) { "play" -> true; "pause" -> false; "playpause" -> !playingNow; else -> return null }
+        main.post {
+            // silenced (another app's sound, a stall): asked again, so the phone takes the sound back
+            if (play) { if (player.playWhenReady && !player.isPlaying) player.playWhenReady = false; player.play() } else player.pause()
+        }
+        return if (play) "play" else "pause"
+    }
+
+    /** No word from Lyrion and nothing after the track playing: the next of Lyrion's queue from the phone's cache (item 107). */
+    private fun carryOn() {
+        if (channelUp || LocalNow.on || !player.playWhenReady || player.mediaItemCount == 0 || player.hasNextMediaItem()) return
+        val cur = currentTrackId() ?: return
+        val next = ahead.nextOffline(cur) ?: return
+        val s = --ownSeq
+        trackIds[s] = next
+        val asOpus = opus()
+        val item = MediaItem.Builder().setUri(PhoneStream.filePath(next, asOpus)).setMediaId(s.toString()).apply { if (asOpus) setMimeType("audio/ogg") }.build()
+        gainDb[s] = null
+        player.addMediaSource(files.createMediaSource(item))
+        playedOwn = true
+        note("no word from Lyrion: the next track of its queue from the phone's cache, $next")
+        if (player.playbackState == Player.STATE_ENDED) { player.seekTo(player.mediaItemCount - 1, 0); player.prepare() }
+        gains()
+    }
+
+    /** The event channel open again: after a while without it, Lyrion is told where the phone is, and goes there (item 107). */
+    private fun channelBack() {
+        val was = channelUp
+        channelUp = true
+        if (was) return
+        val away = downSince > 0 && android.os.SystemClock.elapsedRealtime() - downSince > OUTAGE_MS
+        downSince = 0
+        if (!playedOwn && !away) return
+        playedOwn = false
+        val tid = currentTrackId() ?: return
+        val ms = player.currentPosition.coerceAtLeast(0)
+        val playing = player.playWhenReady
+        resyncId = tid; resyncPlaying = playing; resyncUntil = android.os.SystemClock.elapsedRealtime() + OfflineQueue.RESYNC_MS
+        note("back in touch with Lyrion: it goes to track $tid at $ms ms, where the phone is")
+        runCatching { reports.execute { runCatching { client()?.phoneAt(playerId, tid, ms, playing) }.onFailure { note("Lyrion didn't go where the phone is: ${it.message}") } } }
+    }
+
+    private fun channelDown() {
+        if (!channelUp) return
+        channelUp = false
+        downSince = android.os.SystemClock.elapsedRealtime()
+    }
+
+    private fun resyncing(): Boolean = android.os.SystemClock.elapsedRealtime() < resyncUntil
+
+    /** Lyrion back on the track the phone plays, near where it is: taken up as that track, never started again (item 107). */
+    private fun adopt(c: RelayCommand) {
+        val m = player.currentMediaItem?.mediaId?.toIntOrNull() ?: return
+        alias[m] = c.seq
+        c.trackId?.let { trackIds[c.seq] = it }
+        gainDb[c.seq] = c.gainDb
+        forms[c.seq] = if (opus()) "opus" else "orig"
+        if (c.startMs > 0) startAt[c.seq] = c.startMs else startAt.remove(c.seq)
+        for (i in player.mediaItemCount - 1 downTo player.currentMediaItemIndex + 1) player.removeMediaItem(i)   // Lyrion sends what's next
+        resyncId = null   // taken up; the window stays a moment for the stop and resume that follow Lyrion's jump
+        note("Lyrion is back on the track the phone plays (#${c.seq}); it goes on from here")
+        if (started.add(c.seq)) { base[c.seq] = c.startMs; report("started", c.seq, 0, true, forms[c.seq]) }
+        gains(); ahead.soon(); publish()
+    }
 
     /** The track heard now and the one after it: their ReplayGain, for the decoders to take up as they move on. */
     private fun gains() {
         val i = player.currentMediaItemIndex
-        fun at(k: Int) = if (k in 0 until player.mediaItemCount) TrackGain.of(player.getMediaItemAt(k).mediaId.toIntOrNull()?.let { gainDb[it] }) else 1.0
+        fun at(k: Int) = if (k in 0 until player.mediaItemCount) TrackGain.of(player.getMediaItemAt(k).mediaId.toIntOrNull()?.let { gainDb[alias[it] ?: it] }) else 1.0
         TrackGain.gains(at(i), at(i + 1))
     }
 
@@ -157,7 +268,7 @@ internal class PhoneRelay(
     }
 
     private fun report(ev: String, s: Int, ms: Long, playing: Boolean, form: String? = null) {
-        if (!running) return
+        if (!running || s <= 0) return   // the phone's own items (item 107): Lyrion knows nothing of them
         runCatching { reports.execute { runCatching { client()?.phoneReport(playerId, ev, s, ms, playing, form) } } }
     }
 
@@ -172,7 +283,9 @@ internal class PhoneRelay(
                 c.connectTimeout = 10_000; c.readTimeout = 45_000   // the server pings every 15 s
                 c.setRequestProperty("Accept", "text/event-stream")
                 com.musicd.mallard.client.ServerLogin.headerFor(c.url.toString(), base)?.let { c.setRequestProperty("Authorization", it) }
+                if (c.responseCode == 404 && rehello()) throw IllegalStateException("events: Lyrion had let the player go; said hello again")
                 if (c.responseCode != 200) throw IllegalStateException("events: HTTP ${c.responseCode}")
+                main.post { channelBack() }
                 BufferedReader(InputStreamReader(c.inputStream, Charsets.UTF_8)).use { r ->
                     while (running) {
                         val line = r.readLine() ?: break
@@ -182,6 +295,7 @@ internal class PhoneRelay(
                     }
                 }
             }.onFailure { if (running) AppLog.line("AWAY", "the relay's channel dropped (${it.message}); again in a moment") }
+            main.post { channelDown() }
             if (running) runCatching { Thread.sleep(2_000) }
         }
     }
@@ -192,6 +306,15 @@ internal class PhoneRelay(
         // Music on device has the player (LocalNow): Lyrion's pause, resume and stop aren't for it; a fresh track from Lyrion
         // (asked to play to this phone again) takes the player back, as Mandarin's server load does.
         if (LocalNow.on) { if (c.cmd == "add" && c.fresh) LocalNow.end() else return }
+        // Just after saying where the phone is (item 107): Lyrion's stop, and its restarts of that track from elsewhere in it,
+        // are its jump there — the phone plays on; the restart at the phone's place is taken up as that track.
+        if (resyncing() && c.cmd == "stop") { note("Lyrion's stop on its way to where the phone is: the phone plays on"); return }
+        if (resyncing() && c.cmd == "resume" && !resyncPlaying) return   // paused on the phone: Lyrion's restart is paused after it
+        if (resyncing() && c.cmd == "add" && c.fresh && c.trackId != null && c.trackId == resyncId) {
+            if (OfflineQueue.same(currentTrackId(), player.currentPosition, c.trackId, c.startMs)) adopt(c)
+            else note("Lyrion's restart of track ${c.trackId} from ${c.startMs} ms on its way to where the phone is: the phone plays on")
+            return
+        }
         when (c.cmd) {
             "add" -> {
                 val asOpus = opus()
@@ -213,6 +336,7 @@ internal class PhoneRelay(
                 if (byId != null) keys[c.seq] = CachePlan.key(byId, asOpus) else keys.remove(c.seq)
                 gainDb[c.seq] = c.gainDb
                 forms[c.seq] = if (asOpus) "opus" else "orig"
+                (byId ?: c.trackId)?.let { trackIds[c.seq] = it }
                 if (byId != null && c.startMs > 0) startAt[c.seq] = c.startMs else startAt.remove(c.seq)
                 if (c.fresh) {
                     if (byId != null && c.startMs > 0) player.setMediaSource(source, c.startMs) else player.setMediaSource(source)
@@ -230,11 +354,15 @@ internal class PhoneRelay(
             "drop" -> for (i in player.mediaItemCount - 1 downTo 0) {
                 if (i != player.currentMediaItemIndex && player.getMediaItemAt(i).mediaId == c.seq.toString()) player.removeMediaItem(i)
             }
-            "stop" -> { player.stop(); player.clearMediaItems(); started.clear(); base.clear(); gainDb.clear(); fallback.clear(); keys.clear(); forms.clear(); TrackGain.reset() }
+            "stop" -> { player.stop(); player.clearMediaItems(); started.clear(); base.clear(); gainDb.clear(); fallback.clear(); keys.clear(); forms.clear(); trackIds.clear(); alias.clear(); TrackGain.reset(); publish() }
             "pause" -> player.pause()
             "resume" -> player.play()
             "say" -> { note("the server says: ${c.text}", anomaly = true); onSay(c.text) }
         }
     }
 
+    private companion object {
+        /** A channel down this long: on its return Lyrion is told where the phone is, whatever it played (item 107). */
+        const val OUTAGE_MS = 20_000L
+    }
 }

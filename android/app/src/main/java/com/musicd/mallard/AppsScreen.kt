@@ -265,7 +265,7 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
     val more = m != null && rows.size < m.total
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val open = albumRow
-        if (open != null) AppAlbumPage(open, zone, client, onAct = ::act, onMore = { t -> onMenu(t, open.title, "") })
+        if (open != null) AppAlbumPage(open, zone, client, onAct = ::act, onMore = { t -> onMenu(t, open.title, "") }, onArtist = { n -> onPage("artist", n) })
         else if (m?.albums == true) {
             // an album grid, the Library's own tiles and columns for the screen (Listen Later's folders, a streaming
             // plugin's albums; the owner: "the same grid layout per screen size")
@@ -308,17 +308,6 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
 }
 
 /** The ⋯ of a playable row: Play now, Play next, Add to queue, More (its context menu), each only where the plugin offers it; and an album page's service library item. */
-@Composable
-internal fun RowMenu(row: AppRow, open: Boolean, onDismiss: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit, serviceWords: String? = null, onService: () -> Unit = {}) {
-    DropdownMenu(expanded = open, onDismissRequest = onDismiss, containerColor = paletteColor(Palette.BG_ELEV_2)) {
-        row.play?.let { t -> DropdownMenuItem(text = { Text("Play now") }, onClick = { onDismiss(); onAct(t, null) }) }
-        row.insert?.let { t -> DropdownMenuItem(text = { Text("Play next") }, onClick = { onDismiss(); onAct(t, "Playing next") }) }
-        row.add?.let { t -> DropdownMenuItem(text = { Text("Add to queue") }, onClick = { onDismiss(); onAct(t, "Added to queue") }) }
-        row.more?.let { t -> DropdownMenuItem(text = { Text("More…") }, onClick = { onDismiss(); onMore(t) }) }; serviceWords?.let { w -> DropdownMenuItem(text = { Text(w) }, onClick = { onDismiss(); onService() }) }
-    }
-}
-
-private fun AppRow.hasMenu() = play != null || add != null || insert != null || more != null
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -365,21 +354,6 @@ private fun symbolIcon(name: String): Int = when (name) {
     "played" -> R.drawable.ap_played
     "settings" -> R.drawable.mn_settings
     else -> R.drawable.mn_later
-}
-
-/** An album of an album grid: the Library's own tile, a tap as the row's, a long press or ⋯ at its corner its menu (the plugin's Move, Remove). */
-@Composable
-internal fun AppAlbumTile(row: AppRow, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, onTap: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        AlbumTile(AlbumSummary(row.albumOffset ?: -1L, row.title, row.subtitle.orEmpty(), row.imageKey, null, null, null, null), prefs, coverPx, client,
-            onLongPress = { if (row.hasMenu()) open = true }, onOpen = { if (row.tap != null) onTap() else if (row.hasMenu()) open = true })
-        if (row.hasMenu()) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(30.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0x8C000000))
-            .clickable { open = true }, contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.np_more), contentDescription = "More", tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp))
-        }
-        RowMenu(row, open, { open = false }, onAct, onMore)
-    }
 }
 
 /** A plugin's search: the term asked for in its own words. */

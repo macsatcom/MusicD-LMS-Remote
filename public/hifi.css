@@ -212,6 +212,9 @@
 [data-palette="hifi"] .menu-brand { display: inline-flex; align-items: center; font-family: var(--font-display); font-weight: 400; font-size: 20px; }
 /* The album's title in the serif, as Mallard's album screen sets it. */
 [data-palette="hifi"] #modal-title { font-family: var(--font-display); font-weight: 400; letter-spacing: .01em; }
+/* Now playing's track in the same serif (item 123, owner: "the same font style from album view"; Mallard's NowPlayingScreen). */
+[data-palette="hifi"] .np-track { font-family: var(--font-display); font-weight: 400; letter-spacing: .01em; }
+[data-palette="hifi"] .np-track-sub { font-weight: 400; }
 
 /* ---- Settings and the side menu, as Mallard draws them (owner: the two apps look the same) ----
    Mallard's Settings (SettingsScreen.kt) is a full screen on the raised ground, 20 in at the sides: the head a 40 brass

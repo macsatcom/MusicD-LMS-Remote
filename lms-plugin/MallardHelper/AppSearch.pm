@@ -5,7 +5,7 @@ package Plugins::MallardHelper::AppSearch;
 # or pictured Search), kept twenty minutes per app and player; each app answered on its own, twelve seconds each; an
 # answer that is folders peeked for its album folder BY ITS ROWS (never a translated name).
 #   GET /mallard/api/search/apps?zone=            the apps that can be searched
-#   GET /mallard/api/search/app?tag=&q=&zone=     one app's answer: { tag, name, menu, albums } or { tag, none }
+#   GET /mallard/api/search/app?tag=&q=&zone=     one app's answer: { tag, name, menu, albums, artists } or { tag, none }
 # lib/plugin-parity.test.js holds the pure part to the server's. REVIEW_TEXT_TAGS plugins are never searched.
 
 use strict;
@@ -32,6 +32,20 @@ sub _int { my $v = shift; Plugins::MallardHelper::JS::isNum($v) && $v == int($v)
 sub opens { my $r = shift; ($r->{kind} eq 'node' || $r->{kind} eq 'playable') && _t($r->{go}) && !_t($r->{album_page}) && !_t($r->{album}) ? 1 : 0 }
 sub isAlbum { my $r = shift; ref $r eq 'HASH' && !_t($r->{line}) && Plugins::MallardHelper::JS::str($r->{url} // '') !~ /playlist/i && (_t($r->{album_page}) || (ref $r->{album} eq 'HASH' && _int($r->{album}{offset}))) ? 1 : 0 }
 sub mostlyAlbums { my $rows = shift; my $all = grep { !_t($_->{line}) } @$rows; my $a = grep { isAlbum($_) } @$rows; $a > 0 && $a >= $all * 0.6 ? 1 : 0 }
+# A search's Artists folder by its picture; its Songs and Playlists folders never read (lib/appsearch.js ARTISTS_PIC, SKIP_PIC).
+my $ARTISTS_PIC = qr/artists\.png/i;
+my $SKIP_PIC = qr/playlists\.png|playall\.png/i;
+# An artist's row: opens a page, one line, no favourites url, a picture of its own (lib/appsearch.js isArtist).
+sub isArtist { my $r = shift; ref $r eq 'HASH' && opens($r) && !_t($r->{url}) && !_t($r->{subtitle}) && !_t($r->{symbol}) && _t($r->{image_key}) ? 1 : 0 }
+# A folder's artists (at most 12), or undef: by its picture every one-line row without a url, else only when mostly artists.
+sub artistsOf {
+	my ($rows, $byPicture) = @_;
+	my $n = grep { !_t($_->{line}) } @$rows;
+	my @a = $byPicture ? grep { opens($_) && !_t($_->{url}) && !_t($_->{subtitle}) } @$rows : grep { isArtist($_) } @$rows;
+	return undef unless @a && ($byPicture || @a >= $n * 0.6);
+	splice @a, 12 if @a > 12;
+	return \@a;
+}
 sub isSearchWord { my $s = shift; Plugins::MallardHelper::JS::str($s // '') =~ $SEARCH_WORD ? 1 : 0 }
 
 sub _rows { my $v = shift; ($v && $v->{menu} && $v->{menu}{rows}) || [] }
@@ -61,24 +75,32 @@ sub _searchRow {
 	});
 }
 
-# The album folder of an answer that is folders (the first of six whose rows are mostly albums; never a playlist's), to [cb]: { title, go, rows } or undef.
+# What an answer that is folders found (lib/appsearch.js peek; item 99): up to six folders read AT ONCE (Songs and Playlists
+# by their pictures never), then by their rows — { albums, artists }, each { title, go, rows } or undef — to [cb].
 sub _peek {
 	my ($menu, $pid, $cb) = @_;
 	my $rows = ($menu && $menu->{rows}) || [];
-	return $cb->(undef) if mostlyAlbums($rows);   # the albums are the answer itself
-	my @folders = grep { opens($_) } @$rows;
-	splice @folders, 6 if @folders > 6;   # TIDAL's Albums is its answer's fourth folder (item 80)
-	my $next; $next = sub {
-		my $f = shift @folders or do { undef $next; return $cb->(undef) };
-		_browse($f->{go}, $pid, 24, sub {
-			my $got = _rows(shift);
-			return $next->() unless mostlyAlbums($got);
-			undef $next;
-			$cb->({ title => $f->{title}, go => $f->{go}, rows => [ grep { isAlbum($_) } @$got ] });
+	return $cb->({ albums => undef, artists => _folder(undef, artistsOf($rows, 0)) }) if mostlyAlbums($rows);   # the albums are the answer itself
+	my @folders = grep { opens($_) && Plugins::MallardHelper::JS::str($_->{image_path} // '') !~ $SKIP_PIC } @$rows;
+	splice @folders, 6 if @folders > 6;
+	return $cb->({ albums => undef, artists => undef }) unless @folders;
+	my @read;
+	my $left = @folders;
+	for my $i (0 .. $#folders) {
+		_browse($folders[$i]{go}, $pid, 24, sub {
+			$read[$i] = _rows(shift);
+			return if --$left;
+			my ($albums, $artists);
+			for my $j (0 .. $#folders) {
+				my ($f, $got) = ($folders[$j], $read[$j]);
+				$albums = { title => $f->{title}, go => $f->{go}, rows => [ grep { isAlbum($_) } @$got ] } if !$albums && mostlyAlbums($got);
+				$artists ||= _folder($f, artistsOf($got, Plugins::MallardHelper::JS::str($f->{image_path} // '') =~ $ARTISTS_PIC ? 1 : 0));
+			}
+			$cb->({ albums => $albums, artists => $artists });
 		});
-	};
-	$next->();
+	}
 }
+sub _folder { my ($f, $rows) = @_; $rows ? { title => ($f ? $f->{title} : undef), go => ($f ? $f->{go} : undef), rows => $rows } : undef }
 
 sub _skip { $Plugins::MallardHelper::Apps::REVIEW_TEXT_TAGS{ shift() } }
 
@@ -108,7 +130,7 @@ sub search {
 			Plugins::MallardHelper::ApiApps::run(Plugins::MallardHelper::Apps::withTerm($act, $term), $pid, 0, 50, sub {
 				my ($v, @e) = @_;
 				return $fail->(@e) unless $v;
-				_peek($v->{menu}, $pid, sub { $cb->({ tag => $tag, name => $app->{name}, menu => $v->{menu}, albums => shift }) });
+				_peek($v->{menu}, $pid, sub { my $p = shift; $cb->({ tag => $tag, name => $app->{name}, menu => $v->{menu}, albums => $p->{albums}, artists => $p->{artists} }) });
 			});
 		});
 	});

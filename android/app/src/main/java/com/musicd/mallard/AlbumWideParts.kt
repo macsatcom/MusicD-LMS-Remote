@@ -68,8 +68,9 @@ internal fun WideHead(a: Album, cover: ImageBitmap?, extras: AlbumExtras?, onPag
             val names = if (a.composers.isNotEmpty()) a.composers else a.artists.ifEmpty { listOf(a.album.subtitle) }
             names.forEachIndexed { i, name ->
                 if (i > 0) Text(" · ", color = dim, fontSize = 17.sp)
+                // brass 600, as the phone's album page (item 123: the artist in brass in every album view)
                 Text(name, Modifier.parity("album.artist", Contract.label("album.artist", 0, name)).clickable { onPage("artist", if (i == 0 && a.composers.isEmpty()) ArtistAct.of(name, a.album.artistId) else name) },
-                    color = dim, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = MaterialTheme.colorScheme.secondary, fontSize = 17.sp, fontWeight = FontWeight.W600, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         val facts = listOfNotNull(extras?.date()?.ifEmpty { null } ?: a.album.year?.toString(), a.album.quality, albumLength(a.tracks).ifEmpty { null }, a.genres.firstOrNull())   // + its main genre (item 78)

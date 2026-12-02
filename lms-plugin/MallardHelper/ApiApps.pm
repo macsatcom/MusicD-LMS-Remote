@@ -154,11 +154,18 @@ sub run {
 				return $done->(undef) unless $g && Plugins::MallardHelper::Apps::isBrowse($g) && Plugins::MallardHelper::Apps::allowedCommand($g->{cmd}, \%appTags);
 				Plugins::MallardHelper::Ask::ask(_client($pid), Plugins::MallardHelper::Apps::commandWords($g, 0, $n), sub { $done->(shift) });
 			};
-			$hook->{more}->($r, $peek, $finish);
+			$hook->{more}->($r, $peek, $finish, _client($pid));   # the player: its account (Listen Later's covers, item 124)
 		});
 	};
 	return $go->() if %appTags;
 	list($pid, 0, sub { $go->() });
+}
+
+# A token's page read for the server's own screens (lib/apps.js browse): [cb]->(menu) or [cb]->(undef) (expired, no answer).
+sub browse {
+	my ($token, $pid, $start, $count, $cb) = @_;
+	my $act = _lookup($token) or return $cb->(undef);
+	run($act, $pid, $start, $count, sub { my $v = shift; $cb->($v ? $v->{menu} : undef) });
 }
 
 # The library album a row is (the MPP's per-plugin finders over the plugin's index [ix]).

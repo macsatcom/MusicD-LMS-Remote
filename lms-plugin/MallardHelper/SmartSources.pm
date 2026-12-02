@@ -45,7 +45,8 @@ sub pickOf {
 	my $b = ref $_[0] eq 'HASH' ? $_[0] : {};
 	my $svc = defined $b->{service} ? Plugins::MallardHelper::JS::str($b->{service}) : 'undefined';
 	return { artist => Plugins::MallardHelper::JS::trim(_s($b->{artist})), album => Plugins::MallardHelper::JS::trim(_s($b->{album})),
-		service => ((grep { $_ eq $svc } @ORDER) ? $svc : 'qobuz'), url => (_t($b->{url}) ? $b->{url} : undef) };
+		service => ((grep { $_ eq $svc } @ORDER) ? $svc : 'qobuz'), url => (_t($b->{url}) ? $b->{url} : undef),
+		image_key => (defined $b->{image_key} && !ref $b->{image_key} && !Plugins::MallardHelper::JS::isNum($b->{image_key}) ? $b->{image_key} : undef) };
 }
 
 # --- which row is the pick (pure) ---
@@ -166,8 +167,9 @@ sub later {
 		return $cb->(503, "The Listen Later plugin isn't installed in LMS") unless shift;
 		record($p->{album}, $p->{artist}, sub {
 			my $rec = shift;
-			my $words = $rec ? Plugins::MallardHelper::MppLater::addWords($rec, $list)
-				: Plugins::MallardHelper::MppLater::serviceWords({ source => $LATER_SOURCE{ $p->{service} || 'qobuz' }, albumid => albumIdOf($p->{url}), artist => $p->{artist}, album => $p->{album} }, $list);
+			my $artwork = Plugins::MallardHelper::MppLater::artworkOf($p);   # its cover on the plugin's rows (item 110)
+			my $words = $rec ? Plugins::MallardHelper::MppLater::addWords($rec, $list, $artwork)
+				: Plugins::MallardHelper::MppLater::serviceWords({ source => $LATER_SOURCE{ $p->{service} || 'qobuz' }, albumid => albumIdOf($p->{url}), artist => $p->{artist}, album => $p->{album}, artwork => $artwork }, $list);
 			return $cb->(409, "Listen Later can't save this album") unless $words;
 			Plugins::MallardHelper::Ask::ask(undef, $words, sub {
 				my ($r, $err) = @_;
@@ -217,7 +219,7 @@ sub autoAdd {
 		return $cb->() if $alb->{service} eq 'qobuz' && !defined $alb->{favItemId};   # a cached find: added when it was found
 		return keep($pid, { service => $alb->{service}, row => { favItemId => $alb->{favItemId}, url => $alb->{url} } }, sub { $cb->() });
 	}
-	return later({ artist => $alb->{artist}, album => $alb->{album}, service => $alb->{service}, url => $alb->{url} }, 'later', sub { $cb->() }) if $mode eq 'later';
+	return later({ artist => $alb->{artist}, album => $alb->{album}, service => $alb->{service}, url => $alb->{url}, image_key => $alb->{image_key} }, 'later', sub { $cb->() }) if $mode eq 'later';
 	$cb->();
 }
 

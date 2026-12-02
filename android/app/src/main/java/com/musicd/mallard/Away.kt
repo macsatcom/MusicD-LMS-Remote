@@ -116,8 +116,14 @@ internal object Away {
         if (way.viaEngine && target != null) {
             val up = PhoneEngine.connectAway(c, target)
             AppLog.line("REACH", if (up) "away: through the phone's Tailscale to the server" else "away: the phone's Tailscale didn't reach the server", anomaly = !up)
-            set(up)
-            if (up) lease()
+            // Away, and the tunnel down for a moment (owner, 2 Dec, item 106: a mobile signal lost): STILL AWAY — never "home",
+            // which said goodbye to Lyrion and stopped the phone's player while it held five tracks. The player keeps playing what
+            // it has, and the tunnel is looked at again in a few seconds. Only a phone not yet away is left at home.
+            when (Route.afterTunnelLook(up, Store.awayVia)) {
+                Route.TunnelStep.AWAY -> { set(true); lease() }
+                Route.TunnelStep.STAY_AWAY -> main.post { lookSoon(Route.TUNNEL_AGAIN_MS) }
+                Route.TunnelStep.HOME -> set(false)
+            }
         } else {
             set(false)
             // At home: kept joined and forwarding while the app is on screen or this phone plays, so that the moment the

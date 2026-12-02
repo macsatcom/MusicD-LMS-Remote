@@ -29,7 +29,7 @@
   // Bounded: a font that never arrives must not hold the card up for ever.
   async function ensureFont() {
     if (!document.fonts || !document.fonts.load) return;
-    const loaded = Promise.all([600, 700, 400].map((w) => document.fonts.load(`${w} 32px Manrope`)))
+    const loaded = Promise.all([...[600, 700, 400].map((w) => document.fonts.load(`${w} 32px Manrope`)), document.fonts.load('400 32px "Young Serif"')])
       .then(() => document.fonts.ready).catch(() => {});
     await Promise.race([loaded, new Promise((r) => setTimeout(r, 2000))]);
   }

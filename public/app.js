@@ -228,7 +228,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // the album wall only — the labels browser removes it so it keeps its own
   // layout. Returns the album count for the wall, or null off-phone.
   function applyWallGridSizing() {
-    if (Math.min(window.innerWidth, window.innerHeight) >= 768) {
+    if (Math.min(window.innerWidth, window.innerHeight) >= 768 || Math.min(screen.width, screen.height) >= 600) {   // a tablet's screen, though its browser leaves less (item 116)
       grid.classList.remove("phone-fit");
       grid.style.removeProperty("--phone-art");
       return null;
@@ -247,7 +247,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
     // Phone (narrowest side < 768 px): 3 columns, rows measured to fill the
     // screen (target 4) — see measurePhoneWall. Landscape is blocked via CSS.
-    if (minDim < 768) {
+    if (minDim < 768 && Math.min(screen.width, screen.height) < 600) {   // a phone by its screen too: an iPad sideways in Safari is ~740 high (item 116)
       return Math.min(96, PHONE_WALL.COLS * measurePhoneWall().rows);  // 96 = server max
     }
 
@@ -270,7 +270,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       if (labelsActive || unplayedWallActive) return;
       if (homeView && !homeView.classList.contains("hidden")) return;
       if (window.__searchActive && window.__searchActive()) return;
-      if (Math.min(window.innerWidth, window.innerHeight) >= 768) return;
+      if (Math.min(window.innerWidth, window.innerHeight) >= 768 || Math.min(screen.width, screen.height) >= 600) return;
       const next = computeAlbumCount();
       if (next !== albumCount) loadRandom();   // rows changed → refetch to fill exactly
       else applyWallGridSizing();              // same rows → rescale art in place
@@ -855,14 +855,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       });
       actions.appendChild(play);
 
-      // Queue only for a streamed pick: an owned album has the app's whole
-      // queue/play vocabulary on its own screen, which Play opens.
-      if (!owned) {
+      // Queue on every card (item 117, owner: "All should have queue"): a streamed pick queued from its service, one the
+      // library has queued as the library's album (__albumAction, by its offset).
+      {
         const queue = document.createElement("button");
         queue.type = "button";
         queue.className = "pick-secondary pick-queue";
         queue.textContent = "Queue";
-        queue.addEventListener("click", () => playSmartPick(pick, "queue", queue));
+        queue.addEventListener("click", () => owned ? window.__albumAction([{ offset: pick.offset, title: pick.library_title || pick.album || "", subtitle: pick.library_subtitle || pick.artist || "" }], "queue") : playSmartPick(pick, "queue", queue));
         actions.appendChild(queue);
       }
 
@@ -3912,7 +3912,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       // before the library fetch so external results appear even when the
       // library search errors or has zero matches.
       clearTimeout(extTimer);
-      extTimer = setTimeout(() => runExternal(q, mySeq), 600);
+      extTimer = setTimeout(() => runExternal(q, mySeq), 300);
       extAllowBannerClear = false;
       try {
         const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=60`,
@@ -4035,14 +4035,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
     async function runExternal(q, mySeq) {
       try {
+        const wrap = document.createElement("div"); wrap.className = "ext-search-wrap"; let added = 0;   // item 106: every app's own search starts at once, never behind Pitchfork's answer
+        const shown = () => { if (extWrapSeq !== mySeq) { extWrap = wrap; extWrapSeq = mySeq; if (extAllowBannerClear) setBanner(null); grid.appendChild(wrap); } };
+        if (window.__appSearch) window.__appSearch(q, wrap, () => mySeq === seq, shown);   // each section as it answers (app-search.js)
         const r = await fetch(`/api/search/external?q=${encodeURIComponent(q)}${window.__appSearch ? "&qobuz=0" : ""}`, { cache: "no-store" });
         if (mySeq !== seq || !r.ok) return;
         const j = await r.json();
         if (mySeq !== seq) return;
-        const wrap = document.createElement("div");
-        wrap.className = "ext-search-wrap";
-        let added = 0;
-        added += extPitchforkSection(wrap, j.pitchfork) + (window.__appSearch ? window.__appSearch(q, wrap, () => mySeq === seq, () => { if (extWrapSeq !== mySeq) { extWrap = wrap; extWrapSeq = mySeq; if (extAllowBannerClear) setBanner(null); grid.appendChild(wrap); } }) : extQobuzSection(wrap, j.qobuz));   // every app's own search, each as it answers (app-search.js)
+        added += extPitchforkSection(wrap, j.pitchfork) + (window.__appSearch ? 0 : extQobuzSection(wrap, j.qobuz));
         if (!added) return;
         extWrap = wrap;
         extWrapSeq = mySeq;

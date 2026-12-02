@@ -824,6 +824,7 @@
           <!-- About: its genres, label and score; then the write-ups; then the artist's other albums (album-page.js) -->
           <div id="album-about-head" class="album-about album-about-head"></div>
           <div class="album-words album-about">
+          <dl id="album-app-facts" class="album-app-facts"></dl>
           <div class="bio-section hidden" id="album-bio-section">
             <h3 class="section-label">About this album</h3>
             <div class="bio-meta" id="album-meta"></div>
@@ -1682,7 +1683,8 @@
             <span class="settings-label">Log</span>
             <a class="settings-update-btn" id="diag-download" href="/api/diagnostics/log" download>Download</a>
           </div>
-          <div class="settings-note">One file: Mallard's log in Lyrion, with the app's and this page's lines while logging is on, and Lyrion's own server and scanner logs. Look through it before you send it.</div>
+          <div class="settings-note">The live log, with the app's and this page's lines while logging is on, and the newest of Lyrion's own server and scanner logs. Look through it before you send it.</div>
+          <div class="settings-row"><span class="settings-label">Older logs</span><button type="button" class="settings-update-btn" id="diag-older-toggle">Show</button></div><div id="diag-older"></div>
         </div>
 
         <!-- Backup and restore (settings-backup.js, lib/backup.js; Mallard's Settings → System): bug-list item 41. -->

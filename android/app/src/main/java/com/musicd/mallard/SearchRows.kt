@@ -177,3 +177,22 @@ internal fun ReviewRow(r: PitchforkHit, onOpen: () -> Unit) {
         }
     }
 }
+
+/**
+ * A service's artists as Mandarin's search draws them (its ServiceArtistStrip; owner, 2 Dec, item 99): a photo of 56, round,
+ * over the name, 68 wide, 12 apart, sideways; a tap opens Mallard's artist page (item 105).
+ */
+@Composable
+internal fun ServiceArtistStrip(artists: List<com.musicd.mallard.client.AppRow>, client: () -> com.musicd.mallard.client.ServerClient?, onTap: (com.musicd.mallard.client.AppRow) -> Unit) {
+    LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(top = 4.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(artists.size) { i ->
+            val ar = artists[i]
+            Column(Modifier.width(68.dp).clickable { onTap(ar) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                    if (ar.hasPicture) AppPicture(ar.imageKey, ar.imagePath, 56.dp, client, round = 28.dp)
+                }
+                Text(ar.title, Modifier.widthIn(max = 68.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}

@@ -5,7 +5,50 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
-## Unreleased
+## v1.6.0
+
+Mallard in Lyrion **v1.6.0** and the Mallard App **v0.7.0**. Update Mallard in Lyrion from Settings → System (or
+Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- **Plays on with no signal**: away from home, when Lyrion can't be reached, the phone plays on through the tracks it
+  has cached, in Lyrion's order; back in touch, Lyrion carries on from where the phone is.
+- **Listen Later and Wish List for any Qobuz or TIDAL album**: Add to Listen Later / Wish List in ⋯ on an album you
+  don't have, from Search or its album page.
+- **Home's Listen Later and Wish List rows** show saved albums that aren't in the library too, with their covers.
+
+### What's changed
+
+- Search: each service's artists come first, then its albums, and results come sooner. A Qobuz or TIDAL artist opens
+  Mallard's artist page.
+- Versions: one artist's albums with the same name are one album whatever is in brackets; MusicBrainz's release group
+  decides first where your files carry one. More copies join their album: formats, instrumentals, Japanese pressings,
+  titles with no Latin letters. Disc sets join up to disc 240, however the disc is written.
+- Now playing in the album page's type: the title in the serif, the artist in brass and a little bigger.
+- Share card: title in the serif, artist in brass, long titles break at their phrases.
+- Smart Picks: Queue on every card; two by two on a tablet or desktop.
+- The opening animation is slower and smoother: Lyrion's name can be read before it turns into the duck.
+
+### What's fixed
+
+- Listen Later covers, for new saves and old ones.
+- Away from home, a moment without signal no longer stops the music; the play button follows the phone's own player.
+- ⊕ on a Qobuz album found by search adds it.
+- A Qobuz album's details sit under About, not among its tracks.
+- The diagnostic log downloads again.
+- Web search no longer waits for Pitchfork.
+- iPad: the three-column album view scrolls to its end, names no longer push the page sideways, Random albums is a grid.
+- Mallard could stop as it opened.
+
+## Mallard v0.7.0
+
+- Added - Plays on from its cache when Lyrion can't be reached away from home; Add to Listen Later / Wish List for
+  albums you don't have.
+- Changed - Search (services' artists first, sooner); Now playing's type; share card; Queue on every Smart Pick; a slower,
+  smoother opening animation.
+- Fixed - A start-up crash; a brief signal loss away stopping the music; the play button for this phone; search results
+  start at the top; a Qobuz or TIDAL album from Search no longer shows the results through it.
 
 ## v1.5.26
 

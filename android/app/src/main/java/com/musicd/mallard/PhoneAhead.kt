@@ -15,7 +15,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.musicd.mallard.client.CachePlan
 import com.musicd.mallard.client.PhoneStream
 import com.musicd.mallard.client.ServerClient
-import com.musicd.mallard.client.phoneAhead
+import com.musicd.mallard.client.AheadTrack
+import com.musicd.mallard.client.OfflineQueue
+import com.musicd.mallard.client.phoneAheadTracks
 import java.util.concurrent.Executors
 
 /**
@@ -47,6 +49,19 @@ internal class PhoneAhead(
         }
     }
 
+    /** The track playing, by its id (PhoneRelay): where Lyrion's queue ahead was asked from (item 107). */
+    var current: () -> String? = { null }
+    /** Lyrion's queue after [askedAt] as last asked, with each track's names: what the phone plays on with offline (item 107). */
+    @Volatile var order: List<AheadTrack> = emptyList()
+        private set
+    @Volatile private var askedAt: String? = null
+
+    /** The track to play after [cur] while Lyrion can't be reached: the next of its queue, only when held whole (OfflineQueue). */
+    fun nextOffline(cur: String): String? = OfflineQueue.next(order.map { it.id }, askedAt, cur) { StreamCache.complete(c, CachePlan.key(it, opus())) }
+
+    /** What Now playing says of track [id] while the phone plays it on its own. */
+    fun track(id: String?): AheadTrack? = id?.let { i -> order.firstOrNull { it.id == i } ?: AheadTrack(i) }
+
     /** The queue moved on, or a track was added: looked at again in a moment (once, however often asked). */
     fun soon() { if (running) { main.removeCallbacks(go); main.postDelayed(go, 2_000) } }
 
@@ -60,9 +75,12 @@ internal class PhoneAhead(
         writer?.cancel()
         val asOpus = opus()
         val count = CachePlan.count(metered(), Store.cacheWifi(c), Store.cacheMobile(c))
+        val at = current()
         main.removeCallbacks(watch); watch.run()
         fetcher.execute {
-            val ids = runCatching { client()?.phoneAhead(playerId, count, asOpus) ?: emptyList() }.getOrElse { AppLog.line("CACHE", "the queue ahead didn't come: ${it.message}"); return@execute }
+            val tracks = runCatching { client()?.phoneAheadTracks(playerId, count, asOpus) ?: emptyList() }.getOrElse { AppLog.line("CACHE", "the queue ahead didn't come: ${it.message}"); return@execute }
+            if (g == gen && at != null) { order = tracks; askedAt = at }   // kept only as answered: offline, the last good one stands
+            val ids = tracks.map { it.id }
             val todo = CachePlan.toFetch(ids.map { CachePlan.key(it, asOpus) }, count) { StreamCache.complete(c, it) }
             var done = 0
             var missed = 0

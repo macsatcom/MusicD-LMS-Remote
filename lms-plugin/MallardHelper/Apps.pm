@@ -111,6 +111,7 @@ sub rowImage {
 	if ($s =~ m{^/?imageproxy/([^/]+)/image}i) { my $u = _decodeURI($1); $s = $u if defined $u && $u =~ m{^https?://}i }
 	if ($s =~ m{^https?://}i) { (my $k = MIME::Base64::encode_base64(Encode::encode('UTF-8', $s), '')) =~ tr{+/}{-_}; $k =~ s/=+$//; return { image_key => "url-$k" } }
 	return $s =~ /^-/ ? {} : { image_key => $s } if $s =~ /^-?[0-9]+$/ || $s =~ /^[0-9a-f]{8}$/i;
+	return { image_key => $1 } if $s =~ m{^/?music/([0-9a-f]+)/cover(?:[_.][^/]*)?$}i;   # a library cover by its path (item 110)
 	(my $p = $s) =~ s{^/+}{};
 	return { image_path => "/$p" };
 }

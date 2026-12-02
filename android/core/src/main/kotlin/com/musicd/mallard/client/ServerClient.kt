@@ -53,6 +53,12 @@ class ServerClient(
 
     /** [command]: play, pause, playpause, stop, previous, next. */
     fun control(zoneId: String, command: String) {
+        // This phone's own player (item 108): it acts first; Lyrion is told what it did, and not reaching Lyrion (offline,
+        // playing on from the phone's cache) is no failure of the tap
+        ThisPhone.transport?.invoke(zoneId, command)?.let { said ->
+            runCatching { post("/api/control", JSONObject().put("zone_or_output_id", zoneId).put("command", said)) }
+            return
+        }
         post("/api/control", JSONObject().put("zone_or_output_id", zoneId).put("command", command))
     }
 
@@ -205,6 +211,7 @@ class ServerClient(
 
     /** A pick named for the server: its names, and the service it was found on (Qobuz, TIDAL…) with its album's url there. */
     private fun pickBody(p: Pick): JSONObject = JSONObject().put("artist", p.artist).put("album", p.album).put("service", p.service ?: "qobuz").put("url", p.url ?: JSONObject.NULL)
+        .apply { p.imageKey?.let { put("image_key", it) } }   // Listen Later keeps it as the album's picture (item 110)
 
     /** A pick played straight from its streaming service ([kind] play_now or queue); found again by search each time. */
     fun playSmartPick(p: Pick, zoneId: String, kind: String): JSONObject =

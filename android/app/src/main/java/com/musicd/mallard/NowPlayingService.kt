@@ -200,7 +200,7 @@ class NowPlayingService : Service() {
                 val st = client.zoneState(id)
                 failures = 0
                 reachable = true
-                publish(client, st.zone)
+                publish(client, st.zone?.let { PhoneNow.zone(it) })   // this phone's room: its own player's playing (item 108)
                 if (st.zone?.isPlaying == true) idleSince = SystemClock.elapsedRealtime()
                 if (!CarPlay.held && SystemClock.elapsedRealtime() - idleSince > IDLE_STOP_MS) {
                     main.post { stopSelf() }

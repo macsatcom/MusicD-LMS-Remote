@@ -36,7 +36,8 @@
     if (!ref) return null;
     let inLib = v.kind !== "service";
     const b = document.createElement("button"); b.type = "button"; b.className = "version-add";
-    const paint = () => { b.textContent = inLib ? "−" : "＋"; b.setAttribute("aria-label", (inLib ? "Remove from your " : "Add to your ") + FROM[svc] + " library"); };
+    // the sign is drawn (artist-disc.css), not typed: a font's ＋ and − sit off the circle's centre (item 118)
+    const paint = () => { b.dataset.sign = inLib ? "minus" : "plus"; b.setAttribute("aria-label", (inLib ? "Remove from your " : "Add to your ") + FROM[svc] + " library"); };
     paint();
     b.addEventListener("click", async (e) => {
       e.stopPropagation(); b.disabled = true;

@@ -49,6 +49,14 @@ sub signature {
 }
 
 sub current { $index }
+# The versions grouped again on the index now ([records] its records): a release group found after the build (item 121).
+sub regroup {
+	my $records = shift;
+	return unless $index && $records && $index->{records} == $records;
+	my ($versions) = Plugins::MallardHelper::Store::doc('album-versions');
+	Plugins::MallardHelper::Layers::applyVersions($index, $versions || {});
+	$index->{builtAt} = int(Time::HiRes::time() * 1000);
+}
 sub building { $building }
 sub progress { $progress }
 # Something the index is built from was just written here: the next ready() looks at the signature at once.
@@ -116,9 +124,9 @@ sub _finish {
 		my $ix = Plugins::MallardHelper::Search::loadRecords(Plugins::MallardHelper::Search::makeIndex(), $r->[0]);
 		$ix->{autoMerges} = $auto;
 		Plugins::MallardHelper::Rows::stampFacts($ix->{records}, $facts);
+		Plugins::MallardHelper::ReleaseDates::stampFromStore($ix->{records}, 1);   # the day each came out (item 85) and its release group (item 121)
 		my ($versions) = Plugins::MallardHelper::Store::doc('album-versions');
 		Plugins::MallardHelper::Layers::applyVersions($ix, $versions || {});
-		Plugins::MallardHelper::ReleaseDates::stampFromStore($ix->{records});   # the day each came out, as found (item 85)
 		$ix;
 	};
 	if ($built) { $built->{builtAt} = int(Time::HiRes::time() * 1000); $index = $built; $sig = $want; $log->info('mallard index: ' . (0 + @{ $built->{records} }) . ' albums') if $log }

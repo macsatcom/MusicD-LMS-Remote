@@ -23,6 +23,25 @@
   document.addEventListener("click", (e) => { if (e.target && e.target.closest && e.target.closest("#settings-toggle, .settings-nav-item[data-pane=system]")) read(); });
   read();
 
+  // The older log files (8 MB each, ten at most: item 111), each a download of its own, listed when asked for.
+  const olderBox = document.getElementById("diag-older"), olderBtn = document.getElementById("diag-older-toggle");
+  /** @param {number} b */
+  const sizeWord = (b) => (b < 1048576 ? Math.ceil(b / 1024) + " KB" : (b / 1048576).toFixed(1) + " MB");
+  if (olderBtn && olderBox) olderBtn.addEventListener("click", () => {
+    if (olderBox.childElementCount) { olderBox.replaceChildren(); olderBtn.textContent = "Show"; return; }
+    fetch("/api/diagnostics/files", { cache: "no-store" }).then((r) => r.json()).then((j) => {
+      const files = (j.files || []).filter((/** @type {any} */ f) => f.file > 0);
+      if (!files.length) { if (window.__showToast) window.__showToast("No older logs yet"); return; }
+      for (const f of files) {
+        const row = document.createElement("div"); row.className = "settings-row";
+        const label = document.createElement("span"); label.className = "settings-label"; label.textContent = "Older log " + f.file + " \u00b7 " + sizeWord(f.size);
+        const a = document.createElement("a"); a.className = "settings-update-btn"; a.href = "/api/diagnostics/log?file=" + f.file; a.setAttribute("download", ""); a.textContent = "Download";
+        row.append(label, a); olderBox.append(row);
+      }
+      olderBtn.textContent = "Hide";
+    }).catch(() => { if (window.__showToast) window.__showToast("Couldn't reach the server", "error"); });
+  });
+
   let queue = [], timer = null;
   const seen = new Map();
   function send() {

@@ -1203,3 +1203,179 @@ archives of 8 MB — was already in place on both the server and the plugin):
     `tools/make-icons.py --splash`: splash_lyrion, splash_duck (the mark's half and its mirror — the duck is a face from
     the front cut down its middle — made solid inside its outline so the word goes INTO the head), splash_wave; it ends on
     exactly the mark (rendered frame by frame: within 0.6/255).
+98. **A plugin's album opened from Search showed the results through it** (owner, 2 Dec, three screenshots: Carl Orff,
+    Qobuz and TIDAL sections): the album page was drawn OVER the search's grid with no ground of its own and no Back. It
+    now takes the screen as in Apps (the results' place kept for Back), with the walls' Back corner.
+99. **Search as you type, artists first, as Mandarin's** (owner, 2 Dec: "As soon as I type search should start showing
+    options artist names at the top followed by albums below. Look at how Mandarin does this"): the library already
+    answered 120 ms after a letter, but each service's section came only once its whole answer was read — its folders one
+    at a time (TIDAL's Everything, Playlists, Artists, Albums, Songs) — so with nothing in the library it looked as if
+    Enter were needed. Each service's folders are now read at once, and its ARTISTS (Qobuz's folder by its artists.png,
+    TIDAL's by its rows: a photo, one line, no url) lead its section as Mandarin's round photos, then its albums.
+    Owner, 2 Dec, away on mobile data with a log ("live, then nothing, then having to hit enter"): every search reached the
+    plugin and was answered in under 0.4 s; the phone's tunnel was down for a minute at 13:49. But Mallard BLANKED its
+    results when a request failed and never asked a service again, and the keyboard hid what was found until Enter put it
+    away. Now a failed request keeps what is shown ("Can't reach the server — trying again"), a service is asked twice more,
+    the services still searching are said under the field, and dragging the results puts the keyboard away.
+100. **Listen Later and Wish List for an album not in the library** (owner, 2 Dec): a search's album, or a plugin's album
+    page, offers "Add to Listen Later" / "Add to Wish List" in its ⋯ as a library album does — POST
+    /api/listenlater/add-album (lib/listenlater.js albumWords = MppLater::albumWords): the library's copy when it has it,
+    else the album on its service, by its id where the row has one (TIDAL), else by names.
+101. **A search showed its results part way down** (owner, 2 Dec, "carl orf", "king": "search should just start at the top
+    of the screen all the time"): Mallard kept the grid's place from the last search, each section landed where the grid
+    was, and the count under the field made the bar taller than the 79 dp the grid left for it, so the first row sat under
+    it. A new search now goes to the top and stays there as its sections land until it is dragged, and the grid starts
+    under the bar's measured height.
+102. **Qobuz's ⊕ on a found album: "Qobuz didn't find that album"; ⋯ More is the plugin's own album screen** (owner, 2 Dec,
+    Carl Orff, Carmina Burana (Hi-Res)): a Qobuz search row has no id, so the album was looked for by its display names
+    (the plugin's " (Hi-Res)" title, every performer as the artist) and wasn't found; after adding it through ⋯ More (the
+    plugin's screen) the page still said ⊕. The album is now found by its Qobuz ID (Mallard helper's own Qobuz search,
+    title without the plugin's marks, one of the artists), so ⊕ adds it and the state is right. ⋯ More (the plugin's
+    album info, a second Add to favourites) is not offered on a Qobuz or TIDAL album: Mallard's ⊕ and artist link do it.
+103. **The web page's search waited for Pitchfork before searching the services** (owner, 2 Dec): every app's own search
+    started only once the Pitchfork lookup had answered (up to 12 s in the owner's log), 600 ms after the last letter.
+    Now the services are asked at once, 300 ms after the last letter, and Pitchfork's section follows when it answers.
+104. **A Qobuz or TIDAL album's track ⋯ opened the plugin's track menu** (owner, 2 Dec: "Mallard gives any streaming service
+    the same look, feel, buttons and functions — a unified library, like Roon"): its More is not offered on a streaming
+    album's tracks; Play now / Play next / Add to queue stay.
+105. **A service's artist from Search opened the plugin's artist page**: it opens Mallard's artist page, as a library
+    artist does (its albums from every service, item 32).
+106. **Away on mobile data, a signal lost for a moment stopped the music** (owner, 2 Dec, log 15:25: "I am not convinced it is
+    caching ahead … it could be detecting a poor signal … and cuts playback"). The cache was keeping tracks ahead; but when
+    the phone's Tailscale missed the server once (13:49), Away.kt set "home": goodbye to Lyrion and the phone's player
+    stopped (PhoneZone.goHome), five tracks cached, music back only at 13:54. Away, a tunnel that doesn't answer now keeps
+    the phone away and playing and is looked at again every 10 s (core Route.afterTunnelLook); only a phone not yet away is
+    left at home.
+107. **Play on from the phone's cache while Lyrion can't be reached** (owner, 2 Dec: "if the phone has cached up to five tracks
+    ahead then an offline mode … should allow those cached tracks to continue playing and normal playback to resume once
+    connection is re-established"; "Do items 1 and 2"). The cache was kept ahead but only ever played when Lyrion named the
+    track, one ahead. Now, while the event channel is down, the phone plays on by itself — Lyrion's queue order (the order
+    the cache was asked in), only tracks held whole, never skipping one (core OfflineQueue); back in touch it says where it
+    is (POST /mallard/api/phone/at: ApiPhone.pm, PhoneFiles::queueIndexOf) and Lyrion goes there — the phone's place wins;
+    the track Lyrion then hands it at that place is taken up, not started again. Lyrion having let the player go during a
+    long outage (15 min), the phone says hello again first. The queue ahead carries each track's names (Now playing offline).
+108. **The play button said "playing" while the phone was silent** (owner, 2 Dec): the screens showed Lyrion's state for the
+    phone's player, which stays "play" through a stall, another app's sound (63 times in the owner's log, the car's) and no
+    connection. For this phone's room the mini player, Now playing, the lock screen and the widget now follow the phone's
+    own player (core PhoneOwn, app PhoneNow); a tap acts on the phone first and tells Lyrion after (ThisPhone.transport), so
+    it plays offline and takes the sound back from an app that kept it.
+109. **Versions of one album still on separate tiles** (owner, 2 Dec, a user's screenshots): Magenta's "Tarot", "Tarot (AC3
+    24/48)" and "Tarot (DTS 24/48)", "Reaching for the Moon (AC3 6CH 24/48)", The Human League's "Dare! (Instrumental
+    Mix)". A format in brackets (codec, surround, channels, a rate as 24/48 or 96kHz) and an instrumental are now edition
+    words (lib/album-version.js = Albums.pm), so they group as versions.
+110. **Listen Later covers blank** (owner, 2 Dec, screenshot): every saved album but the library's showed the blank tile. Our
+    `listenlater add` sent no `artwork:`, so the plugin gave the row its own icon (Browse.pm `artwork || icon`), which the apps
+    leave out. Now the album's picture goes with it (lib/listenlater.js artworkOf = MppLater.pm: a picture's address, a Lyrion
+    cover as music/<id>/cover, a proxied picture), from Search, plugin pages and Smart Picks, and its name without the
+    service's marks (bareTitle). A row whose picture is a Lyrion cover path now carries its cover id, which a tile draws
+    (rowImage). Albums saved before keep no picture until saved again.
+111. **Logs don't download** (owner, 2 Dec; "I thought I instructed you to create sequential logs at a max of 8mb each, max of
+    10 plus live"): the files were kept so, but Download joined the newest 24 MB of them with 12 MB of Lyrion's logs and
+    cleaned every line on Lyrion's one thread before answering — 13 s on a fast PC with Lyrion frozen meanwhile, past
+    Mallard's 90 s on a NAS. Now Download is the LIVE file (8 MB at most) with Lyrion's newest 1 MB / 256 KB; each older
+    file is its own download (GET diagnostics/files, diagnostics/log?file=N; Settings → System → Older logs in both apps);
+    lines are cleaned as they are written, and again on the way out a few thousand at a time on Lyrion's loop (4 s, Lyrion
+    answering throughout, in the sandbox). lib/diagnostics.js = ApiDiagnostics.pm.
+112. **Versions still on separate tiles** (owner, 2 Dec, screenshots): Modern Jazz Quartet's "懐かしい名曲" twice, Sigur Rós's
+    "( )" twice, Avril Lavigne's "12\" Masters" twice, Black Sabbath's "13 (Japan SHM-CD UICN-1034)", Van Halen's "1984 [HDCD
+    RM 2000]", Blur's "13 (Disc One)/(Disc Two)", Depeche Mode's "101 [Disc A]/[Disc B]", Lacuna Coil's "The 119 Show (The
+    119 Show - Live in London)". A title that folds to nothing in a-z/0-9 was never grouped (now favourites' symFold); a
+    compilation never was (now: its copies of the same year, a generic title excepted); pressings are edition words; discs
+    by word or letter join (discsets); a bracket that starts with the whole title is a version (leads). JS = Perl.
+113. **A Qobuz album's details listed as tracks** (owner, 2 Dec, screenshot): Qobuz's album menu ends with text rows —
+    "Version: 2022 Remaster", "Genre: …", "Qobuz Release Type: …", "Duration: …", "Tracks count: …", "Album Volume
+    Adjustment: …", "Released at: …" — and both apps listed them as numbered tracks. A text row "Label: value" with nothing
+    to play is a fact: it goes under About (label and value), atop the About column in three columns; only what plays is
+    numbered. Mallard core AppAlbumFacts = the web's app-album.js FACT.
+114. **Three-column album view: the middle and right columns' ends hidden** (owner, 2 Dec, iPad): unless the left column was
+    scrolled to its end, About's and the tracks' last rows showed only while the page was pulled up, springing back on
+    release. The columns were sized for a 106px foot (album-page.css --av-foot), but in the touch layout the docked bar and
+    the bottom row take 176 (touch-layout.css): their last 70px sat under them. The touch layout now gives the columns its
+    own foot; lib/albumpage.test.js holds the two equal.
+118. **Versions' + and − off centre** (owner, 2 Dec, iPad, three-column album view): the signs were typed characters ("＋",
+    "−"), which each font places differently in the circle. Now drawn as two bars at its exact centre (artist-disc.css), the
+    button naming itself as before (aria-label).
+116. **Random albums on a tablet: a 3×3 grid, names overlapping** (owner, 2 Dec, iPad sideways in Safari): the wall took its
+    phone layout (three fixed columns sized to fit) whenever the window's smaller side was under 768 — and Safari's bars
+    leave an iPad held sideways about 740 high. A phone is now one by its screen too (its smaller side under 600), at the
+    three places that decide it (app.js applyWallGridSizing, computeAlbumCount, the resize watch); lib/tablet.test.js holds it.
+117. **Smart Picks: long cards on a tablet, Queue missing** (owner, 2 Dec): on a tablet or desktop the six cards were one a
+    row with their buttons stacked down the side; a pick the library has got no Queue on the web (four buttons against
+    six), and none in Mallard had one. Now every card has Queue — a library album queued by its offset (__albumAction,
+    Mallard playAlbum), a streamed one from its service — and from 700 wide the web page lays the cards two by two, their
+    buttons in a row under the words. The phone page and Mallard keep their layout (owner).
+115. **Web pages slide sideways on an iPad, names running into the next tile** (owner, 2 Dec, screenshots): older iPad
+    WebKit gives every <button> `align-items: flex-start`, so an album tile's words (a <button>, a flex column) were sized
+    to their widest line: a long artist line made the block wider than the tile, into its neighbour and past the page's
+    edge. Rouen met it in its v1.8.66; its two rules, as they are: `button { align-items: normal }` and `.album-meta`
+    `max-width: 100%`. Reproduced in the sandbox with that WebKit rule added (the words 386 wide in a 159 tile; 159 after).
+119. **Share card title badly broken** (owner, 2 Dec): "And She Was / And She Was (E.T. Version)" wrapped word by word as
+    "And She Was / And", "She Was (E.T.", "Version)". A title that needs more than one line now breaks at its phrases —
+    after each " / " (kept at the line's end) and before a closing bracket — when that fits in the title's four lines,
+    else as before. Not in Rouen or Mandarin (their cards wrap by words). One layout in both apps: sharecard-layout.js
+    phrases/wrapTitle = ShareCard.kt CardLayout; sharecard.test.js and ShareCardTest.kt hold the same cases.
+120. **Now playing: artist and album a little bigger** (owner, 2 Dec: "slightly bigger but not to hinder long track
+    names"): artist 18 → 20, album 14 → 16 in both apps (style.css .np-artist/.np-album, Mallard NowPlayingScreen); the
+    title stays 27 with its two lines, the cover giving up the few pixels. (Rouen keeps 18/14: this is the owner's change.)
+121. **Versions still slipping through; disc sets numbered after the title** (owner, 2 Dec, screenshots: MC5's "10 More"
+    and "10 More (Live)"; Bon Jovi's "100,000,000 Bon Jovi Fans Can't Be Wrong 1"–"4"). THE OWNER'S RULE: "If the albums
+    share the same artist name - album name, it must ignore anything in (), [], {} unless it says disc 1, disc 2 … CD1,
+    CD 2 … Either in brackets of any type or not, then these are automatically merged as multi-disc albums. Even if
+    numbers extend to 240. Some albums may have 1, 2, 3, 4 etc after the album name. These are only multi disc sets if
+    the artist - album name match each other." So baseOf (lib/discography.js = Albums.pm) takes EVERY bracket, anywhere,
+    as the edition, except a disc's ("Disc 2", "CD 12", "(2)": discsets isDiscMark) — this reverses "Live stays another
+    record" for a bracketed Live; an unbracketed "Alive Live" is still its own. Disc markers (discsets.js = DiscSets.pm)
+    take discs?/disks?/cd, 1 to 240, "of N", {} too. A bare trailing number is style "bare": a set only with its 1 and 2,
+    one year (Now 1/Now 2 are years apart), never after Vol/Part/No/Chapter…, never when the base is the artist's name
+    (Peter Gabriel 1–4), never on a base of digits alone ("1999 2").
+    THEN, OWNER: "refer to Mandarin code to see how that's doing things" (Rouen reads Roon's library, so not Rouen).
+    Mandarin (server/Mandarin.Server/Library.Versions.cs) groups versions by the MusicBrainz RELEASE GROUP first — one
+    group, one album; never two of different groups — and only where none is known by act + title without its version
+    words (same year, an edition word, or two sources a year apart). Lyrion keeps no release group, but the release-date
+    finder (item 85) already asks each release with inc=release-groups: it now keeps the group id (`groups` in
+    release-dates.json / the store's release-dates doc), stamps `mbGroup`, and the versions are regrouped when groups land
+    (index.js changed(regroup), Index.pm regroup). albumversions.js / Layers.pm: a pair with both groups known joins iff
+    they are equal; an edition never joins an album of another known group. Within one title only (Mandarin also joins
+    across titles by group; not done: the main version's choice is kept per title). Disc markers take Mandarin's ":" and
+    "," separators (Scanner.Discs.cs). Mandarin's disc sets are one folder's; Lyrion's rows give no folder, so not that.
+122. **Mallard stops as it opens** (owner, 2 Dec, 0.7.0-t587, Android 16: IllegalStateException "Reading a state that
+    was created after the snapshot was taken" at PhoneNow.getOwn < PhoneNow.over < RoomState.getView < HomeScreen).
+    Since items 107-108 (#403) the lock screen's poll (NowPlayingService, its own thread) called PhoneNow.zone, and when
+    that was PhoneNow's FIRST use its Compose state was made on that thread while Home was being drawn: state newer
+    than the frame's snapshot, and the frame's read of it threw. Fixed both ways: MusicDApp.onCreate makes EVERY object
+    holding Compose state first, on the main thread (ComposeState.create), and PhoneNow.zone reads plain @Volatile
+    copies kept in step by the setters, so the poll never reads Compose state. lib/mallard-state.test.js scans the
+    sources: a new state-holding object missing from the list, or zone() reading the state, fails the suite.
+123. **Now playing and the share card in the album page's type** (owner, 2 Dec, screenshots of Holy Tongue's "Basilikum"
+    and Now playing "Vuoto 25": "the same font style from album view screen on the now playing screen, artist name in
+    brass. Retain them as clickable links … artist names are brass coloured on webpages in portrait, and landscape 3
+    column views. Same font styles as well. Share card, same font styles as album view screens"). Now playing's track is
+    Young Serif 400 at its 27 and two lines (hifi.css .np-track; Mallard NowPlayingScreen, lineBox with Face.YOUNG_SERIF),
+    its artists brass 600 (--accent-text / colorScheme.secondary) and still links, the " · " between them dim. Every
+    album view's artist is brass 600: the web's three columns lost their dim override (album-page.css), Mallard's wide
+    page (AlbumWideParts) and plugin album page (AppAlbumPage) too, and the Shelf's album view (shelf-open.css .ov-sub).
+    The share card's title is drawn in Young Serif (a "weight" of SERIF in the one layout, sharecard-layout.js =
+    ShareCard.kt CardLayout), the artist line Manrope 600 in brass #d4b06a (Palette.ACCENT_TEXT); share-sheet.js loads
+    the serif before it draws. lib/sharecard.test.js / ShareCardTest.kt and lib/tablet.test.js hold it.
+124. **Listen Later's covers, for albums saved before item 110** (owner, 2 Dec, screenshots of the Listen Later grid and
+    Home's row, every tile blank but one: "Was item 110 to fix listen later not showing album art? Still don't"). Item
+    110 made Listen Later send each album's artwork, but an album saved before it is stored with no picture, and the
+    plugin gives it its own section icon, which the apps leave out. Such a row still carries its service's album id
+    (extid qobuz:album:<id> / tidal:album:<id> / wimp:album:<id>): asAlbum (lib/listenlater.js = MppLater.pm llAsAlbum)
+    marks it `mpp_cover`, and after the folder is read the engine's `more` step asks Mallard helper for that album's
+    cover — the server with `mallard cover` (lib/listenlatercovers.js, lmshelper.cover), the plugin with ById::cover
+    (MppLater llCoversMore, plugin 1.5.48) — as the player's account. At most 2.5 s for all, a slower one kept for the
+    next visit; a cover found is kept for good, a miss 6 hours. Home's row reads the same folder, so it gets them too.
+    lib/listenlatercovers.test.js, lib/plugin-parity-apps.test.js and helper.t hold it.
+125. **The opening animation slower, the word Lyrion readable, a smoother end** (owner, 2 Dec, a screen recording of
+    0.7.0-t594's: "Make the animation a little slower so the word Lyrion can be read. Make the animations smoother towards
+    the end and morph it better"). The 2.5 s animation drew Lyrion's logo at the mark's bar height, wider than the
+    screen, so the word only ever slid past (about 0.4 s); at the end Lyrion's bars and the mark's cross-faded in
+    different places and the duck's near half faded through them (ghosting), and the overlay was then taken away at
+    once. Now 4.5 s: the logo comes up whole at 80% of the screen's width and holds still 1.2 s; it grows to the mark's
+    size as the duck slides in and the word runs into the head; Lyrion's bars dim beside the whole duck; the near half is
+    wiped away left to right with a soft edge that uncovers the mark's waveform behind it (never two sets of bars at
+    once); the line grows from its middle, the tile and the name come up, and the whole fades out over the app. Every
+    movement eases in and out with no jolt. The timeline is core's SplashPlan (SplashPlanTest: the word whole and still
+    over a second on phones and tablets, nothing jumps, never two sets of bars, ends exactly on the mark); Splash.kt only
+    draws it.

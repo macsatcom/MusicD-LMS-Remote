@@ -33,4 +33,24 @@ class AppSearchTest {
         assertEquals(listOf("qobuz", "tidal"), AppSearchHit.order(apps, null).map { it.tag })
         assertEquals("tidal", AppMenu.parse(JSONObject("""{"rows":[],"tag":"tidal"}""")).tag)
     }
+
+    @Test fun `a service's artists lead its section, and their folder and the albums' aren't rows too (item 99)`() {
+        val h = AppSearchHit.parse(JSONObject("""{"tag":"tidal","name":"TIDAL","menu":{"rows":[{"kind":"node","title":"Everything","go":"e"},
+            {"kind":"node","title":"Artists","go":"fa"},{"kind":"node","title":"Albums","go":"fb"}]},
+            "albums":{"title":"Albums","go":"fb","rows":[{"kind":"playable","title":"Carmina Burana","album_page":true,"go":"c"}]},
+            "artists":{"title":"Artists","go":"fa","rows":[{"kind":"node","title":"Carl Orff","go":"o","image_key":"url-o"},{"kind":"node","title":"Gone"}]}}"""))!!
+        assertEquals(listOf("Carl Orff"), h.artists.map { it.title })
+        assertEquals(listOf("Carmina Burana"), h.albums.map { it.title })
+        assertEquals(listOf("Everything", "Albums"), h.folders.map { it.title })
+        assertEquals(false, AppSearchHit.parse(JSONObject("""{"tag":"q","name":"Q","menu":{"rows":[{"kind":"node","title":"X","go":"x"}]},"artists":{"title":null,"go":null,"rows":[{"kind":"node","title":"A","go":"a"}]}}"""))!!.empty)
+    }
+
+    @Test fun `a Qobuz or TIDAL album offers no plugin More, any other plugin's album does (item 102)`() {
+        val base = AppRow("playable", "Album", "Artist", null, null, go = "g", more = "m", albumPage = true)
+        assertEquals(true, base.copy(service = "qobuz").streamingAlbum)
+        assertEquals(true, base.copy(url = "tidal://album:1").streamingAlbum)
+        assertEquals(true, base.copy(url = "WIMP://album:1").streamingAlbum)
+        assertEquals(false, base.streamingAlbum)
+        assertEquals(false, base.copy(service = "qobuz", albumPage = false).streamingAlbum)
+    }
 }

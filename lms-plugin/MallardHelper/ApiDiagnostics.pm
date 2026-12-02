@@ -5,7 +5,9 @@ package Plugins::MallardHelper::ApiDiagnostics;
 #   POST     /mallard/api/diagnostics/app    { device, text } Mallard's lines (only while on; 512 KB a request)
 #   POST     /mallard/api/diagnostics/page   { lines: [{ level, text }] } the web page's errors (only while on; 600 a minute)
 #   GET      /mallard/api/diagnostics/log    text/plain, as a file to save: a header (versions, Lyrion, the players), the
-#            plugin's own log, then Lyrion's server.log and scanner.log read from its log folder — every line through Scrub.pm
+#            plugin's LIVE log (8 MB at most), then the newest of Lyrion's server.log and scanner.log; ?file=N one archive
+#            alone (1-10) — every line through Scrub.pm, a few thousand at a time so Lyrion answers meanwhile (item 111)
+#   GET      /mallard/api/diagnostics/files  { files: [{ file, name, size, modified }] } the live file (0) and the archives
 # While on, the plugin keeps ITS OWN log (<prefs>/plugin/mallard-diagnostics.log: the live file and ten archives, 8 MB each): the apps' lines,
 # each API request with its time, and a [snapshot] every five minutes. LYRION'S OWN LOG LEVELS ARE NEVER CHANGED: they are
 # the owner's settings, and Lyrion writes them back to its log.conf.
@@ -19,15 +21,16 @@ use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::Scrub;
 
 use constant APP_MAX => 512 * 1024;
-use constant OWN_MAX => 24 * 1024 * 1024;
-use constant LYRION_MAX => 6 * 1024 * 1024;
+use constant SERVER_MAX => 1024 * 1024;    # Lyrion's server.log in a download: its newest 1 MB
+use constant SCANNER_MAX => 256 * 1024;    # its scanner.log: the newest 256 KB
+use constant SLICE => 2000;                # lines scrubbed between two turns of Lyrion's loop
 use constant FILE_MAX => 8 * 1024 * 1024;
 use constant ARCHIVES => 10;   # owner, 1 Dec: a live file and ten archives, 8 MB each
 use constant SNAPSHOT => 5 * 60;
 
 my ($pageWindow, $pageCount) = (0, 0);
 
-sub routes { ('diagnostics' => \&_get, 'diagnostics/log' => \&_log) }
+sub routes { ('diagnostics' => \&_get, 'diagnostics/log' => \&_log, 'diagnostics/files' => \&_files) }
 sub posts { ('diagnostics' => \&_set, 'diagnostics/app' => \&_app, 'diagnostics/page' => \&_page) }
 
 sub init { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + SNAPSHOT, \&_tick) }
@@ -39,6 +42,7 @@ sub file { catfile(Slim::Utils::Prefs::dir(), 'plugin', 'mallard-diagnostics.log
 # A line in the plugin's own log, as lib/log.js writes one: "YYYY-MM-DD HH:MM:SS.mmm LEVEL [tag] text".
 sub line {
 	my ($level, $tag, $text) = @_;
+	$text = Plugins::MallardHelper::Scrub::scrub($text);   # written without what is the owner's alone (item 111)
 	my $t = Time::HiRes::time();
 	my $out = POSIX::strftime('%Y-%m-%d %H:%M:%S', localtime $t) . sprintf('.%03d ', int(($t - int $t) * 1000)) . sprintf('%-5s', uc $level) . " [$tag] $text\n";
 	utf8::encode($out);
@@ -129,8 +133,28 @@ sub _tail {
 	return $text;
 }
 
+# The log files: the live one (0) and each archive there is (1-10), newest first.
+sub _files {
+	my ($q, $done) = @_;
+	my $f = file();
+	my @out;
+	for my $n (0 .. ARCHIVES) {
+		my $name = $n ? "$f.$n" : $f;
+		next unless -f $name;
+		push @out, { file => 0 + $n, name => (split m{[/\\]}, $name)[-1], size => 0 + (-s _), modified => 0 + int((stat _)[9] * 1000) };
+	}
+	$done->(200, { files => \@out });
+}
+
+# The download: the live log (?file=0, the default) with the newest of Lyrion's own logs, or one archive alone (?file=N).
 sub _log {
 	my ($q, $done) = @_;
+	my $raw = ref $q->{file} eq 'ARRAY' ? $q->{file}[0] : $q->{file};
+	my $n = defined $raw && length $raw ? Plugins::MallardHelper::JS::num($raw) : 0;
+	return $done->(400, { error => 'no such log' }) unless defined $n && $n == int($n) && $n >= 0 && $n <= ARCHIVES;
+	my $f = file();
+	my $name = $n ? "$f.$n" : $f;
+	return $done->(404, { error => 'no such log' }) if $n && !-f $name;
 	my $t = time();
 	my @players = map { $_->name . ' [' . $_->id . '] ' . ($_->model || '') . ($_->connected ? '' : ' (offline)') } grep { $_ } Slim::Player::Client::clients();
 	my @out = ('Mallard — diagnostic log', 'Saved ' . POSIX::strftime('%Y-%m-%dT%H:%M:%SZ', gmtime $t),
@@ -138,24 +162,31 @@ sub _log {
 		'Diagnostic logging: ' . (on() ? 'on' : 'off (switch it on in Settings → System for a fuller log)'),
 		'Players: ' . (@players ? join('; ', @players) : 'none'),
 		'Lines are without what is yours alone: keys, passwords, emails, internet and Tailscale addresses. Read it before you send it.', '');
-	my ($f, $budget, @parts) = (file(), OWN_MAX);
-	for my $name ("$f", map { "$f.$_" } 1 .. ARCHIVES) {   # the newest first, as far as the download's room goes
-		last if $budget <= 0;
-		my $text = _tail($name, $budget);
-		next unless defined $text;
-		$budget -= length $text;
-		push @parts, '===== Mallard helper: ' . (split m{[/\\]}, $name)[-1] . " =====\n" . $text;
+	my $text = _tail($name, FILE_MAX);
+	my $label = (split m{[/\\]}, $name)[-1];
+	push @out, defined $text ? "===== Mallard helper: $label =====\n$text" : "===== Mallard helper =====\n(no lines yet: diagnostic logging writes them while it is on)";
+	unless ($n) {
+		for my $which (['server', SERVER_MAX, eval { Slim::Utils::Log::serverLogFile() }], ['scanner', SCANNER_MAX, eval { Slim::Utils::Log::scannerLogFile() }]) {
+			my $l = defined $which->[2] ? _tail($which->[2], $which->[1]) : undef;
+			push @out, "===== Lyrion: $which->[0].log =====\n" . ($l // "(Lyrion's $which->[0].log couldn't be read)");
+		}
 	}
-	push @out, @parts ? @parts : ("===== Mallard helper =====\n(no lines yet: diagnostic logging writes them while it is on)");
-	for my $which (['server', eval { Slim::Utils::Log::serverLogFile() }], ['scanner', eval { Slim::Utils::Log::scannerLogFile() }]) {
-		my $text = defined $which->[1] ? _tail($which->[1], LYRION_MAX) : undef;
-		push @out, "===== Lyrion: $which->[0].log =====\n" . ($text // "(Lyrion's $which->[0].log couldn't be read)");
-	}
-	my $body = join("\n", map { Plugins::MallardHelper::Scrub::scrub($_) } split /\n/, join("\n", @out), -1) . "\n";
-	line('info', 'diagnostics', 'diagnostic log downloaded (' . int(length($body) / 1024 + 0.5) . ' KB)') if on();
-	utf8::encode($body);
-	my $name = 'mallard-log-' . POSIX::strftime('%Y%m%d%H%M', gmtime $t) . '.txt';
-	$done->(200, \$body, { 'Content-Type' => 'text/plain; charset=utf-8', 'Content-Disposition' => qq{attachment; filename="$name"}, 'Cache-Control' => 'no-store, no-transform' });
+	my @lines = split /\n/, join("\n", @out), -1;
+	my ($i, @clean) = (0);
+	my $step;
+	$step = sub {
+		my $end = $i + SLICE > @lines ? 0 + @lines : $i + SLICE;
+		push @clean, Plugins::MallardHelper::Scrub::scrub($lines[$_]) for $i .. $end - 1;
+		$i = $end;
+		return Slim::Utils::Timers::setTimer(undef, Time::HiRes::time(), $step) if $i < @lines;   # Lyrion's other work in between
+		undef $step;
+		my $body = join("\n", @clean) . "\n";
+		line('info', 'diagnostics', 'diagnostic log downloaded (' . int(length($body) / 1024 + 0.5) . ' KB)') if on();
+		utf8::encode($body);
+		my $file = 'mallard-log-' . POSIX::strftime('%Y%m%d%H%M', gmtime $t) . ($n ? "-$n" : '') . '.txt';
+		$done->(200, \$body, { 'Content-Type' => 'text/plain; charset=utf-8', 'Content-Disposition' => qq{attachment; filename="$file"}, 'Cache-Control' => 'no-store, no-transform' });
+	};
+	$step->();
 }
 
 1;
