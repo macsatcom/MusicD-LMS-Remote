@@ -1,0 +1,198 @@
+/*
+ * touch-layout.css — the web page on a phone or a tablet drawn as Mallard draws each screen (owner, 2 Dec, bug-list
+ * item 86: "the web page on phones and tablets matches the app, screen by screen"; desktops later). Only the Mallard
+ * theme (hifi) and only the touch layout (the media test touch-nav.js's row uses), so a desktop and the Roon palettes
+ * are as they were. Loaded after style.css and hifi.css, so equal selectors here win.
+ *
+ * THE MINI PLAYER IS DOCKED (Mallard's MiniPlayer.kt): full width on the page's own ground, a hairline along its top,
+ * the level meter UNDER that line (9 down, 14 in), the row 20 under the line and 12 above the foot, a 48 brass disc, a
+ * 64 cover, "ROOM · FORMAT" above the title (mt-kicker.js), Play on and Volume 46 with nothing between. It sits straight
+ * on the bottom row, with no gap: --mt-gap 0 in the base rule's ONE `bottom`, so the inset is still applied exactly once
+ * (LIFT OR PAD, NEVER BOTH: nothing here pads for the home indicator — the row below does).
+ *
+ * THE BOTTOM ROW STAYS over an album's page and Now playing, as Mallard's does (AlbumScreen, NowPlayingScreen): the row
+ * is root-level (z 69) and the album page lives inside .app, so the page keeps room for the row (and the mini player)
+ * at its foot. The open side menu still puts the row away (body.menu-open, CLAUDE.md: no z-index can put the menu over it).
+ *
+ * EVERY WALL WEARS MALLARD'S HEADING (WallGrid.kt WallHead): the top bar's words (#album-count) as a 24 serif heading at the
+ * head of the page (wall-head.js), not in the bar, which keeps only its disc and loses its rule. THE LIBRARY'S FOCUS AND
+ * SORT are brass pills at the top right, level with the disc (LibrarySheets.kt LibraryPills): "Focus" (its count
+ * inverted), "Sort ⌄"; the bottom row's Search there opens the name filter across the top (touch-nav.js), Mallard's
+ * NameFilter. Focus stays the first control and Sort the second (anything that picks them by place).
+ *
+ * NO TOP INSET anywhere in this file: the modal family must never carry one (lib/safearea.test.js reads this file too).
+ */
+@media (hover: none), (pointer: coarse) {
+  html[data-palette="hifi"] {
+    --mt-gap: 0px;
+    --mt-h: 97px;   /* the docked bar: 1 hairline + 20 + the 64 cover + 12 */
+    --mt-reach: calc(var(--mt-h) + 8px);   /* the volume sheet just above the bar */
+  }
+  html[data-palette="hifi"].tn-over { --tnav-lift: var(--tnav-h); }
+  html[data-palette="hifi"].tn-over .touch-nav { display: grid; }
+  html[data-palette="hifi"] body.menu-open .touch-nav { display: none; }
+
+  [data-palette="hifi"] .mini-transport {
+    left: 0; right: 0; border-radius: 0;
+    border-width: 1px 0 0; border-color: var(--border);
+    box-shadow: none; background: var(--bg);
+    padding: 20px 14px 12px; gap: 10px;
+  }
+  [data-palette="hifi"] .mt-progress { inset: 9px 14px auto 14px; }
+  [data-palette="hifi"] .mt-info { gap: 10px; }
+  [data-palette="hifi"] .mt-controls { gap: 0; }
+  [data-palette="hifi"] .mt-btn { width: 46px; height: 46px; }
+  [data-palette="hifi"] .mt-btn svg { width: 28px; height: 28px; }
+  [data-palette="hifi"] .mt-playpause { width: 48px; height: 48px; }
+  [data-palette="hifi"] .mt-playpause svg { width: 30px; height: 30px; }
+  [data-palette="hifi"] .mt-art { width: 64px; height: 64px; border-radius: 10px; }
+  [data-palette="hifi"] .mt-kicker:not(:empty) {
+    font-size: 11.5px; line-height: 15.7px; letter-spacing: .16em; margin-bottom: 1px; color: var(--accent-text);
+  }
+  [data-palette="hifi"] .mt-title { font-size: 17px; line-height: 23.2px; }
+  [data-palette="hifi"] .mt-artist { font-size: 14px; line-height: 19.1px; }
+
+  /* The heading over a wall, and the bar without its words or its rule. */
+  html[data-palette="hifi"]:not(.tn-home) .wall-head:not(:empty) {
+    display: block; margin: 0 0 14px; color: var(--text);
+    font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 28.8px; letter-spacing: .01em;
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-palette="hifi"] .topbar #album-count { display: none; }
+  /* A screen with a heading row of its own keeps that one (an artist's page, the labels' bar). */
+  html[data-palette="hifi"] #content-count:not(.hidden) ~ #wall-head,
+  html[data-palette="hifi"] #labels-bar:not(.hidden) ~ #wall-head { display: none; }
+  /* An artist's page says its count in its own row (#content-count): the same heading. */
+  html[data-palette="hifi"] .content-count { padding: 0 0 14px; }
+  html[data-palette="hifi"] .content-count .count-text {
+    color: var(--text); font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 28.8px;
+    letter-spacing: .01em; font-variant-numeric: tabular-nums;
+  }
+  html[data-palette="hifi"] .topbar { border-bottom-color: transparent; }
+  [data-palette="hifi"] .album-grid { gap: 12px 8px; }
+
+  /* The Library's pills, level with the bar's 40 disc (the bar is 12 + its row + 12; the disc sits 52 above its foot). */
+  html[data-palette="hifi"] .library-controls {
+    position: fixed; z-index: 21; top: calc(var(--topbar-h) - 52px); right: 14px;
+    height: 40px; margin: 0; padding: 0; border: 0; gap: 8px; justify-content: flex-end;
+  }
+  /* …stepping aside while albums are chosen: the bar's own row is the selection's then, its Options where they sit. */
+  html[data-palette="hifi"] body:has(#album-select-row:not(.hidden)) .library-controls { visibility: hidden; }
+  html[data-palette="hifi"] .library-controls .lib-ctl-focus,
+  html[data-palette="hifi"] .library-controls .lib-ctl-sort {
+    height: 32px; min-height: 32px; padding: 0 11px; gap: 5px; border-radius: 999px;
+    background: var(--accent); color: var(--on-accent); font-size: 12.5px; font-weight: 600;
+  }
+  html[data-palette="hifi"] .library-controls .lib-ctl-focus .lib-ctl-text { color: var(--on-accent); }
+  html[data-palette="hifi"] .library-controls .lib-ctl-bookmarks {
+    width: 32px; height: 32px; min-height: 32px; padding: 0; justify-content: center; border-radius: 999px;
+    background: var(--accent); color: var(--on-accent);
+  }
+  html[data-palette="hifi"] .library-controls .lib-ctl-bookmarks svg { width: 16px; height: 16px; }
+  html[data-palette="hifi"] .library-controls .lib-ctl-chevron,
+  html[data-palette="hifi"] .library-controls .lib-ctl-sort .lib-ctl-text,
+  html[data-palette="hifi"] .library-controls .lib-ctl-arrow { display: none; }
+  html[data-palette="hifi"] .library-controls .lib-ctl-sort::before { content: "Sort"; }
+  html[data-palette="hifi"] .library-controls .lib-ctl-caret { color: var(--on-accent); font-size: 13px; }
+  html[data-palette="hifi"] .library-controls .lib-ctl-badge {
+    min-width: 16px; height: 16px; line-height: 16px; padding: 0 5px;
+    background: var(--on-accent); color: var(--accent); font-size: 10.5px;
+  }
+  /* The name filter (Mallard's NameFilter): out of sight until the bottom row's Search opens it, then a 40 pill field
+     from the disc's right to the edge, the pills put away; its button the 28 clear disc at the end. */
+  html[data-palette="hifi"] .library-controls .lib-filter-wrap { display: none; }
+  html[data-palette="hifi"] .library-controls.is-filtering { left: 64px; }
+  html[data-palette="hifi"] .library-controls.is-filtering > .lib-ctl-focus,
+  html[data-palette="hifi"] .library-controls.is-filtering > .lib-ctl-sort,
+  html[data-palette="hifi"] .library-controls.is-filtering > .lib-ctl-bookmarks { display: none; }
+  html[data-palette="hifi"] .library-controls .lib-filter-wrap.is-open {
+    display: flex; flex: 1 1 auto; position: relative; height: 40px; margin: 0;
+  }
+  html[data-palette="hifi"] .library-controls .lib-filter-wrap.is-open .lib-filter-input {
+    flex: 1 1 auto; width: auto; height: 40px; box-sizing: border-box; padding: 0 44px 0 16px; border-radius: 999px;
+    background: var(--bg-elev); border: 1px solid var(--border); font-size: 15px;
+  }
+  html[data-palette="hifi"] .library-controls .lib-filter-wrap.is-open .lib-filter-btn {
+    order: 2; position: absolute; right: 6px; top: 6px; width: 28px; height: 28px; min-height: 28px; padding: 0;
+    justify-content: center; border-radius: 50%; background: var(--accent); color: var(--on-accent);
+  }
+  html[data-palette="hifi"] .library-controls .lib-filter-wrap.is-open .lib-filter-btn svg { display: none; }
+  html[data-palette="hifi"] .library-controls .lib-filter-wrap.is-open .lib-filter-btn::before { content: "\2715"; font-size: 13px; }
+
+  /* Home's rows as HomeScreen.kt spaces them: a heading, 14, the tiles, 20 to the next heading. */
+  [data-palette="hifi"] .home-section { margin-bottom: 20px; }
+  [data-palette="hifi"] .home-carousel { padding-bottom: 0; }
+  [data-palette="hifi"] .home-today { margin-bottom: 20px; }
+
+  /* The side menu has no close button in Mallard (MenuDrawer.kt): the scrim and the row's Menu close it. */
+  [data-palette="hifi"] .menu-head .icon-btn[data-menu-close] { display: none; }
+  /* The search field as Mallard's FieldBar: 40 high on the raised ground, a 28 clear disc. */
+  [data-palette="hifi"] .search-box { height: 40px; box-sizing: border-box; padding: 0 6px 0 14px; background: var(--bg-elev); }
+  [data-palette="hifi"] .search-clear { width: 28px; height: 28px; }
+  /* Search is a screen of its own (SearchScreen.kt): the count UNDER the field (14 in from it, 12 px), and while
+     results show, Home's greeting and today's strip step aside with the rest of Home. */
+  [data-palette="hifi"] #topbar-search .search-row { flex-wrap: wrap; row-gap: 6px; }
+  [data-palette="hifi"] #topbar-search .search-box { flex: 1 1 100%; }
+  [data-palette="hifi"] #topbar-search .search-status { flex: 1 1 100%; padding-left: 14px; }
+  [data-palette="hifi"] .home-view:has(> #home-sections.hidden) > .home-greeting,
+  [data-palette="hifi"] .home-view:has(> #home-sections.hidden) > .home-today { display: none; }
+  /* While a field is being typed in (the keyboard up), the mini player and the row step aside (SearchScreen.kt). */
+  html[data-palette="hifi"]:has(#search-input:focus, .lib-filter-input:focus) .touch-nav,
+  html[data-palette="hifi"]:has(#search-input:focus, .lib-filter-input:focus) .mini-transport { display: none; }
+
+  /* An artist's page as ArtistScreen.kt (artist-page.js): the round portrait, Play and Shuffle, the tabs; each tab shows
+     its own part of the grid. The order puts them first whatever arrives when (app.js's .artist-head comes later). */
+  html[data-palette="hifi"][data-artist-tab] #album-grid > .artist-hero {
+    display: flex; flex-direction: column; align-items: center; grid-column: 1 / -1; order: -4; padding: 6px 0 4px;
+  }
+  html[data-palette="hifi"] .artist-hero-photo {
+    width: min(200px, 46vw); height: min(200px, 46vw); border-radius: 50%; object-fit: cover; margin-bottom: 14px; background: var(--bg-elev);
+  }
+  html[data-palette="hifi"] .artist-hero-photo[hidden], html[data-palette="hifi"] .artist-hero-play[hidden] { display: none; }
+  html[data-palette="hifi"] .artist-hero-play { display: flex; gap: 10px; margin-bottom: 16px; }
+  html[data-palette="hifi"] .artist-hero-btn {
+    height: 40px; padding: 0 18px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  html[data-palette="hifi"] .artist-hero-btn.is-play { background: var(--accent); color: var(--on-accent); border: 0; font-weight: 700; }
+  html[data-palette="hifi"] .artist-hero-btn.is-shuffle { background: transparent; color: var(--text); border: 1px solid var(--border); font-weight: 600; }
+  html[data-palette="hifi"][data-artist-tab] #album-grid > .artist-tabs {
+    display: flex; justify-content: center; gap: 32px; grid-column: 1 / -1; order: -3; border-bottom: 1px solid var(--border); margin-bottom: 6px;
+  }
+  html[data-palette="hifi"] .artist-tab {
+    background: none; border: 0; padding: 14px 0 12px; font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--text-faint); border-bottom: 2px solid transparent; cursor: pointer;
+  }
+  html[data-palette="hifi"] .artist-tab.is-on { color: var(--text); border-bottom-color: var(--accent); }
+  html[data-palette="hifi"][data-artist-tab] #album-grid > .artist-overview { display: block; grid-column: 1 / -1; order: -2; }
+  html[data-palette="hifi"] .artist-overview-head {
+    display: flex; justify-content: space-between; align-items: center; padding: 12px 0 8px;
+    font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-faint);
+  }
+  html[data-palette="hifi"] .artist-overview-all { background: none; border: 0; font: inherit; font-size: 13px; color: var(--accent-text); text-transform: none; letter-spacing: 0; cursor: pointer; }
+  html[data-palette="hifi"] .artist-overview-row {
+    display: grid; grid-auto-flow: column; grid-auto-columns: calc(144px * var(--ui-tile, 1)); gap: 16px; overflow-x: auto; scrollbar-width: none;
+  }
+  html[data-palette="hifi"][data-artist-tab] #album-grid > .artist-head { order: -1; }
+  html[data-palette="hifi"][data-artist-tab] .artist-head-photo { display: none; }
+  html[data-palette="hifi"][data-artist-tab="overview"] #album-grid > :not(.artist-hero):not(.artist-tabs):not(.artist-overview),
+  html[data-palette="hifi"][data-artist-tab="about"] #album-grid > :not(.artist-hero):not(.artist-tabs):not(.artist-head),
+  html[data-palette="hifi"][data-artist-tab="discography"] #album-grid > .artist-overview,
+  html[data-palette="hifi"][data-artist-tab="discography"] #album-grid > .artist-head { display: none; }
+  html[data-palette="hifi"][data-artist-tab]:not([data-artist-tab="discography"]) .artist-sort-btn { display: none; }
+
+  /* The page's foot keeps room for the bar and the row (Mallard's grids: 164). */
+  [data-palette="hifi"] main { padding-bottom: calc(164px + env(safe-area-inset-bottom)); }
+  /* An album's page: its foot clear of the bar and the row (Mallard's AlbumScreen: 176). */
+  [data-palette="hifi"] .modal:not(.np-mode) .modal-body { padding-bottom: calc(176px + env(safe-area-inset-bottom)); }
+  /* Now playing as NowPlayingScreen.kt spaces it: the tab line, 22, the cover, 14 + 6, the title; transport 14 apart. */
+  [data-palette="hifi"] .modal.np-mode.tab-album .modal-body { gap: 0; }
+  [data-palette="hifi"] .modal.np-mode.tab-album .modal-tabs { margin-bottom: 0; }
+  [data-palette="hifi"] .np-transport { gap: 14px; }
+  /* Now playing (no mini player there): the transport ends 14 above the row. */
+  [data-palette="hifi"] .modal.np-mode.tab-album .modal-body,
+  [data-palette="hifi"] .modal.np-mode.tab-queue .modal-body {
+    padding-bottom: calc(var(--tnav-h) + 14px + env(safe-area-inset-bottom));
+  }
+}
+.wall-head { display: none; }
+.artist-hero, .artist-tabs, .artist-overview { display: none; }

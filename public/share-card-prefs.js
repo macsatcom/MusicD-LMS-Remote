@@ -1,6 +1,6 @@
 // @ts-check
 /*
- * share-card-prefs.js — Settings → Artwork & metadata → Review on the share card (owner, bug-list item 35): the server's
+ * share-card-prefs.js — Settings → Appearance → Review on the share card (owner, bug-list item 35): the server's
  * one switch (/api/settings/share-card, lib/sharecardprefs.js), which Mallard's Settings reads too. The card itself
  * reads it from /api/album/extras (share-sheet.js cardFields), so nothing here touches the card.
  */
@@ -36,7 +36,7 @@
   // Asked as the pane opens (another device may have switched it), and once now.
   document.addEventListener("click", (e) => {
     const t = /** @type {any} */ (e.target);
-    if (t && t.closest && t.closest('[data-pane="metadata"].settings-nav-item')) load();
+    if (t && t.closest && t.closest('[data-pane="appearance"].settings-nav-item')) load();
   });
   load();
 })();

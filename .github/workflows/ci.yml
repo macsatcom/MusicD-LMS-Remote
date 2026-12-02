@@ -45,7 +45,7 @@ jobs:
       # Mallard helper's library command runs REAL SQL in its test (lms-plugin/test/helper.t), against SQLite as Lyrion's is.
       # JSON::XS: lib/plugin-parity.test.js prints the plugin's answers as Lyrion does (it quotes a number once used as text).
       - name: Perl's SQLite driver, JSON::XS and Perl::MinimumVersion, for the plugin's tests
-        run: sudo apt-get install -y --no-install-recommends libdbd-sqlite3-perl libjson-xs-perl libperl-minimumversion-perl
+        run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends libdbd-sqlite3-perl libjson-xs-perl libperl-minimumversion-perl
       - name: The plugin compiles on Perl 5.10, Lyrion's floor
         run: perl lms-plugin/test/minversion.pl
       - name: Syntax check of the pages

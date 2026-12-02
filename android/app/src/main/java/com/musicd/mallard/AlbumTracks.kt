@@ -70,9 +70,12 @@ private val DISC_PART = Regex("^Disc \\d+$")
  * row or the circle picks or unpicks it. A classical album's list is
  * AlbumWorks.kt's, which draws its movements with [TrackRow] too.
  */
-internal fun LazyListScope.albumTracks(a: Album, playingId: Long?, playing: Boolean, picks: List<Int>?, onPick: (Int) -> Unit, onPlay: (Int, String, String) -> Unit, head: Boolean = true) {
+internal fun LazyListScope.albumTracks(a: Album, playingId: Long?, playing: Boolean, picks: List<Int>?, onPick: (Int) -> Unit, onPlay: (Int, String, String) -> Unit, head: Boolean = true,
+                                       only: List<Int>? = null) {
     if (head) tracksHead("Tracks")   // under a phone's Tracks tab, which says it, none (item 355)
-    itemsIndexed(a.tracks) { i, t -> TrackRow(i, t, t.title, false, false, playingId, playing, picks, onPick, onPlay) }
+    // [only]: one disc's tracks (the Discs tab, item 91), by their places in the whole list, numbered from 1 on the disc
+    if (only != null) itemsIndexed(only) { n, i -> TrackRow(i, a.tracks[i], a.tracks[i].title, false, true, playingId, playing, picks, onPick, onPlay, number = n + 1) }
+    else itemsIndexed(a.tracks) { i, t -> TrackRow(i, t, t.title, false, false, playingId, playing, picks, onPick, onPlay) }
 }
 
 /** The list's head, tracked out over its hairlines: "Tracks", or "Works" for a classical album. */
@@ -89,11 +92,12 @@ internal fun LazyListScope.tracksHead(text: String) {
 /**
  * One track's row, the [i]th of the album: numbered, named [title] (its own, or its name as a
  * movement of a work, indented under the work's row when [movement]); under a disc's heading
- * ([noDisc]) the row needn't say which disc it is on.
+ * ([noDisc]) the row needn't say which disc it is on, and is [number]ed on its disc.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun TrackRow(i: Int, t: Track, title: String, movement: Boolean, noDisc: Boolean, playingId: Long?, playing: Boolean, picks: List<Int>?, onPick: (Int) -> Unit, onPlay: (Int, String, String) -> Unit) {
+internal fun TrackRow(i: Int, t: Track, title: String, movement: Boolean, noDisc: Boolean, playingId: Long?, playing: Boolean, picks: List<Int>?, onPick: (Int) -> Unit, onPlay: (Int, String, String) -> Unit,
+                      number: Int = i + 1) {
     var open by remember(t.id) { mutableStateOf(false) }
     val white = paletteColor(Palette.MODAL_TEXT)
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
@@ -110,7 +114,7 @@ internal fun TrackRow(i: Int, t: Track, title: String, movement: Boolean, noDisc
             // The number's box is 22 wide at least (the page's min-width), its figures measured as drawn.
             var numberWidth by remember { mutableIntStateOf(0) }
             Box(Modifier.defaultMinSize(minWidth = 22.dp).height(20.dp)) {
-                Text("${i + 1}", color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 20.sp, onTextLayout = { numberWidth = it.size.width })
+                Text("$number", color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 20.sp, onTextLayout = { numberWidth = it.size.width })
                 // The disc on the track playing, in the middle of the room between the number's last figure and the name (the box's
                 // end and the row's 12 gap after it), on the name's line, as the page's (nowdisc.js, item 50): from the box's end
                 // half the room past it, less half the box's spare width.

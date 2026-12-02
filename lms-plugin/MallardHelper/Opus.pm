@@ -6,7 +6,9 @@ package Plugins::MallardHelper::Opus;
 # (Bin/<arch>/opusenc, built by .github/workflows/opusenc.yml) or one already on the machine; Lyrion's findbin finds
 # either. Measured the same as the server's ffmpeg Opus.
 #   chain($type, $file)  the programs, each [bin, args…], in order (pure: lms-plugin/test/opus.t)
-#   make($type, $file, $out, $done)   runs it in the background, $done->(1|0) once $out is whole (or not)
+#   make($type, $file, $out, $done, $feed)   runs it in the background, $done->(1) once $out is whole, ->(0, why) if not;
+#                                     with [feed] = [part, final], read from a download AS IT ARRIVES (fedChain)
+#   fedChain($type, $part, $final)    the same programs fed from a growing download (FLAC, MP3: what sox reads from a pipe)
 
 use strict;
 use Time::HiRes ();
@@ -40,6 +42,27 @@ sub chain {
 	return \@c;
 }
 
+# THE FIRST TRACK AT ONCE (owner, 2 Dec: "as soon as I start playing an album the plugin plays that album's first track to
+# the phone instantly"): a streaming track's Opus is made AS IT DOWNLOADS, not after — a small Perl reader hands sox the
+# download's growing "<file>.part" (then the file it is renamed to) until all of it is read; it fails (exit 1) when the
+# download is given up (both gone) or nothing comes for 90 s. Perl is the one program every Lyrion but Windows' runs on.
+use constant FEED => '$|=1;binmode STDOUT;my($p,$f)=@ARGV;my($o,$t)=(0,time);while(1){my $g=0;for my $s($p,$f){next unless -e $s;'
+	. 'if(open(my $h,"<",$s)){binmode $h;seek($h,$o,0);while((my $n=read($h,my $b,65536))>0){print $b or exit 1;$o+=$n;$g=1}close $h}last}'
+	. 'if(!-e $p){exit 0 if -e $f && -s $f==$o;exit 1 if !-e $f && ($o || time-$t>30)}'
+	. 'if($g){$t=time}elsif(time-$t>90){exit 1}select(undef,undef,undef,0.2) unless $g}';
+# Whether a download of [type] can be made Opus as it arrives here.
+sub canFeed {
+	my $t = lc(shift // '');
+	return 0 if $^O =~ /Win32/ || !$^X || $^X !~ /perl[^\/\\]*$/i;
+	return ($t eq 'flc' || $t eq 'mp3') ? 1 : 0;
+}
+sub fedChain {
+	my ($type, $part, $final) = @_;
+	my $s = $SOX{ lc($type // '') };
+	return undef unless $s && (lc $type eq 'flc' || lc $type eq 'mp3');
+	return [ [ 'perl', '-e', FEED, $part, $final ], [ 'sox', '-q', '-t', $s, '-', @SOX_OUT ], [ 'opusenc', @OPUSENC, '-' ] ];
+}
+
 # One argument for the shell: as is when plain, else quoted (sh: single quotes; Windows cmd: double quotes).
 sub quote {
 	my ($a, $windows) = @_;
@@ -50,43 +73,79 @@ sub quote {
 }
 
 # [chain] as one shell line, each program at the path [find] gives (undef: a program missing — no line), into [out].
+# With [status] (sh only): each program but the last writes its exit code to "<status><n>", and every program's errors
+# go to "<status>err" — a pipeline's own exit code is only its last program's, and a decoder that stopped half-way
+# would otherwise leave half a track looking whole.
 sub line {
-	my ($chain, $out, $find, $windows) = @_;
+	my ($chain, $out, $find, $windows, $status) = @_;
 	my @parts;
+	my $n = 0;
 	for my $c (@$chain) {
 		my ($bin, @args) = @$c;
 		my $path = $find->($bin) or return undef;
-		push @parts, join(' ', map { quote($_, $windows) } $path, @args);
+		my $cmd = join(' ', map { quote($_, $windows) } $path, @args);
+		$n++;
+		$cmd = '{ ' . $cmd . '; echo $? > ' . quote("$status$n") . '; }' if $status && $n < @$chain;
+		push @parts, $cmd;
 	}
-	return join(' | ', @parts) . ' > ' . quote($out, $windows);
+	my $line = join(' | ', @parts) . ' > ' . quote($out, $windows);
+	return $status ? '{ ' . $line . '; } 2> ' . quote("${status}err") : $line;
+}
+
+# Whether every program but the last ended well ([status] files as line writes them), else why not.
+sub _verdict {
+	my ($status, $count) = @_;
+	for my $n (1 .. $count - 1) {
+		my $code = '';
+		if (open(my $fh, '<', "$status$n")) { $code = <$fh> // ''; close $fh }
+		$code =~ s/\s+//g;
+		return "step $n ended $code" unless $code eq '0';
+	}
+	return undef;
+}
+sub _said {
+	my $f = shift;
+	open(my $fh, '<', $f) or return '';
+	local $/; my $t = <$fh> // ''; close $fh;
+	$t =~ s/\s+/ /g; $t =~ s/^ | $//g;
+	return length $t > 300 ? substr($t, -300) : $t;
 }
 
 my %jobs;   # out → { proc, done: [subs], started }
 
 # Make [file] (of [type]) into Opus at [out] in the background, once however often asked; [done]->(1) when it is whole
-# there, ->(0) when it couldn't be made. Written to "<out>.part" first, renamed when whole.
+# there, ->(0, why) when it couldn't be made. Written to "<out>.part" first, renamed when whole. [feed] = [part, final]:
+# read from that download as it arrives instead (fedChain; [file] unused).
 sub make {
-	my ($type, $file, $out, $done) = @_;
+	my ($type, $file, $out, $done, $feed) = @_;
 	return $done->(1) if -s $out;
 	if (my $j = $jobs{$out}) { push @{ $j->{done} }, $done; return }
-	my $chain = chain($type, $file) or return $done->(0);
+	my $chain = ($feed ? fedChain($type, @$feed) : chain($type, $file)) or return $done->(0, "no way to make Opus of $type");
 	my $windows = $^O =~ /Win32/ ? 1 : 0;
 	my $part = "$out.part";
-	my $line = line($chain, $part, sub { Slim::Utils::Misc::findbin($_[0]) }, $windows) or return $done->(0);
+	my $status = $windows ? undef : "$out.st";
+	my $find = sub { $_[0] eq 'perl' ? $^X : Slim::Utils::Misc::findbin($_[0]) };
+	my $line = line($chain, $part, $find, $windows, $status) or return $done->(0, 'a program is missing (' . join(', ', map { $_->[0] } @$chain) . ')');
 	unlink $part;
+	unlink map { "$status$_" } 1 .. @$chain, 'err' if $status;
 	my $proc = eval { require Proc::Background; $windows ? Proc::Background->new("cmd /c \"$line\"") : Proc::Background->new('/bin/sh', '-c', $line) };
-	return $done->(0) unless $proc;
+	return $done->(0, "couldn't start: " . ($@ || 'no process')) unless $proc;
 	my $j = $jobs{$out} = { proc => $proc, done => [$done], started => time() };
 	my $check; $check = sub {
-		return Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 1, $check) if $proc->alive && time() - $j->{started} < 30 * 60;
+		return Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.5, $check) if $proc->alive && time() - $j->{started} < 30 * 60;
 		$proc->die if $proc->alive;
-		my $ok = !$proc->exit_code && -s $part && rename($part, $out) ? 1 : 0;
-		unlink $part unless $ok;
+		my $code = $proc->exit_code;
+		my $why = $code ? "the encoder ended $code" : $status ? _verdict($status, 0 + @$chain) : undef;
+		$why = 'nothing was made' if !$why && !-s $part;
+		my $ok = !$why && rename($part, $out) ? 1 : 0;
+		$why = "couldn't keep it" if !$ok && !$why;
+		if (!$ok) { my $said = $status ? _said("${status}err") : ''; $why .= " — $said" if length $said; unlink $part }
+		unlink map { "$status$_" } 1 .. @$chain, 'err' if $status;
 		delete $jobs{$out};
 		undef $check;
-		$_->($ok) for @{ $j->{done} };
+		$_->($ok, $ok ? undef : $why) for @{ $j->{done} };
 	};
-	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 1, $check);
+	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.5, $check);
 }
 
 # How many are being made now.

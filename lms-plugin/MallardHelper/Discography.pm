@@ -71,6 +71,9 @@ sub credits {
 # A search answer's editions of [artist]'s record [k].
 sub editionRows { my ($rows, $artist, $k) = @_; [ grep { Plugins::MallardHelper::AppSearch::isAlbum($_) && keyOf($_->{title}) eq $k && credits(artistOf($_), $artist) } @$rows ] }
 
+# A service album's id in a url or an extid ("tidal://album:123", "wimp:album:123"), or ''.
+sub albumIdOf { my $s = Plugins::MallardHelper::JS::str($_[0] // ''); $s =~ /album[:\/]+([A-Za-z0-9]+)/i ? $1 : '' }
+
 # Where a library copy is from.
 sub sourceOf { my $x = _s($_[0]{extid}); !length $x ? 'library' : $x =~ /^(?:tidal|wimp):/i ? 'tidal' : $x =~ /^qobuz:/i ? 'qobuz' : 'library' }
 
@@ -80,7 +83,11 @@ sub joins {
 	return 1 if ref $a && ref $rec && $a == $rec;
 	return 1 if length _base($a->{title})->{edition} || length _base($rec->{title})->{edition} || !_t($a->{year}) || !_t($rec->{year});
 	my ($x, $y) = (_n($a->{year}), _n($rec->{year}));
-	return defined $x && defined $y && abs($x - $y) <= 1 ? 1 : 0;
+	return 1 if defined $x && defined $y && abs($x - $y) <= 1;
+	# any year joins unless the title is one an artist gives several records (owner, 2 Dec; discography.js joins)
+	my $t = keyOf($rec->{title});
+	my $ambiguous = $Plugins::MallardHelper::Albums::GENERIC{$t} || _ak($t) eq _ak(_s($rec->{subtitle}) || _s($rec->{artist}));
+	return $ambiguous ? 0 : 1;
 }
 
 sub _label { my ($title, $year) = @_; my $e = _base($title)->{edition}; length $e ? $e : _t($year) ? Plugins::MallardHelper::JS::str($year) . ' release' : 'Original' }
@@ -92,17 +99,20 @@ sub versionsOf {
 	my @versions = map { my $r = $_; +{ kind => 'library', album => { %{ $out->($r) }, year => (_n($r->{year}) || undef) }, label => _label($r->{title}, $r->{year}),
 		source => sourceOf($r), current => (_same($r->{offset}, $rec->{offset}) ? \1 : \0), main => (@$own > 1 && !defined $r->{versionOf} ? \1 : \0) } } @$own;
 	my $bareKey = sub { _ak(Plugins::MallardHelper::Albums::bareTitle(shift)) };
+	# by the album's id when both say one (item 80), else by its names
 	my $imported = sub {
-		my ($src, $t, $y) = @_;
-		(grep { sourceOf($_) eq $src && $bareKey->($_->{title}) eq $bareKey->($t) && (!_t($_->{year}) || !_t($y) || (defined _n($_->{year}) && defined _n($y) && _n($_->{year}) == _n($y))) } @$own) ? 1 : 0;
+		my ($src, $t, $y, $id) = @_;
+		(grep { sourceOf($_) eq $src && (length $id && length albumIdOf($_->{extid}) ? albumIdOf($_->{extid}) eq $id
+			: $bareKey->($_->{title}) eq $bareKey->($t) && (!_t($_->{year}) || !_t($y) || (defined _n($_->{year}) && defined _n($y) && _n($_->{year}) == _n($y)))) } @$own) ? 1 : 0;
 	};
 	my (%seen, @left);
 	for my $r (@$rows) {
 		my $markedAt = _int($r->{album_offset}) ? $r->{album_offset} : ref $r->{album} eq 'HASH' && _int($r->{album}{offset}) ? $r->{album}{offset} : undef;
 		my $marked = defined $markedAt ? $record->(0 + $markedAt) : undef;
 		my $service = Plugins::MallardHelper::JS::str($r->{service});
-		my $why = $marked && sourceOf($marked) eq $service ? "the library's own import" : !joins($r, $rec) ? 'another year, no edition words'
-			: $imported->($service, $r->{title}, $r->{year}) ? "the library's own import" : undef;
+		my $id = albumIdOf($r->{url});
+		my $why = $marked && sourceOf($marked) eq $service && !(length $id && length albumIdOf($marked->{extid}) && albumIdOf($marked->{extid}) ne $id) ? "the library's own import"
+			: !joins($r, $rec) ? 'another year, no edition words' : $imported->($service, $r->{title}, $r->{year}, $id) ? "the library's own import" : undef;
 		my $year = _n($r->{year});
 		my $once = join '|', $service, _ak(_s($r->{title})), ($year ? $year : ''), _s($r->{image_key});
 		if ($why || $seen{$once}) { push @left, { service => $r->{service}, title => $r->{title}, year => (_t($r->{year}) ? $r->{year} : undef), why => $why || 'the same copy twice' }; next }

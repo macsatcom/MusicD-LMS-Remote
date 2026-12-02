@@ -92,8 +92,11 @@ internal fun LmsPage(path: String?, title: String, client: () -> ServerClient?, 
                 setBackgroundColor(Palette.BG_ELEV.toInt())
                 settings.javaScriptEnabled = true          // LMS's pages and Material's are scripts
                 settings.domStorageEnabled = true
-                settings.useWideViewPort = true
-                settings.loadWithOverviewMode = true
+                // Laid out at the phone's width from the first frame, as the server's proxy made Lyrion's pages with the
+                // viewport it added before they reached the phone (owner, 2 Dec: Audioscrobbler's page not as it was with
+                // Docker). Added after the page loaded (FIX_JS), the viewport came too late for its first layout.
+                settings.useWideViewPort = false
+                settings.loadWithOverviewMode = false
                 settings.builtInZoomControls = true
                 settings.displayZoomControls = false
                 webViewClient = object : WebViewClient() {
@@ -104,6 +107,13 @@ internal fun LmsPage(path: String?, title: String, client: () -> ServerClient?, 
                         return true
                     }
                     override fun onPageStarted(view: WebView, u: String?, favicon: Bitmap?) { loading = true }
+                    // Lyrion's own three sheets answered empty, before the page's first layout, as the server's proxy left
+                    // them out (core LmsEmbed.blocked): with Material's skin.css a page is wider than the phone and banded.
+                    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
+                        val u = request.url
+                        if (base.isEmpty() || !u.toString().startsWith(base) || !com.musicd.mallard.client.LmsEmbed.blocked(u.path)) return null
+                        return android.webkit.WebResourceResponse("text/css", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+                    }
                     override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: android.webkit.WebResourceResponse) {
                         if (request.isForMainFrame && response.statusCode == 403) { away = true; loading = false }
                     }
@@ -114,6 +124,8 @@ internal fun LmsPage(path: String?, title: String, client: () -> ServerClient?, 
                         val p = com.musicd.mallard.client.ServerLogin.password
                         if (u != null && p != null && asked++ < 1) handler.proceed(u, p) else handler.cancel()
                     }
+                    // Mallard's look as soon as the page shows, not once it has loaded (the proxy put it in the page itself).
+                    override fun onPageCommitVisible(view: WebView, u: String?) { view.evaluateJavascript(com.musicd.mallard.client.LmsEmbed.FIX_JS, null) }
                     override fun onPageFinished(view: WebView, u: String?) {
                         loading = false
                         // Lyrion's page made to fit, as the web app's frames are (core LmsEmbed; Mallard in Lyrion has no proxy to do it).

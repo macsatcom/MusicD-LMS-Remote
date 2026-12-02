@@ -79,7 +79,8 @@ internal fun AlbumTile(a: AlbumSummary, prefs: WallPrefs, coverPx: Int, client: 
             Column {
                 Text(a.title.ifEmpty { "Untitled" }, Modifier.parity("library.album-title wall.album-title artist.album-title home.album-title search.album-title").padding(top = 11.dp).lineBox(title, titleLine), color = MaterialTheme.colorScheme.onSurface,
                     fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (a.subtitle.isNotEmpty()) Text(a.subtitle, Modifier.parity("library.album-artist wall.album-artist artist.album-artist home.album-artist search.album-artist").padding(top = 1.dp).lineBox(artist, artistLine), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                val line = com.musicd.mallard.client.TileLine.of(a, prefs)   // Appearance → Under album tiles (item 77)
+                if (line.isNotEmpty()) Text(line, Modifier.parity("library.album-artist wall.album-artist artist.album-artist home.album-artist search.album-artist").padding(top = 1.dp).lineBox(artist, artistLine), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = artist, lineHeight = artistLine, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // one tile per album (item 64; the web's .album-versions-line): its other copies are under Versions
                 if ((a.versions ?: 0) > 1) Text("${a.versions} versions", Modifier.padding(top = 1.dp).lineBox(artist, artistLine), color = paletteColor(Palette.TEXT_FAINT),
@@ -113,7 +114,8 @@ internal fun AlbumRow(a: AlbumSummary, prefs: WallPrefs, coverPx: Int, client: (
             Column(Modifier.weight(1f)) {
                 Text(a.title.ifEmpty { "Untitled" }, Modifier.parity("library.album-title wall.album-title artist.album-title home.album-title search.album-title"), color = MaterialTheme.colorScheme.onSurface,
                     fontSize = (12 * prefs.text).sp, lineHeight = (15 * prefs.text).sp, fontWeight = FontWeight.W600, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (a.subtitle.isNotEmpty()) Text(a.subtitle, Modifier.parity("library.album-artist wall.album-artist artist.album-artist home.album-artist search.album-artist").padding(top = 1.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                val line = com.musicd.mallard.client.TileLine.of(a, prefs)   // Appearance → Under album tiles (item 77)
+                if (line.isNotEmpty()) Text(line, Modifier.parity("library.album-artist wall.album-artist artist.album-artist home.album-artist search.album-artist").padding(top = 1.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = (10.5 * prefs.text).sp, lineHeight = (13.6 * prefs.text).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             // The chevron that says the row opens something: two sides of a 7px square, turned (the page's ::after).

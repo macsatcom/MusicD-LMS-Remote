@@ -52,6 +52,8 @@
   <link rel="stylesheet" href="/artist-disc.css">
   <link rel="stylesheet" href="/album-page.css">
   <link rel="stylesheet" href="/smart-picks-tune.css">
+  <link rel="stylesheet" href="/tags.css">
+  <link rel="stylesheet" href="/touch-layout.css">
 </head>
 <body>
   <!-- Phone landscape blocker: hidden on portrait / tablet / desktop via CSS -->
@@ -245,7 +247,7 @@
         </button>
       </div>
       <div class="menu-list">
-        <!-- The owner's order (bug-list item 39): the services, Smart Picks, Listening History, Pitchfork, the playlists; then
+        <!-- The owner's order (bug-list item 39): the services, Smart Picks, Bookmarks, Tags, Listening History, Pitchfork, the playlists; then
              what is shown only when needed (Labels while on, Merged albums once one is), Apps; Rescan; Settings. -->
         <button class="menu-item hidden" type="button" data-target="server-browse-toggle" id="menu-item-qobuz">
           <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M39.203 39.203A21.43 21.43 0 0 0 45.5 24c0-11.874-9.626-21.5-21.5-21.5S2.5 12.126 2.5 24S12.126 45.5 24 45.5c4.89 0 9.4-1.633 13.012-4.383"/><circle cx="24" cy="24" r="4.873"/><path d="M32.944 32.944L45.5 45.5"/></svg>
@@ -259,6 +261,16 @@
         <button class="menu-item" type="button" id="menu-item-picks" data-action="smart-picks">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.5-4.5"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
           <span>Smart Picks</span>
+        </button>
+        <!-- Bookmarks, then Tags (owner, 2 Dec: under Smart Picks): the Library's bookmarks (bookmarks.js) and the tags
+             (tags.js), each a sheet over whatever is on screen. -->
+        <button class="menu-item" type="button" id="menu-item-bookmarks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+          <span>Bookmarks</span>
+        </button>
+        <button class="menu-item" type="button" id="menu-item-tags">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>
+          <span>Tags</span>
         </button>
         <!-- Listening History: its plugin's page, as Apps opens it (apps-browser.js standIn); shown while LMS has the plugin. -->
         <button class="menu-item hidden" type="button" id="menu-item-history">
@@ -287,7 +299,7 @@
         </button>
         <button class="menu-item" type="button" id="menu-item-apps">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5a3.5 3.5 0 1 0 7 0 3.5 3.5 0 0 0-7 0z"/></svg>
-          <span>Apps &amp; radio <span class="beta-tag">Beta</span></span>
+          <span>Apps</span>
         </button>
         <button class="menu-item hidden" type="button" id="menu-item-shelf">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="3" height="16" rx="1"/><rect x="8" y="4" width="3" height="16" rx="1"/><path d="M13.5 5.2l2.9-.8 3.9 14.6-2.9.8z"/><line x1="2" y1="21" x2="22" y2="21"/></svg>
@@ -296,7 +308,7 @@
         <div class="menu-sep"></div>
         <button class="menu-item" type="button" data-action="rescan">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></svg>
-          <span>Rescan library</span>
+          <span class="menu-words"><span>Rescan library</span><span class="menu-sub" id="menu-rescan-sub"></span></span>
         </button>
         <div class="menu-sep"></div>
         <button class="menu-item" type="button" data-target="settings-toggle">
@@ -448,6 +460,7 @@
       </div>
     </section>
 
+    <h1 id="wall-head" class="wall-head"></h1>
     <div id="library-controls" class="library-controls hidden"></div>
     <div id="album-grid" class="album-grid" aria-live="polite"></div>
   </main>
@@ -888,6 +901,7 @@
            the cover of the thing you are listening to should get you to it. -->
       <img id="mt-art" class="mt-art hidden" alt="" aria-hidden="true">
       <div class="mt-text">
+        <div id="mt-kicker" class="mt-kicker"></div>
         <div id="mt-title"  class="mt-title">—</div>
         <div id="mt-artist" class="mt-artist">—</div>
       </div>
@@ -1046,7 +1060,6 @@
           <button type="button" data-kind="radio" aria-pressed="false">Radio</button>
         </div>
       </div>
-      <p class="beta-note"><span class="beta-tag">Beta</span> Plugins are still being worked on — some may not behave yet.</p>
       <div id="apps-body" class="qb-body"></div>
     </div>
   </div>
@@ -1163,17 +1176,6 @@
             <span class="settings-nav-txt">
               <span class="settings-nav-title">Labels</span>
               <span class="settings-nav-desc">Ordering, thresholds &amp; rescan</span>
-            </span>
-            <svg class="settings-nav-caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-
-          <button class="settings-nav-item" type="button" data-pane="metadata">
-            <span class="settings-nav-ico" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9,18 V5 l12,-2 v13 M3,18 a3,3,0,1,0,6,0 a3,3,0,1,0,-6,0 M15,16 a3,3,0,1,0,6,0 a3,3,0,1,0,-6,0"/></svg>
-            </span>
-            <span class="settings-nav-txt">
-              <span class="settings-nav-title">Artwork &amp; metadata</span>
-              <span class="settings-nav-desc">Discogs &amp; FanArt.tv keys</span>
             </span>
             <svg class="settings-nav-caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
@@ -1379,54 +1381,6 @@
         </div>
       </div>
 
-      <!-- Artwork & metadata -->
-      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="metadata">
-        <div class="settings-pane-head">
-          <button class="settings-back" type="button" data-settings-back aria-label="Back to settings">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <h2>Artwork &amp; metadata</h2>
-        </div>
-
-        <div class="settings-block">
-          <div class="settings-row">
-            <span class="settings-label">Discogs token <button class="settings-info-btn" data-info="A personal access token from discogs.com/settings/developers. Enables logo fetching and searching for labels that the automatic scan can't find by name. Not required, but recommended." aria-label="Info">ⓘ</button></span>
-          </div>
-          <div class="settings-token-row">
-            <input id="discogs-token-input" type="text" class="settings-token-input" placeholder="Paste personal access token…" autocomplete="off" spellcheck="false">
-            <button id="discogs-token-save" class="settings-update-btn" type="button">Save</button>
-          </div>
-          <div id="discogs-token-status" class="settings-token-status"></div>
-        </div>
-
-        <div class="settings-divider"></div>
-
-        <div class="settings-block">
-          <div class="settings-row">
-            <span class="settings-label">FanArt.tv key <button class="settings-info-btn" data-info="A free API key from fanart.tv. Used to fetch label logo images. Get one at fanart.tv/get-an-api-key — free registration required." aria-label="Info">ⓘ</button></span>
-          </div>
-          <div class="settings-token-row">
-            <input id="fanart-key-input" type="text" class="settings-token-input" placeholder="Paste FanArt.tv API key…" autocomplete="off" spellcheck="false">
-            <button id="fanart-key-save" class="settings-update-btn" type="button">Save</button>
-          </div>
-          <div id="fanart-key-status" class="settings-token-status"></div>
-        </div>
-
-        <div class="settings-divider"></div>
-
-        <!-- The share card's review on or off (lib/sharecardprefs.js; share-card-prefs.js; Mallard's MetadataPane). -->
-        <div class="settings-block">
-          <div class="settings-row">
-            <span class="settings-label">Review on the share card <button class="settings-info-btn" data-info="The album's review, from the Music &amp; Artist Information plugin, printed on the share card. Its reviews are sometimes for the wrong album: switched off, the card carries the title, artist, release and Pitchfork score only. The album page's About still shows the review." aria-label="Info">ⓘ</button></span>
-            <label class="switch">
-              <input type="checkbox" id="share-card-review" aria-label="Review on the share card" checked>
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>
-          </div>
-          <div class="settings-note">On by default. Both apps draw the same card.</div>
-        </div>
-      </div>
-
       <!-- Wall display -->
       <!-- LMS server -->
       <div class="settings-view settings-pane hidden" data-view="pane" data-pane="lms">
@@ -1459,7 +1413,7 @@
         <!-- LMS's plugins: install, update, remove (lms-plugins.js; Mallard's Plugins pane is its twin). -->
         <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label">Plugins <span class="beta-tag">Beta</span> <button class="settings-info-btn" data-info="Install, update and remove LMS plugins — Qobuz, TIDAL, Spotty, radio apps and more — from your server's own plugin list. LMS applies changes when it restarts, which you can do from here too." aria-label="Info">ⓘ</button></span>
+            <span class="settings-label">Plugins <button class="settings-info-btn" data-info="Install, update and remove LMS plugins — Qobuz, TIDAL, Spotty, radio apps and more — from your server's own plugin list. LMS applies changes when it restarts, which you can do from here too." aria-label="Info">ⓘ</button></span>
             <button class="action-btn" id="lms-open-plugins" type="button">Open</button>
           </div>
         </div>
@@ -1506,7 +1460,7 @@
 
         <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label">Wall display <button class="settings-info-btn" data-info="A Roon-style always-on screen at http://<server-ip>:3399/display — point any tablet or TV browser at it. Rotates between album art, artist photos, an album review and a muted video clip where one is found, with a progress bar for the playing zone. When off, the page shows a notice and nothing is fetched." aria-label="Info">ⓘ</button></span>
+            <span class="settings-label">Wall display <button class="settings-info-btn" data-info="An always-on screen at http://<your Lyrion>:9000/display — point any tablet or TV browser at it. Rotates between album art, artist photos, an album review and a muted video clip where one is found, with a progress bar for the playing zone. When off, the page shows a notice and nothing is fetched." aria-label="Info">ⓘ</button></span>
             <label class="switch">
               <input type="checkbox" id="display-toggle" aria-label="Wall display">
               <span class="switch-track"><span class="switch-thumb"></span></span>
@@ -1521,7 +1475,7 @@
         <!-- The Shelf's switch (owner: "Shelf isn't in wall display"), read by both apps (shelf-entry.js, Mallard's ShelfBlock). -->
         <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label">Shelf <button class="settings-info-btn" data-info="Off by default. A full-screen way to browse the whole library like a record shop's racks — flick through the spines, narrow by genre, artist, decade, format or favourites, tap to turn a case over and play it. At http://<server-ip>:3390/shelf, and while it is on, in the bottom bar of both apps (and the menu on a computer, which has no bottom bar)." aria-label="Info">ⓘ</button></span>
+            <span class="settings-label">Shelf <button class="settings-info-btn" data-info="Off by default. A full-screen way to browse the whole library like a record shop's racks — flick through the spines, narrow by genre, artist, decade, format or favourites, tap to turn a case over and play it. At http://<your Lyrion>:9000/shelf, and while it is on, in the bottom bar of both apps (and the menu on a computer, which has no bottom bar)." aria-label="Info">ⓘ</button></span>
             <label class="switch">
               <input type="checkbox" id="shelf-enabled" aria-label="Shelf">
               <span class="switch-track"><span class="switch-thumb"></span></span>
@@ -1560,6 +1514,32 @@
               <span class="switch-track"><span class="switch-thumb"></span></span>
             </label>
           </div>
+        </div>
+
+        <!-- What the line under every album tile says (tile-line.js; Mallard's Appearance; owner, 2 Dec, item 77). -->
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label">Under album tiles <button class="settings-info-btn" data-info="What the line under each album's title says on every album grid: its artist, the artist and the year, or the artist, the year and the sample rate. Saved on this device." aria-label="Info">ⓘ</button></span>
+            <div class="settings-select-wrap">
+              <select id="tile-line-select" class="settings-select" aria-label="Under album tiles">
+                <option value="artist">Artist</option>
+                <option value="year">Artist · Year</option>
+                <option value="quality">Artist · Year · Quality</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- The share card's review on or off (lib/sharecardprefs.js; share-card-prefs.js; Mallard's Appearance; owner, 2 Dec: moved here when Artwork & metadata went). -->
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label">Review on the share card <button class="settings-info-btn" data-info="The album's review, from the Music &amp; Artist Information plugin, printed on the share card. Its reviews are sometimes for the wrong album: switched off, the card carries the title, artist, release and Pitchfork score only. The album page's About still shows the review." aria-label="Info">ⓘ</button></span>
+            <label class="switch">
+              <input type="checkbox" id="share-card-review" aria-label="Review on the share card" checked>
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="settings-note">On by default. Both apps draw the same card.</div>
         </div>
       </div>
 
@@ -1801,7 +1781,7 @@
       <div class="qobuz-pin">
         <div class="settings-grip"></div>
         <div class="settings-head qb-head">
-          <h2>Plugins <span class="beta-tag">Beta</span></h2>
+          <h2>Plugins</h2>
           <button class="icon-btn" type="button" aria-label="Close" data-plugins-close>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
@@ -1813,7 +1793,6 @@
         </div>
         <input id="plugins-filter" class="plugins-filter" type="search" placeholder="Find a plugin" aria-label="Find a plugin" autocomplete="off" hidden>
       </div>
-      <p class="beta-note"><span class="beta-tag">Beta</span> Plugins are still being worked on — some may not behave yet.</p>
       <div id="plugins-body" class="qb-body"></div>
     </div>
   </div>
@@ -1832,6 +1811,7 @@
   <script src="/play-watch.js"></script>
   <script src="/moved.js"></script>
   <script src="/source-badge.js"></script>
+  <script src="/tile-line.js"></script>
   <script src="/screen-keep.js"></script>
   <script src="/app.js"></script>
   <script src="/share-sheet.js"></script>
@@ -1842,12 +1822,18 @@
   <script src="/menu-services.js"></script>
   <script src="/audio-devices.js"></script>
   <script src="/np-quality.js"></script>
+  <script src="/mt-kicker.js"></script>
+  <script src="/wall-head.js"></script>
+  <script src="/menu-rescan.js"></script>
+  <script src="/artist-page.js"></script>
+  <script src="/bookmarks.js"></script>
   <script src="/diag-log.js"></script>
   <script src="/lms-plugins.js"></script>
   <script src="/lms-embed-fix.js"></script>
   <script src="/home-head.js"></script>
   <script src="/listen-later.js"></script>
   <script src="/album-page.js"></script>
+  <script src="/artist-sort.js"></script>
   <script src="/streaming-lib.js"></script>
   <script src="/app-album.js"></script>
   <script src="/glyph.js"></script>
@@ -1858,6 +1844,8 @@
   <script src="/app-search.js"></script>
   <script src="/artist-disc.js"></script>
   <script src="/album-versions.js"></script>
+  <script src="/tags.js"></script>
+  <script src="/album-discs.js"></script>
   <script src="/settings-backup.js"></script>
   <script src="/settings-move.js"></script>
   <script src="/update-words.js"></script>

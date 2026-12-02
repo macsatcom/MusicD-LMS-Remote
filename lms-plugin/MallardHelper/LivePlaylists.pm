@@ -13,8 +13,8 @@ use constant MAX => 50;
 use constant LIMIT_DEFAULT => 100;
 use constant LIMIT_MAX => 400;
 my @ORDERS = qw(album random);
-my @FACET_IDS = qw(genre source decade label format rate bits letter added);
-my %SORTS = map { $_ => 1 } qw(album artist year genre added plays lastplayed random);   # lib/libraryview.js LIB_SORTS
+my @FACET_IDS = qw(genre tag source decade label format rate bits chan letter added);
+my %SORTS = map { $_ => 1 } qw(album artist year released genre added plays lastplayed random);   # lib/libraryview.js LIB_SORTS
 my %PLAYEDS = map { $_ => 1 } qw(any never 6 12);                                          # index.js's playeds
 
 sub _str { my $v = shift; return '' unless defined $v; return ($v ? 'true' : 'false') if ref $v && ref $v ne 'ARRAY' && ref $v ne 'HASH'; return "$v" }   # String(v ?? "")

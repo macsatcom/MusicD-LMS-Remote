@@ -68,7 +68,7 @@ private fun PhoneCacheRows() {
             color = dim, fontSize = 14.sp)
     }
     SetupRow("", Modifier, null) {
-        SetupButton("Clear the cache", false, Modifier.clickable {
+        SetupButton("Clear", false, Modifier.clickable {
             Thread { StreamCache.clear(context) }.start(); used = 0; setupToast(context, "Cleared — tracks are fetched again as they play")
         })
     }

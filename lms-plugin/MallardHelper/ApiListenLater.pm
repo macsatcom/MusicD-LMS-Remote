@@ -80,7 +80,7 @@ sub _albums {
 			Plugins::MallardHelper::Index::ready(sub {
 				my $ix = shift;
 				my $sec = Plugins::MallardHelper::MppLater::sectionsOf(Plugins::MallardHelper::MppLater::_loop($r))->{sections}[ $SECTION{$list} ];
-				my $find = Plugins::MallardHelper::MppLater::llAlbumFinder(sub { $ix ? $ix->{records} : [] }, sub { $ix ? Plugins::MallardHelper::Browse::findRecordByName($ix, @_) : undef });
+				my $find = Plugins::MallardHelper::MppLater::llAlbumFinder(sub { $ix ? $ix->{records} : [] }, sub { $ix ? Plugins::MallardHelper::Browse::findAlbumByName($ix, @_) : undef });
 				my (@albums, %seen);
 				my $others = 0;
 				for my $it (@{ $sec ? $sec->{rows} : [] }) {

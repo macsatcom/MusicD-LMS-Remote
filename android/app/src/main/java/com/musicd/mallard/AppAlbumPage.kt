@@ -150,7 +150,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         val cols = AlbumWords.columns(maxWidth.value.toInt())
         Row(Modifier.fillMaxSize().padding(horizontal = cols.edge.dp), horizontalArrangement = Arrangement.spacedBy(cols.gap.dp)) {
             LazyColumn(Modifier.width(cols.left.dp).fillMaxHeight(), contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
-                item { Sleeve(cover, cols.left.dp, 3.dp) }
+                item { Sleeve(cover, cols.left.dp, 3.dp, row.covers, client) }
                 item { Head(row, centred = false) }
                 item { Buttons(row, onAct, onMore, heart, svcWords, onService) }
                 extra?.let { e -> item { e() } }
@@ -172,7 +172,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         val topPx = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.roundToPx() }   // the corner buttons' room
         val held = rememberHeldTabs(listState, topPx)
         LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = listState, contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
-            item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Sleeve(cover, sleeve, 10.dp) } }
+            item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Sleeve(cover, sleeve, 10.dp, row.covers, client) } }
             item { Head(row, centred = true) }
             item { Buttons(row, onAct, onMore, heart, svcWords, onService) }
             extra?.let { e -> item { e() } }
@@ -194,13 +194,14 @@ private fun LazyListScope.aboutLines(extras: AlbumExtras?, told: Boolean, client
     }
 }
 
-/** The cover, [size] square, rounded [round], lifted and ringed as the album page's sleeve. */
+/** The cover, [size] square, rounded [round], lifted and ringed as the album page's sleeve; a playlist's first four albums' [covers] as a 2 × 2 (item 75). */
 @Composable
-private fun Sleeve(cover: ImageBitmap?, size: Dp, round: Dp) {
+private fun Sleeve(cover: ImageBitmap?, size: Dp, round: Dp, covers: List<String> = emptyList(), client: () -> ServerClient? = { null }) {
     val shape = RoundedCornerShape(round)
     Box(Modifier.size(size).shadow(if (round > 4.dp) 18.dp else 0.dp, shape).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)
         .border(1.dp, paletteColor(Palette.COVER_RING), shape)) {
-        cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+        if (covers.size > 1) CoverMosaic(covers, size, client)
+        else cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
     }
 }
 

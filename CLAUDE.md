@@ -35,10 +35,11 @@ tags, no automatic releases, no cluttered history.
   (`.github/wait-for-ci.sh`).
 - The release publishes the GitHub release (notes = that version's
   CHANGELOG.md section, headed What's new / What's changed / What's fixed,
-  short) and the Docker image `ghcr.io/meltface-80/musicd-lms-remote:<version>`.
-  LATEST IS THE OWNER'S CALL: Run workflow leaves the release unmarked and
-  `:latest` where it was; the owner marks it (Run workflow again with "latest"
-  ticked does both). The in-app updater reads `releases/latest` FIRST, so a
+  short). NO DOCKER IMAGE (owner, 2 Dec: Docker is gone; the server retired with
+  v1.0.90). RELEASES ARE NUMBERED AS THE PLUGIN (owner, 2 Dec: "Why v1.0.91"):
+  the bump sets package.json to install.xml's version (v1.5.26 first).
+  LATEST IS THE OWNER'S CALL: Run workflow leaves the release unmarked; the
+  owner marks it (Run workflow again with "latest" ticked). The in-app updater reads `releases/latest` FIRST, so a
   version on `main` is invisible to every install until it is marked — if the
   workflow fails, fix it and re-run it.
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
@@ -81,7 +82,7 @@ tags, no automatic releases, no cluttered history.
    merge of `dev` to `main` brings everything up to date. The owner merges
    `dev` to `main`; then you run the Release workflow for that version, and
    `mallard.yml` with "stable" for Mallard's (see Mallard below).
-   **Keep v1.0.x numbering** until the owner says otherwise.
+   The version is the PLUGIN's (install.xml), not v1.0.x (owner, 2 Dec).
 5. Mark a `bug-list.md` item Fixed only when the owner says so.
 
 ## 5. Quality gates (machine-enforced)
@@ -235,10 +236,14 @@ tags, no automatic releases, no cluttered history.
 - **Mallard updates itself** (owner request, as Mandarin's app does):
   `AppUpdate.kt` reads `mallard.json` ({version, code, url, sha256, notes})
   from `releases/download/<tag>/`, offers it on Home (Mandarin's `up_icon`
-  banner, Update / Later) and in Settings → System, and Update opens the
-  APK's link in the BROWSER, which downloads and installs it. MALLARD NEVER
-  INSTALLS AN APK ITSELF: no `REQUEST_INSTALL_PACKAGES`, no download-then-
-  launch-the-installer. 0.2.0-t32 to t41 did, as Mandarin does, and Play
+  banner, Update Now / Not Now — Not Now hides it 24 h, core HomeToasts) and in Settings → System, and Update Now hands
+  the APK to ANDROID'S DOWNLOAD SERVICE (owner, 1 Dec, "method b": DownloadManager into the SHARED Downloads folder, never Mallard's own folder, which Android's Downloads and installer
+  cannot open (0.6.0-t450: tapping the notification only dismissed it); before Android 10 the browser; ONE
+  copy, SHA-256 checked when done, then Android's Downloads OPENED IN FRONT of Mallard (`AppUpdate.show`, at once or on
+  the next resume) where a tap installs it, or from its "downloaded" notification; the browser only as fallback).
+  MALLARD NEVER INSTALLS AN APK ITSELF: no `REQUEST_INSTALL_PACKAGES`, no download-then-
+  launch-the-installer (Mandarin and Rouen do: in-app download, FileProvider, ACTION_VIEW — their install history
+  vouches for them). 0.2.0-t32 to t41 did, as Mandarin does, and Play
   Protect blocked every one as "Harmful app" — even signed with the owner's
   private key: a new sideloaded app with no install history that fetches and
   installs APKs is what its dropper model blocks (Mandarin's history vouches
@@ -295,9 +300,9 @@ tags, no automatic releases, no cluttered history.
   verb. An undispatchable verb makes LMS CLOSE THE SOCKET; the engine never
   guesses, and maps that close to 503 `{unavailable:true}`.
 - Both apps draw it: Mallard's Apps and Radio screens, and the web app's
-  `public/apps-browser.js` ("Apps & radio" — ONE side-menu row with Apps |
+  `public/apps-browser.js` ("Apps" — ONE side-menu row with Apps |
   Radio tabs, because the menu's height budget on a small phone has no room
-  for two). The page holds only tokens; ▶ plays, ⋯ is the app's one dropdown
+  for two; Radio, tab or Mallard's row, only while Lyrion lists radio). The page holds only tokens; ▶ plays, ⋯ is the app's one dropdown
   (`window.__openOptionsMenu`) with Play next / Add to queue / More.
 - `myapps items` is asked WITH a player, so each plugin's `condition()`
   applies. Without a player it falls back to `apps 0 200 menu:1`. Radio comes
@@ -323,7 +328,9 @@ tags, no automatic releases, no cluttered history.
 - **Listening History** (`lib/listeninghistory.js`; the per-plugin hooks are gathered in `lib/mpphooks.js`): an album
   row (`playlist`) or a release (`link`, "Album\nArtist" — XMLBrowser sends line1+"\n"+line2) finds the library album by
   `extid` (TIDAL's `tidal:` AND `wimp:`), else its names; entry lists stay LISTS (albums and tracks mix), releases are
-  the album grid; its plugin icon is never a cover. A row whose `go` says nextWindow refresh/parent RUNS and redraws
+  the album grid; its plugin icon is never a cover. EVERY MPP NAME MATCH GOES THROUGH `findAlbumByName` (lib/browse.js, Browse.pm): a row that names an artist is that
+  artist's album or none — `findRecordByName`'s "the one album with that title" is for Lyrion's own rows only (owner, 1 Dec:
+  Listen Later's "DJ Plead – Please" showed as Pet Shop Boys' Please). A row whose `go` says nextWindow refresh/parent RUNS and redraws
   (`RUN_THEN` in lib/apps.js — its sort row, Pitchfork Reviews' year sort), never opens an empty page. Its item ids are
   PLACES and shift with every new play: the apps re-read lists on each visit. Its Home shelf (`LHHome`) is Material's.
   Its `menu => 'radios'` does NOT put it under Radio: OPMLBased forces every `is_app` into the apps menu.
@@ -346,13 +353,18 @@ tags, no automatic releases, no cluttered history.
   LMS tag M) before the names. Its top menu's headers (text rows wearing its logo) become FOLDERS, as Listen Later's (`mpp_section`). Home's ListenBrainz For You row (`lib/lbforyou.js`) walks the plugin's OWN For You list through
   the engine (tokens kept, a release the library lacks opens the plugin's page), never `LBFForYou` (Material's shelf). Its top tiles are named by DATE SPAN (the picture carries the title): named here by
   picture. Its own diagnostics (`lbf diag|cachestats|…`) and Material shelves (`LBFForYou`…) are not used.
+  Its Created for You PLAYLISTS (item 75) are named by picture (`asPlaylist`) and get their first four albums' covers
+  (`covers` on the row, a 2 × 2 in both apps' list and sleeve) through the engine's `more` step: a hook may return
+  `more(r, {peek, rowImage})` (JS) / `more($r, $peek, $cb)` (Perl), run AFTER `after` — each playlist's page read (24 rows),
+  2.5 s at most for all, kept 6 h only when found (`coversMore`, `lbfMore`). Lyrion's cover ids may be hex: /music/<id>/cover.
 - **In an album grid, a row that isn't an album is a LINE above it** (`markLines`, both apps: an action, or a folder
   wearing the plugin's icon); an album with no cover at all stays a blank tile.
 - **One search for everything** (`lib/appsearch.js`, `lib/search-routes.js`; owner): the library, then EVERY app's OWN
   search, found by the server through the engine (a `kind:"search"` row on its top page — TIDAL's —, else one level down
   under a row named or pictured Search — Qobuz's "New search"), kept 20 min per app and player; each app answered on its
   own (`/api/search/app`), two at a time, 12 s each, and its answer's album folder peeked by its ROWS (never a translated
-  name: a search's few results never reach the engine's four-row album grid). Both apps draw it with the Apps screen's
+  name: a search's few results never reach the engine's four-row album grid; up to SIX folders — TIDAL's answer is Everything,
+  Playlists, Artists, Albums, Songs — and a row whose url says playlist is never an album, item 80). Both apps draw it with the Apps screen's
   rows and tiles (web `app-search.js` + `apps-browser.js` `__appRows`, Mallard core `AppSearch.kt`); a plugin's Search row
   opens it with that app first (`menu.tag`). REVIEW_TEXT_TAGS plugins are never searched.
 - **Every album of an artist, and an album's versions** (`lib/discography.js`; owner, items 32/33): each service's
@@ -360,7 +372,7 @@ tags, no automatic releases, no cluttered history.
   folder; the artist's page; its album folders judged by their ROWS), kept 15 min per artist and player. The artist page
   adds those the library hasn't (a row the MPP knows as the library's, `album_offset`, is out; one edition each, the
   plain one; an album two services have, under the first). Versions group by `baseOf()`: lib/album-version.js's edition
-  words, a bracketed year and bareTitle's marks off — "Live"/"Remix" stay another record. ＋/− go through item 30's
+  words, a bracketed year and bareTitle's marks off — "Live" stays another record; a remix, a soundtrack and a bracket that only repeats the title are versions (owner, 2 Dec). ＋/− go through item 30's
   `/api/streaming/library`.
   VERSIONS SEARCH "artist title" on each service (item 63: the artist-page walk found none on real pages), all at
   once, 15 s each; MANDARIN'S RULE: the same title, another year, no edition words is ANOTHER record (Peter Gabriel's).
@@ -426,6 +438,11 @@ tags, no automatic releases, no cluttered history.
   1.4.55 STAYING AHEAD (`PhoneFiles.pm`, `ApiPhone.pm`, `Opus.pm`): /mallard/api/phone/ahead keeps the asked count of tracks past the
   playing one made (Opus in <cachedir>/mallard-phone, 2 GB LRU, or the original), re-kept on every playlist move; phone/file
   serves one (Range). Opus = Lyrion's own decoders + sox (rate -v 48000, float) | opusenc, as lib/relayplayer.js opusArgs.
+  1.5.20 NEVER "200" AND NO AUDIO (item 94): PhoneFiles::stream says nothing until 32 KB are made (else 502), and a making
+  that fails after that CUTS THE ANSWER SHORT (closeHTTPSocket) — a cleanly ended answer is a WHOLE track to the phone's
+  cache. A download is kept only when whole (wholeWhy); a failed making lets it go and tries once more; Opus.pm reads every
+  program's exit (status files) and keeps their errors; a streaming FLAC/MP3 is made AS IT DOWNLOADS (fedChain: a Perl
+  reader of the growing .part, not on Windows). lms-plugin/test/phonefiles.t holds it on stand-ins.
   1.4.56 THIS PHONE AS LYRION'S PLAYER, FROM INSIDE LYRION (`Relay.pm` = lib/relayplayer.js, `Phones.pm` = lib/phoneplayers.js +
   relayrecover, `Slimproto.pm` = lib/slimproto.js, held by lib/plugin-parity-relay.test.js; routes ApiPhone.pm): a Slimproto
   CLIENT socket to this Lyrion's own 3483, on Lyrion's loop — every socket non-blocking and registered idle (1), the stream
@@ -584,9 +601,20 @@ tags, no automatic releases, no cluttered history.
   the page's OWN root paths on Lyrion's port (/api/, assets, /shelf, /display; only names web/ holds — never "/" or
   index.html, which are Lyrion's): the app is /mallard/, and the plugin's pages carry <meta name="mallard-home">, which
   any link home must read (the server serves none). WebApp::init runs after Api's (first registered match wins).
+- **Tags** (item 83; `lib/tags.js` = `Tags.pm`, `lib/tag-routes.js` = `ApiTags.pm`): an album's tags keyed by favourites'
+  `keyFor(title, artist)`, a copy tagged as its MAIN; the Library's facet `tag` (every FACET_IDS list carries it), its kept
+  views keyed by the tags' revision (server `tagsRev`, plugin `ApiTags::revision` in Api.pm `_kept`). Web `tags.js` (album
+  ⋯ via `__albumMenuExtras`, a selection via app.js's `__albumSelectExtras`, the side menu's `menu-item-tags`); Mallard
+  `TagsSheet.kt` (`TagsAsk`, hosted once in NativeShell, with the menu's `BookmarksOver`), core `Tags.kt` (TagsTest = lib/tagsui.test.js).
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
+
+- **Lyrion's settings pages in the apps** (item 93): Lyrion's OWN /slimserver.css, /skin.css and /mobile.css never reach
+  them — the server's proxy never passed them (404) and lms-embed.css is made without them; with Material, skin.css →
+  mods.css makes a page wider than the phone, banded and boxed. Mallard's viewer answers them empty
+  (`shouldInterceptRequest`, core `LmsEmbed.blocked`), the web's frames remove their links (`lms-embed-fix.js`, the same
+  `SHEETS` rule, LmsEmbedTest); a /plugins/ page drops Lyrion's banner (`mallard-plugin-page`).
 
 - **Installing plugins** (`lib/lmsplugins.js`, routes in `lib/lms-settings-routes.js`): LMS has NO command for
   install/update/remove, so the server drives LMS's own `settings/server/plugins.html` (verified against
@@ -766,6 +794,8 @@ tags, no automatic releases, no cluttered history.
   `AlbumWords.wide`/`columns` hold the same numbers, `shelf-open.css` too, and `lib/albumpage.test.js` /
   `AlbumWordsTest` run one table of screens. The 960px card and v1.0.85's full-bleed hero are GONE, so the two notes
   below (the split pill, the hero) describe history: the split pill survives only as app.js's fallback.
+  A set's DISCS tab (item 91; web `album-discs.js` hides the Tracks list's own rows, Mallard `AlbumDiscPills.kt` + core
+  `AlbumDiscs`, one table): shown only for two discs or more; a merged set's disc is its part's place (albumDetail `_disc`).
   A grid trap the e2e caught: a grid item sized by `aspect-ratio` alone, or a `-webkit-box` clamped title, tells the
   grid it is no height and everything below it slides up under it — say the cover's height outright.
 - The album screen's PLAYBACK ROW is the app-Favourite heart plus one split
@@ -841,6 +871,11 @@ tags, no automatic releases, no cluttered history.
   rescans); order is the USER'S selection order because an LMS album row
   carries no disc number (only tracks do, tag `i`). The merged title comes from
   `stripDiscSuffix()` on the primary part.
+- DISC SETS MERGE BY THEMSELVES (owner, 2 Dec, item 79; `lib/discsets.js` = `DiscSets.pm`): one artist's albums whose
+  titles differ only by a disc marker ("(Disc N)", "[CD N]", " - Disc N", "(Disc N) (catalogue)", "(N)" with its 1 and 2),
+  each number once, become a merge "auto:<style|artist|title>" at every build — never stored; `list()`/Merged albums show
+  them, Unmerge puts the set in the merges document's `refused` (every writer of that document KEEPS it: ApiWrites
+  `_mergesDoc`, albummerges `save`), renaming one stores it as the owner's merge, a disc in an owner's merge is left to it.
 - Merge identity is the ORIGINAL LMS title+artist, never the displayed one
   (v1.0.51). The edit layer runs BEFORE `albummerges.apply()` and renames rows
   in place, so keying on the display title meant a rename changed the very
@@ -1145,7 +1180,7 @@ tags, no automatic releases, no cluttered history.
 - Album genre is its FIRST TRACK's, read in the background track sweep (`albumAddedTimes`, `titles … tags:…g`) beside
   its format. LMS's `albums` query has NO genre tag (verified in Slim/Control/Queries.pm albumsQuery) — the old belief
   that tags g/G carried it left every album genre-less, the Shelf's Genres tab and the genre facet empty. The
-  added-times cache marks `withGenre`, so an older cache re-sweeps. An album LMS gives no genre drops out of the facet.
+  added-times cache marks `withGenres` (and `withChannels`), so an older cache re-sweeps. An album LMS gives no genre drops out of the facet.
 - Qobuz albums' RECORD LABELS come from LMS's own album info first (`lib/lmslabels.js`: `albuminfo items` → the Qobuz
   plugin's "On Qobuz" section → "Music Label: …"), owner request; the public qobuz.com scrape stays the fallback.
 - Live Playlists (`lib/liveplaylists.js`) store a saved LIBRARY VIEW, never a
@@ -1460,6 +1495,14 @@ tags, no automatic releases, no cluttered history.
   (backdrop or Escape only); both have a close button now, and the
   `data-settings-close` handler had to move from `hasAttribute` to `closest`
   because a tap lands on the SVG inside the button.
+- ON A PHONE OR TABLET IN THE MALLARD THEME THE WEB PAGE IS MALLARD'S, SCREEN BY SCREEN (item 86):
+  `public/touch-layout.css` (touch media query + hifi only; loaded last). The mini player there is DOCKED on the bottom
+  row (--mt-gap 0, still lifted by the base rule's one `bottom`: no inset in that file — lib/safearea.test.js reads it),
+  its kicker "ROOM · FORMAT" from `mt-kicker.js` (= core formatWord); the bottom row stays over the album page and Now
+  playing (touch-nav.js leaves the page on a tap). The floating pill below is the other palettes' and the desktop's.
+  Walls there: #album-count is written again as #wall-head (wall-head.js, a 24 serif heading at the page's head), the
+  Library's controls are fixed pills at the top right (top = --topbar-h − 52, level with the 40 disc) and the bottom
+  row's Search opens the Library's name filter. A screen with its own heading row (#content-count, #labels-bar) hides it.
 - THE TRANSPORT IS A FLOATING PILL (v1.0.84). LIFT OR PAD, NEVER BOTH: its
   `bottom` carries `env(safe-area-inset-bottom)`, which moves the whole pill
   clear of the home indicator; the old full-bleed bar padded instead, and doing
@@ -1746,7 +1789,7 @@ tags, no automatic releases, no cluttered history.
   `overflow:hidden` itself, and blanking it unlocked the page behind a still-open
   modal.
 - THE SIDE MENU'S ORDER IS THE OWNER'S (30 Nov, bug-list item 39; replaces v1.0.61/62's Roon list), the same in both
-  apps: Qobuz, TIDAL, Smart Picks, Listening History, Pitchfork, Playlists, Dynamic Playlists; then the rows shown
+  apps: Qobuz, TIDAL, Smart Picks, Bookmarks, Tags (owner, 2 Dec: each a sheet over any screen), Listening History, Pitchfork, Playlists, Dynamic Playlists; then the rows shown
   ONLY WHEN NEEDED — Labels while its feature is on, Merged albums once an album is merged (`/api/settings/features`
   `merged`, asked as the web menu opens; Mallard's MenuKept, made stale by a merge) — and Apps (Mallard: Apps, Radio);
   Rescan library (LMS's scan; the server rebuilds its own index when `lastScan` moves); Settings. Home, Random albums and
@@ -1807,10 +1850,22 @@ tags, no automatic releases, no cluttered history.
   probe element.
 - Format / Sample rate / Bit depth facets ride in on the added-time sweep
   (v1.0.62): `stampAlbumFormats()` keeps `fmtType`/`fmtRate`/`fmtBits` beside
-  the derived `quality` badge, so they cost no extra LMS traffic. There is NO
-  Channels facet — the `titles` sweep carries no channel count and asking per
-  track would be a query per track. `lib/liveplaylists.js` FACET_IDS must be
-  kept in step or a saved playlist silently drops the new rules.
+  the derived `quality` badge, so they cost no extra LMS traffic. CHANNELS too (item 84): the sweep asks LMS tag H
+  (`channels`), the plugin reads `tracks.channels`, records carry `fmtChans`, the facet is `chan` (Mono / Stereo /
+  5.1, `channelsLabel` in nowquality.js and Albums.pm), and the Shelf's fx slot 3 files more than two as Multichannel;
+  the added-times cache marks `withChannels`, so an older one re-sweeps. Every FACET_IDS list (lib/liveplaylists.js,
+  LivePlaylists.pm, app.js LIB_FACET_IDS, Mallard LibraryView) must be kept in step or a saved playlist silently drops
+  the new rules.
+- RELEASE DATES (item 85; `lib/releasedates.js` = `ReleaseDates.pm`): asked of MusicBrainz by the album's RELEASE id
+  (LMS tag M), one album at a time through the ONE gate (never all queued: the gate is shared with screens); the release
+  group's first-release-date, else the release's own date; kept by release id for good ("" = none; a failure is not kept,
+  five in a row end a pass) in data/cache/release-dates.json (server) or the plugin-only store doc `release-dates` (the
+  plugin looks only while no server mirrors). Records carry `released`; the "released" sort orders by `sortKey` (the date,
+  else the year, else held out); albumDetail `released`, extras `release_date`. QOBUZ IS THE SECOND SOURCE (owner, 2 Dec):
+  an album MusicBrainz gives no date is asked of the helper's `mallard search` (its `released` = release_date_original),
+  one a second after the MusicBrainz pass — its Qobuz import by id, else same title AND artist, the earliest day
+  (`qobuzDateOf`, held by lib/plugin-parity-apps.test.js); kept by favourites key under `qobuz`; an answer without
+  `released` (an older helper) is never kept.
 - SMART PICKS (v1.0.63) is six albums a day by artists NOT in the library:
   five "adjacent" from the neighbourhood it lives in, one "stretch" from a
   genre it barely touches. `lib/smartpickalgo.js` holds the CHOOSING as pure
@@ -1949,6 +2004,10 @@ tags, no automatic releases, no cluttered history.
   (the adaptive foreground is the mark at 72/108 on `icon_background`, the same dark ground; every full icon draws
   the mark at 88% so a launcher's mask never cuts the headphone cup), the side menu's
   badge, and the share card's corner tile (`duck-tile.png` / `duck_tile.png`, a brass-rimmed rounded square). Never hand-resize: run the generator so every size frames the mark identically.
+  THE OPENING ANIMATION (item 97, Mallard `Splash.kt`, switch Store.splash in Settings → Appearance) is cut from the same
+  mark by `tools/make-icons.py --splash` (splash_wave, splash_duck: the full duck is the mark's half and its mirror —
+  engraving from column 229, the brass line at 225-226, solid inside its outline; splash_lyrion from the owner's Lyrion
+  logo, tools/brand/lyrion-logo.png); change the mark, run both.
 - Endpoints that fetch a USER-SUPPLIED URL server-side (album-edit `art_url`,
   label-logo `url`) must pass it through `assertPublicUrl()` (`lib/urlguard.js`)
   first — it rejects loopback/private/link-local/ULA targets (SSRF guard). It

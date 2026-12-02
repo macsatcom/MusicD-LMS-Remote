@@ -30,7 +30,8 @@ sub artistSpellings {
 
 # An artist's albums: [lmsIds] the Lyrion album ids its contributors appear on, each adding its album's main version.
 sub artistAlbums {
-	my ($index, $artist, $lmsIds) = @_;
+	my ($index, $artist, $lmsIds, $sort) = @_;
+	$sort = 'year' unless defined $sort && ($sort eq 'year_asc' || $sort eq 'title');
 	my $key = _artistKey($artist);
 	my $norm = Plugins::MallardHelper::Search::normalize($artist);
 	my $isMain = sub { grep { _keyOf($_) eq $key } @{ $_[0]{mainArtists} || [] } };
@@ -52,8 +53,15 @@ sub artistAlbums {
 		}
 		else { $set->(\@featured, \%featured, $rec) }
 	}
-	my $out = sub { my ($list, $has) = @_; [ map { Plugins::MallardHelper::Views::albumOut($_) }
-		sort { Plugins::MallardHelper::Views::localeCmp($a->{title} || '', $b->{title} || '') } map { $has->{$_} } @$list ] };
+	my $yearOf = sub { my $y = $_[0]{year}; defined $y && $y =~ /^-?[0-9.]+$/ && $y > 0 ? 0 + $y : 0 };
+	my $byTitle = sub { Plugins::MallardHelper::Views::localeCmp($_[0]{title} || '', $_[1]{title} || '') };
+	my $order = sub {   # newest first (the default), oldest first, or A–Z; undated after the dated (browse.js)
+		my ($x, $y) = @_;
+		return $byTitle->($x, $y) if $sort eq 'title';
+		my ($yx, $yy) = ($yearOf->($x), $yearOf->($y));
+		return (($yx ? 0 : 1) - ($yy ? 0 : 1)) || ($sort eq 'year_asc' ? $yx <=> $yy : $yy <=> $yx) || $byTitle->($x, $y);
+	};
+	my $out = sub { my ($list, $has) = @_; [ map { Plugins::MallardHelper::Views::albumOut($_) } sort { $order->($a, $b) } map { $has->{$_} } @$list ] };
 	return { artist => $artist, primary => $out->(\@primary, \%primary), featured => $out->(\@featured, \%featured) };
 }
 
@@ -93,6 +101,24 @@ sub findRecordByName {
 	return undef unless @hits;
 	if (length $nA) { my ($exact) = grep { ($_->{nArtist} // '') eq $nA } @hits; return $exact if $exact }
 	return @hits == 1 ? $hits[0] : undef;
+}
+
+# The library ALBUM a plugin's row or a streaming row names (lib/browse.js findAlbumByName): an artist the row names must
+# BE the album's (normalize or artistKey, the scanned artist too), never the one album that merely shares the title.
+sub findAlbumByName {
+	my ($index, $title, $artist) = @_;
+	my $nT = Plugins::MallardHelper::Search::normalize('' . ($title // ''));
+	return undef unless length $nT;
+	my @hits = @{ Plugins::MallardHelper::Search::byNTitle($index->{records})->{$nT} || [] };
+	return undef unless @hits;
+	my $art = '' . ($artist // ''); $art =~ s/^\s+|\s+$//g;
+	my $nA = Plugins::MallardHelper::Search::normalize($art);
+	my $kA = Plugins::MallardHelper::Search::artistKey($art);
+	return (@hits == 1 ? $hits[0] : undef) unless length $nA || length $kA;
+	my $key = sub { Plugins::MallardHelper::Search::artistKey('' . ($_[0] // '')) };
+	my ($hit) = grep { (length $nA && ($_->{nArtist} // '') eq $nA)
+		|| (length $kA && ($key->($_->{subtitle}) eq $kA || $key->($_->{origArtist}) eq $kA)) } @hits;
+	return $hit;
 }
 
 sub _trim { my $s = shift; $s =~ s/^\s+|\s+$//g; $s }
@@ -166,10 +192,11 @@ sub mergesList {
 
 # For the parity test: an index from bare records.
 sub _index { my $recs = shift; { records => $recs, shown => [ grep { !defined $_->{versionOf} } @$recs ], byId => { map { ("$_->{id}" => $_) } @$recs }, byOffset => { map { ($_->{offset} => $_) } @$recs } } }
-sub _artistAlbums { my ($recs, $artist, $ids) = @_; artistAlbums(_index($recs), $artist, $ids) }
+sub _artistAlbums { my ($recs, $artist, $ids, $sort) = @_; artistAlbums(_index($recs), $artist, $ids, $sort) }
 sub _artistSpellings { my ($recs, $artist) = @_; artistSpellings(_index($recs), $artist) }
 sub _decades { decades(_index(shift)) }
 sub _byName { my ($recs, $t, $a) = @_; my $r = findRecordByName(_index($recs), $t, $a); $r ? $r->{offset} : undef }
+sub _albumByName { my ($recs, $t, $a) = @_; my $r = findAlbumByName(_index($recs), $t, $a); $r ? $r->{offset} : undef }
 sub _history { my ($recs, $rows, $count, $now) = @_; [ map { $_->{offset} } @{ history(_index($recs), $rows, $count, $now) } ] }
 sub _unplayed { my ($recs, $titles) = @_; [ map { $_->{offset} } @{ unplayedPool(_index($recs), { map { ($_ => 1) } @$titles }) } ] }
 

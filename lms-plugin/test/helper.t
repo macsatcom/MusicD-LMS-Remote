@@ -87,7 +87,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.5.0' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.5.26' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -166,7 +166,7 @@ ok('by id: search, album and library for no player; play is a command on a playe
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
 $MockQobuzAPI::qSearch = { albums => { items => [
-	{ id => 'q1', title => 'Mezzanine', version => 'Deluxe', artist => { name => 'Massive Attack' }, release_date_stream => '2018-04-20', hires_streamable => 1,
+	{ id => 'q1', title => 'Mezzanine', version => 'Deluxe', artist => { name => 'Massive Attack' }, release_date_stream => '2018-04-20', release_date_original => '1998-04-20', hires_streamable => 1,
 	  maximum_bit_depth => 24, maximum_sampling_rate => 96, image => { large => 'https://qobuz.example/q1.jpg' }, streamable => 1 },
 	{ id => 'q2', title => 'Mezzanine', artist => { name => 'Massive Attack' }, streamable => 0 } ] } };
 $r = $ask->('search', service => 'qobuz', term => 'Massive Attack Mezzanine', count => 20);
@@ -174,6 +174,7 @@ my $a1 = $r->{loops}{albums_loop}[0];
 ok('Qobuz search: its own search, raw (never a cached "none"), each album by id with its url, year, hi-res and cover; not a stream it can\'t play',
 	$r->{results}{count} == 1 && $a1->{id} eq 'q1' && $a1->{url} eq 'qobuz:album:q1' && $a1->{year} eq '2018' && $a1->{hires} == 1 && $a1->{bits} == 24
 	&& $a1->{version} eq 'Deluxe' && $a1->{image} eq 'https://qobuz.example/q1.jpg' && $MockQobuzAPI::qAsked[-1] eq 'search Massive Attack Mezzanine albums 20 raw');
+ok('…and the day it first came out (release dates\' second source), not the streaming one', $a1->{released} eq '1998-04-20');
 $MockQobuzAPI::qSearch = undef;
 $r = $ask->('search', service => 'qobuz', term => 'x');
 ok('Qobuz search not answering: an error, no count', $r->{results}{error} && !defined $r->{results}{count} && $r->{done} == 1);
@@ -232,24 +233,24 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 	require DBI;
 	my $dbh = DBI->connect('dbi:SQLite:dbname=:memory:', '', '', { RaiseError => 1, PrintError => 0 });
 	$dbh->do($_) for (
-		'CREATE TABLE tracks (id INTEGER PRIMARY KEY, album INT, urlmd5 TEXT, audio INT, content_type TEXT, bitrate INT, vbr_scale INT, samplerate INT, samplesize INT, tracknum INT, disc INT, added_time INT)',
+		'CREATE TABLE tracks (id INTEGER PRIMARY KEY, album INT, urlmd5 TEXT, audio INT, content_type TEXT, bitrate INT, vbr_scale INT, samplerate INT, samplesize INT, tracknum INT, disc INT, added_time INT, channels INT)',
 		'CREATE TABLE tracks_persistent (id INTEGER PRIMARY KEY, urlmd5 TEXT, playcount INT, lastplayed INT)',
 		'CREATE TABLE genres (id INTEGER PRIMARY KEY, name TEXT)',
 		'CREATE TABLE genre_track (genre INT, track INT)');
-	my $t = $dbh->prepare('INSERT INTO tracks VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
-	#            id album md5  audio ct     bitrate  vbr  rate   bits tn    disc added
+	my $t = $dbh->prepare('INSERT INTO tracks VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
+	#            id album md5  audio ct     bitrate  vbr  rate   bits tn    disc added  channels
 	$t->execute(@$_) for (
-		[1, 10, 'a1', 1, 'flc', 1411000, undef, 44100, 16, 2, 1, 1700000500],
-		[2, 10, 'a2', 1, 'flc', 1411000, undef, 44100, 16, 1, 1, 1700000900],   # track 1: the first, though not the first row
-		[3, 10, 'a3', 1, 'cpl', 0, undef, 0, 0, undef, undef, 1600000000],      # a playlist file in the folder: not a track
-		[4, 20, 'b1', 1, 'mp3', 320000, undef, 44100, undef, undef, undef, 1710000000],   # unnumbered: fills a gap only
-		[5, 20, 'b2', 1, 'flc', 4608000, undef, 96000, 24, 1, 2, 1710000100],   # numbered beats unnumbered
-		[6, 20, 'b3', 1, 'flc', 4608000, undef, 96000, 24, 1, 1, 1710000200],   # …and disc 1 before disc 2
-		[7, 30, 'c1', 1, 'aac', 256000, 1, 44100, undef, 1, 1, 1720000000]);
+		[1, 10, 'a1', 1, 'flc', 1411000, undef, 44100, 16, 2, 1, 1700000500, 2],
+		[2, 10, 'a2', 1, 'flc', 1411000, undef, 44100, 16, 1, 1, 1700000900, 2],   # track 1: the first, though not the first row
+		[3, 10, 'a3', 1, 'cpl', 0, undef, 0, 0, undef, undef, 1600000000, undef],      # a playlist file in the folder: not a track
+		[4, 20, 'b1', 1, 'mp3', 320000, undef, 44100, undef, undef, undef, 1710000000, 2],   # unnumbered: fills a gap only
+		[5, 20, 'b2', 1, 'flc', 4608000, undef, 96000, 24, 1, 2, 1710000100, 2],   # numbered beats unnumbered
+		[6, 20, 'b3', 1, 'flc', 4608000, undef, 96000, 24, 1, 1, 1710000200, 6],   # …and disc 1 before disc 2
+		[7, 30, 'c1', 1, 'aac', 256000, 1, 44100, undef, 1, 1, 1720000000, undef]);
 	$dbh->do('INSERT INTO tracks_persistent (urlmd5, playcount, lastplayed) VALUES (?,?,?)', undef, @$_)
 		for (['a1', 3, 1730000000], ['a2', 4, 1731000000], ['b2', 1, 1725000000]);
-	$dbh->do('INSERT INTO genres VALUES (?,?)', undef, @$_) for ([1, 'Electronic'], [2, 'Ambient'], [3, 'Jazz']);
-	$dbh->do('INSERT INTO genre_track VALUES (?,?)', undef, @$_) for ([2, 2], [1, 2], [3, 6], [3, 7]);   # track 2 Ambient+Electronic: the lowest id
+	$dbh->do('INSERT INTO genres VALUES (?,?)', undef, @$_) for ([1, 'Electronic'], [2, 'Ambient'], [3, 'Jazz'], [4, 'Rock'], [5, 'Spoken']);
+	$dbh->do('INSERT INTO genre_track VALUES (?,?)', undef, @$_) for ([2, 2], [1, 2], [3, 6], [3, 7], [4, 1], [4, 2], [5, 3]);   # track 2 Ambient+Electronic: the lowest id
 
 	no warnings 'once';
 	*Slim::Schema::dbh = sub { $dbh };
@@ -274,14 +275,16 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 	ok('its rows as LMS gave them, and the count', $r->{results}{count} == 4 && $by{10}{album} eq 'In Rainbows' && $by{10}{artist} eq 'Radiohead' && $r->{results}{facts} == 1 && $r->{done} == 1);
 	my $a = $by{10}{facts};
 	ok('added: the earliest TRACK (a playlist file in the folder is not one)', $a->{added} == 1700000500);
-	ok('the first track\'s format: track 1, whatever order the rows come in', $a->{type} eq 'flc' && $a->{samplerate} == 44100 && $a->{samplesize} == 16 && $a->{tracknum} == 1 && $a->{bitrate} eq '1411kbps CBR');
+	ok('the first track\'s format: track 1, whatever order the rows come in', $a->{type} eq 'flc' && $a->{samplerate} == 44100 && $a->{samplesize} == 16 && $a->{tracknum} == 1 && $a->{bitrate} eq '1411kbps CBR' && $a->{channels} == 2);
 	ok('its genre as Lyrion names a track\'s: the lowest genre id (Electronic, not Ambient)', $a->{genre} eq 'Electronic');
+	ok('every genre of its tracks: the main one, then those on most tracks (Rock on two), never a playlist file\'s (' . join(',', @{ $a->{genres} || [] }) . ')',
+		join(',', @{ $a->{genres} || [] }) eq 'Electronic,Rock,Ambient');
 	ok('plays: its tracks\' summed, and the latest', $a->{playcount} == 7 && $a->{lastplayed} == 1731000000);
 	my $b = $by{20}{facts};
-	ok('a numbered track beats an unnumbered one, and disc 1 its disc 2 namesake', $b->{type} eq 'flc' && $b->{samplerate} == 96000 && $b->{samplesize} == 24 && $b->{genre} eq 'Jazz');   # track 6 (disc 1) is Jazz; track 5 (disc 2) has none
+	ok('a numbered track beats an unnumbered one, and disc 1 its disc 2 namesake', $b->{type} eq 'flc' && $b->{samplerate} == 96000 && $b->{samplesize} == 24 && $b->{channels} == 6 && $b->{genre} eq 'Jazz');   # track 6 (disc 1) is Jazz; track 5 (disc 2) has none
 	ok('…an album played once', $b->{playcount} == 1 && $b->{added} == 1710000000);
 	my $c = $by{30}{facts};
-	ok('never played: 0 plays, no last play; a VBR bitrate', $c->{playcount} == 0 && !defined $c->{lastplayed} && $c->{bitrate} eq '256kbps VBR' && $c->{genre} eq 'Jazz');
+	ok('never played: 0 plays, no last play; a VBR bitrate', $c->{playcount} == 0 && !defined $c->{lastplayed} && $c->{bitrate} eq '256kbps VBR' && $c->{genre} eq 'Jazz' && !exists $c->{channels});
 	ok('an album with no tracks: facts, empty — never left without', ref $by{40}{facts} eq 'HASH' && !%{ $by{40}{facts} });
 
 	$r = MockRequest->new(_index => 1000, _quantity => 5, tags => 'e;drop table');

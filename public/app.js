@@ -1021,7 +1021,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     { id: "genre",  label: "Genre",        asc: "A → Z", desc: "Z → A",
       note: "from the genre LMS reports for each album" },
     { id: "year",   label: "Release year", asc: "Oldest first", desc: "Newest first", dir: "desc",
-      note: "albums with no year are listed last" },
+      note: "albums with no year are listed last" }, { id: "released", label: "Release date", asc: "Oldest first", desc: "Newest first", dir: "desc", note: "the day it came out, from MusicBrainz, else Qobuz (else its year); albums with neither are listed last" },
     { id: "added",  label: "Date added",   asc: "Oldest first", desc: "Newest first", dir: "desc",
       note: "when the album reached your library, from LMS" },
     { id: "plays",  label: "Most played",  asc: "Least played first", desc: "Most played first", dir: "desc",
@@ -1074,11 +1074,11 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // Every facet id the server can offer — the client's half of libFacetDefs().
   // Held generically so adding a facet is a server-side change only; a value
   // prefixed "!" means EXCLUDE. Order matters only for the query string and the
-  // active-filter count; the sheet renders in the order the server sends. No
-  // "chan": the titles sweep carries no channel count, so it would always be
-  // empty.
-  const LIB_FACET_IDS = ["genre", "source", "decade", "label", "format",
-                         "rate", "bits", "letter", "added"];
+  // active-filter count; the sheet renders in the order the server sends.
+  // "chan": the album's channel count (its first track's, LMS tag H; item 84),
+  // shown as Mono / Stereo / 5.1.
+  const LIB_FACET_IDS = ["genre", "tag", "source", "decade", "label", "format",
+                         "rate", "bits", "chan", "letter", "added"];
   const emptyFacets = () => { const o = {}; for (const id of LIB_FACET_IDS) o[id] = []; return o; };
   // `prefix` is deliberately NOT in the persisted view: a filter you set to
   // find one album should not still be narrowing the Library next time you
@@ -1259,7 +1259,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     else if (!homeView.classList.contains("hidden")) { homeLibraryStale = true; showHome(); }
     else loadRandom();
   };
-  window.__showLibraryWall = showLibraryWall;
+  window.__showLibraryWall = showLibraryWall; window.__libViewNow = () => currentLibViewSnapshot(); window.__openLibraryView = (v) => { applyViewToLibView(v); return showLibraryWall(); };   // the Library's bookmarks (bookmarks.js, item 82)
 
   async function loadLibFacets() {
     try {
@@ -2209,7 +2209,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     meta.className = "album-meta";
     meta.innerHTML = `<div class="album-title"></div><div class="album-artist"></div>`;
     meta.querySelector(".album-title").textContent  = a.title    || "Untitled";
-    meta.querySelector(".album-artist").textContent = a.subtitle || ""; if (a.versions > 1) meta.insertAdjacentHTML("beforeend", `<div class="album-versions-line">${Number(a.versions)} versions</div>`);   // one tile per album (item 64)
+    if (window.__tileLine) window.__tileLine(meta.querySelector(".album-artist"), a); else meta.querySelector(".album-artist").textContent = a.subtitle || ""; if (a.versions > 1) meta.insertAdjacentHTML("beforeend", `<div class="album-versions-line">${Number(a.versions)} versions</div>`);   // one tile per album (item 64)
 
     btn.appendChild(artWrap);
     btn.appendChild(meta);
@@ -2389,7 +2389,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     row(allFav ? "Remove from Favourites" : "Add to Favourites",
         "Kept in this app, separate from your Qobuz favourites",
         n === 0, () => albumActFavourite(allFav));
-    row("Add to playlist", null, n === 0, albumActPlaylist);
+    row("Add to playlist", null, n === 0, albumActPlaylist); for (const x of (window.__albumSelectExtras ? window.__albumSelectExtras(albumSelected.slice()) : [])) row(x.label, x.note || null, n === 0, x.onClick);   // + tags.js's Tags… (item 83)
     // Merge is the one action that needs at least two albums.
     row("Merge into one album", n < 2 ? "Select two or more discs to merge them" : null,
         n < 2, albumActMerge);
@@ -3808,7 +3808,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       document.querySelectorAll(".album[data-offset]").forEach(tile => {
         if (tile.dataset.offset !== String(currentAlbum.offset)) return;
         const t = tile.querySelector(".album-title");    if (t) t.textContent = currentAlbum.title || "";
-        const a = tile.querySelector(".album-artist");   if (a) a.textContent = currentAlbum.subtitle || "";
+        const a = tile.querySelector(".album-artist");   if (a && window.__tileLine) window.__tileLine(a, { subtitle: currentAlbum.subtitle, year: currentAlbum.year }); else if (a) a.textContent = currentAlbum.subtitle || "";
         const wrap = tile.querySelector(".album-art-wrap");
         if (wrap && currentAlbum.image_key) {
           let im = wrap.querySelector("img");
@@ -5118,7 +5118,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       });
       if (r.ok) { done++; first = false; }
     }
-    const verb = kind === "play_now" ? "Playing" : "Queued";
+    const verb = kind === "play_now" ? "Playing" : kind === "shuffle" ? "Shuffling" : "Queued";
     showToast(verb + " " + done + " album" + (done === 1 ? "" : "s") + " \u2192 " + zoneName(selectedZoneId));
   };
 
@@ -5679,14 +5679,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     lastNpTitle = title;
     npTrack.textContent = "";
     const m = /^(.*\S)\s*(\([^()]*\))$/.exec(title);
+    const main = npTrack.appendChild(document.createElement("span"));   // held to two lines (item 81: the art never resizes)
+    main.className = "np-track-main";
+    main.textContent = m ? m[1] : title;
+    npTrack.classList.toggle("has-sub", !!m);
     if (m) {
-      npTrack.append(m[1]);
-      const sub = document.createElement("div");
+      const sub = npTrack.appendChild(document.createElement("div"));
       sub.className = "np-track-sub";
       sub.textContent = m[2];
-      npTrack.appendChild(sub);
-    } else {
-      npTrack.textContent = title;
     }
   }
 
@@ -7687,14 +7687,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       .catch(() => { /* header is enrichment — the album grid stands alone */ });
 
     try {
-      const r = await fetch("/api/artist-albums?artist=" + encodeURIComponent(artistName));
+      const r = await fetch("/api/artist-albums?artist=" + encodeURIComponent(artistName) + (window.__artistSortParam ? window.__artistSortParam() : ""));   // item 76: its order (artist-sort.js)
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
       const total = j.primary.length + j.featured.length;
 
       if (countBar) {
         countBar.innerHTML =
-          `<span class="count-text">${total} album${total !== 1 ? "s" : ""} · ${esc(artistName)}</span>`;
+          `<span class="count-text">${total} album${total !== 1 ? "s" : ""} · ${esc(artistName)}</span>`; if (total > 1 && window.__artistSortPill) window.__artistSortPill(countBar, () => showArtistAlbums(artistName));
       }
 
       if (!total) {
@@ -8591,7 +8591,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   }
 
   // Human-readable rules, so a tile says what it actually does.
-  const SORT_LABEL = { album: "A–Z", artist: "by artist", genre: "by genre", year: "by year",
+  const SORT_LABEL = { album: "A–Z", artist: "by artist", genre: "by genre", year: "by year", released: "by release date",
                        plays: "most played", lastplayed: "last played", random: "shuffled" };
   const PLAYED_LABEL = { never: "never played", 6: "not in 6 months", 12: "not in 12 months" };
   function ruleSummary(v) {

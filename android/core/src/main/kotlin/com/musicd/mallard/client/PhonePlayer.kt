@@ -18,8 +18,8 @@ object PhoneStream {
     /** How this phone's tracks come away from home (Settings → Audio Devices → This phone): its value and its words. */
     val QUALITIES = listOf("opus" to "Opus 256 kbps · 24-bit/48 kHz", "exact" to "Bit-perfect (untouched)")
     const val DEFAULT = "opus"
-    const val NOTE = "Away from home, each track comes as Opus 256 kbps, made from the file by the server and played at 24-bit/48 kHz — " +
-        "the rate Android's audio runs at, about a quarter of a CD's data — or bit-perfect: the file itself, untouched, at its own rate " +
+    const val NOTE = "Away from home, each track comes as Opus 256 kbps, made from the file by Mallard in Lyrion and played at 24-bit/48 kHz — " +
+        "under a fifth of a CD's data — or bit-perfect: the file itself, untouched, at its own rate " +
         "and depth (for a USB DAC with USB direct on). At home it is always bit-perfect. Lyrion's volume levelling is applied on the " +
         "phone, and the volume is the phone's own: Lyrion has this player fixed at 100%."
     /** The setting as kept: "exact" (bit-perfect) or "opus" — an older "flac" (no longer offered) is Opus. */

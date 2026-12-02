@@ -70,10 +70,7 @@ internal fun LmsPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Str
         SettingsDivider()
         Block {
             SetupRow("Plugins", Modifier, Modifier.clickable { info("Install, update and remove LMS plugins — Qobuz, TIDAL, Spotty, radio apps and more — from your server's own plugin list. LMS applies changes when it restarts, which you can do from here too.") }) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BetaTag()   // plugins are a work in progress (BetaTag.kt)
-                    SetupButton("Open", false, Modifier.clickable { plugins = true })
-                }
+                SetupButton("Open", false, Modifier.clickable { plugins = true })
             }
         }
         SettingsDivider()

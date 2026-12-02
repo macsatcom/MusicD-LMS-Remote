@@ -7,16 +7,18 @@ package Plugins::MallardHelper::Views;
 # the time are handed in.
 
 use strict;
+use Plugins::MallardHelper::AlbumGenres;
 use utf8;
 use POSIX qw(floor);
 use Plugins::MallardHelper::Fold;
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Albums;
+use Plugins::MallardHelper::ReleaseDates;
 
 # JavaScript's localeCompare (ICU's root order: punctuation and spaces count, then digits, then letters, case after).
 sub localeCmp { Plugins::MallardHelper::Fold::cmpLocale($_[0] // '', $_[1] // '') }
 
-my %SORTS = map { $_ => 1 } qw(album artist year genre added plays lastplayed random);
+my %SORTS = map { $_ => 1 } qw(album artist year released genre added plays lastplayed random);   # released: item 85
 my @ADDED = ([7, 'Week'], [30, 'Month'], [90, '3 months'], [365, 'Year']);
 my %SRC = (local => 'Local files', qobuz => 'Qobuz', tidal => 'TIDAL');
 use constant MONTH_MS => 30 * 24 * 60 * 60 * 1000;
@@ -47,9 +49,10 @@ sub _num { my $v = shift; return defined $v && $v ne '' ? $v + 0 : undef }
 
 # The facet table: [id, label, values(r), sort, order, labels(v)].
 sub facetDefs {
-	my ($now, $labelName) = @_;
+	my ($now, $labelName, $tagsOf) = @_;
 	return [
-		{ id => 'genre', label => 'Genre', values => sub { my $r = shift; $r->{genre} ? ["$r->{genre}"] : [] }, sort => 'count' },
+		{ id => 'genre', label => 'Genre', values => \&Plugins::MallardHelper::AlbumGenres::genresOf, sort => 'count' },   # every genre
+		{ id => 'tag', label => 'Tags', values => sub { $tagsOf ? [ map { "$_" } @{ $tagsOf->($_[0]) } ] : [] }, sort => 'count' },   # Mallard's own tags (item 83)
 		{ id => 'source', label => 'Source', values => sub { [ '' . ($_[0]{source} || 'local') ] }, order => [qw(local qobuz tidal)], labels => sub { $SRC{$_[0]} || $_[0] } },
 		{ id => 'decade', label => 'Decade', values => sub { my $y = _num($_[0]{year}); defined $y && $y >= 1000 ? [ '' . floor($y / 10) * 10 ] : [] },
 			sort => 'numeric-desc', labels => sub { "$_[0]s" } },
@@ -59,6 +62,8 @@ sub facetDefs {
 		{ id => 'rate', label => 'Sample rate', values => sub { $_[0]{fmtRate} ? ['' . $_[0]{fmtRate}] : [] }, sort => 'numeric-desc',
 			labels => sub { Plugins::MallardHelper::Albums::rateShort($_[0] + 0) . ' kHz' } },
 		{ id => 'bits', label => 'Bit depth', values => sub { $_[0]{fmtBits} ? ['' . $_[0]{fmtBits}] : [] }, sort => 'numeric-desc', labels => sub { "$_[0]-bit" } },
+		{ id => 'chan', label => 'Channels', values => sub { $_[0]{fmtChans} ? ['' . $_[0]{fmtChans}] : [] }, sort => 'numeric-desc',
+			labels => sub { Plugins::MallardHelper::Albums::channelsLabel($_[0]) } },   # item 84
 		{ id => 'letter', label => 'Starts with', values => sub {
 			my $c = uc substr($_[0]{sortTitle} // '', 0, 1);
 			length $c ? [ $c =~ /^[A-Z]$/ ? $c : '#' ] : [];
@@ -97,12 +102,12 @@ sub _lt { my $s = lc('' . (shift // '')); $s =~ s/^\s+|\s+$//g; $s }
 
 # The wall for query [q] ({ sort, dir, seed, played, prefix, <facet id> => value or [values] }).
 sub libraryView {
-	my ($index, $q, $plays, $now, $labelName) = @_;
+	my ($index, $q, $plays, $now, $labelName, $tagsOf) = @_;
 	my $sort = $SORTS{ $q->{sort} // '' } ? $q->{sort} : 'album';
 	my $desc = ($q->{dir} // 'asc') eq 'desc';
 	my $seed = (($q->{seed} // '') =~ /^\s*(-?\d+)/ ? $1 + 0 : 0) || 1;
 	my $asList = sub { my $v = shift; return [] unless defined $v; [ grep { length } map { "$_" } (ref $v eq 'ARRAY' ? @$v : ($v)) ] };
-	my $defs = facetDefs($now, $labelName);
+	my $defs = facetDefs($now, $labelName, $tagsOf);
 	my @picked = grep { @{ $_->[1] } } map { [ $_, $asList->($q->{ $_->{id} }) ] } @$defs;
 	my $played = defined $q->{played} ? "$q->{played}" : 'any';
 	my $prefix = Plugins::MallardHelper::Search::sortKey(do { my $p = $q->{prefix} // ''; $p =~ s/^\s+|\s+$//g; $p });
@@ -124,6 +129,7 @@ sub libraryView {
 		artist => sub { $_[0]{sortArtist} cmp $_[1]{sortArtist} || $byTitle->(@_) },
 		genre => sub { localeCmp(lc($_[0]{genre} // ''), lc($_[1]{genre} // '')) || $byTitle->(@_) },
 		year => sub { ($_[0]{year} <=> $_[1]{year}) || $byTitle->(@_) },
+		released => sub { (Plugins::MallardHelper::ReleaseDates::sortKey($_[0]) cmp Plugins::MallardHelper::ReleaseDates::sortKey($_[1])) || $byTitle->(@_) },
 		added => sub { ($_[0]{addedAt} <=> $_[1]{addedAt}) || $byTitle->(@_) },
 		plays => sub { (($statOf->($_[0])->{count} || 0) <=> ($statOf->($_[1])->{count} || 0)) || $byTitle->(@_) },
 		lastplayed => sub { (($statOf->($_[0])->{lastTs} || 0) <=> ($statOf->($_[1])->{lastTs} || 0)) || $byTitle->(@_) },
@@ -135,11 +141,12 @@ sub libraryView {
 	if ($sort eq 'random') { my %k = map { ($_ => seededRank($_->{nTitle} . $_->{nArtist}, $seed)) } @list; $cmp = sub { $k{ $_[0] } <=> $k{ $_[1] } } }
 	if ($sort eq 'genre') { my %k = map { ($_ => Plugins::MallardHelper::Fold::localeKey(lc($_->{genre} // ''))) } @list; $cmp = sub { $k{ $_[0] } cmp $k{ $_[1] } || $byTitle->(@_) } }
 	my @out;
-	if ($sort eq 'year' || $sort eq 'added') {
+	if ($sort eq 'year' || $sort eq 'added' || $sort eq 'released') {
 		my $key = $sort eq 'year' ? 'year' : 'addedAt';
-		my @known = sort { $cmp->($a, $b) } grep { defined $_->{$key} } @list;
+		my $has = $sort eq 'released' ? sub { defined Plugins::MallardHelper::ReleaseDates::sortKey($_[0]) } : sub { defined $_[0]{$key} };
+		my @known = sort { $cmp->($a, $b) } grep { $has->($_) } @list;
 		@known = reverse @known if $desc;
-		@out = (@known, sort { $byTitle->($a, $b) } grep { !defined $_->{$key} } @list);
+		@out = (@known, sort { $byTitle->($a, $b) } grep { !$has->($_) } @list);
 	} else {
 		@out = sort { $cmp->($a, $b) } @list;
 		@out = reverse @out if $desc;
@@ -149,8 +156,8 @@ sub libraryView {
 
 # The Focus sheet's lists: counts of the WHOLE library (lib/libraryview.js facets()).
 sub facets {
-	my ($index, $plays, $now, $labelName) = @_;
-	my $defs = facetDefs($now, $labelName);
+	my ($index, $plays, $now, $labelName, $tagsOf) = @_;
+	my $defs = facetDefs($now, $labelName, $tagsOf);
 	my @counts = map { {} } @$defs;
 	my @order  = map { [] } @$defs;   # first-seen order, as a JavaScript Map keeps it
 	my @covered = (0) x @$defs;
@@ -194,6 +201,7 @@ sub albumOut {
 	my $o = { offset => 0 + $r->{offset}, title => $r->{title} // '', subtitle => $r->{subtitle} // '', image_key => $r->{image_key} || undef,
 		source => $r->{source} || undef, qobuz_id => Plugins::MallardHelper::Search::qobuzIdFromExtid($r->{extid}),
 		merge_id => $r->{mergeId} || undef, part_count => $r->{partCount} ? 0 + $r->{partCount} : undef };
+	$o->{year} = 0 + $r->{year} if $r->{year};   # "Under album tiles" (item 77)
 	if ($r->{quality}) { $o->{quality} = $r->{quality}; $o->{hires} = \1 if $r->{hires} }
 	$o->{versions} = 0 + $r->{versionCount} if ($r->{versionCount} // 0) > 1;
 	return $o;
@@ -201,15 +209,16 @@ sub albumOut {
 
 # For the parity test: a page of the wall, and the facets, over [records].
 sub _wall {
-	my ($records, $q, $plays, $now, $labels) = @_;
+	my ($records, $q, $plays, $now, $labels, $tags) = @_;
 	my $index = { records => $records, shown => [ grep { !defined $_->{versionOf} } @$records ] };
 	my $lab = $labels ? sub { $labels->{ $_[0]{offset} } } : undef;
-	return [ map { albumOut($_) } @{ libraryView($index, $q, $plays, $now, $lab) } ];
+	return [ map { albumOut($_) } @{ libraryView($index, $q, $plays, $now, $lab, _tagsBy($tags)) } ];
 }
 sub _facets {
-	my ($records, $plays, $now, $labels) = @_;
+	my ($records, $plays, $now, $labels, $tags) = @_;
 	my $index = { records => $records, shown => [ grep { !defined $_->{versionOf} } @$records ] };
-	return facets($index, $plays, $now, $labels ? sub { $labels->{ $_[0]{offset} } } : undef);
+	return facets($index, $plays, $now, $labels ? sub { $labels->{ $_[0]{offset} } } : undef, _tagsBy($tags));
 }
+sub _tagsBy { my $t = shift; $t ? sub { $t->{ $_[0]{offset} } || [] } : undef }
 
 1;

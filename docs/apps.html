@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="mallard-mark.png">
 <title>On your phone, browser and TV · Mallard</title>
-<meta name="description" content="The Mallard App, the web app on an iPhone or any browser, and the wall display.">
+<meta name="description" content="The Mallard App, the web app in any browser, and the wall display.">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -12,7 +13,7 @@
 <header class="pagehead">
   <div class="wrap">
     <a class="back" href="index.html">← Contents</a>
-    <a class="brand" href="index.html"><span>Mallard</span></a>
+    <a class="brand" href="index.html"><img src="mallard-mark.png" alt=""><span>Mallard</span></a>
     <span class="spacer"></span>
     <a class="pill solid" href="downloads.html">Downloads</a>
   </div>
@@ -20,10 +21,10 @@
 
 <main class="wrap page">
 <h1>On your phone, browser and TV</h1>
-  <p class="lead">Mallard in Lyrion, three ways in, one design: the Mallard App, the web app in any browser (installed on an
-     iPhone's home screen, it looks and works as the Android app does), and the wall display on a TV or tablet.</p>
+  <p class="lead">Three ways in, one design: the Mallard App, the web app in any browser (on a phone or tablet it looks and
+     works as the Android app does), and the wall display on a TV or tablet.</p>
   <h2 id="mallard">Mallard, for Android</h2>
-  <p>The native app: every screen of the web app, controls on the lock screen and in the notification, a home-screen
+  <p>The native app: every screen of the web app, plus playing on the phone itself; controls on the lock screen and in the notification, a home-screen
      widget, your phone as a Lyrion player of its own (<a href="this-phone.html">This phone</a>), music on the phone itself and
      Android Auto. A 64-bit phone with
      Android 8.0 or later.</p>
@@ -32,19 +33,21 @@
         installing from your browser.</span></li>
     <li><b>Find Lyrion</b><span>The app looks for Mallard on your Wi-Fi by itself. If it doesn't appear, type Lyrion's address
         (<code>192.168.1.20:9000</code>).</span></li>
-    <li><b>Updates</b><span>A newer version is offered on Home and in Settings → System; Update opens the download in your
-        browser, and Android installs it over the old one, keeping your settings.</span></li>
+    <li><b>Updates</b><span>A newer version is offered on Home and in Settings → System. Update Now downloads it with Android's
+        download service, checks it and opens Downloads: one tap installs it over the old one, and your settings stay.</span></li>
   </ol>
   <h2 id="web">The web app — an iPhone, or any browser</h2>
   <p>Open <code>http://&lt;your Lyrion&gt;:9000/mallard/</code>. On an iPhone or iPad, Safari's Share → <b>Add to Home Screen</b>
-     installs it full screen with Mallard's mark, no browser bars. It has the Android app's screens and Settings, and its own
-     bottom bar: Menu, Home, Library (and the Shelf beside it, while it is on), Search, Now playing. (Playing <i>on</i> the phone itself is the Android app's; the web app
-     plays to your Lyrion players.)</p>
+     installs it full screen with Mallard's mark, no browser bars. It has the Android app's screens and Settings, except Away
+     from home. On a phone or tablet it has the Android app's bottom bar — Menu, Home, Library, Shelf (while it is on) and
+     Search — with the mini player above it. It plays to your Lyrion players; playing <i>on</i> the phone itself is the
+     Android app's.</p>
   <h2 id="wall">The wall display</h2>
   <p>Open <code>http://&lt;your Lyrion&gt;:9000/display</code> on a TV, a tablet or an old laptop: what is playing, huge, with the
      artist's photograph, biography and the album review, related albums, and a clip of the track's video where one is
-     found. It rotates through them by itself. Switch it on in Settings → Wall display, which also
-     chooses what it shows and can put the Shelf on it instead.</p>
+     found. It rotates through them by itself. Switch it on in Settings → Wall display, which also sets how long each
+     slide stays. It follows whichever player is playing; to keep it on one, add <code>?zone=&lt;player name&gt;</code> to its
+     address.</p>
   <nav class="pager"><a class="back" href="index.html">← Back to contents</a><a class="pill" href="features.html">Next: Features →</a></nav>
 </main>
 

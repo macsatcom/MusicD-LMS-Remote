@@ -282,6 +282,6 @@ private fun Shell(client: () -> ServerClient?) {
     Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
         ReachBanner(onTryAgain = { (ctx as? MainActivity)?.lookForServer() }, onChangeServer = { (ctx as? MainActivity)?.openConnect() })
     }
-    RoomAskOver(client); PlaylistAddOver(client)   // the question whether to move what's playing (item 68); Add to playlist's sheet
+    RoomAskOver(client); PlaylistAddOver(client); val toLibrary = { v: LibraryView -> overHome(nav, ShellRoute.library(v.query(), NativeShell.prefs.orEmpty(), NativeShell.zone)) }; TagsOver(client, toLibrary); BookmarksOver(client, { NativeShell.libraryView }, toLibrary)   // the question whether to move what's playing (item 68); Add to playlist's sheet; Tags (item 83); the menu's Bookmarks
     }
 }

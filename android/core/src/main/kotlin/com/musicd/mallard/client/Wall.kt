@@ -12,7 +12,9 @@ data class WallPrefs(val layout: String = "auto", val tile: Double = 1.0, val te
                      /** Home's greeting, its Random Album tile and its Album of the Day (item 236), each shown or not (Settings → Home Screen; item 57). */
                      val greeting: Boolean = true, val random: Boolean = true, val aotd: Boolean = true,
                      /** The side menu's size (UI Settings' Menu size; item 67): its insides zoomed by it, its width not. */
-                     val menu: Double = 1.0) {
+                     val menu: Double = 1.0,
+                     /** What the line under a tile says (Appearance → Under album tiles, item 77): "artist", "year" or "quality" (TileLine). */
+                     val under: String = "artist") {
     /** The albums as rows (UI Settings' List), not tiles. */
     val list: Boolean get() = layout == "list"
 
@@ -39,7 +41,8 @@ data class WallPrefs(val layout: String = "auto", val tile: Double = 1.0, val te
             return WallPrefs(
                 layout = j.optString("layout", "auto").takeIf { it in LAYOUTS } ?: "auto",
                 tile = num("tile", TILES), text = num("text", TEXTS), title = num("title", TEXTS),
-                greeting = j.optString("greeting", "on") != "off", random = j.optString("random", "on") != "off", aotd = j.optString("aotd", "on") != "off", menu = num("menu", TEXTS)
+                greeting = j.optString("greeting", "on") != "off", random = j.optString("random", "on") != "off", aotd = j.optString("aotd", "on") != "off", menu = num("menu", TEXTS),
+                under = j.optString("under", "artist").takeIf { it in TileLine.MODES } ?: "artist"
             )
         }
     }

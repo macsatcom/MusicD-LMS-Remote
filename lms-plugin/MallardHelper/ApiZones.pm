@@ -90,7 +90,11 @@ sub _zoneState {
 	my $zone = Plugins::MallardHelper::Zones::zoneStateOut($player, $st, (($client && _pref($client, 'digitalVolumeControl')) // '') eq '0', _radioOn($id));
 	if (my $np = $zone->{now_playing}) {   # the format into its line (lib/quality-routes.js): the player's levelling decides the gain
 		my $fmt = delete $np->{fmt};
-		$np->{format} = Plugins::MallardHelper::Albums::qualityLine({ fmt => $fmt, mode => (0 + ((_pref($client, 'replayGainMode') // 0) || 0)) });
+		# A phone's own player: what the phone really plays (its Opus away, or the file) and the gain Lyrion sent with it — the
+		# server's quality-routes passed it, the port didn't, and an Opus track read "FLAC 16/44.1" (owner, 2 Dec).
+		my $relay = Plugins::MallardHelper::Phones::relayOf($id);
+		my $phone = $relay ? eval { $relay->nowPlaying } : undef;
+		$np->{format} = Plugins::MallardHelper::Albums::qualityLine({ fmt => $fmt, mode => (0 + ((_pref($client, 'replayGainMode') // 0) || 0)), ($phone ? (phone => $phone) : ()) });
 	}
 	$zone->{dstm} = Plugins::MallardHelper::Radio::dstmPresent() ? \1 : \0;   # Mallard's radio button hidden while Lyrion's DSTM is on
 	my $own = Plugins::MallardHelper::Phones::playerFor($Plugins::MallardHelper::Api::VIA) || _ownHere();   # its own player, to the phone it is: named after the phone there too

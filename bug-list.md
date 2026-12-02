@@ -1058,3 +1058,148 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     carries the title and text window Lyrion really sends (it failed on the old code), the parity table holds both sides
     alike, and a stand-in Pitchfork Reviews on a real Lyrion, walked through the server and the plugin three levels deep,
     finds no review text anywhere: *on dev (testing).*
+
+The owner's list of 2 Dec (their numbers in brackets; 12 and 13 were done, 14 — the log rotation, a live file and ten
+archives of 8 MB — was already in place on both the server and the plugin):
+
+73. **[1] ListenBrainz Fresh Releases → Created for you → For You generates nothing; its Genre list is empty.** *Dropped by the owner (2 Dec): the plugin's own settings and the ListenBrainz account's data, not Mallard's.*
+74. **[2] The Shelf's Genres look short under Rock, Metal…** Mallard kept ONE genre per album (its first track's first);
+    fixed with 78: *on dev (testing).*
+75. **[3] ListenBrainz Fresh Releases → Created for you → playlists**: a playlist's cover is a grid of its first four
+    albums' covers, small in the list and large on its page (the album view). Done: the plugin draws each playlist with a
+    branded picture that carries its name, so the MPP names it by that picture (Weekly Jams, Weekly Exploration, Daily
+    Jams; its week and match count under it) and, after the list is read, reads each playlist's own page (24 rows, as a tap
+    would; all at once, 2.5 s at most, kept 6 hours) for its first four albums' covers — the engine's new `more` step, in
+    the server (lib/apps.js, lib/listenbrainzfresh.js coversMore) and the plugin (ApiApps.pm, MppReviews.pm lbfMore). Both
+    apps draw the 2 × 2 in the list and as the page's sleeve; a playlist still being built keeps its picture; its page has
+    no About (its second line isn't an artist): *on dev (testing).*
+76. **[4] An artist's albums in a chosen order** (selectable, or by date). Newest first (the default), Oldest first or A–Z
+    (`/api/artist-albums?sort=`; web artist-sort.js, Mallard ArtistSort + the Discography tab's list), kept on the
+    device: *on dev (testing).*
+77. **[5] The year under album tiles**, as an option — and further optional fields on album grids. Settings → Appearance → Under album tiles, in both apps:
+    Artist (as before), Artist · Year, or Artist · Year · Quality — each only what is known, kept on the device and
+    repainting the tiles on screen at once. Tiles carry their year (albumOut and search, server and plugin). Web
+    `tile-line.js`, Mallard core `TileLine` (one table: lib/tileline.test.js, TileLineTest): *on dev (testing).*
+78. **[6] Every genre of an album** (owner's question: one genre or several? Lyrion keeps several per track, split on
+    ";" — Roon's Style, as Picard writes it; Mallard used one): the Shelf and the Library's Focus see them all, and the
+    album page shows the main genre beside the total time. Each album now carries every genre of its tracks
+    (`genres`, lib/albumgenres.js = AlbumGenres.pm; the plugin reads genre_track for all its tracks), its main genre
+    first: *on dev (testing).*
+79. **[7] Multi-disc albums show split** (a user's screenshots): Mallard shows an album as Lyrion groups it — Mandarin's
+    handling of multi-disc albums to be compared. Lyrion shows them apart too: the ALBUM tag carries the disc. Owner, 2
+    Dec: "auto merge with option to manually unmerge". A disc set (one artist, titles differing only by "(Disc N)",
+    "[CD N]", " - Disc N", "(Disc N) (catalogue)", or "(N)" with its 1 and 2; each disc once) is now joined as a merge
+    by itself (lib/discsets.js = DiscSets.pm), listed under Merged albums; Unmerge writes it to the merges document's
+    `refused`: *on dev (testing).*
+80. **[8] Versions: better disambiguation, and TIDAL's copies missing** (screenshots). A film's music now reads as an
+    edition (Qobuz's "Rush (Music from the Motion Picture Soundtrack)" groups with the library's "Rush"): *on dev
+    (testing).* Then (owner's answers and box-set screenshots, 2 Dec): a remix, a bracket that only repeats
+    the title, an edition with no brackets ("Vol 4 Super Deluxe") and the same title from another year ("Tyr"/"TYR")
+    group too, unless the title is the artist's own name or generic: *on dev (testing).* TIDAL's copies: its search answer is
+    Everything, Playlists, Artists, Albums, Songs, and the one search read only the first three folders and took the
+    Playlists (drawn as album pages) for albums — so TIDAL gave none. Now up to six folders are read and a playlist is never
+    an album (lib/appsearch.js, AppSearch.pm; the one search's TIDAL tiles and Smart Picks' TIDAL finds too); and the
+    library's own TIDAL import is told by the album's id when both say one, so TIDAL's other releases and its explicit or
+    clean twin stay versions: *on dev (testing).*
+81. **[9] Now playing: the artwork's size changes with the track name's length** — fixed to two lines of text.
+82. **[10] Bookmarks**, Roon's logic and style (the Roon build's). The Roon build has none, so Roon's own app (owner, 2 Dec: "Library
+    shortcuts"): a bookmark saves the Library's Focus + sort under a name; a bookmark button beside Focus and Sort opens
+    "Bookmark this view" and the list — a tap reopens the Library as it was, Rename and Delete beside. Both apps; the
+    server keeps them (lib/bookmarks.js, /api/bookmarks; the plugin's Bookmarks.pm, ApiBookmarks.pm, store "bookmarks").
+83. **[11] Tags**, Roon's logic and style (owner, 2 Dec: "Yes, as described"). Mallard keeps its own tags on albums (Lyrion
+    has none): an album's ⋯ → Tags… ticks them (and makes a new one); a selection's Options → Tags… adds or takes one off
+    every album chosen; the side menu's Tags row (owner: under Smart Picks and Bookmarks, both always there) lists each with its count — a tap opens the
+    Library on it, Rename (into another tag merges them) and Delete beside; the Library's Focus has a Tags group, so
+    Dynamic Playlists and bookmarks use them. The server keeps them (lib/tags.js, /api/tags; the plugin's Tags.pm,
+    ApiTags.pm, store "tags", plugin 1.5.24); Mallard's TagsSheet.kt + core Tags.kt draw the same: *on dev (testing).*
+84. **[15] Channel count** in the Library's and the Shelf's Focus. Lyrion knows each track's channels (tag H, tracks.channels):
+    the album's is its first track's, as its format is — swept by the server, read by the plugin — and the Library's
+    Focus has a Channels group (Mono, Stereo, 5.1, 7.1…, both apps, Dynamic Playlists keep it); the Shelf's Formats
+    tiles now say Multichannel (and a stereo DSD album "DSD64 2CH", Mandarin's words): *on dev (testing).*
+85. **[16] Sort by release date, the exact date** (day/month/year), newest or oldest first. Lyrion keeps a year only, and
+    Music & Artist Information has no release date (its album menu is the review and the cover); the date can come from
+    MusicBrainz by the album's release id (Lyrion's tag M), through the one MusicBrainz gate. Done: each album's date is asked of MusicBrainz by
+    its release id in the background (the server's lib/releasedates.js, the plugin's ReleaseDates.pm, one gate, one album
+    at a time) — the album's FIRST release date (its release group's), else that release's own — and kept for good by
+    release id; the Library sorts by Release date (both apps; an album with no date sorts by its year, with neither last)
+    and the album page says the day (web facts line, Mallard's date line, the share card): Then (owner, 2 Dec): Qobuz is the SECOND source — an album MusicBrainz has no date for is
+    asked of Qobuz through the helper's own search (plugin 1.5.25): its Qobuz copy by id, else the same title by the same
+    artist, the earliest day: *on dev (testing).*
+86. **[17] The web page on phones and tablets matches the app, screen by screen** (desktops later): e.g. the app's
+    mini transport is a solid docked bar where the web page floats a pill; the app's Library Focus and Sort are pills
+    at the top right where the web page has text on the left.
+    Part 1 (2 Dec): the docked mini player with its kicker, the bottom row kept on the album page and Now playing,
+    Now playing's spacing (`public/touch-layout.css`, `mt-kicker.js`). Part 2: Library pills + name filter, serif
+    headings on walls and the artist page (`wall-head.js`), Home spacing, Search field size, side menu close. Next:
+    Search as its own screen, the artist page's hero (portrait, Play/Shuffle, tabs), Rescan's Lyrion sub-line.
+    Part 3: search as Mallard's screen (the count under the field, Home's greeting and strip away while results show,
+    the mini player and row away while typing), Rescan library names the Lyrion (`menu-rescan.js`). Part 4: the artist
+    page as ArtistScreen.kt (`artist-page.js`: round portrait, Play and Shuffle, Overview / Discography / About), and
+    Shuffle itself fixed in both apps — play-multi refused kind "shuffle" (server and plugin); now Play Now with
+    Lyrion's song shuffle on first.
+87. **Settings → Artwork & metadata is obsolete** (owner, 2 Dec, two screenshots: the FanArt.tv key "Couldn't save: Not
+    kept in Lyrion"): the Discogs and FanArt.tv keys went with the server (Mallard in Lyrion doesn't use them), so the
+    page is gone from both apps; Review on the share card moved to Appearance, and Mallard's Appearance lost its
+    Colours note (not relevant there): *on dev (testing).*
+88. **Radio stays in the side menu after the radio plugin was removed; drop BETA** (owner, 2 Dec, screenshots): Radio
+    (Mallard's row, the web page's tab) shows only while Lyrion's `radios` lists something; the BETA marks are gone
+    from Apps, Radio and Settings → LMS server → Plugins in both apps: *on dev (testing).*
+89. **Plugin settings pages don't look as they did with Docker** (owner, 2 Dec, Audioscrobbler's page): the server's proxy
+    put the viewport and Mallard's styles INTO each page before the phone saw it; Mallard in Lyrion added them only once
+    the page had loaded, so it was laid out desktop-wide first, and 1 Dec's #settingsRegion rules (to fit Fresh
+    Releases' page) squeezed every form. Those rules are gone (lms-embed-fix.css is the Docker build's again); Mallard's
+    WebView lays the page out at the phone's width from the start (useWideViewPort off) and adds the styles when the
+    page first shows (onPageCommitVisible): *on dev (testing).*
+90. **Settings pages aren't uniform** (owner, 2 Dec): gaps between buttons and switches differ, and buttons are as long as
+    their words. Mallard's settings now draw every row at least 52 tall with its control centred (the extra gaps some
+    pages added between rows are gone), every button one width (96) with short words ("Check", "Back up", "Rescan",
+    "Sign in", "Clear", "Update" — the version stays in the line under it) and every list one width (170, its caret
+    always shown; a long choice ends in "…"). A tap on a list still opens Android's own list: *on dev (testing).*
+92. **An update doesn't open once downloaded** (owner, 2 Dec): since Update Now went through Android's download
+    service (method b) nothing came up when it finished; the owner had to find the file in Files. The browser's download
+    (before) showed its own Open in front of the app. Now, once the download checks out, Android's Downloads opens in
+    front of Mallard (or when Mallard is next on screen) with the file at the top: one tap installs it. Android's
+    Downloads/Files app does the install, never Mallard (no REQUEST_INSTALL_PACKAGES): *on dev (testing).*
+91. **A Discs tab for a set of discs** (owner, 2 Dec, Crossroads: "like versions, multi disc albums need a disc tab to
+    show each disc. Disc 1, Disc 2 etc."): Tracks keeps the whole list; a Discs tab (after Tracks, shown only when the
+    tracks span two discs or more) has pills Disc 1, Disc 2… and the chosen disc's tracks as Tracks draws them, numbered
+    from 1. A merged set's disc is its part's place (the server's and the plugin's albumDetail); a track whose disc isn't
+    said is on the one before it. Web `album-discs.js`, Mallard core `AlbumDiscs` (one table, lib/albumdiscs.test.js and
+    AlbumDiscsTest). Three columns (no tabs) still list every track: *on dev (testing).*
+93. **Plugin settings pages still don't look as they did with Docker** (owner, 2 Dec, five screenshots: Audioscrobbler,
+    Additional Browse Modes, ListenBrainz Fresh Releases, Listening History, Listen Later — text off the right edge, a
+    dark band behind every setting, Save with the page showing past it, Lyrion's chooser at the top). Item 89 put back
+    Docker's CSS, but the cause was elsewhere: the server's proxy never passed on Lyrion's own /slimserver.css,
+    /skin.css and /mobile.css (404), and our look was made without them; straight from Lyrion they load, and with the
+    Material skin skin.css brings mods.css (a block wider than the phone, dark bands, a scroll box, every font forced).
+    Mallard's viewer now answers those three empty before the first layout (core LmsEmbed.blocked), the web app's frames
+    take their links out (lms-embed-fix.js, the same rule), and a plugin's page loses Lyrion's "Server Settings" banner
+    and chooser (Lyrion's own settings keep it). Seen on a real Lyrion 9.2 with Material in the sandbox: *on dev (testing).*
+
+94. **Away, a track stopped and playback stalled ~15 s** (owner, 2 Dec, PRIORITY: "if the app is set to cache five tracks
+    on mobile data, as soon as I start playing an album the plugin plays that album's first track to the phone instantly
+    and caches the rest, Opus or bit-perfect as set — this must work"). Log: Lyrion 1.5.16 couldn't make track 3's Opus
+    ("no Opus for qobuz-16104035", again on every ask); its send-as-made answer had already said 200 and ended with no
+    audio, so the phone's cache-ahead kept that nothing as the WHOLE track ("kept 5"), played it ("no extractor"), and
+    fell back to Lyrion's stream, which stalled. Fixed (plugin 1.5.20, Mallard): the answer never says 200 before there is
+    audio, and is CUT SHORT if the making fails part-way (never ended as if whole); a download is kept only when whole
+    (its stated length, a FLAC beginning as one); a failed making lets the download go and is fetched and made once more;
+    every program's exit and errors are read (a decoder stopping half-way left half a track looking whole), and why goes
+    to the diagnostic log; a streaming track's Opus is made AS IT DOWNLOADS (the first track at once, not after the whole
+    24/192 file); the phone lets go of a kept copy that won't play and caches past a track that fails.
+95. **Now playing said FLAC for a track the phone plays as Opus** (owner, 2 Dec, Metal Church away: "FLAC 16/44.1").
+    The plugin's zone answer never passed what the phone plays (the server's quality-routes did): now "Opus 256 kbps ·
+    24/48 · from FLAC 16/44.1" — what plays, and the file it is made from.
+96. **The Mallard logo is missing from the README and the website** (owner, 2 Dec): put it back on both. The v1.0.90 rewrite
+    dropped docs/mallard-banner.png (the README's head) and docs/mallard-mark.png (the site's hero logo, every page's
+    header mark and its tab icon): both restored from history, the mark the same file as tools/brand/mallard-mark.png.
+97. **A splash screen for Mallard** (owner, 2 Dec): when the app opens, an animated logo for 2.5 s — Lyrion's waveform
+    scrolls in from the left while the brass duck head scrolls in from the right, and they merge into the Mallard mark —
+    so the app can reconnect behind it after sleeping, being unused a while, or an app or plugin update. Settings →
+    Appearance can switch it off. Splash.kt over MainActivity's frame (the app draws and connects beneath it), shown on opening and
+    on coming back after 10 minutes or more away. Owner, 2 Dec, refined: Lyrion's OWN logo (the upload,
+    tools/brand/lyrion-logo.png: waveform and word) scrolls in from the left, the full brass duck from the right; the word
+    merges into the head, the duck's near half fades, leaving half the duck and part of the waveform — the mark. Pieces by
+    `tools/make-icons.py --splash`: splash_lyrion, splash_duck (the mark's half and its mirror — the duck is a face from
+    the front cut down its middle — made solid inside its outline so the word goes INTO the head), splash_wave; it ends on
+    exactly the mark (rendered frame by frame: within 0.6/255).

@@ -145,10 +145,16 @@ sub groupKey  { my $r = shift; Plugins::MallardHelper::Search::artistKey(_artist
 sub copyKey   { my $r = shift; $r->{extid} ? "$r->{extid}" : 'local|' . norm(_titleOf($r)) . '||' . norm(_artistOf($r)) . '|' . (($r->{origYear} || $r->{year} || 0) + 0 || '') }
 sub _edition  { length Plugins::MallardHelper::Albums::baseOf(_titleOf(shift))->{edition} }
 sub _compilation { my $r = shift; ref $r->{kinds} eq 'ARRAY' && grep { $_ eq 'compilation' } @{ $r->{kinds} } }
+# A title one artist can give several records (albumversions.js ambiguous): their own name, or a generic one.
+sub _ambiguous {
+	my $r = shift;
+	my $t = norm(Plugins::MallardHelper::Albums::baseOf(_titleOf($r))->{base});
+	return $Plugins::MallardHelper::Albums::GENERIC{$t} || Plugins::MallardHelper::Search::artistKey($t) eq Plugins::MallardHelper::Search::artistKey(_artistOf($r));
+}
 sub _joins {
 	my ($a, $b) = @_;
 	my ($ya, $yb) = (($a->{year} || 0) + 0, ($b->{year} || 0) + 0);
-	return $ya == $yb || _edition($a) || _edition($b) || (($a->{source} || '') ne ($b->{source} || '') && $ya && $yb && abs($ya - $yb) <= 1);
+	return $ya == $yb || _edition($a) || _edition($b) || (($a->{source} || '') ne ($b->{source} || '') && $ya && $yb && abs($ya - $yb) <= 1) || !_ambiguous($a);
 }
 sub _lossless { my $r = shift; $r->{fmtType} ? ("$r->{fmtType}" !~ $LOSSY) : $r->{quality} ? ("$r->{quality}" !~ /kbps|mp3|aac|ogg|opus/i) : 0 }
 sub _better {   # how good a copy is, best first

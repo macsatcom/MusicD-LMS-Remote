@@ -1,9 +1,66 @@
 # Changelog
 
-What each version of MusicD LMS Remote (the server, its web app and the wall display) and Mallard (the Android remote)
-changed. Work merged into `dev` goes under `## Unreleased` until the owner says to cut a version; then that heading is
+What each version of Mallard changed: Mallard in Lyrion (the plugin, its web app and the wall display; numbered as the
+plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Mallard App (Android). Work merged into `dev` goes under `## Unreleased` until the owner says to cut a version; then that heading is
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
+
+## Unreleased
+
+## v1.5.26
+
+Mallard in Lyrion **v1.5.26** and the Mallard App **v0.6.0**. Update Mallard in Lyrion from Settings → System (or
+Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- **Tags** on albums: from an album's ⋯ menu or a selection. The side menu's Tags lists them; a tap opens the Library on
+  that tag. Focus has a Tags group, so Dynamic Playlists and bookmarks can use them.
+- **Bookmarks**: save the Library's Focus and sort under a name and reopen it in one tap, from the Library or the side
+  menu.
+- **Sort by release date**: the day each album came out, from MusicBrainz, else Qobuz. The album page and share card
+  show it.
+- **Discs tab** on the album page of a multi-disc set.
+- **Disc sets join up by themselves**: "Album (Disc 1)", "(Disc 2)"… become one album. Unmerge keeps them apart.
+- **Channels** in the Library's Focus: Mono, Stereo, 5.1…
+- **Under album tiles** (Settings → Appearance): artist; artist and year; or artist, year and sample rate.
+- **An artist's albums in your order**: newest first, oldest first or A–Z.
+- **ListenBrainz Created for You playlists** show their first four covers.
+- **Opening animation** in the app, while it reconnects to Lyrion. Settings → Appearance turns it off.
+
+### What's changed
+
+- Side menu: Bookmarks and Tags sit under Smart Picks.
+- The web page on phones and tablets matches the app: docked mini player, wall headings, Library buttons, search
+  screen, artist page.
+- An album counts under every genre its tracks carry; the album page shows the main one.
+- Versions group more copies of an album: remixes, soundtracks, editions without brackets.
+- Settings pages are laid out alike. Settings → Artwork & metadata is gone; its share-card review switch is in
+  Appearance.
+- Radio shows only while Lyrion lists radio stations. The Beta marks are gone.
+- Away from home, Now playing says what the phone plays: "Opus 256 kbps · 24/48 · from FLAC 16/44.1".
+
+### What's fixed
+
+- Away from home, a track that failed to convert stalled playback. It is now made again, and an album's first track
+  starts at once.
+- App updates: Update Now opens Android's Downloads when the download is done; one tap installs.
+- Plugin settings pages look as they did with the Docker server.
+- Shuffle on an artist's page.
+- Now playing's artwork no longer changes size with the track name.
+- Versions list TIDAL's copies again.
+- A plugin's album is shown as a library album only when the artist matches too.
+- On a phone, the Library's buttons covered the selection menu.
+- Settings' notes give Lyrion's own addresses for the wall display and the Shelf, not the old server's ports.
+
+## Mallard v0.6.0
+
+- Added - Tags, Bookmarks (both also in the side menu), the Discs tab, sort by release date, Channels in Focus, the line
+  under album tiles, an artist's album order, the opening animation.
+- Changed - Settings pages laid out alike; Artwork & metadata removed; Radio only while Lyrion lists radio; no Beta marks.
+- Changed - Update Now downloads through Android's download service and opens Downloads when done.
+- Fixed - Away from home, playback no longer stalls on a track that failed to convert; a bad cached track is dropped.
+- Fixed - Now playing says Opus when the phone plays Opus; its artwork keeps its size; Shuffle on an artist's page.
 
 ## v1.0.90
 

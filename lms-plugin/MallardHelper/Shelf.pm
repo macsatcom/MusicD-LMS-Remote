@@ -6,6 +6,7 @@ package Plugins::MallardHelper::Shelf;
 # the tiles in their order). lib/plugin-parity.test.js holds them to the server's. Change one, change both.
 
 use strict;
+use Plugins::MallardHelper::AlbumGenres;
 use Plugins::MallardHelper::Fold;
 use Plugins::MallardHelper::Albums;
 use Plugins::MallardHelper::Views;
@@ -34,7 +35,7 @@ sub factsOf {
 	my $streaming = ($al->{source} // '') =~ /^(?:qobuz|tidal)$/ ? 1 : 0;
 	if (!$file && !$al->{fmtRate} && !$al->{fmtBits}) { return $streaming ? [($al->{source} eq 'qobuz' ? 15 : 12), undef, undef, undef, undef, undef, 1, 0] : undef }
 	my $n = sub { my $v = shift; my $x = defined $v ? 0 + $v : 0; $x || undef };
-	return [$file, $n->($al->{fmtRate}), $n->($al->{fmtBits}), undef, undef, undef, $streaming, 0];
+	return [$file, $n->($al->{fmtRate}), $n->($al->{fmtBits}), $n->($al->{fmtChans}), undef, undef, $streaming, 0];   # channels: item 84
 }
 
 sub _jsround { my $x = shift; my $r = int($x); $r += 1 if $x - $r >= 0.5; $r }
@@ -112,7 +113,7 @@ sub fns {
 	my ($favKeys, $labelOf) = @_;
 	require Plugins::MallardHelper::Favourites;
 	my $fav = sub { my ($t, $a) = @_; my $k = Plugins::MallardHelper::Favourites::keyFor($t, $a); defined $k && $favKeys->{$k} };
-	return { genresOf => sub { $_[0]{genre} ? [ $_[0]{genre} ] : [] }, firstOf => sub { $_[0]{sortArtist} || $_[0]{subtitle} || '' },
+	return { genresOf => \&Plugins::MallardHelper::AlbumGenres::genresOf, firstOf => sub { $_[0]{sortArtist} || $_[0]{subtitle} || '' },
 		yearOf => sub { my $y = $_[0]{year}; defined $y && $y =~ /^-?\d+(?:\.\d+)?$/ && $y > 0 ? 0 + $y : undef }, labelOf => $labelOf || sub { undef },
 		formatOf => sub { $_[0]{quality} || undef }, factsOf => \&factsOf, typeOf => sub { $_[0]{kinds} || undef },
 		favOf => sub { my $al = shift; $fav->($al->{title}, $al->{subtitle}) || $fav->($al->{origTitle} || $al->{title}, $al->{origArtist} || $al->{subtitle}) } };

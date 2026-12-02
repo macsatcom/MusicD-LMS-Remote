@@ -119,6 +119,10 @@
   }
   /** @param {any} j */
   function drawList(j) {
+    // the Radio tab only while Lyrion lists radio (owner, 2 Dec: removed the radio plugin, the tab stayed)
+    const radio = tabsEl && tabsEl.querySelector('[data-kind="radio"]');
+    if (radio) radio.classList.toggle("hidden", !(j.radio || []).length);
+    if (kind === "radio" && !(j.radio || []).length) { kind = "app"; if (tabsEl) for (const b of tabsEl.querySelectorAll("[data-kind]")) b.setAttribute("aria-pressed", String(b.dataset.kind === kind)); }
     const list = (kind === "radio" ? j.radio : j.apps) || [];
     body.innerHTML = "";
     if (!list.length) { say(kind === "radio" ? "LMS offers no radio here." : "No apps yet — install plugins in Settings → LMS server → Plugins, then come back."); return; }
@@ -228,6 +232,7 @@
     if (r.kind !== "text") b.tabIndex = 0;
     const src = r.symbol ? "" : imgSrc(r, 120);
     if (r.symbol) b.appendChild(symbol(r.symbol));
+    else if (r.covers && r.covers.length > 1) b.appendChild(mosaic(r.covers, "app-ico"));   // a playlist's first four albums (item 75)
     else if (src && r.glyph && window.Glyph) b.appendChild(window.Glyph.glyphTile(src));   // a plugin's icon, in brass (glyph.js)
     else if (src) { const i = document.createElement("img"); i.className = "app-ico"; i.alt = ""; i.loading = "lazy"; i.src = src; i.onerror = () => i.remove(); b.appendChild(i); }
     if (r.kind === "choice") { const c = document.createElement("span"); c.className = "app-choice" + (r.choice === "checkbox" ? " box" : "") + (r.selected ? " on" : ""); b.appendChild(c); }
@@ -243,6 +248,14 @@
     }
     return b;
   }
+
+  /** A 2x2 of [keys]' covers (a ListenBrainz playlist's, item 75) as one picture, classed [cls]. @param {string[]} keys @param {string} cls */
+  function mosaic(keys, cls) {
+    const m = document.createElement("span"); m.className = cls + " is-mosaic"; m.dataset.mosaic = String(Math.min(4, keys.length));
+    for (const k of keys.slice(0, 4)) { const i = document.createElement("img"); i.alt = ""; i.loading = "lazy"; i.src = `/api/image/${encodeURIComponent(k)}?size=120`; m.appendChild(i); }
+    return m;
+  }
+  window.__coverMosaic = mosaic;
 
   function tile(r) {
     const b = document.createElement("button"); b.type = "button"; b.className = "qb-tile app-tile";
@@ -263,7 +276,7 @@
    * @param {any} r @param {(r: any) => any} [onTap]
    */
   function albumTile(r, onTap = tap) {
-    const t = window.__buildAlbumTile({ title: r.title, subtitle: r.subtitle || "", image_key: r.image_key || null }, () => onTap(r));
+    const t = window.__buildAlbumTile({ title: r.title, subtitle: r.subtitle || "", image_key: r.image_key || null, art: r.covers || [] }, () => onTap(r));
     const items = menuItems(r);
     if (items.length) {
       const m = document.createElement("span"); m.className = "app-tile-more"; m.setAttribute("role", "button"); m.setAttribute("aria-label", "More"); m.innerHTML = MORE;

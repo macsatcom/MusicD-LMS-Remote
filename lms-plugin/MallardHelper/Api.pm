@@ -51,6 +51,8 @@ use Plugins::MallardHelper::ApiTailscale;
 use Plugins::MallardHelper::Listener;
 use Plugins::MallardHelper::Labels;
 use Plugins::MallardHelper::ApiLive;
+use Plugins::MallardHelper::ApiBookmarks;
+use Plugins::MallardHelper::ApiTags;
 use Plugins::MallardHelper::ApiPlayers;
 use Plugins::MallardHelper::ApiPlaylists;
 use Plugins::MallardHelper::ApiRadio;
@@ -84,8 +86,8 @@ my (%GET, %POST, %DELETE, @PATTERNS);
 sub init {
 	$log = shift;
 	%GET = ('status' => \&_status, Plugins::MallardHelper::ApiTailscale::routes(), 'ping' => sub { $_[1]->(200, { ok => \1 }) }, 'music-mount' => sub { $_[1]->(200, { mounted => \0, path => undef }) }, 'search' => \&_search, 'library/albums' => \&_albums, 'library/facets' => \&_facets, 'album' => \&_album,
-		Plugins::MallardHelper::ApiBrowse::routes(), Plugins::MallardHelper::ApiPlaylists::routes(), Plugins::MallardHelper::ApiZones::routes(), Plugins::MallardHelper::ApiSettings::routes(), Plugins::MallardHelper::ApiLive::routes(), Plugins::MallardHelper::ApiRadio::routes(), Plugins::MallardHelper::ApiShelf::routes(), Plugins::MallardHelper::ApiServices::routes(), Plugins::MallardHelper::ApiApps::routes(), Plugins::MallardHelper::ApiListenLater::routes(), Plugins::MallardHelper::AppSearch::routes(), Plugins::MallardHelper::ApiLbForYou::routes(), Plugins::MallardHelper::ApiQobuz::routes(), Plugins::MallardHelper::ApiStreamingLib::routes(), Plugins::MallardHelper::ApiDiscography::routes(), Plugins::MallardHelper::ApiReviews::routes(), Plugins::MallardHelper::ApiArtistInfo::routes(), Plugins::MallardHelper::ApiExtras::routes(), Plugins::MallardHelper::ApiCovers::routes(), Plugins::MallardHelper::ApiLabels::routes(), Plugins::MallardHelper::ApiPitchfork::routes(), Plugins::MallardHelper::ApiSmartPicks::routes(), Plugins::MallardHelper::ApiBackups::routes(), Plugins::MallardHelper::ApiDisplay::routes(), Plugins::MallardHelper::ApiDiagnostics::routes(), Plugins::MallardHelper::ApiLyrion::routes(), Plugins::MallardHelper::SmartDebug::routes(), Plugins::MallardHelper::ApiLmsPlugins::routes(), Plugins::MallardHelper::ApiUpdate::routes(), Plugins::MallardHelper::QobuzDebug::routes(), Plugins::MallardHelper::ApiPhone::routes(), Plugins::MallardHelper::ApiImages::routes());
-	%POST = ('play' => \&_play, Plugins::MallardHelper::ApiTailscale::posts(), Plugins::MallardHelper::ApiPhone::posts(), 'play-multi' => \&_playMulti, 'play-track' => \&_playTrack, 'play-tracks' => \&_playTracks, Plugins::MallardHelper::ApiPlaylists::posts(), Plugins::MallardHelper::ApiWrites::posts(), Plugins::MallardHelper::ApiZones::posts(), Plugins::MallardHelper::ApiFavourites::posts(), Plugins::MallardHelper::ApiPlayers::posts(), Plugins::MallardHelper::ApiSettings::posts(), Plugins::MallardHelper::ApiLive::posts(), Plugins::MallardHelper::ApiRadio::posts(), Plugins::MallardHelper::ApiShare::posts(), Plugins::MallardHelper::ApiApps::posts(), Plugins::MallardHelper::ApiListenLater::posts(), Plugins::MallardHelper::ApiQobuz::posts(), Plugins::MallardHelper::ApiStreamingLib::posts(), Plugins::MallardHelper::ApiLabels::posts(), Plugins::MallardHelper::ApiSmartPicks::posts(), Plugins::MallardHelper::ApiBackups::posts(), Plugins::MallardHelper::ApiDisplay::posts(), Plugins::MallardHelper::ApiDiagnostics::posts(), Plugins::MallardHelper::ApiLyrion::posts(), Plugins::MallardHelper::ApiLmsPlugins::posts(), Plugins::MallardHelper::ApiUpdate::posts());
+		Plugins::MallardHelper::ApiBrowse::routes(), Plugins::MallardHelper::ApiPlaylists::routes(), Plugins::MallardHelper::ApiZones::routes(), Plugins::MallardHelper::ApiSettings::routes(), Plugins::MallardHelper::ApiLive::routes(), Plugins::MallardHelper::ApiBookmarks::routes(), Plugins::MallardHelper::ApiTags::routes(), Plugins::MallardHelper::ApiRadio::routes(), Plugins::MallardHelper::ApiShelf::routes(), Plugins::MallardHelper::ApiServices::routes(), Plugins::MallardHelper::ApiApps::routes(), Plugins::MallardHelper::ApiListenLater::routes(), Plugins::MallardHelper::AppSearch::routes(), Plugins::MallardHelper::ApiLbForYou::routes(), Plugins::MallardHelper::ApiQobuz::routes(), Plugins::MallardHelper::ApiStreamingLib::routes(), Plugins::MallardHelper::ApiDiscography::routes(), Plugins::MallardHelper::ApiReviews::routes(), Plugins::MallardHelper::ApiArtistInfo::routes(), Plugins::MallardHelper::ApiExtras::routes(), Plugins::MallardHelper::ApiCovers::routes(), Plugins::MallardHelper::ApiLabels::routes(), Plugins::MallardHelper::ApiPitchfork::routes(), Plugins::MallardHelper::ApiSmartPicks::routes(), Plugins::MallardHelper::ApiBackups::routes(), Plugins::MallardHelper::ApiDisplay::routes(), Plugins::MallardHelper::ApiDiagnostics::routes(), Plugins::MallardHelper::ApiLyrion::routes(), Plugins::MallardHelper::SmartDebug::routes(), Plugins::MallardHelper::ApiLmsPlugins::routes(), Plugins::MallardHelper::ApiUpdate::routes(), Plugins::MallardHelper::QobuzDebug::routes(), Plugins::MallardHelper::ApiPhone::routes(), Plugins::MallardHelper::ApiImages::routes());
+	%POST = ('play' => \&_play, Plugins::MallardHelper::ApiTailscale::posts(), Plugins::MallardHelper::ApiPhone::posts(), 'play-multi' => \&_playMulti, 'play-track' => \&_playTrack, 'play-tracks' => \&_playTracks, Plugins::MallardHelper::ApiPlaylists::posts(), Plugins::MallardHelper::ApiWrites::posts(), Plugins::MallardHelper::ApiZones::posts(), Plugins::MallardHelper::ApiFavourites::posts(), Plugins::MallardHelper::ApiPlayers::posts(), Plugins::MallardHelper::ApiSettings::posts(), Plugins::MallardHelper::ApiLive::posts(), Plugins::MallardHelper::ApiBookmarks::posts(), Plugins::MallardHelper::ApiTags::posts(), Plugins::MallardHelper::ApiRadio::posts(), Plugins::MallardHelper::ApiShare::posts(), Plugins::MallardHelper::ApiApps::posts(), Plugins::MallardHelper::ApiListenLater::posts(), Plugins::MallardHelper::ApiQobuz::posts(), Plugins::MallardHelper::ApiStreamingLib::posts(), Plugins::MallardHelper::ApiLabels::posts(), Plugins::MallardHelper::ApiSmartPicks::posts(), Plugins::MallardHelper::ApiBackups::posts(), Plugins::MallardHelper::ApiDisplay::posts(), Plugins::MallardHelper::ApiDiagnostics::posts(), Plugins::MallardHelper::ApiLyrion::posts(), Plugins::MallardHelper::ApiLmsPlugins::posts(), Plugins::MallardHelper::ApiUpdate::posts());
 	%DELETE = (Plugins::MallardHelper::ApiWrites::deletes());
 	@PATTERNS = (Plugins::MallardHelper::ApiWrites::patterns(), Plugins::MallardHelper::ApiPlayers::patterns(), Plugins::MallardHelper::ApiImages::patterns(), Plugins::MallardHelper::ApiLabels::patterns(), Plugins::MallardHelper::ApiBackups::patterns(), Plugins::MallardHelper::ApiLyrion::patterns());   # [method, path regex, handler(q, done, captures…)]
 	Slim::Web::Pages->addRawFunction(qr{^/mallard/api/}, \&_handle);   # matched against the whole path, its "/" included (Tie::RegexpHash)
@@ -205,7 +207,7 @@ sub _kept {
 	($memoIx, @memo) = ($ix) if !$memoIx || $memoIx != $ix;
 	my %c = %{ $q || {} }; delete $c{offset}; delete $c{count};
 	my (undef, $prev) = Plugins::MallardHelper::Store::view('plays');
-	my $key = join "\x1f", $what, $CANON->encode(\%c), $prev // 0, Plugins::MallardHelper::ApiLabels::signature($ix), int(time() / 3600);
+	my $key = join "\x1f", $what, $CANON->encode(\%c), $prev // 0, Plugins::MallardHelper::ApiLabels::signature($ix), Plugins::MallardHelper::ReleaseDates::signature(), Plugins::MallardHelper::ApiTags::revision(), int(time() / 3600);
 	my ($hit) = grep { $_->[0] eq $key } @memo;
 	if ($hit) { @memo = ($hit, grep { $_ != $hit } @memo); return $hit->[1] }
 	my $v = $build->();
@@ -218,7 +220,7 @@ sub _albums {
 	my ($q, $done) = @_;
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
-		my $view = _kept($ix, 'view', $q, sub { Plugins::MallardHelper::Views::libraryView($ix, $q, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName) });
+		my $view = _kept($ix, 'view', $q, sub { Plugins::MallardHelper::Views::libraryView($ix, $q, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName, Plugins::MallardHelper::ApiTags::tagsFor()) });
 		my $total = @$view;
 		my $offset = _int($q->{offset}, 0); $offset = 0 if $offset < 0; $offset = $total if $offset > $total;
 		my $count = _int($q->{count}, 60) || 60; $count = 1 if $count < 1; $count = 200 if $count > 200;
@@ -229,7 +231,7 @@ sub _albums {
 
 sub _facets {
 	my ($q, $done) = @_;
-	Plugins::MallardHelper::Index::ready(sub { my $ix = shift; $done->(200, _kept($ix, 'facets', {}, sub { Plugins::MallardHelper::Views::facets($ix, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName) })) });
+	Plugins::MallardHelper::Index::ready(sub { my $ix = shift; $done->(200, _kept($ix, 'facets', {}, sub { Plugins::MallardHelper::Views::facets($ix, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName, Plugins::MallardHelper::ApiTags::tagsFor()) })) });
 }
 
 # ---- an album's page and playing ---------------------------------------------------------------------------------------
@@ -272,8 +274,13 @@ sub _play {
 sub _playMulti {
 	my ($q, $done) = @_;
 	my $offs = $q->{offsets};
+	# Shuffle (an artist's page): Lyrion's own song shuffle switched on BEFORE the load, so it starts anywhere among them —
+	# then played as Play Now (Mallard's ArtistHero sent it, and it was refused as no kind at all).
+	my $shuffle = ($q->{kind} // '') eq 'shuffle';
+	$q = { %$q, kind => 'play_now' } if $shuffle;
 	_playing($q, $done, sub { ref $offs eq 'ARRAY' && @$offs ? 0 : ($done->(400, { error => 'offsets required' }), 1) }, sub {
 		my ($ix, $client, $mode) = @_;
+		Slim::Control::Request::executeRequest($client, ['playlist', 'shuffle', 1]) if $shuffle;
 		my ($first, $queued, $failed) = (1, 0, 0);
 		for my $off (@$offs) {   # the first that RESOLVES plays as asked, the rest append; one that doesn't is counted
 			my $rec = _isNum($off) && $ix->{byOffset}{$off} or do { $failed++; next };

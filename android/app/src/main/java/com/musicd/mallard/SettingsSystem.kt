@@ -57,7 +57,7 @@ private fun ServerUpdateRow(client: () -> ServerClient?) {
     val available = UpdateWords.available(s)
     // the server's update, or in Lyrion the plugin's own (Lyrion downloads it and restarts): core UpdateWords
     SetupRow(UpdateWords.title(s), Modifier, null) {
-        if (available) SetupButton(if (busy) "…" else "Update to " + s!!.optString("latest"), busy, Modifier.clickable(enabled = !busy) {
+        if (available) SetupButton(if (busy) "…" else "Update", busy, Modifier.clickable(enabled = !busy) {
             val c = client() ?: return@clickable
             busy = true
             scope.launch {
@@ -66,7 +66,7 @@ private fun ServerUpdateRow(client: () -> ServerClient?) {
                 busy = false
             }
         })
-        else if (!dev) SetupButton(if (busy) "…" else "Check for updates", busy, Modifier.clickable(enabled = !busy) {
+        else if (!dev) SetupButton(if (busy) "…" else "Check", busy, Modifier.clickable(enabled = !busy) {
             val c = client() ?: return@clickable
             busy = true
             scope.launch {
@@ -89,8 +89,8 @@ private fun AppUpdateRow() {
     LaunchedEffect(Unit) { AppUpdate.lookup(false) }
     val offer = latest?.takeIf { it.newerThan(BuildConfig.VERSION_CODE) }
     SetupRow("Mallard", Modifier, null) {
-        if (offer != null) SetupButton("Update to " + offer.version, false, Modifier.clickable { context.activity()?.let { AppUpdate.installNow(it) } })
-        else SetupButton(if (checking) "Checking…" else "Check for updates", checking, Modifier.clickable(enabled = !checking) {
+        if (offer != null) SetupButton("Update", false, Modifier.clickable { context.activity()?.let { AppUpdate.installNow(it) } })
+        else SetupButton(if (checking) "Checking…" else "Check", checking, Modifier.clickable(enabled = !checking) {
             checking = true
             AppUpdate.lookup(true) { ok ->
                 checking = false

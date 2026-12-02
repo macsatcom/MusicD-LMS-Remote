@@ -127,6 +127,8 @@ internal object MenuKept {
     val tidal = mutableStateOf<String?>(null)
     /** Listening History's plugin is among this player's apps: its row (item 39). */
     val history = mutableStateOf(false)
+    /** Lyrion lists radio for this player: the Radio row (owner, 2 Dec: removed the radio plugin, the row stayed). */
+    val radio = mutableStateOf(true)
     @Volatile private var at = 0L
     @Volatile private var servicesAt = 0L
     @Volatile private var busy = false
@@ -138,9 +140,9 @@ internal object MenuKept {
         if (store != null) return
         store = context.applicationContext
         val j = runCatching { org.json.JSONObject(Store.menuServices(context) ?: return) }.getOrNull() ?: return
-        qobuz.value = j.optString("qobuz").ifEmpty { null }; tidal.value = j.optString("tidal").ifEmpty { null }; history.value = j.optBoolean("history")
+        qobuz.value = j.optString("qobuz").ifEmpty { null }; tidal.value = j.optString("tidal").ifEmpty { null }; history.value = j.optBoolean("history"); radio.value = j.optBoolean("radio", true)
     }
-    private fun save() = store?.let { Store.setMenuServices(it, org.json.JSONObject().put("qobuz", qobuz.value ?: "").put("tidal", tidal.value ?: "").put("history", history.value).toString()) }
+    private fun save() = store?.let { Store.setMenuServices(it, org.json.JSONObject().put("qobuz", qobuz.value ?: "").put("tidal", tidal.value ?: "").put("history", history.value).put("radio", radio.value).toString()) }
 
     suspend fun refresh(c: ServerClient, force: Boolean = false) {
         val now = System.currentTimeMillis()
@@ -158,7 +160,7 @@ internal object MenuKept {
                     // Qobuz and TIDAL, while the server's plugin is there and signed in (the page's /api/services), under their own names
                     if (!services) launch { withContext(Dispatchers.IO) { runCatching { c.services() } }.getOrNull()?.let { s -> qobuz.value = s.firstOrNull { it.tag == "qobuz" && it.usable }?.name; tidal.value = s.firstOrNull { it.tag == "tidal" && it.usable }?.name; services = true } }
                     // The plugins the rows open (MenuStandIns); none listed is Lyrion starting, not "none"
-                    if (!apps) launch { withContext(Dispatchers.IO) { runCatching { c.apps(NativeShell.zone) } }.getOrNull()?.takeIf { it.apps.isNotEmpty() }?.let { MenuStandIns.set(it); history.value = it.app(AppList.LISTENING_HISTORY) != null; apps = true } }
+                    if (!apps) launch { withContext(Dispatchers.IO) { runCatching { c.apps(NativeShell.zone) } }.getOrNull()?.takeIf { it.apps.isNotEmpty() }?.let { MenuStandIns.set(it); history.value = it.app(AppList.LISTENING_HISTORY) != null; radio.value = it.radio.isNotEmpty(); apps = true } }
                 }
                 if (services && apps) break
                 kotlinx.coroutines.delay(3_000)
@@ -188,6 +190,8 @@ internal fun menuTap(nav: NavHostController, what: String, context: android.cont
         "pitchfork" -> MenuStandIns.app(AppList.PITCHFORK_REVIEWS)?.let { overHome(nav, ShellRoute.appMenu(it.go, it.name, z)) } ?: overHome(nav, ShellRoute.pitchfork("", z))
         "picks" -> overHome(nav, ShellRoute.picks(z))
         "merges" -> overHome(nav, CollectionRoute.merges(z))
+        "tags" -> TagsAsk.list()
+        "bookmarks" -> TagsAsk.bookmarks.value = true
         "liveplaylists" -> overHome(nav, CollectionRoute.livePlaylists(z))
         "playlists" -> overHome(nav, CollectionRoute.playlists(z))
         "settings" -> overHome(nav, ShellRoute.settings())
@@ -254,7 +258,7 @@ private fun MenuHead() {
 
 /**
  * The list, as the web app's menu (public/index.html), in the owner's order (bug-list item 39): the services, Smart Picks,
- * Listening History, Pitchfork, the playlists; then what shows only when needed (Labels while on, Merged albums once an
+ * Bookmarks, Tags (owner, 2 Dec), Listening History, Pitchfork, the playlists; then what shows only when needed (Labels while on, Merged albums once an
  * album is), Apps and Radio; Rescan; Settings. Home, Random albums and Favourites are Home's and the bottom bar's; Import
  * a playlist is at the Playlists screen's top right; the Shelf is the bottom bar's (item 37).
  */
@@ -264,14 +268,17 @@ private fun MenuList(lms: String, features: Features, qobuz: String?, tidal: Str
         if (qobuz != null) MenuItem(Modifier.clip(ITEM).clickable { onItem("qobuz") }, R.drawable.mn_qobuz, qobuz)
         if (tidal != null) MenuItem(Modifier.clip(ITEM).clickable { onItem("tidal") }, R.drawable.mn_tidal, tidal)
         if (features.on("smartPicks")) MenuItem(Modifier.clip(ITEM).clickable { onItem("picks") }, R.drawable.mn_picks, "Smart Picks")
+        // Bookmarks, then Tags (owner, 2 Dec: under Smart Picks; items 82, 83): each a sheet over whatever is on screen
+        MenuItem(Modifier.clip(ITEM).clickable { onItem("bookmarks") }, R.drawable.mn_bookmarks, "Bookmarks")
+        MenuItem(Modifier.clip(ITEM).clickable { onItem("tags") }, R.drawable.mn_tags, "Tags")
         if (history) MenuItem(Modifier.clip(ITEM).clickable { onItem("history") }, R.drawable.mn_history, "Listening History")
         MenuItem(Modifier.parity("menu.pitchfork", Contract.label("menu.pitchfork")).clip(ITEM).clickable { onItem("pitchfork") }, R.drawable.mn_pitchfork, Contract.label("menu.pitchfork"))
         MenuItem(Modifier.clip(ITEM).clickable { onItem("playlists") }, R.drawable.mn_playlists, "Playlists")
         MenuItem(Modifier.clip(ITEM).clickable { onItem("liveplaylists") }, R.drawable.mn_live, "Dynamic Playlists")
         if (features.on("labels")) MenuItem(Modifier.clip(ITEM).clickable { onItem("labels") }, R.drawable.mn_labels, "Labels")
         if (features.merged) MenuItem(Modifier.clip(ITEM).clickable { onItem("merges") }, R.drawable.mn_merged, "Merged albums")
-        MenuItem(Modifier.clip(ITEM).clickable { onItem("apps") }, R.drawable.mn_apps, "Apps", beta = true)
-        MenuItem(Modifier.clip(ITEM).clickable { onItem("radio") }, R.drawable.np_device, "Radio", beta = true)
+        MenuItem(Modifier.clip(ITEM).clickable { onItem("apps") }, R.drawable.mn_apps, "Apps")
+        if (MenuKept.radio.value) MenuItem(Modifier.clip(ITEM).clickable { onItem("radio") }, R.drawable.np_device, "Radio")   // while Lyrion lists radio
         MenuSep()
         MenuItem(Modifier.parity("menu.rescan", Contract.label("menu.rescan")).clip(ITEM).clickable(onClick = onRescan), R.drawable.mn_rescan, Contract.label("menu.rescan"), lms)
         MenuSep()
@@ -290,13 +297,12 @@ private val ITEM = RoundedCornerShape(10.dp)
 
 /** An item: its icon (22, in the brass) and its [word] (15), 12 all round, 14 between; its line under the word if it has one. */
 @Composable
-private fun MenuItem(modifier: Modifier, icon: Int, word: String, sub: String = "", beta: Boolean = false) {
+private fun MenuItem(modifier: Modifier, icon: Int, word: String, sub: String = "") {
     Row(modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(word, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 1)
-                if (beta) BetaTag()   // plugins are a work in progress (BetaTag.kt)
             }
             if (sub.isNotEmpty()) Text(sub, Modifier.parity("menu.rescan-sub"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 15.6.sp)
         }

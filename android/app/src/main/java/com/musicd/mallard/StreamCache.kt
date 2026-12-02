@@ -49,6 +49,9 @@ object StreamCache {
         len > 0 && sc.isCached(key, 0, len)
     }.getOrDefault(false)
 
+    /** The track under [key] let go: a copy that wouldn't play is never played again from here (fetched afresh). */
+    fun remove(c: Context, key: String) { runCatching { get(c).removeResource(key) }.onFailure { Log.w(TAG, "couldn't let $key go", it) } }
+
     fun usedBytes(c: Context): Long = runCatching { get(c).cacheSpace }.getOrDefault(0L)
 
     /** Everything removed (tracks being written just now are left to finish). */

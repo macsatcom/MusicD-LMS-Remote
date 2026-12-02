@@ -25,11 +25,11 @@ use constant KEEP_BEFORE => 3;
 use constant APP => 'musicd-lms-remote';
 our @STATE = ('lms-settings.json', 'favourites.json', 'album-edits.json', 'album-merges.json', 'live-playlists.json', 'labels-override.json',
 	'radio-zones.json', 'plays.json', 'smart-picks.json', 'album-versions.json', 'cache/albumart.json',
-	'home-picks.json', 'cache/labels-merges.json', 'cache/labels-cache.json');   # lib/backup.js STATE: the move carries them
+	'home-picks.json', 'cache/labels-merges.json', 'cache/labels-cache.json', 'bookmarks.json', 'tags.json');   # lib/backup.js STATE: the move carries them
 our %DOC = ('lms-settings.json' => 'settings', 'favourites.json' => 'favourites', 'album-edits.json' => 'album-edits', 'album-merges.json' => 'album-merges',
 	'live-playlists.json' => 'live-playlists', 'labels-override.json' => 'labels-override', 'radio-zones.json' => 'radio-zones', 'plays.json' => 'plays',
 	'smart-picks.json' => 'smart-picks', 'album-versions.json' => 'album-versions', 'home-picks.json' => 'home-picks',
-	'cache/labels-merges.json' => 'labels-merges', 'cache/labels-cache.json' => 'labels-cache');
+	'cache/labels-merges.json' => 'labels-merges', 'cache/labels-cache.json' => 'labels-cache', 'bookmarks.json' => 'bookmarks', 'tags.json' => 'tags');
 my @SECRET = qw(host port username password discogsToken fanartKey youtubeKey backupLast);   # lib/pluginstore.js KEEP: never in the store
 my $ID_RE = qr/^mallard-backup-([0-9]{8}-[0-9]{6})(?:-([0-9]+))?-(manual|scheduled|uploaded|before)\z/;
 my $json = JSON::XS->new->canonical;

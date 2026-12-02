@@ -27,8 +27,9 @@
   }
 
   /** Open [r], a plugin's album row, as the album page. @param {any} r */
+  // a playlist with its albums' covers (ListenBrainz's, item 75): its 2x2 as the sleeve, and no About (its second line isn't an artist)
   w.__openAppAlbum = (r) => w.__openAlbum({ app: r, token: r.go, title: r.title || "", subtitle: r.subtitle || "", image_key: r.image_key || null,
-    year: r.year || null, can_queue: !!r.add, about_artist: aboutArtist(r.subtitle) }, { source: "apps" });
+    covers: r.covers && r.covers.length > 1 ? r.covers : null, year: r.year || null, can_queue: !!r.add, about_artist: r.covers && r.covers.length > 1 ? "" : aboutArtist(r.subtitle) }, { source: "apps" });
 
   /**
    * The artist its About is looked up by (the album's review, through /api/album/extras as a library album's): the

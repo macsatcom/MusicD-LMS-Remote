@@ -206,7 +206,7 @@ sub _browse {
 			my $shape = Plugins::MallardHelper::QobuzMenu::browseShape($r, $start);
 			Plugins::MallardHelper::Index::ready(sub {
 				my $ix = shift;
-				my $byName = sub { $ix ? Plugins::MallardHelper::Browse::findRecordByName($ix, @_) : undef };
+				my $byName = sub { $ix ? Plugins::MallardHelper::Browse::findAlbumByName($ix, @_) : undef };
 				my @items = map { $_->{kind} eq 'album'
 					? +{ kind => 'album', token => put($_->{play}, $_->{add}, $_->{favItemId}), title => $_->{title}, subtitle => $_->{artist}, source => 'qobuz', image_key => imageKey($_->{image}),
 						can_queue => ($_->{add} ? \1 : \0), can_favorite => (defined $_->{favItemId} ? \1 : \0), fav_key => (_t($_->{favItemId}) ? $_->{favItemId} : undef),

@@ -92,6 +92,7 @@ internal fun LibraryScreen(viewQuery: String, prefs: WallPrefs, zoneId: String, 
     val room = followRoom(zone, client)
     var focusOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
+    var marksOpen by remember { mutableStateOf(false) }   // the Library's bookmarks (item 82)
     var facets by remember { mutableStateOf<Facets?>(null) }
     // A view that comes with a name filter shows it in its field, to see and clear (item 338).
     var filtering by rememberSaveable { mutableStateOf(view.prefix.isNotEmpty()) }
@@ -173,7 +174,7 @@ internal fun LibraryScreen(viewQuery: String, prefs: WallPrefs, zoneId: String, 
         // Top right: the ⋯ while albums are picked; the filter's field while filtering; else Focus and Sort.
         if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, ::act, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks)
         else if (filtering) FilterField(typed, { typed = it }, onClear = { if (typed.isEmpty()) { filtering = false; change(view.copy(prefix = "")) } else typed = "" })
-        else LibraryPills(view.focusCount, onFocus = { focusOpen = true }, onSort = { sortOpen = true })
+        else LibraryPills(view.focusCount, onFocus = { focusOpen = true }, onSort = { sortOpen = true }, onBookmarks = { marksOpen = true })
         Column(Modifier.align(Alignment.BottomCenter)) {
             MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
             if (selecting && picks.isEmpty()) SelectBar(onCancel = { selecting = false })
@@ -193,6 +194,7 @@ internal fun LibraryScreen(viewQuery: String, prefs: WallPrefs, zoneId: String, 
         if (naming) NameDialog(if (editing != null) "Rename this Dynamic Playlist" else "Name this Dynamic Playlist", editing?.name ?: LiveSaves.suggest(view),
             onCancel = { naming = false }) { name -> naming = false; if (name.isBlank()) toast("Give it a name first") else saveLive(name) }
         // A sort chosen closes the sheet; the one on, tapped again, reverses in place (Random reshuffles and closes), as the page's.
+        if (marksOpen) BookmarksSheet(view, client, onOpen = { v -> marksOpen = false; change(v.copy(prefix = "")) }, onClose = { marksOpen = false })
         if (sortOpen) SortSheet(view, onChoose = { id -> val same = id == view.sort; val v = view.choose(id); change(v); if (!same || !v.sortOption.hasDir) sortOpen = false }, onClose = { sortOpen = false })
     }
 }

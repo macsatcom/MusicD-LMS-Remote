@@ -84,12 +84,13 @@ data class LibraryView(
 
     companion object {
         /** The facets, in the sheet's order: MusicD LMS Remote's own (libFacetDefs in index.js). */
-        val FACET_IDS = listOf("genre", "source", "decade", "label", "format", "rate", "bits", "letter", "added")
+        val FACET_IDS = listOf("genre", "tag", "source", "decade", "label", "format", "rate", "bits", "chan", "letter", "added")   // chan: channels (item 84), tag: Mallard's tags (item 83)
         val SORTS = listOf(
             Sort("album", "Album name", "asc", "A → Z", "Z → A"),
             Sort("artist", "Artist", "asc", "A → Z", "Z → A"),
             Sort("genre", "Genre", "asc", "A → Z", "Z → A"),
             Sort("year", "Release year", "desc", "Oldest first", "Newest first", "undated albums last"),
+            Sort("released", "Release date", "desc", "Oldest first", "Newest first", "the day it came out, from MusicBrainz, else Qobuz (else its year); undated albums last"),   // item 85
             Sort("added", "Date added", "desc", "Oldest first", "Newest first", "when LMS first added the album's tracks"),
             Sort("plays", "Most played", "desc", "Least played first", "Most played first", "from about 13 months of plays this server has seen"),
             Sort("lastplayed", "Last played", "desc", "Longest ago first", "Most recent first", "from about 13 months of plays this server has seen"),

@@ -72,7 +72,7 @@ internal fun WideHead(a: Album, cover: ImageBitmap?, extras: AlbumExtras?, onPag
                     color = dim, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        val facts = listOfNotNull(extras?.date()?.ifEmpty { null } ?: a.album.year?.toString(), a.album.quality, albumLength(a.tracks).ifEmpty { null })
+        val facts = listOfNotNull(extras?.date()?.ifEmpty { null } ?: a.album.year?.toString(), a.album.quality, albumLength(a.tracks).ifEmpty { null }, a.genres.firstOrNull())   // + its main genre (item 78)
         if (facts.isNotEmpty()) Text(facts.joinToString(" · ").uppercase(), Modifier.parity("album.facts").padding(top = 8.dp), color = paletteColor(Palette.TEXT_FAINT),
             fontSize = 12.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.1.em)
         HeadNotes(a, onDisc)

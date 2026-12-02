@@ -27,10 +27,10 @@ class LibraryClient(private val get: (String) -> JSONObject) {
     /** What the share card says (ShareCard.kt), from the same answer. */
     fun shareCard(title: String, artist: String): CardFields = CardFields.parse(get("/api/album/extras?title=" + enc(title) + "&artist=" + enc(artist)))
 
-    /** An artist's albums: their own, and those they are on. */
-    fun artistAlbums(artist: String): ArtistAlbums {
+    /** An artist's albums: their own, and those they are on, in [sort]'s order (ArtistSort; item 76). */
+    fun artistAlbums(artist: String, sort: String = ArtistSort.DEFAULT): ArtistAlbums {
         val (name, _) = ArtistAct.parse(artist)
-        return ArtistAlbums.parse(get("/api/artist-albums?artist=" + enc(name)))
+        return ArtistAlbums.parse(get("/api/artist-albums?artist=" + enc(name) + "&sort=" + enc(sort)))
     }
 
     fun search(query: String): SearchResults = SearchResults.parse(get("/api/search?q=" + enc(query) + "&limit=60"))

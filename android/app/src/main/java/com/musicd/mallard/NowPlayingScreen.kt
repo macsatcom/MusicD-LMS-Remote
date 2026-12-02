@@ -136,7 +136,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                 Column(Modifier.fillMaxWidth().widthIn(max = 460.dp).padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     // The page's lines: the track at 27px in 1.15, its artists at 18 and the album at 14 in their own, the badge's 12 in 1.2 (Type.kt).
                     Text(v.title, Modifier.parity("now-playing.track").padding(top = 6.dp).lineBox(27.sp, 31.05.sp), fontSize = 27.sp, fontWeight = FontWeight.Bold, lineHeight = 31.05.sp, letterSpacing = (-0.01).em,
-                        color = white, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                        color = white, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)   // ALWAYS two lines (item 81): the art never resizes
                     // The artists as the page links them, in the page's quiet white: each with a page of their own a tap away, the rest plain.
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
                         // MusicD LMS sends the artist line only: split as the server splits it, each one a link to their page.

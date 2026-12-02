@@ -63,7 +63,7 @@ sub _artistAlbums {
 				push @ids, map { "$_->{id}" } @{ $albums->getResult('albums_loop') || [] };
 			}
 		}
-		$done->(200, Plugins::MallardHelper::Browse::artistAlbums($ix, $artist, \@ids));
+		$done->(200, Plugins::MallardHelper::Browse::artistAlbums($ix, $artist, \@ids, _one($q->{sort})));   # item 76: the owner's order
 	});
 }
 
@@ -185,7 +185,11 @@ sub _more {
 sub _merges {
 	my ($q, $done) = @_;
 	my ($doc) = Plugins::MallardHelper::Store::view('album-merges');
-	Plugins::MallardHelper::Index::ready(sub { my $ix = shift; $done->(200, Plugins::MallardHelper::Browse::mergesList($doc, $ix ? $ix->{records} : undef)) });
+	Plugins::MallardHelper::Index::ready(sub {
+		my $ix = shift;
+		my $rows = ref $doc eq 'ARRAY' ? $doc : ref $doc eq 'HASH' && ref $doc->{entries} eq 'ARRAY' ? $doc->{entries} : [];
+		$done->(200, Plugins::MallardHelper::Browse::mergesList({ entries => [ @$rows, @{ ($ix && $ix->{autoMerges}) || [] } ] }, $ix ? $ix->{records} : undef));   # + the disc sets joined by themselves
+	});
 }
 
 sub _searchStatus {

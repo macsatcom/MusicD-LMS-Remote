@@ -28,6 +28,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -290,7 +292,7 @@ private fun SortRows(sorts: List<LibraryView.Sort>, sort: String, dir: String, d
  * "Sort ⌄"; each a tap to its sheet.
  */
 @Composable
-internal fun BoxScope.LibraryPills(focus: Int, onFocus: () -> Unit, onSort: () -> Unit) {
+internal fun BoxScope.LibraryPills(focus: Int, onFocus: () -> Unit, onSort: () -> Unit, onBookmarks: () -> Unit = {}) {
     val pill = Modifier.height(32.dp).clip(RoundedCornerShape(999.dp)).background(MaterialTheme.colorScheme.primary)
     Row(Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.parity("library.focus", if (focus == 0) Contract.label("library.focus") else Contract.label("library.focus", if (focus == 1) 1 else 2, focus.toString())).then(pill)
@@ -303,6 +305,10 @@ internal fun BoxScope.LibraryPills(focus: Int, onFocus: () -> Unit, onSort: () -
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Text("Sort", color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.W600)
             Text("⌄", color = MaterialTheme.colorScheme.onPrimary, fontSize = 13.sp, lineHeight = 13.sp, fontWeight = FontWeight.W600)
+        }
+        // The Library's bookmarks (item 82): a round brass pill after Sort, its glyph in the charcoal (the page's .lib-ctl-bookmarks).
+        androidx.compose.foundation.layout.Box(Modifier.parity("library.bookmarks").then(pill).size(32.dp).clickable(onClick = onBookmarks), contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.lib_bookmark), contentDescription = "Bookmarks", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
         }
     }
 }

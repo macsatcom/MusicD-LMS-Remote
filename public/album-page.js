@@ -29,16 +29,28 @@
   }
 
   /**
-   * The facts line, as Mallard's CentredFacts: the year, the rate (hi-res marked) and the whole length, each only when
-   * known. @param {any} album /api/album's album @param {any[]} tracks its tracks
+   * The facts line, as Mallard's CentredFacts: the year, the rate (hi-res marked), the whole length and the main genre,
+   * each only when known. @param {any} album /api/album's album @param {any[]} tracks its tracks
    * @returns {{ text: string, q?: boolean }[]} the parts in order; q marks the rate's chip
    */
+  /** A release date as the facts line writes it: "20 Nov 2006", "Nov 2006", "2006"; "" when there is none. */
+  function dateText(/** @type {any} */ raw) {
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const m = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(String(raw || ""));
+    if (!m) return "";
+    const mo = m[2] ? Number(m[2]) : 0, d = m[3] ? Number(m[3]) : 0;
+    if (mo < 1 || mo > 12) return m[1];
+    return (d >= 1 && d <= 31 ? d + " " : "") + MONTHS[mo - 1] + " " + m[1];
+  }
+
   function facts(album, tracks) {
     const out = [];
-    if (album && album.year) out.push({ text: String(album.year) });
+    if (album && (album.released || album.year)) out.push({ text: dateText(album.released) || String(album.year) });   // the day it came out (item 85), else its year
     if (album && album.quality) out.push({ text: String(album.quality), q: true, hires: !!album.hires });
     const secs = (tracks || []).reduce((n, t) => n + (Number(t.length) > 0 ? Number(t.length) : 0), 0);
     if (secs > 0) out.push({ text: clock(secs) });
+    const genre = album && (album.genre || (Array.isArray(album.genres) && album.genres[0]));   // its main genre, beside the time (item 78)
+    if (genre) out.push({ text: String(genre) });
     return out;
   }
 
@@ -137,6 +149,14 @@
 
   w.__albumOpening = (/** @type {any} */ album, /** @type {boolean} */ other) => {
     cur = other ? null : { album, lead: "", more: null, bio: false };
+    // a playlist's sleeve is its first four albums' covers (ListenBrainz's, item 75: apps-browser.js __coverMosaic)
+    const art = modal.querySelector(".modal-art"), was = art && art.querySelector(".modal-mosaic");
+    if (was) was.remove();
+    if (art && album && Array.isArray(album.covers) && album.covers.length > 1 && w.__coverMosaic) {
+      const m = w.__coverMosaic(album.covers, "modal-mosaic");
+      m.querySelectorAll("img").forEach((i) => { i.src = i.src.replace(/size=120$/, "size=400"); });
+      art.appendChild(m);
+    }
     setTab("tracks");
     $("album-facts").textContent = "";
     $("album-about-head").textContent = "";

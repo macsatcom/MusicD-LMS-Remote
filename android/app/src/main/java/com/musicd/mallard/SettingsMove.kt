@@ -52,7 +52,7 @@ internal fun MoveRow(client: () -> ServerClient?) {
                 busy = false
             }
         })
-        else if (!s.ready) SetupButton(if (busy) "…" else "Add to Lyrion", busy, Modifier.clickable(enabled = !busy) {
+        else if (!s.ready) SetupButton(if (busy) "…" else "Add", busy, Modifier.clickable(enabled = !busy) {
             val c = client() ?: return@clickable
             busy = true
             scope.launch {

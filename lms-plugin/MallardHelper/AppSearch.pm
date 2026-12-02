@@ -30,7 +30,7 @@ sub _int { my $v = shift; Plugins::MallardHelper::JS::isNum($v) && $v == int($v)
 
 # What opens a list (not an album page, not the library's album), what is an album, a list that is mostly albums.
 sub opens { my $r = shift; ($r->{kind} eq 'node' || $r->{kind} eq 'playable') && _t($r->{go}) && !_t($r->{album_page}) && !_t($r->{album}) ? 1 : 0 }
-sub isAlbum { my $r = shift; ref $r eq 'HASH' && !_t($r->{line}) && (_t($r->{album_page}) || (ref $r->{album} eq 'HASH' && _int($r->{album}{offset}))) ? 1 : 0 }
+sub isAlbum { my $r = shift; ref $r eq 'HASH' && !_t($r->{line}) && Plugins::MallardHelper::JS::str($r->{url} // '') !~ /playlist/i && (_t($r->{album_page}) || (ref $r->{album} eq 'HASH' && _int($r->{album}{offset}))) ? 1 : 0 }
 sub mostlyAlbums { my $rows = shift; my $all = grep { !_t($_->{line}) } @$rows; my $a = grep { isAlbum($_) } @$rows; $a > 0 && $a >= $all * 0.6 ? 1 : 0 }
 sub isSearchWord { my $s = shift; Plugins::MallardHelper::JS::str($s // '') =~ $SEARCH_WORD ? 1 : 0 }
 
@@ -61,13 +61,13 @@ sub _searchRow {
 	});
 }
 
-# The album folder of an answer that is folders (the first of three whose rows are mostly albums), to [cb]: { title, go, rows } or undef.
+# The album folder of an answer that is folders (the first of six whose rows are mostly albums; never a playlist's), to [cb]: { title, go, rows } or undef.
 sub _peek {
 	my ($menu, $pid, $cb) = @_;
 	my $rows = ($menu && $menu->{rows}) || [];
 	return $cb->(undef) if mostlyAlbums($rows);   # the albums are the answer itself
 	my @folders = grep { opens($_) } @$rows;
-	splice @folders, 3 if @folders > 3;
+	splice @folders, 6 if @folders > 6;   # TIDAL's Albums is its answer's fourth folder (item 80)
 	my $next; $next = sub {
 		my $f = shift @folders or do { undef $next; return $cb->(undef) };
 		_browse($f->{go}, $pid, 24, sub {

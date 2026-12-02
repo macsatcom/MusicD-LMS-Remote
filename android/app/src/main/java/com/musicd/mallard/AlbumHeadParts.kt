@@ -56,6 +56,9 @@ internal fun MoreMenu(a: Album, onPlay: (String, String) -> Unit, onPage: (Strin
                 onClick = { open = false; onPlay("play_next", "Playing next") })
             if (a.album.offset >= 0) DropdownMenuItem(text = { Text("Add to playlist", fontSize = 15.sp, lineHeight = 21.sp) }, contentPadding = PaddingValues(10.dp),
                 onClick = { open = false; PlaylistAdd.open(com.musicd.mallard.client.PlaylistAdds.albums(listOf(a.album.offset)), com.musicd.mallard.client.PlaylistAdds.describeAlbums(1)) })
+            // Mallard's own tags (item 83; the page's tags.js): its tags ticked, a new one made
+            if (a.album.offset >= 0) DropdownMenuItem(text = { Text("Tags…", fontSize = 15.sp, lineHeight = 21.sp) }, contentPadding = PaddingValues(10.dp),
+                onClick = { open = false; TagsAsk.album(a.album.offset, a.album.title, a.album.subtitle) })
             // Listen Later's two lists (its plugin, while LMS has it: ListenLater in core; the web's listen-later.js)
             if (onListenLater != null && a.album.offset >= 0) for ((list, words) in com.musicd.mallard.client.ListenLater.LISTS)
                 DropdownMenuItem(text = { Text(words, fontSize = 15.sp, lineHeight = 21.sp) }, contentPadding = PaddingValues(10.dp), onClick = { open = false; onListenLater(list) })

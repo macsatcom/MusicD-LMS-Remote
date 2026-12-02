@@ -23,6 +23,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     private lateinit var reach: ServerReach
+    private var frame: FrameLayout? = null
 
     /** The server looked for now, not at the next look (the "can't reach the server" banner's Try again). */
     fun lookForServer() { if (::reach.isInitialized) reach.lookNow() }
@@ -46,6 +47,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
         root.addView(NativeShell.attach(this), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         Insets.pad(root)
         setContentView(root)
+        frame = root
+        Splash.show(this, root)   // the opening animation over the app, which finds Lyrion beneath it (item 97)
         AppLog.line("APP", "the app's screen made")
         AppLog.trace.reset()
         window.addOnFrameMetricsAvailableListener({ _, m, _ ->
@@ -74,7 +77,9 @@ class MainActivity : androidx.activity.ComponentActivity() {
     override fun onResume() {
         super.onResume()
         NativeShell.onScreen.value = true
+        AppUpdate.resumed(this)
         if (!::reach.isInitialized) return
+        if (Splash.dueOnResume()) frame?.let { Splash.show(this, it) }   // back after a while away: it reconnects behind the animation
         AppLog.onScreenAt = SystemClock.elapsedRealtime()
         AppLog.line("APP", "on screen")
         reach.resumed()
@@ -84,6 +89,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     override fun onPause() {
+        AppUpdate.paused()
+        Splash.paused()
         NativeShell.onScreen.value = false
         AppLog.line("APP", "off screen")
         if (::reach.isInitialized) { reach.paused(); Away.paused(); LocalMusic.foreground(this, false) }

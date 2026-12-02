@@ -13,6 +13,7 @@ package Plugins::MallardHelper::ApiWrites;
 # at, so two writers can't both win; the index is then rebuilt and the answer read from it.
 
 use strict;
+use Plugins::MallardHelper::DiscSets;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Layers;
 use Plugins::MallardHelper::Store;
@@ -47,6 +48,14 @@ sub _conflict { $_[0]->(409, { error => 'Your library changed at the same moment
 
 sub _doc { my ($name, $empty) = @_; my ($d, $rev) = Plugins::MallardHelper::Store::doc($name); (ref $d eq 'HASH' ? $d : $empty, $rev) }
 sub _mergeRows { my $d = shift; ref $d eq 'ARRAY' ? $d : ref $d eq 'HASH' && ref $d->{entries} eq 'ARRAY' ? $d->{entries} : [] }
+# The merges document with [rows] as its entries, its `refused` (disc sets the owner unmerged, DiscSets.pm) kept.
+sub _mergesDoc { my ($d, $rows, $refused) = @_; return +{ entries => $rows, refused => $refused || (ref $d eq 'HASH' && ref $d->{refused} eq 'ARRAY' ? $d->{refused} : []) } }
+# A disc set joined by itself, from the index ([ix]), as an owner's merge (renamed: it is the owner's now).
+sub _autoMerge {
+	my ($ix, $id) = @_;
+	my ($a) = grep { $_->{id} eq $id } @{ ($ix && $ix->{autoMerges}) || [] };
+	return $a;
+}
 
 sub _edit {
 	my ($q, $done) = @_;
@@ -85,9 +94,14 @@ sub _write {
 			my ($mdoc, $mrev) = Plugins::MallardHelper::Store::doc('album-merges');
 			my $rows = _mergeRows($mdoc);
 			my ($m) = grep { $_->{id} eq $rec->{mergeId} } @$rows;
+			if (!$m && (my $a = _autoMerge($ix, $rec->{mergeId}))) {   # renaming a disc set joined by itself makes it the owner's merge
+				$m = { %$a, id => 'm_' . _base36(int(time() * 1000)) . join('', map { (0 .. 9, 'a' .. 'z')[ int(rand(36)) ] } 1 .. 5), at => int(time() * 1000) };
+				delete $m->{auto};
+				push @$rows, $m;
+			}
 			if ($m) {
 				Plugins::MallardHelper::Writes::renameRow($rows, $m->{id}, exists $q->{title} ? $norm->($q->{title}) : $m->{title}, exists $q->{artist} ? $norm->($q->{artist}) : $m->{artist});
-				defined Plugins::MallardHelper::Store::put('album-merges', { entries => $rows }, $mrev) or return _conflict($done);
+				defined Plugins::MallardHelper::Store::put('album-merges', _mergesDoc($mdoc, $rows), $mrev) or return _conflict($done);
 			}
 			else { $fields{title} = $norm->($q->{title}) if exists $q->{title}; $fields{artist} = $norm->($q->{artist}) if exists $q->{artist} }
 		}
@@ -128,7 +142,7 @@ sub _unedit {
 			my ($mdoc, $mrev) = Plugins::MallardHelper::Store::doc('album-merges');
 			my $rows = _mergeRows($mdoc);
 			if (${ Plugins::MallardHelper::Writes::renameRow($rows, $rec->{mergeId}, undef, undef)->{ok} }) {
-				defined Plugins::MallardHelper::Store::put('album-merges', { entries => $rows }, $mrev) or return _conflict($done);
+				defined Plugins::MallardHelper::Store::put('album-merges', _mergesDoc($mdoc, $rows), $mrev) or return _conflict($done);
 			}
 		}
 		my $at = $rec->{offset};
@@ -145,11 +159,11 @@ sub _merge {
 		my $ix = shift;
 		my ($mdoc, $mrev) = Plugins::MallardHelper::Store::doc('album-merges');
 		my $rows = _mergeRows($mdoc);
-		my $res = Plugins::MallardHelper::Writes::resolveItems($ix, $rows, $items);
+		my $res = Plugins::MallardHelper::Writes::resolveItems($ix, [ @$rows, @{ $ix->{autoMerges} || [] } ], $items);   # a disc set picked brings its discs
 		my $id = 'm_' . _base36(int(time() * 1000)) . join('', map { (0 .. 9, 'a' .. 'z')[ int(rand(36)) ] } 1 .. 5);
 		my $r = Plugins::MallardHelper::Writes::mergeRows($rows, $res->{items}, { title => $res->{title}, artist => $res->{artist} }, int(time() * 1000), $id);
 		return $done->(400, { ok => \0, error => $r->{error} }) unless ${ $r->{ok} };
-		defined Plugins::MallardHelper::Store::put('album-merges', { entries => $r->{rows} }, $mrev) or return _conflict($done);
+		defined Plugins::MallardHelper::Store::put('album-merges', _mergesDoc($mdoc, $r->{rows}), $mrev) or return _conflict($done);
 		_rebuilt(sub { $done->(200, { ok => \1, merge => $r->{merge} }) });
 	});
 }
@@ -159,9 +173,20 @@ sub _unmerge {
 	return if _busy($done);
 	my ($mdoc, $mrev) = Plugins::MallardHelper::Store::doc('album-merges');
 	my $rows = _mergeRows($mdoc);
+	if ($id =~ /^auto:(.+)$/s) {   # a disc set joined by itself: refused for good (DiscSets.pm)
+		my $set = $1;
+		return $done->(404, { ok => \0, error => 'Unknown merge' }) unless _autoMerge(Plugins::MallardHelper::Index::current(), $id);
+		my %had; my @refused = grep { !$had{$_}++ } (@{ _mergesDoc($mdoc, [])->{refused} }, $set);
+		defined Plugins::MallardHelper::Store::put('album-merges', _mergesDoc($mdoc, $rows, \@refused), $mrev) or return _conflict($done);
+		return _rebuilt(sub { $done->(200, { ok => \1 }) });
+	}
 	my @next = grep { ($_->{id} // '') ne $id } @$rows;
 	return $done->(404, { ok => \0, error => 'Unknown merge' }) if @next == @$rows;
-	defined Plugins::MallardHelper::Store::put('album-merges', { entries => \@next }, $mrev) or return _conflict($done);
+	# the disc sets that merge makes are refused too, or they would join again by themselves (albummerges.js setsOf)
+	my ($gone) = grep { ($_->{id} // '') eq $id } @$rows;
+	my @as = map { +{ title => $_->{origTitle} || $_->{title}, subtitle => $_->{origArtist} || $_->{artist}, id => $_->{id} } } @{ $gone->{parts} || [] };
+	my %had; my @refused = grep { !$had{$_}++ } (@{ _mergesDoc($mdoc, [])->{refused} }, map { substr($_->{id}, 5) } @{ Plugins::MallardHelper::DiscSets::discSets(\@as, {}, []) });
+	defined Plugins::MallardHelper::Store::put('album-merges', _mergesDoc($mdoc, \@next, \@refused), $mrev) or return _conflict($done);
 	_rebuilt(sub { $done->(200, { ok => \1 }) });
 }
 

@@ -131,7 +131,8 @@ sub _qobuzAlbum {
 	return { id => "$a->{id}", title => $a->{title} // '', version => $a->{version} // '', artist => _artistOf($a),
 		year => substr($a->{release_date_stream} || $a->{release_date_original} || '', 0, 4), image => $image // '',
 		hires => ($a->{hires_streamable} || $a->{hires}) ? 1 : 0, bits => $a->{maximum_bit_depth} // '', rate => $a->{maximum_sampling_rate} // '',
-		explicit => $a->{parental_warning} ? 1 : 0, url => "qobuz:album:$a->{id}" };
+		explicit => $a->{parental_warning} ? 1 : 0, url => "qobuz:album:$a->{id}",
+		released => $a->{release_date_original} || $a->{release_date_stream} || '' };   # the day it came out: release dates' second source
 }
 
 sub _tidalAlbum {
@@ -141,14 +142,14 @@ sub _tidalAlbum {
 	my $image = Plugins::TIDAL::API->can('getImageUrl') ? eval { Plugins::TIDAL::API->getImageUrl({ %$a }, 0, 'album') } : undef;
 	return { id => "$a->{id}", title => $a->{title} // '', version => $a->{version} // '', artist => _artistOf($a),
 		year => substr($a->{releaseDate} || '', 0, 4), image => $image // '', hires => (grep { /HIRES/ } @$tags) ? 1 : 0,
-		bits => '', rate => '', explicit => $a->{explicit} ? 1 : 0, url => "tidal://album:$a->{id}" };
+		bits => '', rate => '', explicit => $a->{explicit} ? 1 : 0, url => "tidal://album:$a->{id}", released => $a->{releaseDate} || '' };
 }
 
 sub _albumsOut {
 	my ($request, $albums) = @_;
 	my $i = 0;
 	for my $album (@$albums) {
-		$request->addResultLoop('albums_loop', $i, $_, $album->{$_} // '') for qw(id title version artist year image hires bits rate explicit url);
+		$request->addResultLoop('albums_loop', $i, $_, $album->{$_} // '') for qw(id title version artist year image hires bits rate explicit url released);
 		$i++;
 	}
 	$request->addResult('count', $i);

@@ -18,7 +18,7 @@ data class CardFields(val releaseRaw: String, val reviewText: String, val review
         val NONE = CardFields("", "", "", null, false)
 
         /** From an extras answer (none: the card with title and artist only); the review where there is one, unless the
-         *  server's switch (`card.review`, Settings → Artwork & metadata; bug-list item 35) leaves it off the card. */
+         *  server's switch (`card.review`, Settings → Appearance; bug-list item 35) leaves it off the card. */
         fun parse(j: JSONObject?): CardFields {
             if (j == null) return NONE
             val a = j.optJSONObject("album")

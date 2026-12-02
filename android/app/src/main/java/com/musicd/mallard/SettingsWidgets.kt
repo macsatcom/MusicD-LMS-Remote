@@ -50,9 +50,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -121,10 +119,14 @@ internal fun Block(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { content() }
 }
 
-/** A setting's row (.settings-row): its name in 16 (and its ⓘ, [info]: its key and tap) on the left, [control] on the right, 16 apart. */
+/**
+ * A setting's row (.settings-row): its name in 16 (and its ⓘ, [info]: its key and tap) on the left, [control] on the right,
+ * 16 apart. EVERY ROW THE SAME HEIGHT (owner, 2 Dec: "spacing between buttons and toggle switches isn't uniform"): at least
+ * ROW_HEIGHT, its control centred in it, so a switch, a button and a list stand the same distance apart on every page.
+ */
 @Composable
 internal fun SetupRow(name: String, nameMod: Modifier, info: Modifier?, control: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(Modifier.weight(1f).heightIn(min = if (info != null) 32.dp else 22.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(name, nameMod.weight(1f, fill = false), color = paletteColor(Palette.TEXT), fontSize = 16.sp, lineHeight = 22.sp)
             if (info != null) Box(info.size(32.dp).padding(start = 4.dp), contentAlignment = Alignment.Center) {
@@ -151,31 +153,40 @@ internal fun Toggle(on: Boolean, modifier: Modifier, known: Boolean = true) {
     }
 }
 
+/** Every settings row at least this tall (SetupRow). */
+internal val ROW_HEIGHT = 52.dp
+/** Every list on a settings page this wide (SelectBox; a list on a line of its own may say otherwise). */
+internal val SELECT_WIDTH = 170.dp
+/** Every button on a settings page this wide (SetupButton): its words kept short to fit. */
+internal val BUTTON_WIDTH = 96.dp
+
 /**
- * A list (.settings-select): its choice in 15 on the raised ground, 12 round, 9 and 16 in (34 at the right, where its
- * caret is: [caret], its key, or none), as wide as its longest choice and 110 at least, or [width].
+ * A list (.settings-select): its choice in 15 on the raised ground, 12 round, 16 in, its caret at the right — ALWAYS the
+ * same width (owner, 2 Dec: a uniform look), SELECT_WIDTH or [width], a longer choice ending in "…". A tap opens the
+ * phone's own list (pickChoice), as before. [caret] is the caret's key.
  */
 @Composable
 internal fun SelectBox(words: String, choices: List<Choice>, caret: Modifier?, modifier: Modifier, width: Dp? = null) {
-    val measurer = rememberTextMeasurer()
-    val style = TextStyle(fontSize = 15.sp, lineHeight = 19.sp)
-    val longest = choices.maxOfOrNull { measurer.measure(it.words, style).size.width } ?: 0
-    val w = width ?: with(androidx.compose.ui.platform.LocalDensity.current) { maxOf(110.dp, longest.toDp() + 50.dp) }
     val shape = RoundedCornerShape(12.dp)
-    Box(modifier.width(w).height(37.dp).clip(shape).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), shape), contentAlignment = Alignment.CenterStart) {
-        Text(words, Modifier.padding(start = 16.dp, end = 34.dp), color = paletteColor(Palette.TEXT), fontSize = 15.sp, lineHeight = 19.sp, maxLines = 1)
-        if (caret != null) Icon(painterResource(R.drawable.st_caret), contentDescription = null, tint = paletteColor(Palette.TEXT_DIM),
-            modifier = caret.align(Alignment.CenterEnd).padding(end = 12.dp).size(16.dp))
+    Box(modifier.width(width ?: SELECT_WIDTH).height(37.dp).clip(shape).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), shape), contentAlignment = Alignment.CenterStart) {
+        Text(words, Modifier.padding(start = 16.dp, end = 34.dp), color = paletteColor(Palette.TEXT), fontSize = 15.sp, lineHeight = 19.sp, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Icon(painterResource(R.drawable.st_caret), contentDescription = null, tint = paletteColor(Palette.TEXT_DIM),
+            modifier = (caret ?: Modifier).align(Alignment.CenterEnd).padding(end = 12.dp).size(16.dp))
     }
 }
 
-/** A button of a setting's (.settings-update-btn): 36 tall, 14 in, 8 round, 13 dim; dim while it works. */
+/**
+ * A button of a setting's (.settings-update-btn): ALWAYS BUTTON_WIDTH by 37 (a list's height), 8 round, its words in 13
+ * dim, centred; dim while it works. One width on every page (owner, 2 Dec): what a button says is kept short to fit.
+ */
 @Composable
 internal fun SetupButton(words: String, busy: Boolean, modifier: Modifier) {
     val shape = RoundedCornerShape(8.dp)
-    Box(modifier.heightIn(min = 36.dp).alpha(if (busy) 0.6f else 1f).clip(shape).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), shape)
-        .padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-        Text(words, color = paletteColor(Palette.TEXT_DIM), fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1)
+    Box(modifier.width(BUTTON_WIDTH).height(37.dp).alpha(if (busy) 0.6f else 1f).clip(shape).background(paletteColor(Palette.BG_ELEV_2)).border(1.dp, paletteColor(Palette.BORDER), shape)
+        .padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+        Text(words, color = paletteColor(Palette.TEXT_DIM), fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 

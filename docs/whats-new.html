@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What's new in v1.5.0 · Mallard</title>
-<meta name="description" content="Mallard v1.5.0: Mallard now runs inside Lyrion Music Server, and how to move from the Docker server.">
+<link rel="icon" href="mallard-mark.png">
+<title>What's new in v1.5.26 · Mallard</title>
+<meta name="description" content="Mallard v1.5.26 and the Mallard App v0.6.0: tags, bookmarks, release dates, a Discs tab and more.">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -12,52 +13,66 @@
 <header class="pagehead">
   <div class="wrap">
     <a class="back" href="index.html">← Contents</a>
-    <a class="brand" href="index.html"><span>Mallard</span></a>
+    <a class="brand" href="index.html"><img src="mallard-mark.png" alt=""><span>Mallard</span></a>
     <span class="spacer"></span>
     <a class="pill solid" href="downloads.html">Downloads</a>
   </div>
 </header>
 
 <main class="wrap page">
-<h1>What's new in v1.5.0</h1>
-  <p class="lead"><b>Mallard now runs inside Lyrion.</b> Mallard v1.5.0 is a Lyrion plugin, with the Mallard App
-     v0.5.0. The Docker server's last release, v1.0.90, moves you into it by itself: <a href="install.html#move">how to
-     move</a>.</p>
+<h1>What's new in v1.5.26</h1>
+  <p class="lead">Mallard in Lyrion v1.5.26 and the Mallard App v0.6.0. Update Mallard in Lyrion from Settings → System
+     (or Lyrion's plugin list), and the app from its update banner on Home.</p>
   <h2>What's new</h2>
   <ul class="plain">
-    <li><b>Mallard is a Lyrion plugin</b>: the web app at <code>http://&lt;your Lyrion&gt;:9000/mallard/</code>, the Shelf,
-        the wall display and every screen of the Android app, served by Lyrion itself. Install it from Lyrion's plugin
-        list with one address (<a href="install.html">Install</a>).</li>
-    <li><b>Away from home from Lyrion</b>: switch it on and Mallard fetches Tailscale for Lyrion's own system, checks it and
-        joins your tailnet — nothing else to install.</li>
-    <li><b>This phone, played by Mallard</b>: Mallard fetches each track — your file, or Qobuz's or TIDAL's — makes it Opus
-        or keeps it bit-perfect, and sends it to the phone, keeping the next ones ready. It carries its own Opus encoder
-        for every system Lyrion runs on.</li>
-    <li><b>The move</b>: the server's last update brings your settings, favourites, playlists, edits, covers, play history
-        and Tailscale connection into Lyrion, and the apps follow.</li>
-    <li><b>Updates on Home</b>: when Lyrion has plugin updates (Mallard's own among them), Home says so — Restart LMS
-      installs them and restarts Lyrion, Not Now asks again in 24 hours. The Android app's own update the same, with
-      Update Now and Not Now.</li>
-    <li><b>Track numbers in the queue</b>, beside each title as on the album page.</li>
+    <li><b>Tags</b> on albums: from an album's ⋯ menu or a selection. The side menu's Tags lists them; a tap opens the
+        Library on that tag. Focus has a Tags group, so Dynamic Playlists and bookmarks can use them.</li>
+    <li><b>Bookmarks</b>: save the Library's Focus and sort under a name and reopen it in one tap, from the Library or the
+        side menu.</li>
+    <li><b>Sort by release date</b>: the day each album came out, from MusicBrainz, else Qobuz. The album page and share
+        card show it.</li>
+    <li><b>Discs tab</b> on the album page of a multi-disc set.</li>
+    <li><b>Disc sets join up by themselves</b>: "Album (Disc 1)", "(Disc 2)"… become one album. Unmerge keeps them apart.</li>
+    <li><b>Channels</b> in the Library's Focus: Mono, Stereo, 5.1…</li>
+    <li><b>Under album tiles</b> (Settings → Appearance): artist; artist and year; or artist, year and sample rate.</li>
+    <li><b>An artist's albums in your order</b>: newest first, oldest first or A–Z.</li>
+    <li><b>ListenBrainz Created for You playlists</b> show their first four covers.</li>
+    <li><b>Opening animation</b> in the app, while it reconnects to Lyrion. Settings → Appearance turns it off.</li>
   </ul>
   <h2>What's changed</h2>
   <ul class="plain">
-    <li>Lyrion 9 is all you need: no container, no Docker.</li>
-    <li>Lyrion lists the plugin as <b>Mallard</b>, by MusicD Projects, and offers its updates; Settings → System → Mallard
-        in Lyrion updates it in one tap.</li>
-    <li>Record labels have no logos; Lyrion's own Qobuz information, MusicBrainz and iTunes name them.</li>
+    <li>Side menu: Bookmarks and Tags sit under Smart Picks.</li>
+    <li>The web page on phones and tablets matches the app: docked mini player, wall headings, Library buttons, search
+        screen, artist page.</li>
+    <li>An album counts under every genre its tracks carry; the album page shows the main one.</li>
+    <li>Versions group more copies of an album: remixes, soundtracks, editions without brackets.</li>
+    <li>Settings pages are laid out alike. Settings → Artwork &amp; metadata is gone; its share-card review switch is in
+        Appearance.</li>
+    <li>Radio shows only while Lyrion lists radio stations. The Beta marks are gone.</li>
+    <li>Away from home, Now playing says what the phone plays: "Opus 256 kbps · 24/48 · from FLAC 16/44.1".</li>
   </ul>
   <h2>What's fixed</h2>
   <ul class="plain">
-    <li>Away from home, Play after Pause starts again where it stopped.</li>
-    <li>The phone's own player settings (Audio Devices) open away from home.</li>
-    <li>The web page no longer comes up blank over a slower link, such as a VPN.</li>
-    <li>While Lyrion's own Don't Stop The Music is enabled, Mallard's Random album radio is hidden and does nothing.</li>
-    <li>Albums by artists with an accented name find their Pitchfork score.</li>
-    <li>Large screens arrive whole on every connection: the Shelf, a big Library page, the diagnostic log.</li>
-    <li>Away from home, plugins' icons show (they were blank squares).</li>
-    <li>A plugin's settings page fits the phone's width.</li>
-    <li>The album page's buttons no longer slide under Back, Edit and Share as it scrolls.</li>
+    <li>Away from home, a track that failed to convert stalled playback. It is now made again, and an album's first track
+        starts at once.</li>
+    <li>App updates: Update Now opens Android's Downloads when the download is done; one tap installs.</li>
+    <li>Plugin settings pages look as they did with the Docker server.</li>
+    <li>Shuffle on an artist's page.</li>
+    <li>Now playing's artwork no longer changes size with the track name.</li>
+    <li>Versions list TIDAL's copies again.</li>
+    <li>A plugin's album is shown as a library album only when the artist matches too.</li>
+    <li>On a phone, the Library's buttons covered the selection menu.</li>
+    <li>Settings' notes give Lyrion's own addresses for the wall display and the Shelf, not the old server's ports.</li>
+  </ul>
+
+  <h2>v1.5.0</h2>
+  <p><b>Mallard moved into Lyrion</b>: a Lyrion plugin, with the Mallard App v0.5.0. The Docker server's last release,
+     v1.0.90, moves you into it by itself: <a href="install.html#move">how to move</a>.</p>
+  <ul class="plain">
+    <li>The web app, the Shelf, the wall display and every screen of the Android app, served by Lyrion.</li>
+    <li>Away from home from Lyrion: Mallard downloads Tailscale for Lyrion's system when you switch it on.</li>
+    <li>This phone, played by Mallard: each track made Opus or kept bit-perfect, the next ones kept ready.</li>
+    <li>Plugin and app updates offered on Home.</li>
   </ul>
   <nav class="pager"><a class="back" href="index.html">← Back to contents</a><a class="pill" href="install.html">Next: Install →</a></nav>
 </main>

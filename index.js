@@ -538,7 +538,7 @@ async function buildIndex() {
   // whole track table, so it runs in the BACKGROUND and patches records in
   // place — the Library is usable immediately and simply lacks that one sort
   // until it lands. Cached with the index so a restart doesn't repeat it.
-  applyAddedTimes(sig, rows.length);
+  applyAddedTimes(sig, rows.length); require("./lib/releasedates").shared({ dataDir: DATA_DIR, log: log.child("released"), records: () => index.records, changed: () => { index.builtAt = Date.now(); libraryViewCache.clear(); }, qobuz: (term) => require("./lib/lmshelper").shared().search("qobuz", term, (state.players[0] && state.players[0].id) || "", 10) }).onIndex();   // the day each came out (item 85): MusicBrainz, else Qobuz through Mallard helper
   if (DEBUG) console.log("[index] built", index.records.length, "albums" + (fromCache ? " (from cache)" : ""));
   // Background sweep: fetch + store covers for local albums that still have
   // none. Best-effort, rate-limited (MusicBrainz), mutates records in place so
@@ -568,9 +568,9 @@ function readAddedCache(sig) {
   try {
     const j = JSON.parse(fs.readFileSync(ADDED_CACHE_FILE, "utf8"));
     if (!j || j.sig !== sig || !j.added) return null;
-    // `format` (with each album's genre, `withGenre`) came later than `added`: an older cache re-sweeps for them.
+    // `format` (with each album's genres, `withGenres`) came later than `added`: an older cache re-sweeps for them.
     return { added: new Map(Object.entries(j.added)),
-             format: j.format && j.withGenre ? new Map(Object.entries(j.format)) : null };
+             format: j.format && j.withGenres && j.withChannels ? new Map(Object.entries(j.format)) : null };   // channels: item 84
   } catch (e) { return null; }
 }
 function writeAddedCache(sig, added, format) {
@@ -580,7 +580,7 @@ function writeAddedCache(sig, added, format) {
     const tmp = ADDED_CACHE_FILE + ".tmp";
     fs.writeFileSync(tmp, JSON.stringify({ sig, at: Date.now(),
       added: Object.fromEntries(added),
-      format: format ? Object.fromEntries(format) : undefined, withGenre: true }));
+      format: format ? Object.fromEntries(format) : undefined, withGenres: true, withChannels: true }));
     fs.renameSync(tmp, ADDED_CACHE_FILE);
   } catch (e) { if (DEBUG) console.error("[index] added-time cache write failed:", e.message); }
 }
@@ -600,7 +600,7 @@ function stampAlbumFormats(map) {
     // one release and share it.
     const f = map.get(String(rec.id));
     if (!f) continue;
-    if (f.genre && !rec.genre) rec.genre = f.genre;   // LMS's albums query has no genre: the first track's (lib/lms.js)
+    require("./lib/albumgenres").stamp(rec, (id) => map.get(id));   // its genres, main first, a merged set's parts too (items 74/78)
     const q = albumQualityLabel(f);
     if (!q) continue;
     rec.quality = q;
@@ -611,7 +611,7 @@ function stampAlbumFormats(map) {
     // container deliberately prints no depth at all).
     rec.fmtType = f.type ? String(f.type).toLowerCase() : null;
     rec.fmtRate = f.rate || null;
-    rec.fmtBits = f.bits || null;
+    rec.fmtBits = f.bits || null; rec.fmtChans = f.channels || null;   // channels: the Channels facet, the Shelf's Multichannel (item 84)
     hit++;
   }
   return hit;
@@ -877,7 +877,7 @@ app.get("/api/artist-albums", async (req, res) => {
       }
     } catch (e) { if (DEBUG) console.error("[artist-albums] LMS contributor pass failed:", e.message); }
   }
-  res.json(browse.artistAlbums(index, artist, lmsIds, albumOut));
+  res.json(browse.artistAlbums(index, artist, lmsIds, albumOut, String(req.query.sort || "year")));   // item 76: the owner's order
 });
 
 
@@ -1156,9 +1156,9 @@ app.post("/api/play-multi", async (req, res) => {
   const { offsets, zone_or_output_id, kind } = req.body || {};
   if (!Array.isArray(offsets) || !offsets.length) return res.status(400).json({ error: "offsets required" });
   if (!zone_or_output_id) return res.status(400).json({ error: "zone_or_output_id required" });
-  const mode = KIND_TO_MODE[kind];
+  const mode = KIND_TO_MODE[kind === "shuffle" ? "play_now" : kind];   // Shuffle (an artist's page): Play Now with Lyrion's song shuffle on
   if (!mode) return res.status(400).json({ error: "kind required" });
-  try {
+  try { if (kind === "shuffle") await state.lms.setShuffle(zone_or_output_id, 1);   // on BEFORE the load, so it starts anywhere among them
     // The first album that actually resolves uses the requested mode (e.g.
     // Play Now = replace); the rest are appended in order. Tracking "first
     // resolved" (not index 0) means an unknown leading offset can't silently
@@ -1261,7 +1261,7 @@ const PLAYLIST_ART_CONCURRENCY = 3;
 
 // Find a library record by album name (+ artist when we have one). Used where
 // LMS hands back a title but no id — playlist rows, share imports.
-const findRecordByName = (title, artist) => browse.findRecordByName(index, title, artist);   // lib/browse.js
+const findRecordByName = (title, artist) => browse.findRecordByName(index, title, artist); const findAlbumByName = (title, artist) => browse.findAlbumByName(index, title, artist);   // lib/browse.js
 
 // Bumped by forgetPlaylistArt so a probe already in flight cannot write its
 // now-stale answer back after the invalidation.
@@ -2363,7 +2363,7 @@ app.get("/api/artist-info", async (req, res) => {
 });
 
 // LMS's own settings: the page the apps frame, and its plugins (lib/lms-settings-routes.js).
-require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins"), changed: () => lmsChanged(), port: PORT }); require("./lib/pluginstore").makePluginStore({ dataDir: DATA_DIR, lms: () => (state.connected ? state.lms : null), log: log.child("store"), restart: () => process.exit(75) }).start(); const listenLaterPlugin = require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName, albumOut, apps: () => (state.connected ? apps() : null) }); require("./lib/lbforyou").mountLbForYou(app, { apps: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("lbforyou") }); require("./lib/streaminglib").mountStreamingLib(app, { byId: { library: (...w) => require("./lib/lmshelper").shared().library(...w) }, tidal: { favourites: (pid) => require("./lib/lmshelper").shared().favourites("tidal", pid), forget: () => require("./lib/lmshelper").shared().forget("tidal") }, lms: () => (state.connected ? state.lms : null), player: () => (state.players[0] && state.players[0].id) || null, record: (o) => index && index.byOffset.get(o), notConnected, log: log.child("streaminglib"), qobuz: { favourites: qobuzFavorites, key: qobuzFavKey, byToken: (t) => { const e = qobuzActionStore.get(t); return e && Date.now() - e.at < QOBUZ_ACTION_TTL ? e : null; }, resolve: (pid, a, t) => smartSources.find(pid, a, t, "qobuz").then((h) => h && h.row), forget: () => { qobuzFavs.forget(); } } }); const appSearch = require("./lib/search-routes").mountAppSearch(app, { engine: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("search"), skip: require("./lib/apps").REVIEW_TEXT_TAGS }); require("./lib/smartpickalbum").mountSmartPickAlbum(app, { ready: (res) => smartReady(res), player: () => (state.players[0] && state.players[0].id) || null, find: (pid, a, t, s) => smartSources.find(pid, a, t, s), put: qobuzActionPut, imageKey: qobuzImageKey, inLibrary: (t, a) => require("./lib/qobuzlibrary").inLibrary(t, a, findRecordByName) }); { const D = require("./lib/discography"); D.mountDiscography(app, D.makeDiscography({ engine: () => (state.connected ? apps() : null), appSearch: () => appSearch, services: (pid) => smartSources.services(pid), artistKey: search.artistKey, normalize: search.normalize, bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: log.child("discography") }), { connected: (res) => (state.connected ? true : (notConnected(res), false)), player: appsPlayer, records: () => index.records, record: (o) => index && index.byOffset.get(o), albumOut, artistKey: search.artistKey, copies: (rec) => albumVersions.copies(index, rec), log: log.child("discography") }); require("./lib/albumversions").mountAlbumVersions(app, albumVersions, { connected: (res) => (state.connected ? true : (notConnected(res), false)), index: () => index, changed: () => { index.builtAt = Date.now(); libraryViewCache.clear(); } }); } { const B = require("./lib/backup"); B.mountBackups(app, B.makeBackups({ dataDir: DATA_DIR, version: require("./package.json").version, log: log.child("backup") }), { load: loadSettings, save: saveSettings, raw: express.raw({ type: () => true, limit: "500mb" }), restart: () => process.exit(75), log: log.child("backup") }); }   // + Listen Later (its plugin), Home's ListenBrainz For You, a streaming album in its service's library, a Smart Pick's album page, an artist's albums on the services and an album's versions (lib/discography.js); backup and restore, kept in data/backups, by hand or on a schedule (lib/backup.js, item 41); your data kept in Lyrion through Mallard helper (lib/pluginstore.js, item 70)
+require("./lib/lms-settings-routes").mountLmsSettings(app, { lms: () => (state.connected ? state.lms : null), notConnected, log: log.child("plugins"), changed: () => lmsChanged(), port: PORT }); require("./lib/pluginstore").makePluginStore({ dataDir: DATA_DIR, lms: () => (state.connected ? state.lms : null), log: log.child("store"), restart: () => process.exit(75) }).start(); const listenLaterPlugin = require("./lib/listenlater").mountListenLater(app, { lms: () => (state.connected ? state.lms : null), notConnected, record: (o) => index && index.byOffset.get(o), log: log.child("listenlater"), player: () => (state.players[0] && state.players[0].id) || null, records: () => index.records, findRecordByName: findAlbumByName, albumOut, apps: () => (state.connected ? apps() : null) }); require("./lib/lbforyou").mountLbForYou(app, { apps: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("lbforyou") }); require("./lib/streaminglib").mountStreamingLib(app, { byId: { library: (...w) => require("./lib/lmshelper").shared().library(...w) }, tidal: { favourites: (pid) => require("./lib/lmshelper").shared().favourites("tidal", pid), forget: () => require("./lib/lmshelper").shared().forget("tidal") }, lms: () => (state.connected ? state.lms : null), player: () => (state.players[0] && state.players[0].id) || null, record: (o) => index && index.byOffset.get(o), notConnected, log: log.child("streaminglib"), qobuz: { favourites: qobuzFavorites, key: qobuzFavKey, byToken: (t) => { const e = qobuzActionStore.get(t); return e && Date.now() - e.at < QOBUZ_ACTION_TTL ? e : null; }, resolve: (pid, a, t) => smartSources.find(pid, a, t, "qobuz").then((h) => h && h.row), forget: () => { qobuzFavs.forget(); } } }); const appSearch = require("./lib/search-routes").mountAppSearch(app, { engine: () => (state.connected ? apps() : null), player: appsPlayer, notConnected, log: log.child("search"), skip: require("./lib/apps").REVIEW_TEXT_TAGS }); require("./lib/smartpickalbum").mountSmartPickAlbum(app, { ready: (res) => smartReady(res), player: () => (state.players[0] && state.players[0].id) || null, find: (pid, a, t, s) => smartSources.find(pid, a, t, s), put: qobuzActionPut, imageKey: qobuzImageKey, inLibrary: (t, a) => require("./lib/qobuzlibrary").inLibrary(t, a, findAlbumByName) }); { const D = require("./lib/discography"); D.mountDiscography(app, D.makeDiscography({ engine: () => (state.connected ? apps() : null), appSearch: () => appSearch, services: (pid) => smartSources.services(pid), artistKey: search.artistKey, normalize: search.normalize, bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: log.child("discography") }), { connected: (res) => (state.connected ? true : (notConnected(res), false)), player: appsPlayer, records: () => index.records, record: (o) => index && index.byOffset.get(o), albumOut, artistKey: search.artistKey, copies: (rec) => albumVersions.copies(index, rec), log: log.child("discography") }); require("./lib/albumversions").mountAlbumVersions(app, albumVersions, { connected: (res) => (state.connected ? true : (notConnected(res), false)), index: () => index, changed: () => { index.builtAt = Date.now(); libraryViewCache.clear(); } }); } { const B = require("./lib/backup"); B.mountBackups(app, B.makeBackups({ dataDir: DATA_DIR, version: require("./package.json").version, log: log.child("backup") }), { load: loadSettings, save: saveSettings, raw: express.raw({ type: () => true, limit: "500mb" }), restart: () => process.exit(75), log: log.child("backup") }); }   // + Listen Later (its plugin), Home's ListenBrainz For You, a streaming album in its service's library, a Smart Pick's album page, an artist's albums on the services and an album's versions (lib/discography.js); backup and restore, kept in data/backups, by hand or on a schedule (lib/backup.js, item 41); your data kept in Lyrion through Mallard helper (lib/pluginstore.js, item 70)
 
 // ---------------------------------------------------------------------------
 // Album metadata extras: release year + record label + Pitchfork score/
@@ -2437,7 +2437,7 @@ app.get("/api/album/extras", async (req, res) => {
         isBestNewMusic: pitchfork ? pitchfork.isBestNewMusic : false
       };
     }
-    res.json({ year, album, artist: null, card: shareCardPrefs.card() });
+    res.json({ year, release_date: (rec && rec.released) || null, album, artist: null, card: shareCardPrefs.card() });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
@@ -2694,7 +2694,7 @@ function labelNameForRecord(r) {
   labelNameCache.map.set(r.offset, out);
   return out;
 }
-const libView = require("./lib/libraryview").makeLibraryView({ index: () => index, plays: () => playsLog, labelName: labelNameForRecord });
+const tagsStore = require("./lib/tags")({ dataDir: DATA_DIR }); const libView = require("./lib/libraryview").makeLibraryView({ index: () => index, plays: () => playsLog, labelName: labelNameForRecord, tags: (r) => tagsStore.of(makeFavourites.keyFor(r.title, r.subtitle)), tagsRev: tagsStore.rev }); require("./lib/tag-routes").mountTags(app, { tags: tagsStore, index: () => index, ensureIndex, keyFor: makeFavourites.keyFor });   // Mallard's own tags (item 83)
 const libraryView = (/** @type {any} */ q) => libView.libraryView(q);
 const libraryViewCache = { clear: () => libView.clear() };
 require("./lib/libraryview").mountLibraryView(app, libView, { connected: () => state.connected, notConnected, ensureIndex, albumOut });
@@ -2715,7 +2715,7 @@ const livePlaylists = makeLivePlaylists({
   // reference a sort or filter the Library doesn't implement.
   sorts:   [...LIB_SORTS],
   playeds: ["any", "never", "6", "12"],
-});
+}); require("./lib/bookmark-routes").mountBookmarks(app, { bookmarks: require("./lib/bookmarks")({ dataDir: DATA_DIR, sorts: [...LIB_SORTS], playeds: ["any", "never", "6", "12"] }) });   // the Library's bookmarks (item 82)
 
 // Every album a saved playlist matches, in the order it asks for. One function
 // so the screen that LISTS a playlist and the button that PLAYS it can never
@@ -3057,7 +3057,7 @@ let appsEngine = null, appsFor = null;
 function apps() {
   if (!state.lms) return null;
   if (appsFor !== state.lms) {
-    appsEngine = makeApps({ request: (pid, words) => state.lms.request(pid, words), log: log.child("apps"), ...require("./lib/mpphooks").mppHooks({ records: () => index.records, findRecordByName }) });   // the MPP's per-plugin hooks
+    appsEngine = makeApps({ request: (pid, words) => state.lms.request(pid, words), log: log.child("apps"), ...require("./lib/mpphooks").mppHooks({ records: () => index.records, findRecordByName: findAlbumByName }) });   // the MPP's per-plugin hooks
     appsFor = state.lms;
   }
   return appsEngine;
@@ -3852,7 +3852,7 @@ app.get("/api/qobuz/browse", async (req, res) => {
     const items = r.items.map(it => it.kind === "album"
       ? { kind: "album", token: qobuzActionPut(it.play, it.add, it.favItemId), title: it.title,
           subtitle: it.artist, source: "qobuz", image_key: qobuzImageKey(it.image),
-          can_queue: !!it.add, can_favorite: it.favItemId != null, fav_key: it.favItemId || null, ...require("./lib/qobuzlibrary").inLibrary(it.title, it.artist, findRecordByName) }
+          can_queue: !!it.add, can_favorite: it.favItemId != null, fav_key: it.favItemId || null, ...require("./lib/qobuzlibrary").inLibrary(it.title, it.artist, findAlbumByName) }
       : { kind: "node", item_id: it.item_id, title: it.title });   // inLibrary: its year, and the library's album when it has it (the album page's own)
     res.json({ title: r.title, total: r.total, start, items, notice: r.notice || null });
   } catch (e) { res.status(500).json({ error: e.message }); }

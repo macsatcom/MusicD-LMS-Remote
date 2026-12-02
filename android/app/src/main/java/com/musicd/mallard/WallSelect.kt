@@ -95,6 +95,8 @@ internal fun AlbumSelectMenu(n: Int, onAct: (String) -> Unit, modifier: Modifier
                 open = false
                 PlaylistAdd.open(com.musicd.mallard.client.PlaylistAdds.albums(picks.map { it.offset }), com.musicd.mallard.client.PlaylistAdds.describeAlbums(picks.size)) { onAct("clear") }
             })
+            // Tags… (item 83; the page's tags.js): a tag added to, or taken off, every library album picked
+            if (picks.any { it.offset >= 0 }) DropdownMenuItem(text = { Text("Tags…", fontSize = 15.sp) }, onClick = { open = false; TagsAsk.selection(picks.map { it.offset }.filter { it >= 0 }) })
             // Merge albums: two or more of the server's, your own files' alone (item 531); Unmerge: one merged (item 512, the server's AlbumMergeRoutes.cs).
             if (picks.size >= 2 && picks.all { it.offset >= 0 && (it.source == null || it.source == "local") }) DropdownMenuItem(text = { Text(Contract.label("library.select-merge"), fontSize = 15.sp) }, onClick = { open = false; onAct("merge") },
                 modifier = Modifier.parity("library.select-merge wall.select-merge artist.select-merge", Contract.label("library.select-merge")))

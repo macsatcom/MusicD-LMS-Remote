@@ -161,7 +161,7 @@ private fun DiscTile(r: com.musicd.mallard.client.AppRow, prefs: WallPrefs, cove
     val context = LocalContext.current
     var added by remember(r) { mutableStateOf(false) }
     Box {
-        AlbumTile(AlbumSummary(-1L, r.title, r.year?.toString() ?: r.subtitle.orEmpty(), r.imageKey, null, r.year, null, r.service), prefs, coverPx, client) {
+        AlbumTile(AlbumSummary(-1L, r.title, r.year?.toString() ?: r.subtitle.orEmpty(), r.imageKey, null, null, null, r.service), prefs, coverPx, client) {
             r.go?.let { go -> AppAlbumOpen.row = r; onPage("app-page", r.title + "\n" + go) }
         }
         val ref = com.musicd.mallard.client.ServiceLibraryRef.app(r)

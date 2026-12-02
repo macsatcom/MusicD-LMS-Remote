@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="mallard-mark.png">
 <title>This phone and away from home · Mallard</title>
 <meta name="description" content="The Mallard App as a Lyrion player of its own: Opus 24/48 or bit-perfect, a USB DAC, the phone's own volume, tracks kept ahead, music on the phone, Android Auto, and Tailscale built in.">
 <link rel="stylesheet" href="site.css">
@@ -12,7 +13,7 @@
 <header class="pagehead">
   <div class="wrap">
     <a class="back" href="index.html">← Contents</a>
-    <a class="brand" href="index.html"><span>Mallard</span></a>
+    <a class="brand" href="index.html"><img src="mallard-mark.png" alt=""><span>Mallard</span></a>
     <span class="spacer"></span>
     <a class="pill solid" href="downloads.html">Downloads</a>
   </div>
@@ -22,8 +23,8 @@
 <h1>This phone and away from home <span class="badge">New — help test it</span></h1>
   <p class="lead">The Mallard App can be a Lyrion player itself, named after the phone. At home it is one of your rooms; away from home it is
      the only one, and the app switches to it on its own when you leave and back to your rooms when you return. Lyrion
-     keeps its queue like any other player's — your settings, volume levelling — and Mallard, inside Lyrion, sends the
-     phone each track itself: the file, or its Opus.</p>
+     keeps its queue and settings like any other player's. Mallard, inside Lyrion, sends each track to the phone: the file
+     itself, or Opus made from it.</p>
   <h2 id="tailscale">Away from home: Tailscale, built in</h2>
   <p>Away, the app reaches Lyrion through <a href="https://tailscale.com">Tailscale</a>, a free private network between
      your own devices: nothing is opened to the internet and no router ports are forwarded. Mallard fetches Tailscale for
@@ -41,13 +42,13 @@
   <h2 id="quality">The sound</h2>
   <ul class="plain">
     <li><b>At home, always the file itself</b> — bit-perfect, at its own rate and depth.</li>
-    <li><b>Away, Opus 256 kbps at 24-bit/48 kHz</b> (the default) — made from the file by Mallard inside Lyrion with its own encoder, resampled in very
-        high quality from float, and decoded by the app's own libopus to 24-bit at 48 kHz, the rate Android's audio runs at. About a quarter of
-        a CD's data.</li>
+    <li><b>Away, Opus 256 kbps at 24-bit/48 kHz</b> (the default) — made from the file by Mallard inside Lyrion with its own encoder, resampled to
+        48 kHz from 32-bit float, and decoded by the app's own libopus to 24-bit at 48 kHz. Under a fifth of a CD's data.</li>
     <li><b>Or away, Bit-perfect (untouched)</b> — the file itself, for a USB DAC or a good connection.</li>
     <li><b>Gapless</b>, and Lyrion's volume levelling (ReplayGain) applied on the phone.</li>
   </ul>
-  <p>Now playing says which: "FLAC 24/96" for the file itself, "Opus 256 kbps · 24/48" away, with the volume levelling
+  <p>Now playing says which: "FLAC 24/96" for the file itself, "Opus 256 kbps · 24/48 · from FLAC 16/44.1" away (what the
+     phone plays, and the file it was made from), with the volume levelling
      applied when it is on.</p>
   <p>Choose in Settings → Audio Devices → This phone → Stream away as.</p>
   <h2 id="volume">Volume</h2>

@@ -65,18 +65,23 @@ internal class PhoneAhead(
             val ids = runCatching { client()?.phoneAhead(playerId, count, asOpus) ?: emptyList() }.getOrElse { AppLog.line("CACHE", "the queue ahead didn't come: ${it.message}"); return@execute }
             val todo = CachePlan.toFetch(ids.map { CachePlan.key(it, asOpus) }, count) { StreamCache.complete(c, it) }
             var done = 0
+            var missed = 0
             for (key in todo) {
                 val id = key.removePrefix("t").substringBefore(':')
                 while (waits) { if (g != gen || !running) return@execute; try { Thread.sleep(500) } catch (e: InterruptedException) { return@execute } }
                 if (g != gen || !running) return@execute
                 val w = CacheWriter(cache.createDataSource(), DataSpec.Builder().setUri(Uri.parse(PhoneStream.filePath(id, asOpus))).setKey(key).build(), null, null)
                 writer = w
+                // One track that won't come (its making failed in Lyrion) doesn't hold back the ones after it: each is tried,
+                // and the missed ones again in 30 s. A partial fetch is never kept as whole (CacheWriter keeps only what came).
                 try { w.cache(); done++ } catch (e: Exception) {
-                    if (g == gen) { AppLog.line("CACHE", "couldn't fetch ahead: ${e.message}"); main.postDelayed({ if (g == gen) soon() }, 30_000) }
-                    break
+                    if (g != gen || !running) return@execute
+                    missed++
+                    AppLog.line("CACHE", "couldn't fetch track $id ahead: ${e.message}")
                 } finally { if (writer === w) writer = null }
             }
-            if (done > 0) AppLog.line("CACHE", "kept $done track(s) ahead on the phone" + if (asOpus) " as Opus" else "")
+            if (missed > 0 && g == gen) main.postDelayed({ if (g == gen) soon() }, 30_000)
+            if (done > 0) AppLog.line("CACHE", "kept $done track(s) ahead on the phone" + (if (asOpus) " as Opus" else "") + (if (missed > 0) ", $missed to try again" else ""))
             last = Status(ids.size, ids.count { StreamCache.complete(c, CachePlan.key(it, asOpus)) }, metered())
         }
     }

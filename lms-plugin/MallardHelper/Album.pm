@@ -7,6 +7,7 @@ package Plugins::MallardHelper::Album;
 # pure half to the server's. Change one, change both.
 
 use strict;
+use Plugins::MallardHelper::AlbumGenres;
 use Plugins::MallardHelper::Layers;
 use Plugins::MallardHelper::Rows;
 
@@ -35,13 +36,15 @@ sub albumDetail {
 	return {
 		album => { offset => 0 + $rec->{offset}, title => $rec->{title}, subtitle => $rec->{subtitle}, image_key => $rec->{image_key}, year => $rec->{year},
 			merge_id => $rec->{mergeId} || undef, part_count => $rec->{partCount} || undef, main => (defined $rec->{versionOf} ? \0 : \1), versions => 0 + $versions,
-			quality => $rec->{quality} || undef, hires => ($rec->{hires} ? \1 : \0), edited => ($rec->{edited} ? \1 : \0), source => $rec->{source} || undef },
+			quality => $rec->{quality} || undef, hires => ($rec->{hires} ? \1 : \0), edited => ($rec->{edited} ? \1 : \0), source => $rec->{source} || undef,
+			genre => $rec->{genre} || undef, genres => Plugins::MallardHelper::AlbumGenres::genresOf($rec), released => $rec->{released} || undef },   # released: item 85
 		tracks => [ map {
 			my $t = $_;
 			my $o = { track_id => $i++, title => $t->{title}, subtitle => $t->{artist} || '' };
 			$o->{length} = 0 + $t->{duration} if defined $t->{duration} && $t->{duration} > 0;
 			$o->{tracknum} = 0 + $t->{trackNum} if defined $t->{trackNum};
-			$o->{disc} = 0 + $t->{disc} if defined $t->{disc};
+			my $disc = defined $t->{_disc} ? $t->{_disc} : $t->{disc};   # a merged set: its part's place (Discs tab, item 91)
+			$o->{disc} = 0 + $disc if defined $disc;
 			$o;
 		} @$tracks ],
 		actions => [ { kind => 'play_now', title => 'Play Now' }, { kind => 'queue', title => 'Queue' }, { kind => 'play_next', title => 'Next' } ],
@@ -55,9 +58,12 @@ sub _parts { my $rec = shift; ref $rec->{partIds} eq 'ARRAY' && @{ $rec->{partId
 sub tracksFor {
 	my $rec = shift;
 	my @out;
-	for my $id (_parts($rec)) {
+	my @parts = _parts($rec);
+	my $n = 0;
+	for my $id (@parts) {
+		$n++;
 		my $q = eval { Slim::Control::Request::executeRequest(undef, ['titles', 0, 1000, "album_id:$id", 'tags:' . TRACK_TAGS, 'sort:tracknum']) };
-		push @out, map { trackRecord($_) } @{ ($q && $q->getResult('titles_loop')) || [] };
+		push @out, map { my $t = trackRecord($_); $t->{_disc} = $n if @parts > 1; $t } @{ ($q && $q->getResult('titles_loop')) || [] };
 	}
 	return \@out;
 }

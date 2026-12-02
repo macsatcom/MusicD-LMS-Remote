@@ -114,18 +114,14 @@ internal fun BackupBlock(client: () -> ServerClient?, info: (String) -> Unit) {
     }
 
     SetupRow("Backup", Modifier, Modifier.clickable { info(INFO) }) {
-        SetupButton(if (busy) "…" else "Back up now", busy, Modifier.clickable(enabled = !busy) { job("Couldn't back up") { c -> c.backupNow(); "Backed up" } })
+        SetupButton(if (busy) "…" else "Back up", busy, Modifier.clickable(enabled = !busy) { job("Couldn't back up") { c -> c.backupNow(); "Backed up" } })
     }
-    Row(Modifier.padding(top = 12.dp)) {
-        SetupRow("Back up on a schedule", Modifier, null) { Toggle(schedule.on, Modifier.clickable { save(schedule.copy(on = !schedule.on)) }, known) }
-    }
+    SetupRow("Back up on a schedule", Modifier, null) { Toggle(schedule.on, Modifier.clickable { save(schedule.copy(on = !schedule.on)) }, known) }
     if (schedule.on) {
-        Row(Modifier.padding(top = 12.dp)) {
-            SetupRow("At", Modifier, null) {
-                SelectBox(SetupSettings.HOURS[schedule.hour.coerceIn(0, 23)].words, SetupSettings.HOURS, null, Modifier.clickable {
-                    pickChoice(context, SetupSettings.HOURS, schedule.hour.toString()) { v -> save(schedule.copy(hour = v.toInt())) }
-                })
-            }
+        SetupRow("At", Modifier, null) {
+            SelectBox(SetupSettings.HOURS[schedule.hour.coerceIn(0, 23)].words, SetupSettings.HOURS, null, Modifier.clickable {
+                pickChoice(context, SetupSettings.HOURS, schedule.hour.toString()) { v -> save(schedule.copy(hour = v.toInt())) }
+            })
         }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             BackupSchedule.DAYS.forEachIndexed { i, d ->
@@ -155,9 +151,7 @@ internal fun BackupBlock(client: () -> ServerClient?, info: (String) -> Unit) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         }
     }
-    Row(Modifier.padding(top = 12.dp)) {
-        SetupRow("Restore from a file on this phone", Modifier, null) {
-            SetupButton("Choose", busy, Modifier.clickable(enabled = !busy) { fromFile.launch(arrayOf("application/json", "application/octet-stream", "*/*")) })
-        }
+    SetupRow("Restore from a file on this phone", Modifier, null) {
+        SetupButton("Choose", busy, Modifier.clickable(enabled = !busy) { fromFile.launch(arrayOf("application/json", "application/octet-stream", "*/*")) })
     }
 }

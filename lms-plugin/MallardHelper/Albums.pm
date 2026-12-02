@@ -18,9 +18,25 @@ use Plugins::MallardHelper::JS;
 
 my ($W, $WS) = ($Plugins::MallardHelper::JS::W, $Plugins::MallardHelper::JS::WS);
 
-my $VERSION_WORDS = qr/(?<![$W])(?:deluxe|edition|editions|remaster|remastered|remasters|remastering|expanded|anniversary|limited|special|collector'?s|bonus|reissue|reissued|version|mono|stereo|legacy|centenary|definitive|super|box$WS+set|hi-?res|24[- ]?bit|bit|mqa|sacd|vinyl)(?![$W])/i;
+my $VERSION_WORDS = qr/(?<![$W])(?:deluxe|edition|editions|remaster|remastered|remasters|remastering|expanded|anniversary|limited|special|collector'?s|bonus|reissue|reissued|version|mono|stereo|legacy|centenary|definitive|super|box$WS+set|hi-?res|24[- ]?bit|bit|mqa|sacd|vinyl|soundtrack|motion$WS+picture|original$WS+score|ost|remix|remixes|remixed)(?![$W])/i;
 
 sub _trim { my $s = shift // ''; $s =~ s/^\s+|\s+$//g; $s }
+
+# Titles (normalised) that name no one record (album-version.js GENERIC).
+our %GENERIC = map { ($_ => 1) } ('greatest hits', 'the greatest hits', 'best of', 'the best of', 'hits', 'the hits', 'singles', 'the singles', 'live', 'live album',
+	'collection', 'the collection', 'anthology', 'the anthology', 'essential', 'the essential', 'unplugged', 'demos', 'b sides', 'rarities', 'untitled');
+
+# An edition with no brackets at the very end (album-version.js BARE): only these exact phrases.
+my $BARE = qr/\s+((?:[0-9]{4}\s+)?(?:super\s+)?deluxe(?:\s+edition)?|(?:[0-9]{4}\s+)?remaster(?:ed)?(?:\s+[0-9]{4})?|expanded\s+edition|anniversary\s+edition)$/i;
+
+# A bracket that only says again what the title says (album-version.js repeats): every word of it already in the title.
+sub _words { grep { length } split /[^a-z0-9]+/, lc(shift // '') }
+sub _repeats {
+	my ($inner, $before) = @_;
+	my %had = map { ($_ => 1) } _words($before);
+	my @its = _words($inner);
+	return @its && !grep { !$had{$_} } @its;
+}
 
 sub splitVersion {
 	my $rest = _trim(shift);
@@ -29,9 +45,10 @@ sub splitVersion {
 		my ($inner, $at);
 		if ($rest =~ /\s*(?:\(([^()]*)\)|\[([^\[\]]*)\])\s*$/) { $inner = defined $1 ? $1 : $2; $at = $-[0] }
 		elsif ($rest =~ /\s+[-–—]\s+([^-–—]+)$/) { $inner = $1; $at = $-[0] }
+		elsif ($rest =~ $BARE) { $inner = $1; $at = $-[0] }
 		else { last }
 		$inner = _trim($inner);
-		last unless length $inner && $inner =~ $VERSION_WORDS;
+		last unless length $inner && ($inner =~ $VERSION_WORDS || _repeats($inner, substr($rest, 0, $at)));
 		unshift @parts, $inner;
 		$rest = _trim(substr($rest, 0, $at));
 	}
@@ -83,6 +100,12 @@ my %LABEL = (flc => 'FLAC', flac => 'FLAC', alc => 'ALAC', alac => 'ALAC', aif =
 	ape => 'APE', ogf => 'FLAC');
 
 sub _jsround { my $x = shift; my $r = int($x); $r += 1 if $x - $r >= 0.5; $r -= 1 if $x - $r < -0.5; $r }   # Math.round: .5 up
+
+# A channel count as the Focus sheet says it (item 84; lib/nowquality.js channelsLabel).
+sub channelsLabel {
+	my $n = 0 + (shift // 0);
+	return $n == 1 ? 'Mono' : $n == 2 ? 'Stereo' : $n == 6 ? '5.1' : $n == 8 ? '7.1' : "$n channels";
+}
 
 sub rateShort {
 	my $hz = shift;
@@ -147,7 +170,11 @@ sub appliedGain {
 
 sub qualityLine {
 	my $o = shift;
-	my $base = $o->{phone} && ($o->{phone}{form} // '') eq 'opus' ? { kind => 'opus', text => "Opus 256 kbps \x{b7} 24/48" } : formatOf($o->{fmt});
+	# This phone away with Opus: what it really plays, and the file it is made from (owner, 2 Dec: "show exactly what the
+	# format is, including when transcoded to Opus").
+	my $src = formatOf($o->{fmt});
+	my $base = $o->{phone} && ($o->{phone}{form} // '') eq 'opus'
+		? { kind => 'opus', text => "Opus 256 kbps \x{b7} 24/48" . ($src ? " \x{b7} from $src->{text}" : '') } : $src;
 	my $gain = $o->{phone} ? $o->{phone}{gainDb} : appliedGain(($o->{mode} // 0) + 0, $o->{fmt});
 	my $g = defined $gain && abs($gain) >= 0.05 ? 'ReplayGain ' . dbText($gain) : undef;
 	return undef unless $base || $g;

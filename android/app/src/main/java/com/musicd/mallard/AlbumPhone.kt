@@ -74,9 +74,9 @@ import com.musicd.mallard.client.albumLength
  */
 
 /** The tabs, by the place their labels have in the contract: Mallard shows Tracks and About. */
-internal val ALBUM_TABS = listOf("tracks", "credits", "about", "versions")
+internal val ALBUM_TABS = listOf("tracks", "discs", "credits", "about", "versions")   // Discs: a set's (item 91), only when it has two or more
 
-/** The date, the rate (its chip, hi-res in brass) and the length, centred under the cover. */
+/** The date, the rate (its chip, hi-res in brass), the length and the main genre, centred under the cover. */
 @Composable
 internal fun CentredFacts(a: Album, extras: AlbumExtras?) {
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
@@ -94,6 +94,7 @@ internal fun CentredFacts(a: Album, extras: AlbumExtras?) {
             }
         }
         if (length.isNotEmpty()) parts += { Text(length, color = dim, fontSize = 14.sp, lineHeight = 19.sp) }
+        a.genres.firstOrNull()?.let { g -> parts += { Text(g, Modifier.parity("album.genre.main"), color = dim, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1) } }   // its main genre, beside the time (item 78)
         parts.forEachIndexed { i, part -> if (i > 0) Text("·", color = dim, fontSize = 14.sp); part() }
     }
 }
@@ -138,8 +139,8 @@ internal fun CentredCover(cover: ImageBitmap?, a: Album, width: Dp, badges: @Com
 }
 
 /** The tabs in their place in the page, under Play Now and Queue; HeldTabs holds them at the top as it scrolls (item 375). */
-internal fun LazyListScope.phoneTabs(tab: String, versions: Int, scroll: ScrollState, onTab: (String) -> Unit) {
-    item(key = TABS_KEY) { AlbumTabRow(tab, versions, scroll, onTab) }
+internal fun LazyListScope.phoneTabs(tab: String, versions: Int, scroll: ScrollState, discs: Boolean = false, onTab: (String) -> Unit) {
+    item(key = TABS_KEY) { AlbumTabRow(tab, versions, scroll, discs, onTab) }
 }
 
 private const val TABS_KEY = "album.tabs"
@@ -176,24 +177,24 @@ internal fun Modifier.clipUnderTabs(line: State<Int?>): Modifier = drawWithConte
 /** The tabs held just under the corner buttons' room ([top]), over the line the page is cut off at: the same row as in
     its place, scrolled sideways as it is, there only while held (the line below that room). */
 @Composable
-internal fun HeldTabs(line: State<Int?>, topPx: Int, top: androidx.compose.ui.unit.Dp, tab: String, versions: Int, scroll: ScrollState, onTab: (String) -> Unit) {
+internal fun HeldTabs(line: State<Int?>, topPx: Int, top: androidx.compose.ui.unit.Dp, tab: String, versions: Int, scroll: ScrollState, discs: Boolean = false, onTab: (String) -> Unit) {
     val l = line.value ?: return
     if (l <= topPx) return
-    Box(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = top)) { AlbumTabRow(tab, versions, scroll, onTab) }
+    Box(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = top)) { AlbumTabRow(tab, versions, scroll, discs, onTab) }
 }
 
 /** The tabs' row: its words tracked out, the one open in the text's colour over a brass bar; Versions with how many.
     Centred, with room at each side for Back at the corner (item 373), never a bar behind them; across the row a step
     sideways where a narrow phone hasn't room for them all. */
 @Composable
-internal fun AlbumTabRow(tab: String, versions: Int, scroll: ScrollState, onTab: (String) -> Unit) {
+internal fun AlbumTabRow(tab: String, versions: Int, scroll: ScrollState, discs: Boolean = false, onTab: (String) -> Unit) {
     val faint = paletteColor(Palette.TEXT_FAINT)
     val brass = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 44.dp).horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally)) {
             ALBUM_TABS.forEachIndexed { i, t ->
                 // MusicD LMS has no credits to list: Tracks, About and Versions (item 33; its count once known)
-                if (t == "credits") return@forEachIndexed
+                if (t == "credits" || (t == "discs" && !discs)) return@forEachIndexed
                 val on = t == tab
                 // As wide as its words, its bar under them as wide (item 355: a bar filling the row took the row, the tabs after it squeezed into a letter a line).
                 Column(Modifier.parity("album.tab", Contract.label("album.tab", i)).width(IntrinsicSize.Max).clickable { onTab(t) }.padding(top = 12.dp)) {
