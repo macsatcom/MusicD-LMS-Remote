@@ -1314,3 +1314,6 @@ archives of 8 MB — was already in place on both the server and the plugin):
     after each " / " (kept at the line's end) and before a closing bracket — when that fits in the title's four lines,
     else as before. Not in Rouen or Mandarin (their cards wrap by words). One layout in both apps: sharecard-layout.js
     phrases/wrapTitle = ShareCard.kt CardLayout; sharecard.test.js and ShareCardTest.kt hold the same cases.
+120. **Now playing: artist and album a little bigger** (owner, 2 Dec: "slightly bigger but not to hinder long track
+    names"): artist 18 → 20, album 14 → 16 in both apps (style.css .np-artist/.np-album, Mallard NowPlayingScreen); the
+    title stays 27 with its two lines, the cover giving up the few pixels. (Rouen keeps 18/14: this is the owner's change.)

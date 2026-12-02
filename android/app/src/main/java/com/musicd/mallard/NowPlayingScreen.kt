@@ -138,14 +138,15 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                     Text(v.title, Modifier.parity("now-playing.track").padding(top = 6.dp).lineBox(27.sp, 31.05.sp), fontSize = 27.sp, fontWeight = FontWeight.Bold, lineHeight = 31.05.sp, letterSpacing = (-0.01).em,
                         color = white, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)   // ALWAYS two lines (item 81): the art never resizes
                     // The artists as the page links them, in the page's quiet white: each with a page of their own a tap away, the rest plain.
+                    // Artist 20 and album 16 (item 120, owner: "slightly bigger but not to hinder long track names"; the page's .np-artist/.np-album, the same).
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
                         // MusicD LMS sends the artist line only: split as the server splits it, each one a link to their page.
                         val credits = v.artists.ifEmpty { com.musicd.mallard.client.Artists.split(v.artist).map { Credit(it, true) }.ifEmpty { listOf(Credit(v.artist, false)) } }
                         credits.forEachIndexed { i, c ->
-                            if (i > 0) Text(" · ", Modifier.parity("now-playing.artist"), fontSize = 18.sp, lineHeight = 24.sp, color = dim, maxLines = 1)
+                            if (i > 0) Text(" · ", Modifier.parity("now-playing.artist"), fontSize = 20.sp, lineHeight = 26.sp, color = dim, maxLines = 1)
                             if (c.linkable) Text(c.name, Modifier.parity("now-playing.artist", Contract.label("now-playing.artist", 0, c.name)).clickable { onPage("artist", c.name) },
-                                fontSize = 18.sp, lineHeight = 24.sp, color = white, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            else Text(c.name, Modifier.parity("now-playing.artist"), fontSize = 18.sp, lineHeight = 24.sp, color = white, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                fontSize = 20.sp, lineHeight = 26.sp, color = white, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            else Text(c.name, Modifier.parity("now-playing.artist"), fontSize = 20.sp, lineHeight = 26.sp, color = white, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Text(v.album, Modifier.parity("now-playing.album", Contract.label("now-playing.album", 0, v.album)).padding(top = 3.dp).clickable {
@@ -154,7 +155,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                         scope.launch { findNowAlbum(client, zoneId, v.album, v.artist)?.let { onPage("album", it.toString()) }
                             ?: nowStreamed(client, zoneId)?.let { (ar, al) -> openCatalogueAlbum(scope, client, ar, al, { onPage("album", it.toString()) }, onPage) { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() } }
                             ?: Toast.makeText(context, NowAlbum.NOT_INDEXED, Toast.LENGTH_SHORT).show() } },
-                        fontSize = 14.sp, lineHeight = 19.sp, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        fontSize = 16.sp, lineHeight = 21.sp, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // What the room is hearing: the format, centred under the album.
                     v.infoLines.forEach { line -> Text(line, Modifier.parity("now-playing.format").padding(top = 8.dp), color = dim, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.W500) }
                     RoomSeekBar(room, v, client) { to -> act { it.seek(zoneId, to) } }

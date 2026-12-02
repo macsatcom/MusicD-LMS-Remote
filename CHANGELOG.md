@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Now playing: the artist and album a little bigger (20 and 16), the title's size and its two lines kept (both
+  apps; plugin 1.5.45).
 - Changed - Share card: a title that wraps breaks at its phrases — after " / ", and before a closing "(…)" — so
   "And She Was / And She Was (E.T. Version)" reads in three lines (both apps; plugin 1.5.44).
 - Fixed - Web app on an iPad: album names no longer run into the next tile and push the page sideways (Rouen's rule
