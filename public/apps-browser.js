@@ -293,7 +293,7 @@
     if (r.insert) items.push({ label: "Play next", act: () => act(r.insert, "Playing next") });
     if (r.add) items.push({ label: "Add to queue", act: () => act(r.add, "Added to the queue") });
     if (r.more) items.push({ label: "More…", act: () => push(r.title, r.more) });
-    return items;
+    return r.album_page && window.__laterForApp ? items.concat(window.__laterForApp(r)) : items;   // an album the library hasn't: Listen Later (item 100)
   }
 
   /** ▶ plays now; ⋯ offers Play next, Add to queue and the plugin's own More. */

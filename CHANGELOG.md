@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Add to Listen Later and Add to Wish List in ⋯ for a Qobuz or TIDAL album not in the library: on a search's album
+  and on its album page (both apps; plugin 1.5.28).
 - Fixed - Mallard: a Qobuz or TIDAL album opened from Search no longer shows the results through it; Back returns to them.
 - Changed - Home's Listen Later and Wish List rows also show saved albums that aren't in the library, with Listen
   Later's own artwork; a tap opens Listen Later's page for that album (both apps; plugin 1.5.27).

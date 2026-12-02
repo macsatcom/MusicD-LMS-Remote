@@ -206,6 +206,8 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
             }
         }
     }
+    // Listen Later and its Wish List in a found album's ⋯, the library's or not (owner, 2 Dec, item 100)
+    val later = rememberAppLater(client)
     // A plugin's album found: Mallard's album page over the search (AppAlbumPage, as Apps opens it); Back closes it.
     var albumRow by remember { mutableStateOf<com.musicd.mallard.client.AppRow?>(null) }
     BackHandler(enabled = albumRow != null) { albumRow = null }
@@ -272,7 +274,8 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
                 section("h-app-${a.tag}", hit.name)
                 items(hit.albums.size, key = { "ap-${a.tag}-$it" }) { i ->
                     val r = hit.albums[i]
-                    AppAlbumTile(r, prefs, coverPx, client, onTap = { tapApp(r) }, onAct = ::act, onMore = { t -> onPage("app-page", r.title + "\n" + t) })
+                    AppAlbumTile(r, prefs, coverPx, client, onTap = { tapApp(r) }, onAct = ::act, onMore = { t -> onPage("app-page", r.title + "\n" + t) },
+                        later = later?.takeIf { r.albumOffset == null && r.aboutArtist != null }?.let { f -> { list: String -> f(r, list) } })
                 }
                 for ((i, r) in hit.folders.withIndex()) item("af-${a.tag}-$i", span = { GridItemSpan(maxLineSpan) }) {
                     AppListRow(r, client, onTap = { tapApp(r) }, onAct = ::act, onMore = { t -> onPage("app-page", r.title + "\n" + t) })

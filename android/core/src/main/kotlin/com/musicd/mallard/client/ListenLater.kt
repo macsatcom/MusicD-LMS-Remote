@@ -25,6 +25,24 @@ fun ServerClient.listenLaterAdd(offset: Long, list: String): String =
     post("/api/listenlater/add", JSONObject().put("offset", offset).put("list", list)).optString("said", "Added")
 
 /**
+ * What saves an album an app's row names (a search's, a plugin's album page; owner, 2 Dec) onto [list]: its title and
+ * artist, its service (lib/appalbums.js withService) and url (tidal://album:<id>), its year — POST /api/listenlater/add-album,
+ * where the server saves the library's copy when it has one, else the album on its service. Null: nothing to name it by.
+ */
+fun ListenLater.albumBody(row: AppRow, list: String): JSONObject? {
+    val artist = row.aboutArtist?.takeIf { it.isNotBlank() } ?: return null
+    if (row.title.isBlank()) return null
+    return JSONObject().put("artist", artist).put("album", row.title).put("list", list)
+        .apply { row.service?.let { put("service", it) }; row.url?.let { put("url", it) }; row.year?.let { put("year", it) } }
+}
+
+/** [row]'s album onto [list] ("later" or "wishlist"); what to say of it. Refused: a ServerException. */
+fun ServerClient.listenLaterAddAlbum(row: AppRow, list: String): String {
+    val body = ListenLater.albumBody(row, list) ?: throw IllegalArgumentException("Listen Later can't save this album")
+    return post("/api/listenlater/add-album", body).optString("said", "Added")
+}
+
+/**
  * The albums on Listen Later's [list] ("later" or "wishlist") that the library holds, for Home's rows of the same names
  * (GET /api/listenlater/albums; the web's home-later.js): none while LMS has no plugin.
  */

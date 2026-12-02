@@ -50,7 +50,8 @@
     const r = album.app;
     const acts = /** @type {HTMLElement} */ (document.getElementById("modal-actions"));
     acts.innerHTML = "";
-    const rest = [r.add && { label: "Add to queue", onClick: () => act(r.add, "Added to the queue") }, r.insert && { label: "Play next", onClick: () => act(r.insert, "Playing next") }].filter(Boolean);
+    const rest = [r.add && { label: "Add to queue", onClick: () => act(r.add, "Added to the queue") }, r.insert && { label: "Play next", onClick: () => act(r.insert, "Playing next") }]
+      .filter(Boolean).concat(w.__laterForApp ? w.__laterForApp(r) : []);   // Listen Later, Wish List (listen-later.js; item 100)
     if (w.__albumButtons) acts.appendChild(w.__albumButtons({ label: "Play Now", onClick: () => act(r.play || r.add, "Playing") }, rest));
     const facts = document.getElementById("album-facts");
     if (facts && r.year) facts.textContent = String(r.year);

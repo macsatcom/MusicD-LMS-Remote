@@ -73,6 +73,23 @@ sub llAsAlbum {
 	return $out;
 }
 
+# The plugin's `add` words for an album an app's row names (lib/listenlater.js albumWords; owner, 2 Dec): the library's
+# album [rec] when it has it, else the album on its service (`service`, else its url's scheme), its id from the url.
+my %SOURCES = (qobuz => 'qobuz', tidal => 'tidal', wimp => 'tidal', deezer => 'deezer', spotty => 'spotify', spotify => 'spotify');
+sub albumWords {
+	my ($b, $list, $rec) = @_;
+	$b = {} unless ref $b eq 'HASH';
+	my $artist = Plugins::MallardHelper::JS::trim(_s(_t($b->{artist}) ? $b->{artist} : ''));
+	my $album = Plugins::MallardHelper::JS::trim(_s(_t($b->{album}) ? $b->{album} : ''));
+	return undef unless length $artist && length $album;
+	return addWords($rec, $list) if $rec;
+	my $url = _s(_t($b->{url}) ? $b->{url} : '');
+	my ($scheme) = $url =~ /^([A-Za-z]+):/;
+	my $service = lc(_t($b->{service}) ? _s($b->{service}) : $scheme // '');
+	my ($id) = $url =~ /album[:\/]+([A-Za-z0-9_-]+)/i;
+	return serviceWords({ source => $SOURCES{$service} // '', albumid => $id, artist => $artist, album => $album, year => $b->{year} }, $list);
+}
+
 # Home's tiles for one list, in the plugin's order (lib/listenlater.js homeTiles; owner, 2 Dec): [rows] the section's saved
 # rows, [tiles] beside each the library's tile (an `offset`) or undef, [folder] the engine's rows of the list's folder. A
 # library album once; another saved album as its folder row, { title, subtitle, image_key, app => { title, go } }; a row

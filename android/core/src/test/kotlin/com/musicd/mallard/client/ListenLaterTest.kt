@@ -13,7 +13,7 @@ class ListenLaterTest {
             sent += "$method $path" to body
             return when (path) {
                 "/api/listenlater" -> JSONObject().put("installed", true)
-                "/api/listenlater/add" -> JSONObject().put("ok", true).put("said", "Added to Wish List")
+                "/api/listenlater/add", "/api/listenlater/add-album" -> JSONObject().put("ok", true).put("said", "Added to Wish List")
                 else -> JSONObject()
             }
         }
@@ -37,6 +37,17 @@ class ListenLaterTest {
         assertEquals("Somebody", row.albums[1].subtitle)
         assertEquals(mapOf(ListenLaterRow.APP_BASE - 1 to "Only On Qobuz\nt2"), row.apps)
         assertTrue(row.albums[1].offset < -1_000_000L)   // never Music on device's -1, -2…
+    }
+
+    @Test fun `an album not in the library is saved by its names, service, url and year (item 100)`() {
+        val tidal = AppRow("playable", "Carmina Burana", "Carl Orff \u00b7 2015", "url-x", null, go = "g", url = "tidal://album:4711", year = 2015, albumPage = true)
+        val b = ListenLater.albumBody(tidal, "wishlist")!!
+        assertEquals("Carl Orff|Carmina Burana|wishlist|tidal://album:4711|2015", listOf("artist", "album", "list", "url", "year").joinToString("|") { b.get(it).toString() })
+        val qobuz = AppRow("playable", "Carmina Burana (Hi-Res)", "Gundula Janowitz", null, null, go = "g", service = "qobuz", albumPage = true)
+        assertEquals("qobuz", ListenLater.albumBody(qobuz, "later")!!.getString("service"))
+        assertEquals(null, ListenLater.albumBody(qobuz.copy(subtitle = null), "later"))   // no artist: nothing to name it by
+        assertEquals("Added to Wish List", c.listenLaterAddAlbum(tidal, "wishlist"))
+        assertEquals("POST /api/listenlater/add-album", sent.last().first)
     }
 
     @Test fun `the album page asks whether LMS has the plugin and remembers it`() {

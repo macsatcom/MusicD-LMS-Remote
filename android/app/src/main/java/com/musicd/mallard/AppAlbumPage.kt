@@ -59,6 +59,8 @@ import com.musicd.mallard.client.ServerClient
 import com.musicd.mallard.client.serviceLibrary
 import com.musicd.mallard.client.setServiceLibrary
 import kotlinx.coroutines.launch
+import com.musicd.mallard.client.listenLaterAddAlbum
+import com.musicd.mallard.client.listenLaterInstalled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -139,6 +141,8 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
                 .onSuccess { service = it.takeIf { s -> s.known } ?: service; toast(it.said()) }.onFailure { toast(Failure.said(it, "Couldn't reach the server")) }
         }
     }
+    // Listen Later and its Wish List in ⋯ for an album the library hasn't (owner, 2 Dec, item 100), while Lyrion has the plugin
+    val later = rememberAppLater(client)?.takeIf { row.albumOffset == null && row.aboutArtist != null }?.let { f -> { list: String -> f(row, list) } }
     val heart: @Composable () -> Unit = { AlbumHeartButton(service?.service, service?.inLibrary, favourite, onLike = ::like, onAdd = { setService(true) }) }
     val svcWords = service?.menuWords
     val onService = { setService(service?.inLibrary != true) }
@@ -152,7 +156,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
             LazyColumn(Modifier.width(cols.left.dp).fillMaxHeight(), contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
                 item { Sleeve(cover, cols.left.dp, 3.dp, row.covers, client) }
                 item { Head(row, centred = false) }
-                item { Buttons(row, onAct, onMore, heart, svcWords, onService) }
+                item { Buttons(row, onAct, onMore, heart, svcWords, onService, later) }
                 extra?.let { e -> item { e() } }
             }
             // the middle column, About, as the library's three columns (AlbumWordsColumn); the tracks then at their width
@@ -174,7 +178,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = listState, contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
             item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Sleeve(cover, sleeve, 10.dp, row.covers, client) } }
             item { Head(row, centred = true) }
-            item { Buttons(row, onAct, onMore, heart, svcWords, onService) }
+            item { Buttons(row, onAct, onMore, heart, svcWords, onService, later) }
             extra?.let { e -> item { e() } }
             // Tracks | About, held at the top as the page scrolls, as the library album page's (AlbumScreen)
             if (about != null) phoneTabs(tab, 0, tabsScroll) { tab = it }
@@ -220,18 +224,19 @@ private fun Head(row: AppRow, centred: Boolean) {
 
 /** The heart (or its service's ⊕), Play Now and Queue in brass, 42 tall, and ⋯ with Play next, the plugin's own More and the service's library (RowMenu, as the Apps rows'). */
 @Composable
-private fun Buttons(row: AppRow, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit, heart: @Composable () -> Unit, serviceWords: String?, onService: () -> Unit) {
+private fun Buttons(row: AppRow, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit, heart: @Composable () -> Unit, serviceWords: String?, onService: () -> Unit,
+                    later: ((String) -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         heart()
         BrassPill("Play Now", Modifier.weight(1f)) { onAct(row.play ?: row.add, "Playing") }
         if (row.add != null) BrassPill("Queue", Modifier.weight(1f)) { onAct(row.add, "Added to the queue") }
-        if (row.insert != null || row.more != null || serviceWords != null) Box {
+        if (row.insert != null || row.more != null || serviceWords != null || later != null) Box {
             Box(Modifier.size(40.dp, 42.dp).clip(RoundedCornerShape(999.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(999.dp)).clickable { open = true },
                 contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.np_more), contentDescription = "More actions", tint = paletteColor(Palette.MODAL_TEXT), modifier = Modifier.size(22.dp))
             }
-            RowMenu(row.copy(play = null, add = null), open, { open = false }, onAct, onMore, serviceWords, onService)
+            RowMenu(row.copy(play = null, add = null), open, { open = false }, onAct, onMore, serviceWords, onService, later)
         }
     }
 }
@@ -263,6 +268,28 @@ private fun LazyListScope.trackLines(rows: List<AppRow>, album: AppRow, note: St
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        }
+    }
+}
+
+/**
+ * Listen Later for an album an app's row names (owner, 2 Dec, bug-list item 100): null while Lyrion hasn't the plugin, else
+ * what saves [row]'s album onto a list ("later" or "wishlist") and says so. Asked once per screen (ListenLater.installed).
+ */
+@Composable
+internal fun rememberAppLater(client: () -> ServerClient?): ((AppRow, String) -> Unit)? {
+    var has by remember { mutableStateOf(com.musicd.mallard.client.ListenLater.installed) }
+    LaunchedEffect(Unit) { client()?.let { c -> withContext(Dispatchers.IO) { runCatching { c.listenLaterInstalled() } }.onSuccess { has = it } } }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val context = LocalContext.current
+    if (!has) return null
+    return { row, list ->
+        client()?.let { c ->
+            scope.launch {
+                withContext(Dispatchers.IO) { runCatching { c.listenLaterAddAlbum(row, list) } }
+                    .fold({ android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() },
+                        { android.widget.Toast.makeText(context, Failure.said(it, "Couldn't reach the server"), android.widget.Toast.LENGTH_SHORT).show() })
+            }
         }
     }
 }
