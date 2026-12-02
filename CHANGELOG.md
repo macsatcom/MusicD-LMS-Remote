@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added: a set Lyrion shows as one album per disc — "Crossroads (Disc 1)" … "(Disc 4)", "The End (1)" … "(3)", "(Disc 1)
+  (YMXA-10718)" — is one album by itself, its discs in order; it is listed under Merged albums, where Unmerge keeps it
+  apart for good, and renaming it makes it your own merge. Mallard in Lyrion 1.5.7 (item 79).
 - Changed: Versions group more of one album's copies (owner's examples): a remix ("Wrote For Luck (Mella Dee Remix)"),
   a bracket that only repeats the title ("Union Chapel (London, England) (Union Chapel, London, England)"), an edition
   with no brackets ("Vol 4 Super Deluxe"), and the same title from another year ("Tyr", "TYR") — unless the title is the

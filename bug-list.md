@@ -1075,7 +1075,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
     (`genres`, lib/albumgenres.js = AlbumGenres.pm; the plugin reads genre_track for all its tracks), its main genre
     first: *on dev (testing).*
 79. **[7] Multi-disc albums show split** (a user's screenshots): Mallard shows an album as Lyrion groups it — Mandarin's
-    handling of multi-disc albums to be compared.
+    handling of multi-disc albums to be compared. Lyrion shows them apart too: the ALBUM tag carries the disc. Owner, 2
+    Dec: "auto merge with option to manually unmerge". A disc set (one artist, titles differing only by "(Disc N)",
+    "[CD N]", " - Disc N", "(Disc N) (catalogue)", or "(N)" with its 1 and 2; each disc once) is now joined as a merge
+    by itself (lib/discsets.js = DiscSets.pm), listed under Merged albums; Unmerge writes it to the merges document's
+    `refused`: *on dev (testing).*
 80. **[8] Versions: better disambiguation, and TIDAL's copies missing** (screenshots). A film's music now reads as an
     edition (Qobuz's "Rush (Music from the Motion Picture Soundtrack)" groups with the library's "Rush"): *on dev
     (testing).* Then (owner's answers and box-set screenshots, 2 Dec): a remix, a bracket that only repeats

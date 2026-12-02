@@ -846,6 +846,11 @@ tags, no automatic releases, no cluttered history.
   rescans); order is the USER'S selection order because an LMS album row
   carries no disc number (only tracks do, tag `i`). The merged title comes from
   `stripDiscSuffix()` on the primary part.
+- DISC SETS MERGE BY THEMSELVES (owner, 2 Dec, item 79; `lib/discsets.js` = `DiscSets.pm`): one artist's albums whose
+  titles differ only by a disc marker ("(Disc N)", "[CD N]", " - Disc N", "(Disc N) (catalogue)", "(N)" with its 1 and 2),
+  each number once, become a merge "auto:<style|artist|title>" at every build — never stored; `list()`/Merged albums show
+  them, Unmerge puts the set in the merges document's `refused` (every writer of that document KEEPS it: ApiWrites
+  `_mergesDoc`, albummerges `save`), renaming one stores it as the owner's merge, a disc in an owner's merge is left to it.
 - Merge identity is the ORIGINAL LMS title+artist, never the displayed one
   (v1.0.51). The edit layer runs BEFORE `albummerges.apply()` and renames rows
   in place, so keying on the display title meant a rename changed the very

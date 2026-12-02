@@ -9,6 +9,7 @@ package Plugins::MallardHelper::Index;
 # Rescued covers (ArtStore.pm) are laid on after the edits, as the server's buildIndex does.
 
 use strict;
+use Plugins::MallardHelper::DiscSets;
 use Time::HiRes;
 use Slim::Control::Request;
 use Slim::Utils::Timers;
@@ -103,12 +104,17 @@ sub _finish {
 			$_->{coverId} = $k if $k;
 		}
 		my ($merges, $mrev) = Plugins::MallardHelper::Store::doc('album-merges');
-		my $r = Plugins::MallardHelper::Layers::applyMerges($rows, $merges || []);
+		# the disc sets Lyrion shows as one album per disc, joined by themselves (DiscSets.pm, item 79)
+		my $stored = ref $merges eq 'HASH' ? ($merges->{entries} || []) : ($merges || []);
+		my %taken = map { ($_->{key} => 1) } map { @{ $_->{parts} } } grep { ref $_ eq 'HASH' && ref $_->{parts} eq 'ARRAY' } @$stored;
+		my $auto = Plugins::MallardHelper::DiscSets::discSets($rows, \%taken, ref $merges eq 'HASH' && ref $merges->{refused} eq 'ARRAY' ? $merges->{refused} : []);
+		my $r = Plugins::MallardHelper::Layers::applyMerges($rows, [ @$stored, @$auto ]);
 		# the repair is used at once; it is KEPT only when no server mirrors the store (Store.pm mirrored: it repairs too)
 		if (@{ $r->[1] } && $merges && Plugins::MallardHelper::Layers::healParts($merges, $r->[1]) && !Plugins::MallardHelper::Store::mirrored()) {
 			Plugins::MallardHelper::Store::put('album-merges', $merges, $mrev) or $log && $log->warn('mallard index: a merge repair met a newer copy; next build');
 		}
 		my $ix = Plugins::MallardHelper::Search::loadRecords(Plugins::MallardHelper::Search::makeIndex(), $r->[0]);
+		$ix->{autoMerges} = $auto;
 		Plugins::MallardHelper::Rows::stampFacts($ix->{records}, $facts);
 		my ($versions) = Plugins::MallardHelper::Store::doc('album-versions');
 		Plugins::MallardHelper::Layers::applyVersions($ix, $versions || {});
