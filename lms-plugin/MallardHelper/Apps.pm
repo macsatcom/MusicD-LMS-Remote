@@ -183,6 +183,10 @@ sub shapeMenu {
 		my ($row, $it) = ($rows[$i], $items[$i]);
 		if (_t($it->{mpp_title})) { $row->{title} = _s($it->{mpp_title}); $row->{subtitle} = _t($it->{mpp_subtitle}) ? _s($it->{mpp_subtitle}) : undef }
 		if (_t($it->{mpp_icon})) { $row->{symbol} = _s($it->{mpp_icon}); delete @$row{qw(image_key image_path)} }
+		if (ref $it->{mpp_covers} eq 'ARRAY' && @{ $it->{mpp_covers} }) {   # a playlist's 2x2 (LBF's, item 75); its first the one cover
+			my @c = grep { defined } @{ $it->{mpp_covers} }[0 .. ($#{ $it->{mpp_covers} } < 3 ? $#{ $it->{mpp_covers} } : 3)];
+			$row->{covers} = [ map { '' . $_ } @c ]; $row->{image_key} = $row->{covers}[0]; delete $row->{image_path};
+		}
 	}
 	if ($albumOf) {
 		for my $i (0 .. $#rows) {

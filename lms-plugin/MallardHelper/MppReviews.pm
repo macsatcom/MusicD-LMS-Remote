@@ -9,6 +9,7 @@ package Plugins::MallardHelper::MppReviews;
 use strict;
 use utf8;
 use Encode ();
+use Time::HiRes ();
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::MppLater;
 
@@ -18,6 +19,12 @@ my $DOT = qr/[^\n\r\x{2028}\x{2029}]/;   # JavaScript's . (no line terminators)
 my $SCORE = qr/^$WS*\p{L}{2,20} ([0-9]{1,2}\.[0-9])\/10(?=$WS*(?:\x{b7}|-|\z))/;
 my $LBF_ICON = qr{plugins/ListenBrainzFreshReleases/html/images/ListenBrainzFreshReleasesIcon}i;
 my @TILES = ([qr/menu-new-releases\./i, 'For You'], [qr/menu-playlists\./i, 'Playlists'], [qr/menu-all-releases\./i, 'All Releases']);
+# Created for You's playlists, known by their picture (item 75; lib/listenbrainzfresh.js PLAYLIST)
+my $PLAYLIST = qr{/images/playlist-([a-z-]+?)(?:-prev)?\.png}i;
+my %PL_NAMES = ('weekly-jams' => 'Weekly Jams', 'weekly-exploration' => 'Weekly Exploration', 'daily-jams' => 'Daily Jams');
+use constant COVERS_WAIT => 2.5;
+use constant COVERS_TTL => 6 * 3600;
+my (%COVERS, %FLYING);
 
 sub _t { Plugins::MallardHelper::JS::truthy(@_) }
 sub _s { Plugins::MallardHelper::JS::str(@_) }
@@ -149,6 +156,67 @@ sub asTile {
 	return { %$it, mpp_title => $t->[1], mpp_subtitle => (length $span ? $span : undef) };
 }
 
+# A Created for You playlist named by its picture (lib/listenbrainzfresh.js asPlaylist).
+sub lbfAsPlaylist {
+	my $it = shift;
+	return $it unless ref $it eq 'HASH' && _type($it) eq 'playlist';
+	my ($k) = _pic($it) =~ $PLAYLIST or return $it;
+	my @lines = grep { length } map { Plugins::MallardHelper::JS::trim($_) } split /\n/, _text($it);
+	my $name = $PL_NAMES{ lc $k };
+	my $sub = join " \x{b7} ", $name ? @lines : @lines[1 .. $#lines];
+	return { %$it, mpp_title => (defined $name ? $name : @lines ? $lines[0] : ''), mpp_subtitle => (length $sub ? $sub : undef), mpp_playlist => 1 };
+}
+
+# A playlist's first four albums' covers from its page's track rows, one per album (lib/listenbrainzfresh.js playlistCovers).
+sub lbfPlaylistCovers {
+	my $answer = shift;
+	require Plugins::MallardHelper::Apps;   # at run time: Apps loads the hooks that load this module
+	my (@out, %seen);
+	for my $it (@{ _loop($answer) }) {
+		next unless ref $it eq 'HASH';
+		my $type = _type($it);
+		next if $type eq 'text' || $type eq 'link';
+		my $img = Plugins::MallardHelper::Apps::rowImage($it);
+		my ($music) = _s($img->{image_path} // '') =~ m{^/music/([0-9a-f]+)/cover}i;
+		my $key = _t($img->{image_key}) ? _s($img->{image_key}) : defined $music ? $music : '';
+		next unless length $key;
+		my $line = (split /\n/, _text($it))[1];
+		my $album = lc Plugins::MallardHelper::JS::trim(defined $line ? $line : '');
+		$album = "k:$key" unless length $album;
+		next if $seen{$album}++;
+		push @out, $key;
+		last if @out == 4;
+	}
+	return \@out;
+}
+
+# The covers of a page's playlists, looked for after it is read (the engine's `more` step, ApiApps.pm run): each one's page
+# read through [peek] (24 rows, as a tap would), at most COVERS_WAIT seconds for all; kept COVERS_TTL by picture and first
+# line, only when found. [cb]->($r) once.
+sub lbfMore {
+	my ($r, $peek, $cb) = @_;
+	my @todo = grep { ref $_ eq 'HASH' && _t($_->{mpp_playlist}) } @{ _loop($r) };
+	return $cb->($r) unless @todo;
+	my ($left, $done) = (0 + @todo, 0);
+	my $finish = sub { return if $done++; $cb->($r) };
+	my $one = sub { $finish->() if --$left <= 0 };
+	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + COVERS_WAIT, sub { $finish->() });
+	for my $it (@todo) {
+		my $k = _pic($it) . '|' . (split /\n/, _text($it))[0];
+		my $hit = $COVERS{$k};
+		if ($hit && time() - $hit->[0] < COVERS_TTL) { $it->{mpp_covers} = $hit->[1]; $one->(); next }
+		my $got = sub { my $c = shift; $it->{mpp_covers} = $c if @$c >= 2; $one->() };
+		if ($FLYING{$k}) { push @{ $FLYING{$k} }, $got; next }
+		$FLYING{$k} = [$got];
+		$peek->($it, 24, sub {
+			my $c = lbfPlaylistCovers(shift);
+			$COVERS{$k} = [ time(), $c ] if @$c >= 2;
+			%COVERS = () if keys %COVERS > 200;
+			$_->($c) for @{ delete $FLYING{$k} || [] };
+		});
+	}
+}
+
 # JavaScript's items.slice(start, start + count).
 sub _slice {
 	my ($items, $start, $count) = @_;
@@ -186,7 +254,11 @@ sub lbfPages {
 			return { %$base, item_loop => \@loop, count => 0 + @loop, offset => 0 };
 		}
 		my $releases = grep { releaseNames($_) } @$items;
-		return { %$base, item_loop => _slice($items, $start, $count), count => 0 + @$items, offset => $start } if $releases < 2;   # a release's own page, a picker
+		if ($releases < 2) {   # a release's own page, a picker; Created for You's playlists a list, each its covers (item 75)
+			my @shown = map { lbfAsPlaylist($_) } @{ _slice($items, $start, $count) };
+			my $lists = grep { ref $_ eq 'HASH' && $_->{mpp_playlist} } @shown;
+			return { %$base, item_loop => \@shown, count => 0 + @$items, offset => $start, ($lists ? (mpp_layout => 'list') : ()) };
+		}
 		my @kept = map { asRelease($_) } grep { ref $_ eq 'HASH' && (releaseNames($_) || _type($_) ne 'text') } @$items;
 		return { %$base, item_loop => \@kept, count => 0 + @kept, offset => 0, mpp_layout => 'albums' };
 	} };

@@ -352,6 +352,10 @@ tags, no automatic releases, no cluttered history.
   LMS tag M) before the names. Its top menu's headers (text rows wearing its logo) become FOLDERS, as Listen Later's (`mpp_section`). Home's ListenBrainz For You row (`lib/lbforyou.js`) walks the plugin's OWN For You list through
   the engine (tokens kept, a release the library lacks opens the plugin's page), never `LBFForYou` (Material's shelf). Its top tiles are named by DATE SPAN (the picture carries the title): named here by
   picture. Its own diagnostics (`lbf diag|cachestats|…`) and Material shelves (`LBFForYou`…) are not used.
+  Its Created for You PLAYLISTS (item 75) are named by picture (`asPlaylist`) and get their first four albums' covers
+  (`covers` on the row, a 2 × 2 in both apps' list and sleeve) through the engine's `more` step: a hook may return
+  `more(r, {peek, rowImage})` (JS) / `more($r, $peek, $cb)` (Perl), run AFTER `after` — each playlist's page read (24 rows),
+  2.5 s at most for all, kept 6 h only when found (`coversMore`, `lbfMore`). Lyrion's cover ids may be hex: /music/<id>/cover.
 - **In an album grid, a row that isn't an album is a LINE above it** (`markLines`, both apps: an action, or a folder
   wearing the plugin's icon); an album with no cover at all stays a blank tile.
 - **One search for everything** (`lib/appsearch.js`, `lib/search-routes.js`; owner): the library, then EVERY app's OWN

@@ -149,6 +149,14 @@
 
   w.__albumOpening = (/** @type {any} */ album, /** @type {boolean} */ other) => {
     cur = other ? null : { album, lead: "", more: null, bio: false };
+    // a playlist's sleeve is its first four albums' covers (ListenBrainz's, item 75: apps-browser.js __coverMosaic)
+    const art = modal.querySelector(".modal-art"), was = art && art.querySelector(".modal-mosaic");
+    if (was) was.remove();
+    if (art && album && Array.isArray(album.covers) && album.covers.length > 1 && w.__coverMosaic) {
+      const m = w.__coverMosaic(album.covers, "modal-mosaic");
+      m.querySelectorAll("img").forEach((i) => { i.src = i.src.replace(/size=120$/, "size=400"); });
+      art.appendChild(m);
+    }
     setTab("tracks");
     $("album-facts").textContent = "";
     $("album-about-head").textContent = "";

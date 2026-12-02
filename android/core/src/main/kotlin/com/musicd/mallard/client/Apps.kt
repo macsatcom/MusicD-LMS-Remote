@@ -58,13 +58,16 @@ data class AppRow(
     val albumPage: Boolean = false,
     val year: Int? = null,
     /** In an album grid, not an album (a plugin's "View: Genre (tap to change)", Refresh): drawn as a line above the grid. */
-    val line: Boolean = false
+    val line: Boolean = false,
+    /** A playlist's first four albums' covers (ListenBrainz's Created for You, item 75): its picture, a 2 × 2, in the list and as its page's sleeve. */
+    val covers: List<String> = emptyList()
 ) {
     val hasPicture: Boolean get() = imageKey != null || imagePath != null
     /** The artist an album page's About is looked up by (/api/album/extras, as a library album's): the subtitle before
         what a plugin adds to it (Pitchfork Reviews' " · 9.0", ListenBrainz Fresh Releases' " · EP"); null without one (a
         playlist), and then no About. The web's app-album.js aboutArtist is the same rule. */
-    val aboutArtist: String? get() = subtitle?.substringBefore(" \u00b7 ")?.trim()?.takeIf { it.isNotEmpty() }
+    val aboutArtist: String? get() = if (covers.size > 1) null   // a playlist with its albums' covers: its second line isn't an artist
+        else subtitle?.substringBefore(" \u00b7 ")?.trim()?.takeIf { it.isNotEmpty() }
     /** What a tap does: "album" (Mallard's own album page), "play", "open", "search", "choose", "link", or nothing. */
     val tap: String? get() = if (albumOffset != null) "album" else if (albumPage && go != null) "album-page" else when (kind) {
         "node" -> "open"
@@ -84,7 +87,8 @@ data class AppRow(
             choice = j.str("choice"), selected = j.optBoolean("selected", false), weblink = j.str("weblink"), url = j.str("url"), textkey = j.str("textkey"), service = j.str("service"),
             albumOffset = if (j.has("album_offset")) j.optLong("album_offset") else null, symbol = j.str("symbol"),
             glyph = j.optBoolean("glyph", false), albumPage = j.optBoolean("album_page", false), year = if (j.has("year")) j.optInt("year") else null,
-            line = j.optBoolean("line", false))
+            line = j.optBoolean("line", false),
+            covers = j.optJSONArray("covers")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { it.isNotEmpty() } }.take(4) }.orEmpty())
     }
 }
 

@@ -1066,7 +1066,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
 74. **[2] The Shelf's Genres look short under Rock, Metal…** Mallard kept ONE genre per album (its first track's first);
     fixed with 78: *on dev (testing).*
 75. **[3] ListenBrainz Fresh Releases → Created for you → playlists**: a playlist's cover is a grid of its first four
-    albums' covers, small in the list and large on its page (the album view).
+    albums' covers, small in the list and large on its page (the album view). Done: the plugin draws each playlist with a
+    branded picture that carries its name, so the MPP names it by that picture (Weekly Jams, Weekly Exploration, Daily
+    Jams; its week and match count under it) and, after the list is read, reads each playlist's own page (24 rows, as a tap
+    would; all at once, 2.5 s at most, kept 6 hours) for its first four albums' covers — the engine's new `more` step, in
+    the server (lib/apps.js, lib/listenbrainzfresh.js coversMore) and the plugin (ApiApps.pm, MppReviews.pm lbfMore). Both
+    apps draw the 2 × 2 in the list and as the page's sleeve; a playlist still being built keeps its picture; its page has
+    no About (its second line isn't an artist): *on dev (testing).*
 76. **[4] An artist's albums in a chosen order** (selectable, or by date). Newest first (the default), Oldest first or A–Z
     (`/api/artist-albums?sort=`; web artist-sort.js, Mallard ArtistSort + the Discography tab's list), kept on the
     device: *on dev (testing).*

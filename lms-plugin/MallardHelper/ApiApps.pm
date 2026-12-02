@@ -135,13 +135,26 @@ sub run {
 			return $cb->(undef, 503, UNAVAILABLE, undef, 1) unless $raw;
 			my $r = $hook ? $hook->{after}->($raw) : $raw;
 			my $quiet = $Plugins::MallardHelper::Apps::REVIEW_TEXT_TAGS{$tag} ? 1 : 0;
-			if ((Plugins::MallardHelper::Apps::isBrowse($act) && !Plugins::MallardHelper::JS::truthy($act->{run})) || Plugins::MallardHelper::JS::truthy($act->{menu})) {
-				# the library album a row is needs the index: waited for (built on first use), as the server's is always there
-				return Plugins::MallardHelper::Index::ready(sub {
-					$cb->({ menu => Plugins::MallardHelper::AppAlbums::withService(Plugins::MallardHelper::Apps::shapeMenu($r, \&mint, $quiet, _albumOf($tag, shift)), $tag) });
-				});
-			}
-			$cb->(Plugins::MallardHelper::Apps::actAnswer($r, $act, $quiet));
+			my $finish = sub {
+				my $r = shift;
+				if ((Plugins::MallardHelper::Apps::isBrowse($act) && !Plugins::MallardHelper::JS::truthy($act->{run})) || Plugins::MallardHelper::JS::truthy($act->{menu})) {
+					# the library album a row is needs the index: waited for (built on first use), as the server's is always there
+					return Plugins::MallardHelper::Index::ready(sub {
+						$cb->({ menu => Plugins::MallardHelper::AppAlbums::withService(Plugins::MallardHelper::Apps::shapeMenu($r, \&mint, $quiet, _albumOf($tag, shift)), $tag) });
+					});
+				}
+				$cb->(Plugins::MallardHelper::Apps::actAnswer($r, $act, $quiet));
+			};
+			return $finish->($r) unless $hook && $hook->{more};
+			# a hook's second look (LBF's playlist covers: each playlist's own page read, item 75; lib/apps.js run)
+			my $base = ref $r eq 'HASH' && ref $r->{base} eq 'HASH' ? $r->{base} : {};
+			my $peek = sub {
+				my ($item, $n, $done) = @_;
+				my $g = Plugins::MallardHelper::Apps::buildAction($base, $item, 'go');
+				return $done->(undef) unless $g && Plugins::MallardHelper::Apps::isBrowse($g) && Plugins::MallardHelper::Apps::allowedCommand($g->{cmd}, \%appTags);
+				Plugins::MallardHelper::Ask::ask(_client($pid), Plugins::MallardHelper::Apps::commandWords($g, 0, $n), sub { $done->(shift) });
+			};
+			$hook->{more}->($r, $peek, $finish);
 		});
 	};
 	return $go->() if %appTags;

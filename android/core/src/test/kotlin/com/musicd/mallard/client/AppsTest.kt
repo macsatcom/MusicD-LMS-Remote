@@ -114,4 +114,14 @@ class AppsTest {
         assertNull(row(null).aboutArtist)
         assertNull(row("  ").aboutArtist)
     }
+
+    @Test fun `a playlist with its albums' covers (ListenBrainz's, item 75) is a 2x2 and has no About`() {
+        val r = AppRow.parse(JSONObject("""{"kind":"playable","title":"Weekly Jams","subtitle":"W/C 24 November 2026 · 47 of 50 tracks matched","album_page":true,"go":"g","covers":["a","b","c","d","e"],"image_key":"a"}"""))
+        assertEquals(listOf("a", "b", "c", "d"), r.covers)
+        assertEquals(null, r.aboutArtist)
+        assertEquals("album-page", r.tap)
+        val plain = AppRow.parse(JSONObject("""{"kind":"playable","title":"Promises","subtitle":"Floating Points · EP","album_page":true,"go":"g"}"""))
+        assertEquals(emptyList<String>(), plain.covers)
+        assertEquals("Floating Points", plain.aboutArtist)
+    }
 }

@@ -341,7 +341,8 @@ internal fun AppListRow(row: AppRow, client: () -> ServerClient?, onTap: () -> U
                 val sym = row.symbol   // a local: core's property can't be smart-cast across the module
                 if (sym != null) Box(Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(paletteColor(Palette.BG_ELEV_2)), contentAlignment = Alignment.Center) {
                     Icon(painterResource(symbolIcon(sym)), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
-                } else if (row.hasPicture) AppPicture(row.imageKey, row.imagePath, 48.dp, client, glyph = row.glyph)
+                } else if (row.covers.size > 1) CoverMosaic(row.covers, 48.dp, client)   // a playlist's first four albums (item 75)
+                else if (row.hasPicture) AppPicture(row.imageKey, row.imagePath, 48.dp, client, glyph = row.glyph)
             }
         }
         Column(Modifier.weight(1f)) {
