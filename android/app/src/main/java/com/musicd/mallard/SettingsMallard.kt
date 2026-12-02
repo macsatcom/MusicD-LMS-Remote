@@ -5,13 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,15 +14,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.Choice
 import com.musicd.mallard.client.Failure
-import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
 import com.musicd.mallard.client.SetupSettings
 import kotlinx.coroutines.Dispatchers
@@ -55,13 +43,12 @@ internal fun SettingsPane(pane: String, client: () -> ServerClient?, onBack: () 
         when (pane) {
             "playback" -> AudioDevicesPane(client, onBack, showInfo)   // SettingsAudio.kt: Audio Devices, as Mandarin's
             "labels" -> LabelsPane(client, onBack, showInfo)
-            "metadata" -> MetadataPane(client, onBack, showInfo)
             "homescreen" -> HomeScreenPane(client, onBack)
             "smartpicks" -> PicksPane(client, onBack, showInfo)
             "lms" -> LmsPane(client, onBack, showInfo)
             "display" -> DisplayPane(client, onBack, showInfo)
             "away" -> AwayPane(client, onBack, showInfo)   // SettingsAway.kt
-            "appearance" -> AppearancePane(onBack, showInfo)
+            "appearance" -> AppearancePane(client, onBack, showInfo)
             else -> SystemPane(client, onBack, showInfo)   // "system"; the server's address is here too (owner: Mallard's own pane folded in)
         }
         info?.let { InfoTip(it, Modifier) }
@@ -72,57 +59,6 @@ internal fun SettingsPane(pane: String, client: () -> ServerClient?, onBack: () 
 @Composable
 internal fun PaneHead(title: String, onBack: () -> Unit) {
     SettingsHead(Modifier.clip(CircleShape).clickable(onClick = onBack), R.drawable.np_back, title, Modifier)
-}
-
-// ---- Artwork & metadata ------------------------------------------------------------------------------------------
-
-/** A key's row: what is set (masked, as the server says it), a box to type a new one, Save. */
-@Composable
-private fun KeyRow(client: () -> ServerClient?, name: String, path: String, field: String, help: String, info: (String) -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var masked by remember { mutableStateOf("") }
-    var typed by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { readSetting(client, path)?.let { masked = if (it.optBoolean("set")) it.optString("masked") else "" } }
-    Block {
-        SetupRow(name, Modifier, Modifier.clickable { info(help) }) {
-            SetupButton("Save", false, Modifier.clickable {
-                val v = typed.trim()
-                if (v.isEmpty()) { setupToast(context, "Type the key first"); return@clickable }
-                saveSetting(scope, context, client, path, JSONObject().put(field, v), "Saved ✓", undo = {}) { typed = ""; scope.launch { readSetting(client, path)?.let { masked = if (it.optBoolean("set")) it.optString("masked") else "" } } }
-            })
-        }
-        val shape = RoundedCornerShape(12.dp)
-        BasicTextField(typed, { typed = it }, Modifier.fillMaxWidth().padding(top = 8.dp).clip(shape).background(paletteColor(Palette.BG_ELEV_2))
-            .border(1.dp, paletteColor(Palette.BORDER), shape).padding(horizontal = 14.dp, vertical = 10.dp),
-            textStyle = TextStyle(color = paletteColor(Palette.TEXT), fontSize = 15.sp), singleLine = true, cursorBrush = SolidColor(paletteColor(Palette.ACCENT)),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            decorationBox = { inner -> Box { if (typed.isEmpty()) Text(if (masked.isNotEmpty()) "Set: $masked" else "Not set", color = paletteColor(Palette.TEXT_FAINT), fontSize = 15.sp); inner() } })
-    }
-}
-
-@Composable
-private fun MetadataPane(client: () -> ServerClient?, onBack: () -> Unit, info: (String) -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var review by remember { mutableStateOf(true) }
-    var known by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { review = it.optBoolean("review", true); known = true } }
-    SettingsFrame {
-        PaneHead("Artwork & metadata", onBack)
-        KeyRow(client, "Discogs token", "discogs-token", "token", "A Discogs personal access token improves label logos and label look-ups. Free from discogs.com → Settings → Developers.", info)
-        SettingsDivider()
-        KeyRow(client, "FanArt.tv key", "fanart-key", "key", "A FanArt.tv personal API key fetches record-label logos (used only while Labels is on). Free from fanart.tv.", info)
-        SettingsDivider()
-        SetupNote("Keys are saved on the server and shown masked.", Modifier.padding(bottom = 12.dp))
-        SettingsDivider()
-        Block {   // the share card's review on or off (bug-list item 35; the page's share-card-prefs.js)
-            SetupRow("Review on the share card", Modifier, Modifier.clickable { info("The album's review, from the Music & Artist Information plugin, printed on the share card. Its reviews are sometimes for the wrong album: switched off, the card carries the title, artist, release and Pitchfork score only. The album page's About still shows the review.") }) {
-                Toggle(review, Modifier.clickable { val was = review; review = !review; saveSetting(scope, context, client, "share-card", JSONObject().put("review", review), SetupSettings.shareReviewSaid(review), undo = { review = was }) }, known)
-            }
-            SetupNote("On by default. Both apps draw the same card.", Modifier)
-        }
-    }
 }
 
 // ---- Smart Picks -------------------------------------------------------------------------------------------------
@@ -230,16 +166,15 @@ private val UI_INFO = listOf(
     "The size of album tiles on every screen.")
 
 @Composable
-private fun AppearancePane(onBack: () -> Unit, info: (String) -> Unit) {
+private fun AppearancePane(client: () -> ServerClient?, onBack: () -> Unit, info: (String) -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var prefs by remember { mutableStateOf(pagePrefs(context)) }
+    var review by remember { mutableStateOf(true) }
+    var known by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { review = it.optBoolean("review", true); known = true } }
     SettingsFrame {
         PaneHead("Appearance", onBack)
-        Block {
-            SetupRow("Colours", Modifier, null) {}
-            SetupNote("Mallard wears its own graphite and brass. The web page's themes are its own.", Modifier)
-        }
-        SettingsDivider()
         for ((i, key) in listOf("text", "title", "menu", "layout", "tile").withIndex()) {
             val choices = when (key) { "layout" -> SetupSettings.LAYOUT; "tile" -> SetupSettings.TILE; else -> SetupSettings.TEXT }
             val value = SetupSettings.uiValue(prefs, key)
@@ -252,6 +187,13 @@ private fun AppearancePane(onBack: () -> Unit, info: (String) -> Unit) {
             }
         }
         SetupNote("Saved on this phone only.", Modifier.padding(bottom = 12.dp))
+        SettingsDivider()
+        Block {   // the share card's review on or off (bug-list item 35; the page's share-card-prefs.js), here since Artwork & metadata went (owner, 2 Dec)
+            SetupRow("Review on the share card", Modifier, Modifier.clickable { info("The album's review, from the Music & Artist Information plugin, printed on the share card. Its reviews are sometimes for the wrong album: switched off, the card carries the title, artist, release and Pitchfork score only. The album page's About still shows the review.") }) {
+                Toggle(review, Modifier.clickable { val was = review; review = !review; saveSetting(scope, context, client, "share-card", JSONObject().put("review", review), SetupSettings.shareReviewSaid(review), undo = { review = was }) }, known)
+            }
+            SetupNote("On by default. Both apps draw the same card.", Modifier)
+        }
     }
 }
 

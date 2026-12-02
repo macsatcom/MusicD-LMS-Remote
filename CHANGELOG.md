@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Removed: Settings → Artwork & metadata, in both apps — the Discogs and FanArt.tv keys aren't used by Mallard in Lyrion.
+  Its one live switch, Review on the share card, is under Appearance now; Mallard's Appearance no longer has the
+  Colours note. Mallard in Lyrion 1.5.5.
 - Fixed: a film's music is a version of the same album — "Rush (Music from the Motion Picture Soundtrack)" from Qobuz is
   one tile with your "Rush" (Soundtrack, Motion Picture, Original Score and OST count as edition words). Mallard in
   Lyrion 1.5.4 (item 80).

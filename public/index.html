@@ -1167,17 +1167,6 @@
             <svg class="settings-nav-caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
 
-          <button class="settings-nav-item" type="button" data-pane="metadata">
-            <span class="settings-nav-ico" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9,18 V5 l12,-2 v13 M3,18 a3,3,0,1,0,6,0 a3,3,0,1,0,-6,0 M15,16 a3,3,0,1,0,6,0 a3,3,0,1,0,-6,0"/></svg>
-            </span>
-            <span class="settings-nav-txt">
-              <span class="settings-nav-title">Artwork &amp; metadata</span>
-              <span class="settings-nav-desc">Discogs &amp; FanArt.tv keys</span>
-            </span>
-            <svg class="settings-nav-caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-
           <button class="settings-nav-item" type="button" data-pane="homescreen">
             <span class="settings-nav-ico" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4,4 h16 a1,1,0,0,1,1,1 v3 a1,1,0,0,1,-1,1 h-16 a1,1,0,0,1,-1,-1 v-3 a1,1,0,0,1,1,-1 Z M4,12 h16 a1,1,0,0,1,1,1 v3 a1,1,0,0,1,-1,1 h-16 a1,1,0,0,1,-1,-1 v-3 a1,1,0,0,1,1,-1 Z M3,20 h11"/></svg>
@@ -1379,54 +1368,6 @@
         </div>
       </div>
 
-      <!-- Artwork & metadata -->
-      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="metadata">
-        <div class="settings-pane-head">
-          <button class="settings-back" type="button" data-settings-back aria-label="Back to settings">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <h2>Artwork &amp; metadata</h2>
-        </div>
-
-        <div class="settings-block">
-          <div class="settings-row">
-            <span class="settings-label">Discogs token <button class="settings-info-btn" data-info="A personal access token from discogs.com/settings/developers. Enables logo fetching and searching for labels that the automatic scan can't find by name. Not required, but recommended." aria-label="Info">ⓘ</button></span>
-          </div>
-          <div class="settings-token-row">
-            <input id="discogs-token-input" type="text" class="settings-token-input" placeholder="Paste personal access token…" autocomplete="off" spellcheck="false">
-            <button id="discogs-token-save" class="settings-update-btn" type="button">Save</button>
-          </div>
-          <div id="discogs-token-status" class="settings-token-status"></div>
-        </div>
-
-        <div class="settings-divider"></div>
-
-        <div class="settings-block">
-          <div class="settings-row">
-            <span class="settings-label">FanArt.tv key <button class="settings-info-btn" data-info="A free API key from fanart.tv. Used to fetch label logo images. Get one at fanart.tv/get-an-api-key — free registration required." aria-label="Info">ⓘ</button></span>
-          </div>
-          <div class="settings-token-row">
-            <input id="fanart-key-input" type="text" class="settings-token-input" placeholder="Paste FanArt.tv API key…" autocomplete="off" spellcheck="false">
-            <button id="fanart-key-save" class="settings-update-btn" type="button">Save</button>
-          </div>
-          <div id="fanart-key-status" class="settings-token-status"></div>
-        </div>
-
-        <div class="settings-divider"></div>
-
-        <!-- The share card's review on or off (lib/sharecardprefs.js; share-card-prefs.js; Mallard's MetadataPane). -->
-        <div class="settings-block">
-          <div class="settings-row">
-            <span class="settings-label">Review on the share card <button class="settings-info-btn" data-info="The album's review, from the Music &amp; Artist Information plugin, printed on the share card. Its reviews are sometimes for the wrong album: switched off, the card carries the title, artist, release and Pitchfork score only. The album page's About still shows the review." aria-label="Info">ⓘ</button></span>
-            <label class="switch">
-              <input type="checkbox" id="share-card-review" aria-label="Review on the share card" checked>
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>
-          </div>
-          <div class="settings-note">On by default. Both apps draw the same card.</div>
-        </div>
-      </div>
-
       <!-- Wall display -->
       <!-- LMS server -->
       <div class="settings-view settings-pane hidden" data-view="pane" data-pane="lms">
@@ -1560,6 +1501,18 @@
               <span class="switch-track"><span class="switch-thumb"></span></span>
             </label>
           </div>
+        </div>
+
+        <!-- The share card's review on or off (lib/sharecardprefs.js; share-card-prefs.js; Mallard's Appearance; owner, 2 Dec: moved here when Artwork & metadata went). -->
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label">Review on the share card <button class="settings-info-btn" data-info="The album's review, from the Music &amp; Artist Information plugin, printed on the share card. Its reviews are sometimes for the wrong album: switched off, the card carries the title, artist, release and Pitchfork score only. The album page's About still shows the review." aria-label="Info">ⓘ</button></span>
+            <label class="switch">
+              <input type="checkbox" id="share-card-review" aria-label="Review on the share card" checked>
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="settings-note">On by default. Both apps draw the same card.</div>
         </div>
       </div>
 
