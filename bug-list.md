@@ -1282,3 +1282,8 @@ archives of 8 MB — was already in place on both the server and the plugin):
     119 Show - Live in London)". A title that folds to nothing in a-z/0-9 was never grouped (now favourites' symFold); a
     compilation never was (now: its copies of the same year, a generic title excepted); pressings are edition words; discs
     by word or letter join (discsets); a bracket that starts with the whole title is a version (leads). JS = Perl.
+113. **A Qobuz album's details listed as tracks** (owner, 2 Dec, screenshot): Qobuz's album menu ends with text rows —
+    "Version: 2022 Remaster", "Genre: …", "Qobuz Release Type: …", "Duration: …", "Tracks count: …", "Album Volume
+    Adjustment: …", "Released at: …" — and both apps listed them as numbered tracks. A text row "Label: value" with nothing
+    to play is a fact: it goes under About (label and value), atop the About column in three columns; only what plays is
+    numbered. Mallard core AppAlbumFacts = the web's app-album.js FACT.

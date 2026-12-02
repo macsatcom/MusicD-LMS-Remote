@@ -148,7 +148,9 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
     val onService = { setService(service?.inLibrary != true) }
     fun openUrl(url: String) { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } }
     val cover = rememberTileCover(row.imageKey, 640, client)
-    val rows = tracks?.rows.orEmpty().filter { it.kind == "playable" || it.kind == "text" }
+    // the tracks, and the plugin's facts about the album ("Genre: …", "Duration: …"), which are About's (item 113)
+    val rows = com.musicd.mallard.client.AppAlbumFacts.tracks(tracks?.rows.orEmpty())
+    val facts = com.musicd.mallard.client.AppAlbumFacts.facts(tracks?.rows.orEmpty())
     val note = failed ?: tracks?.let { if (rows.isEmpty()) it.notice ?: "Nothing here." else null } ?: if (tracks == null) "Loading…" else null
     if (albumWide()) BoxWithConstraints(Modifier.fillMaxSize()) {
         val cols = AlbumWords.columns(maxWidth.value.toInt())
@@ -160,7 +162,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
                 extra?.let { e -> item { e() } }
             }
             // the middle column, About, as the library's three columns (AlbumWordsColumn); the tracks then at their width
-            if (about != null) AlbumWordsColumn(row.title, about, extras?.review, client, ::openUrl, Modifier.weight(1f).fillMaxHeight().padding(top = 64.dp, bottom = 176.dp))
+            if (about != null) AlbumWordsColumn(row.title, about, extras?.review, client, ::openUrl, Modifier.weight(1f).fillMaxHeight().padding(top = 64.dp, bottom = 176.dp), facts)
             LazyColumn((if (about != null) Modifier.width(cols.right.dp) else Modifier.weight(1f)).fillMaxHeight(), contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
                 item {
                     Text("TRACKS", Modifier.padding(bottom = 8.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 11.sp, fontWeight = FontWeight.W600, letterSpacing = 0.16.em)
@@ -182,18 +184,19 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
             extra?.let { e -> item { e() } }
             // Tracks | About, held at the top as the page scrolls, as the library album page's (AlbumScreen)
             if (about != null) phoneTabs(tab, 0, tabsScroll) { tab = it }
-            if (about != null && tab == "about") aboutLines(extras, told, client, ::openUrl) else trackLines(rows, row, note, onAct, onMore)
+            if (about != null && tab == "about") aboutLines(extras, told, client, ::openUrl, facts) else trackLines(rows, row, note, onAct, onMore)
         }
         if (about != null) HeldTabs(held, topPx, 64.dp, tab, 0, tabsScroll) { tab = it }
     }
 }
 
 /** About on a phone: the score, then the review (albumAbout), or, once asked, that nothing is known (the page's words). */
-private fun LazyListScope.aboutLines(extras: AlbumExtras?, told: Boolean, client: () -> ServerClient?, onUrl: (String) -> Unit) {
+private fun LazyListScope.aboutLines(extras: AlbumExtras?, told: Boolean, client: () -> ServerClient?, onUrl: (String) -> Unit, facts: List<Pair<String, String>>) {
     val e = extras
+    if (facts.isNotEmpty()) item { AlbumFactLines(facts, Modifier.padding(top = 18.dp)) }
     e?.scoreText?.let { s -> item { Text(s + if (e.bestNewMusic) " BNM" else "", Modifier.parity("album.about-facts").padding(top = 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 19.sp) } }
     albumAbout(extras?.review, null, client, onAlbum = {}, onArtist = {}, onUrl = onUrl)
-    if (told && extras?.review == null && extras?.scoreText == null) item {
+    if (told && extras?.review == null && extras?.scoreText == null && facts.isEmpty()) item {
         Text("Nothing more is known about this album yet", Modifier.fillMaxWidth().padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, textAlign = TextAlign.Center)
     }
 }
@@ -253,12 +256,13 @@ private fun BrassPill(text: String, modifier: Modifier, onClick: () -> Unit) {
 /** The tracks, as the album page's rows: the number, the title, a line under it where its artist isn't the album's; a tap plays it, ⋯ its menu. */
 private fun LazyListScope.trackLines(rows: List<AppRow>, album: AppRow, note: String?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
     note?.let { item { Text(it, Modifier.padding(vertical = 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+    val numbers = com.musicd.mallard.client.AppAlbumFacts.numbers(rows)   // what plays is numbered, a heading isn't
     itemsIndexed(rows) { i, t ->
         var open by remember { mutableStateOf(false) }
         Column {
             Row(Modifier.fillMaxWidth().clickable(enabled = t.play != null || t.add != null) { onAct(t.play ?: t.add, "Playing ${t.title}") }.padding(vertical = 10.dp, horizontal = 4.dp),
                 verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("${i + 1}", Modifier.width(22.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 20.sp)
+                Text(numbers[i]?.toString().orEmpty(), Modifier.width(22.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 20.sp)
                 Column(Modifier.weight(1f)) {
                     Text(t.title, color = paletteColor(Palette.MODAL_TEXT), fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     t.subtitle?.takeIf { it != album.subtitle }?.let { Text(it, Modifier.padding(top = 1.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }

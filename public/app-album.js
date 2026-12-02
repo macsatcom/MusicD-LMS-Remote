@@ -45,6 +45,21 @@
     return album.about_artist;
   };
 
+  /** "Label: value", the label short and on one line: a plugin's fact about the album, not a track. */
+  const FACT = /^([^:\n]{1,40}):\s+(\S.*)$/;
+  const fact = (/** @type {any} */ t) => t.kind === "text" && !t.play && !t.add && FACT.test(String(t.title || "").trim());
+  /** The facts atop About (#album-app-facts, emptied as any album opens). @param {RegExpExecArray[]} found */
+  function showFacts(found) {
+    const box = document.getElementById("album-app-facts");
+    if (!box) return;
+    box.textContent = "";
+    for (const m of found) {
+      const dt = document.createElement("dt"); dt.textContent = m[1].trim();
+      const dd = document.createElement("dd"); dd.textContent = m[2].trim();
+      box.append(dt, dd);
+    }
+  }
+
   /** The page's buttons and tracks (app.js calls it in place of the Qobuz album's). @param {any} album */
   w.__appAlbumDetail = async (album) => {
     const r = album.app;
@@ -63,7 +78,11 @@
     const j = await res.json().catch(() => ({}));
     if (album !== w.__currentAlbum) return;   // another album opened meanwhile
     if (!res.ok) throw new Error(j.error || "The plugin didn't answer");
-    const rows = (j.rows || []).filter((/** @type {any} */ t) => t.kind === "playable" || t.kind === "text");
+    // the tracks, and the plugin's facts about the album ("Genre: …", "Duration: …"), which are About's (item 113;
+    // Mallard's core AppAlbumFacts holds the same rule: change one, change both)
+    const all = j.rows || [];
+    const rows = all.filter((/** @type {any} */ t) => t.kind === "playable" || (t.kind === "text" && !fact(t)));
+    showFacts(all.filter(fact).map((/** @type {any} */ t) => /** @type {RegExpExecArray} */ (FACT.exec(String(t.title).trim()))));
     if (!rows.length) {
       wrap.classList.add("hidden");
       if (j.notice) { const d = document.createElement("div"); d.className = "qb-modal-notice"; d.textContent = j.notice; (document.getElementById("tab-album") || wrap).appendChild(d); }

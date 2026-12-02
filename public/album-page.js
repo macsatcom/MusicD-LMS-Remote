@@ -83,7 +83,7 @@
   }
   /** About with nothing in it says so, once the album's facts are in (Rouen's album-phone.md §3, Mandarin's words). */
   function empty() {
-    const none = modal.classList.contains("album-tab-about") && !$("album-about-head").childNodes.length && !$("album-more").childNodes.length
+    const none = modal.classList.contains("album-tab-about") && !$("album-about-head").childNodes.length && !$("album-more").childNodes.length && !$("album-app-facts").childNodes.length
       && $("album-bio-section").classList.contains("hidden") && !!(cur && cur.told);
     $("album-tab-empty").classList.toggle("hidden", !none);
   }
@@ -160,6 +160,7 @@
     setTab("tracks");
     $("album-facts").textContent = "";
     $("album-about-head").textContent = "";
+    $("album-app-facts").textContent = "";   // a plugin album's facts (app-album.js, item 113)
     $("album-more").textContent = "";
     const bio = $("album-artist-bio"); bio.textContent = ""; bio.classList.add("hidden");
     $("album-tab-empty").classList.add("hidden");

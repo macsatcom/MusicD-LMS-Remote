@@ -77,6 +77,11 @@
 .track-list .t-len { flex: 0 0 auto; color: var(--text-dim); font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; }
 /* About: the genres and label as chips, the score; then the write-up in five lines; then the artist's other albums */
 .album-about-head:empty { display: none !important; }
+/* a plugin album's facts (item 113: Qobuz's "Genre", "Duration"…), a label and its value on each line, atop About's words */
+.album-app-facts:empty { display: none; }
+.album-app-facts { display: grid; grid-template-columns: minmax(0, 45%) minmax(0, 1fr); gap: 10px 12px; margin: 18px 0; font-size: 13px; line-height: 18px; }
+.album-app-facts dt { color: var(--text-dim); }
+.album-app-facts dd { margin: 0; color: var(--text); }
 .album-about-head { margin-top: 18px; }
 .album-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .album-chip { padding: 3px 10px; border-radius: 12px; border: 1px solid var(--border); background: none; color: var(--text-dim); font-size: 12px; line-height: 16px; cursor: pointer; }
