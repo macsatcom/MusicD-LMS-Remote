@@ -27,7 +27,7 @@
   }
 .ov-info { display: flex; flex-direction: column; min-width: 0; }
 .ov-title { margin: .9rem 0 .35rem; font-family: var(--font-display); font-weight: 400; font-size: 1.9rem; line-height: 1.12; letter-spacing: -.01em; text-align: center; overflow-wrap: anywhere; }
-.ov-sub { margin: 0; color: var(--text-dim); font-size: 1.05rem; text-align: center; }
+.ov-sub { margin: 0; color: var(--accent-hi); font-weight: 600; font-size: 1.05rem; text-align: center; }   /* brass 600, as the album page's artist (item 123) */
 /* its label, catalogue number, kinds (v1.9.67) and year (t5) */
 .ov-line { margin: .5rem 0 0; color: var(--text-faint); font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; text-align: center; font-variant-numeric: tabular-nums; }
 /* the section heading, as the remote's: uppercase, tracked out, over a hairline */

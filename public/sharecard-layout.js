@@ -49,6 +49,11 @@ const ShareCardLayout = (() => {
   const BLOCK_GAP = 18;
   const TITLE_SIZES = [56, 48, 42, 36, 31, 27];
   const ARTIST_SIZES = [37, 32, 28, 24, 21];
+  // The words as the album page sets them (item 123): the title in the serif (Young Serif, one weight; a "weight" of
+  // SERIF asks for it), the artist in Manrope 600, drawn brass.
+  const SERIF = 1;
+  const TITLE_WEIGHT = SERIF;
+  const ARTIST_WEIGHT = 600;
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   /** A release as the card writes it: "20 Nov 2006", "Nov 2006", "2006", or as it came. */
@@ -137,8 +142,8 @@ const ShareCardLayout = (() => {
   function measure(measureText, data) {
     const rel = releaseDate(data.releaseRaw);
     const metaText = rel ? "Released " + rel : null;
-    const title = fit(measureText, data.title || "", TEXT_W, 4, 700, TITLE_SIZES, 68 / 56, true);
-    const artist = fit(measureText, "by " + (data.artist || ""), TEXT_W, 4, 400, ARTIST_SIZES, 48 / 37);
+    const title = fit(measureText, data.title || "", TEXT_W, 4, TITLE_WEIGHT, TITLE_SIZES, 68 / 56, true);
+    const artist = fit(measureText, "by " + (data.artist || ""), TEXT_W, 4, ARTIST_WEIGHT, ARTIST_SIZES, 48 / 37);
     const headerTextH = (metaText ? META_H + META_GAP : 0) + title.lines.length * title.lh + BLOCK_GAP + artist.lines.length * artist.lh;
     const headerH = Math.max(ART, headerTextH);
     const src = data.reviewSource ? String(data.reviewSource).trim() : "";
@@ -177,7 +182,7 @@ const ShareCardLayout = (() => {
   return {
     measure, fit, wrap, phrases, wrapTitle, releaseDate, trimReview, fileName,
     CARD_W, MIN_CARD_H, MAX_CARD_H, INSET, PANE_W, PANE_PAD, ART, ART_X, TEXT_X, TEXT_W, CONTENT_W,
-    META_SIZE, META_H, META_GAP, BLOCK_GAP, RULE_GAP, SRC_SIZE, SRC_GAP,
+    META_SIZE, META_H, META_GAP, BLOCK_GAP, RULE_GAP, SRC_SIZE, SRC_GAP, SERIF, TITLE_WEIGHT, ARTIST_WEIGHT,
   };
 })();
 

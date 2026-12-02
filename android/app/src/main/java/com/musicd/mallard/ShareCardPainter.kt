@@ -27,10 +27,10 @@ import kotlin.math.roundToInt
  * cover again, softened (drawn 24 wide and scaled back up) and darkened, as the ground; the glass pane on it; the sharp
  * cover with its hairline; the release, the title and the artist beside it; the review under a hairline with whose
  * words they are; Pitchfork's score (and Best New Music) on the cover's corner; the duck tile in the pane's corner.
- * Manrope, as the page's canvas draws in; a word's top where the canvas's "top" baseline puts it (the em box's top).
+ * Manrope, as the page's canvas draws in, and the title in Young Serif (item 123); a word's top where the canvas's "top" baseline puts it (the em box's top).
  */
 internal class ShareCardPainter(context: Context) {
-    private val faces = mapOf(400 to R.font.manrope_regular, 600 to R.font.manrope_semibold, 700 to R.font.manrope_bold)
+    private val faces = mapOf(400 to R.font.manrope_regular, 600 to R.font.manrope_semibold, 700 to R.font.manrope_bold, CardLayout.SERIF to R.font.young_serif)
         .mapValues { (_, id) -> runCatching { ResourcesCompat.getFont(context, id) }.getOrNull() ?: Typeface.DEFAULT }
 
     private fun paint(weight: Int, size: Int, color: Int = 0xFFFFFFFF.toInt()) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -85,10 +85,10 @@ internal class ShareCardPainter(context: Context) {
             c.words(it.uppercase(), TEXT_X.toFloat(), y, paint(600, CardLayout.META_SIZE, 0xFFC2CAD3.toInt()))
             y += CardLayout.META_H + CardLayout.META_GAP
         }
-        val tp = paint(700, l.title.size)
+        val tp = paint(CardLayout.TITLE_WEIGHT, l.title.size)
         l.title.lines.forEachIndexed { i, line -> c.words(line, TEXT_X.toFloat(), y + i * l.title.lh, tp) }
         y += l.title.lines.size * l.title.lh + CardLayout.BLOCK_GAP
-        val ap = paint(400, l.artist.size, 0xFFCDD3D9.toInt())
+        val ap = paint(CardLayout.ARTIST_WEIGHT, l.artist.size, CardLayout.BRASS)
         l.artist.lines.forEachIndexed { i, line -> c.words(line, TEXT_X.toFloat(), y + i * l.artist.lh, ap) }
         // The hairline across the pane, the review under it, and whose words they are.
         l.desc?.let { d ->

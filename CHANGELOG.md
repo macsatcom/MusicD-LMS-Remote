@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Now playing in the album page's type: the track's name in the serif, the artist in brass, still a link (both
+  apps). The artist is brass in every album view, the three columns and the Shelf's too, and the share card's title is
+  in the serif with the artist in brass (plugin 1.5.47).
 - Fixed - Mallard could stop as it opened (0.7.0-t587, "Reading a state that was created after the snapshot was
   taken"): the screens' shared state is now made when the app starts, before any screen or the lock screen's player.
 - Fixed - Versions (owner's rule): one artist's albums with the same name are one album whatever is in brackets — (),

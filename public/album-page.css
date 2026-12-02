@@ -139,7 +139,6 @@
   .modal:not(.np-mode) .modal-art { grid-column: 1; grid-row: 1; width: var(--av-left); height: var(--av-left); min-height: var(--av-left); margin: 0; border-radius: 3px; box-shadow: none; }
   .modal:not(.np-mode) .modal-info h2 { grid-column: 1; grid-row: 2; margin-top: 18px; text-align: left; display: block; overflow: visible; }   /* a clamped box tells the grid it is no height */
   .modal:not(.np-mode) .modal-subtitle { grid-column: 1; grid-row: 3; text-align: left; }
-  .modal:not(.np-mode) .modal-subtitle .modal-artist-link { color: var(--text-dim); font-weight: 400; }
   .modal:not(.np-mode) .album-facts {
     grid-column: 1; grid-row: 4; justify-content: flex-start; margin-top: 8px;
     color: var(--text-faint); font-size: 12.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;

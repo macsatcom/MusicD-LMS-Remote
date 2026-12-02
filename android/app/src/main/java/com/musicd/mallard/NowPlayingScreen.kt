@@ -89,6 +89,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
     val white = paletteColor(Palette.MODAL_TEXT)
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     val brass = MaterialTheme.colorScheme.primary
+    val brassText = MaterialTheme.colorScheme.secondary   // the album page's artists (--accent-text)
     val disc = IconButtonDefaults.filledIconButtonColors(containerColor = brass, contentColor = MaterialTheme.colorScheme.onPrimary,
         disabledContainerColor = brass, disabledContentColor = MaterialTheme.colorScheme.onPrimary)
     // Each item is the screens contract's (docs/specs/screens.json), keyed as
@@ -134,10 +135,11 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                     }
                 }
                 Column(Modifier.fillMaxWidth().widthIn(max = 460.dp).padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    // The page's lines: the track at 27px in 1.15, its artists at 18 and the album at 14 in their own, the badge's 12 in 1.2 (Type.kt).
-                    Text(v.title, Modifier.parity("now-playing.track").padding(top = 6.dp).lineBox(27.sp, 31.05.sp), fontSize = 27.sp, fontWeight = FontWeight.Bold, lineHeight = 31.05.sp, letterSpacing = (-0.01).em,
+                    // The page's lines: the track at 27px in 1.15, its artists at 20 and the album at 16 in their own, the badge's 12 in 1.2 (Type.kt).
+                    // The track in the album page's serif, its artists in the album page's brass 600 (item 123, owner: "the same font style from album view").
+                    Text(v.title, Modifier.parity("now-playing.track").padding(top = 6.dp).lineBox(27.sp, 31.05.sp, Face.YOUNG_SERIF), fontFamily = youngSerif, fontSize = 27.sp, fontWeight = FontWeight.W400, lineHeight = 31.05.sp, letterSpacing = 0.01.em,
                         color = white, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)   // ALWAYS two lines (item 81): the art never resizes
-                    // The artists as the page links them, in the page's quiet white: each with a page of their own a tap away, the rest plain.
+                    // The artists as the page links them, in brass as the album page's: each with a page of their own a tap away, the rest plain.
                     // Artist 20 and album 16 (item 120, owner: "slightly bigger but not to hinder long track names"; the page's .np-artist/.np-album, the same).
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
                         // MusicD LMS sends the artist line only: split as the server splits it, each one a link to their page.
@@ -145,8 +147,8 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                         credits.forEachIndexed { i, c ->
                             if (i > 0) Text(" · ", Modifier.parity("now-playing.artist"), fontSize = 20.sp, lineHeight = 26.sp, color = dim, maxLines = 1)
                             if (c.linkable) Text(c.name, Modifier.parity("now-playing.artist", Contract.label("now-playing.artist", 0, c.name)).clickable { onPage("artist", c.name) },
-                                fontSize = 20.sp, lineHeight = 26.sp, color = white, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            else Text(c.name, Modifier.parity("now-playing.artist"), fontSize = 20.sp, lineHeight = 26.sp, color = white, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.W600, color = brassText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            else Text(c.name, Modifier.parity("now-playing.artist"), fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.W600, color = brassText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Text(v.album, Modifier.parity("now-playing.album", Contract.label("now-playing.album", 0, v.album)).padding(top = 3.dp).clickable {

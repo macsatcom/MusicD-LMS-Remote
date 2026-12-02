@@ -1346,3 +1346,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
     holding Compose state first, on the main thread (ComposeState.create), and PhoneNow.zone reads plain @Volatile
     copies kept in step by the setters, so the poll never reads Compose state. lib/mallard-state.test.js scans the
     sources: a new state-holding object missing from the list, or zone() reading the state, fails the suite.
+123. **Now playing and the share card in the album page's type** (owner, 2 Dec, screenshots of Holy Tongue's "Basilikum"
+    and Now playing "Vuoto 25": "the same font style from album view screen on the now playing screen, artist name in
+    brass. Retain them as clickable links … artist names are brass coloured on webpages in portrait, and landscape 3
+    column views. Same font styles as well. Share card, same font styles as album view screens"). Now playing's track is
+    Young Serif 400 at its 27 and two lines (hifi.css .np-track; Mallard NowPlayingScreen, lineBox with Face.YOUNG_SERIF),
+    its artists brass 600 (--accent-text / colorScheme.secondary) and still links, the " · " between them dim. Every
+    album view's artist is brass 600: the web's three columns lost their dim override (album-page.css), Mallard's wide
+    page (AlbumWideParts) and plugin album page (AppAlbumPage) too, and the Shelf's album view (shelf-open.css .ov-sub).
+    The share card's title is drawn in Young Serif (a "weight" of SERIF in the one layout, sharecard-layout.js =
+    ShareCard.kt CardLayout), the artist line Manrope 600 in brass #d4b06a (Palette.ACCENT_TEXT); share-sheet.js loads
+    the serif before it draws. lib/sharecard.test.js / ShareCardTest.kt and lib/tablet.test.js hold it.

@@ -1830,7 +1830,7 @@ main {
   font-size: 17px; font-weight: 600; line-height: 1.25;
   color: var(--text-dim); margin-top: 3px;
 }
-.np-artist { font-size: 20px; color: var(--text); margin-top: 8px;   /* artist 20, album 16 (item 120; Mallard's NowPlayingScreen the same) */
+.np-artist { font-size: 20px; color: var(--accent-text); font-weight: 600; margin-top: 8px;   /* artist 20, album 16 (item 120); brass 600 as the album page's artists (item 123); Mallard's NowPlayingScreen the same */
   max-width: 100%; word-break: break-word;
 }
 .np-artist:empty { display: none; }
@@ -4302,7 +4302,7 @@ body.show-quality .album-quality.hidden { display: none; }
   font: inherit; cursor: pointer; text-decoration: none;
 }
 .np-artist .np-artist-link:hover { text-decoration: underline; }
-.np-artist .np-artist-sep { opacity: .55; }
+.np-artist .np-artist-sep { color: var(--text-dim); font-weight: 400; }
 
 
 /* ------------------------------------------------------------------ */

@@ -24,7 +24,9 @@ const ShareCard = (() => {
   const ART_R = 18;
   const SCORE_PAD = 14, SCORE_H = 54, SCORE_R = 12, SCORE_SIZE = 30, BNM_H = 26, BNM_SIZE = 15;
   const LOGO_D = 96, LOGO_PAD = 32;
-  const font = (weight, size) => `${weight} ${size}px "Manrope", sans-serif`;
+  // A "weight" of L.SERIF is the album page's serif (item 123); every other is Manrope at that weight.
+  const font = (weight, size) => weight === L.SERIF ? `400 ${size}px "Young Serif", Georgia, serif` : `${weight} ${size}px "Manrope", sans-serif`;
+  const BRASS = "#d4b06a";   // the album page's artist: Mallard's --accent-text
 
   function roundRectPath(ctx, x, y, w, h, r) {
     const rr = Math.min(r, w / 2, h / 2);
@@ -169,11 +171,11 @@ const ShareCard = (() => {
       y += L.META_H + L.META_GAP;
     }
     ctx.fillStyle = "#ffffff";
-    ctx.font = font(700, l.title.size);
+    ctx.font = font(L.TITLE_WEIGHT, l.title.size);
     l.title.lines.forEach((line, i) => ctx.fillText(line, L.TEXT_X, y + i * l.title.lh));
     y += l.title.lines.length * l.title.lh + L.BLOCK_GAP;
-    ctx.fillStyle = "#cdd3d9";
-    ctx.font = font(400, l.artist.size);
+    ctx.fillStyle = BRASS;
+    ctx.font = font(L.ARTIST_WEIGHT, l.artist.size);
     l.artist.lines.forEach((line, i) => ctx.fillText(line, L.TEXT_X, y + i * l.artist.lh));
 
     // The hairline across the pane, the review under it, and whose words they are.

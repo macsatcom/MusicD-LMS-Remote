@@ -94,6 +94,12 @@ object CardLayout {
     const val BLOCK_GAP = 18
     private val TITLE_SIZES = listOf(56, 48, 42, 36, 31, 27)
     private val ARTIST_SIZES = listOf(37, 32, 28, 24, 21)
+    /** The words as the album page sets them (item 123): the title in the serif (a "weight" of [SERIF]), the artist in Manrope 600, brass. */
+    const val SERIF = 1
+    const val TITLE_WEIGHT = SERIF
+    const val ARTIST_WEIGHT = 600
+    /** The artist's brass: the album page's (Palette ACCENT_TEXT, --accent-text). */
+    const val BRASS = Palette.ACCENT_TEXT.toInt()
     private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
     /** Lines of text at one size, and their height each. */
@@ -186,8 +192,8 @@ object CardLayout {
     /** The card measured: [measure] a width at a weight and a size; the review dropped below two lines' room. */
     fun measure(measure: (String, Int, Int) -> Float, title: String, artist: String, releaseRaw: String, review: String, reviewSource: String): Layout {
         val metaText = releaseDate(releaseRaw)?.let { "Released $it" }
-        val t = fit(measure, title, TEXT_W, 4, 700, TITLE_SIZES, 68.0 / 56, phrased = true)
-        val a = fit(measure, "by $artist", TEXT_W, 4, 400, ARTIST_SIZES, 48.0 / 37)
+        val t = fit(measure, title, TEXT_W, 4, TITLE_WEIGHT, TITLE_SIZES, 68.0 / 56, phrased = true)
+        val a = fit(measure, "by $artist", TEXT_W, 4, ARTIST_WEIGHT, ARTIST_SIZES, 48.0 / 37)
         val headerTextH = (if (metaText != null) META_H + META_GAP else 0) + t.lines.size * t.lh + BLOCK_GAP + a.lines.size * a.lh
         val headerH = maxOf(ART, headerTextH)
         val src = reviewSource.trim()

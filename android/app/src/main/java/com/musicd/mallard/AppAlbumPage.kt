@@ -222,8 +222,8 @@ private fun Head(row: AppRow, centred: Boolean, onArtist: ((String) -> Unit)? = 
             color = paletteColor(Palette.MODAL_TEXT), maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = align)
         // the artist line opens Mallard's artist page for its first artist (item 102: in place of the plugin's "Artist: …" row)
         val lead = row.aboutArtist?.replace(Regex("\\s*\\(\\d{4}\\)\\s*$"), "")?.let { com.musicd.mallard.client.Artists.lead(it) }?.takeIf { it.isNotEmpty() }
-        row.subtitle?.let { Text(it, Modifier.fillMaxWidth().then(if (onArtist != null && lead != null) Modifier.clickable { onArtist(lead) } else Modifier).padding(top = 6.dp), color = if (centred) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 17.sp, fontWeight = if (centred) FontWeight.W600 else FontWeight.W400, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = align) }
+        row.subtitle?.let { Text(it, Modifier.fillMaxWidth().then(if (onArtist != null && lead != null) Modifier.clickable { onArtist(lead) } else Modifier).padding(top = 6.dp), color = MaterialTheme.colorScheme.secondary,
+            fontSize = 17.sp, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = align) }
     }
 }
 
