@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed: Mallard's Update Now saves the download in the phone's Downloads folder, where Android's notification can open
+  it to install (0.6.0-t450 kept it in Mallard's own folder: the notification only went away, and Downloads didn't list it).
 - Removed: Settings → Artwork & metadata, in both apps — the Discogs and FanArt.tv keys aren't used by Mallard in Lyrion.
   Its one live switch, Review on the share card, is under Appearance now; Mallard's Appearance no longer has the
   Colours note. Mallard in Lyrion 1.5.5.

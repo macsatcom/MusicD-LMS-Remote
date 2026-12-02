@@ -7,16 +7,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.runtime.mutableStateOf
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.MallardRelease
 import org.json.JSONObject
-import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.security.MessageDigest
@@ -91,13 +92,18 @@ object AppUpdate {
     private const val KEY_ID = "download_id"
     private const val APK_TYPE = "application/vnd.android.package-archive"
 
-    /** [r]'s APK through DownloadManager: one copy, checked when done; the browser if the service refuses. */
+    /**
+     * [r]'s APK through DownloadManager into the SHARED Downloads folder (owner, 2 Dec: t450 saved it in Mallard's own
+     * folder, which neither Android's Downloads nor its installer can open — tapping the notification only dismissed it),
+     * one copy, checked when done; before Android 10 (writing there needs a permission) or if the service refuses, the browser.
+     */
     private fun download(activity: Activity, r: MallardRelease) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return openInBrowser(activity, r)
         val dm = activity.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager ?: return openInBrowser(activity, r)
         val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.getLong(KEY_ID, -1L).takeIf { it >= 0 }?.let { runCatching { dm.remove(it) } }   // one copy: the last one goes, file and all
         val dir = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-        dir?.listFiles { f -> f.name.startsWith("mallard") && f.name.endsWith(".apk") }?.forEach { it.delete() }   // and any left behind
+        dir?.listFiles { f -> f.name.startsWith("mallard") && f.name.endsWith(".apk") }?.forEach { it.delete() }   // and t450's, left in Mallard's own folder
         val name = "mallard-${r.version}.apk"
         val id = runCatching {
             dm.enqueue(DownloadManager.Request(Uri.parse(r.url))
@@ -105,7 +111,7 @@ object AppUpdate {
                 .setDescription("Tap when it has downloaded to install it")
                 .setMimeType(APK_TYPE)
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalFilesDir(activity, Environment.DIRECTORY_DOWNLOADS, name))
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name))
         }.getOrElse { Log.w(TAG, "download service refused: ${it.message}"); return openInBrowser(activity, r) }
         prefs.edit().putLong(KEY_ID, id).apply()
         watch(activity.applicationContext, dm, id, r)
@@ -118,15 +124,15 @@ object AppUpdate {
             override fun onReceive(c: Context, i: Intent) {
                 if (i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) != id) return
                 runCatching { app.unregisterReceiver(this) }
-                val (status, local) = dm.query(DownloadManager.Query().setFilterById(id)).use { cur ->
+                val status = dm.query(DownloadManager.Query().setFilterById(id)).use { cur ->
                     if (!cur.moveToFirst()) return
-                    cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) to
-                        cur.getString(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
+                    cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
                 }
                 if (status != DownloadManager.STATUS_SUCCESSFUL) { toast(app, "Mallard ${r.version} didn't download — try Update Now again"); return }
-                if (r.sha256.isEmpty() || local == null) return
+                if (r.sha256.isEmpty()) return
                 work.execute {
-                    val ok = runCatching { sha256(File(Uri.parse(local).path!!)) == r.sha256.lowercase() }.getOrDefault(false)
+                    // read through the download service (a shared folder's file isn't Mallard's to open by its path)
+                    val ok = runCatching { sha256(ParcelFileDescriptor.AutoCloseInputStream(dm.openDownloadedFile(id))) == r.sha256.lowercase() }.getOrDefault(false)
                     if (!ok) main.post { runCatching { dm.remove(id) }; toast(app, "The download of Mallard ${r.version} didn't check out, so it was removed — try again") }
                 }
             }
@@ -135,9 +141,9 @@ object AppUpdate {
             androidx.core.content.ContextCompat.RECEIVER_EXPORTED)   // the download service's broadcast
     }
 
-    private fun sha256(f: File): String {
+    private fun sha256(stream: java.io.InputStream): String {
         val md = MessageDigest.getInstance("SHA-256")
-        f.inputStream().use { input -> val buf = ByteArray(64 * 1024); while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) } }
+        stream.use { input -> val buf = ByteArray(64 * 1024); while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) } }
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 

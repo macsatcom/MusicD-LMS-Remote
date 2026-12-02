@@ -236,7 +236,8 @@ tags, no automatic releases, no cluttered history.
   `AppUpdate.kt` reads `mallard.json` ({version, code, url, sha256, notes})
   from `releases/download/<tag>/`, offers it on Home (Mandarin's `up_icon`
   banner, Update Now / Not Now — Not Now hides it 24 h, core HomeToasts) and in Settings → System, and Update Now hands
-  the APK to ANDROID'S DOWNLOAD SERVICE (owner, 1 Dec, "method b": DownloadManager into Mallard's own downloads folder, ONE
+  the APK to ANDROID'S DOWNLOAD SERVICE (owner, 1 Dec, "method b": DownloadManager into the SHARED Downloads folder, never Mallard's own folder, which Android's Downloads and installer
+  cannot open (0.6.0-t450: tapping the notification only dismissed it); before Android 10 the browser; ONE
   copy, SHA-256 checked when done, installed from Android's "downloaded" notification; the browser only as fallback).
   MALLARD NEVER INSTALLS AN APK ITSELF: no `REQUEST_INSTALL_PACKAGES`, no download-then-
   launch-the-installer (Mandarin and Rouen do: in-app download, FileProvider, ACTION_VIEW — their install history
