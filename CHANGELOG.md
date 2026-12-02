@@ -7,6 +7,10 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Mallard away from home: when Lyrion can't be reached, the phone plays on through the tracks it has cached, in
+  Lyrion's order; back in touch, Lyrion carries on from where the phone is (plugin 1.5.33).
+- Fixed - Mallard: for this phone, the play button, Now playing and the lock screen follow the phone's own player, so a
+  silent phone shows Play; a tap plays it even offline.
 - Fixed - Mallard away from home: losing the signal for a moment no longer stops the music (it was taken for coming home).
 - Changed - A Qobuz or TIDAL artist from Search opens Mallard's artist page, not the plugin's; an artist you don't have
   opens on their albums from your services (both apps; plugin 1.5.32).

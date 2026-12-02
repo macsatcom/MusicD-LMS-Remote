@@ -20,7 +20,7 @@ use Plugins::MallardHelper::Phones;
 
 sub routes { ('phone/ahead' => \&_ahead, 'phone/file' => \&_file, 'phone/events' => \&_events, 'phone/track' => \&_track,
 	'phone/players' => sub { $_[1]->(200, { players => Plugins::MallardHelper::Phones::list() }) }) }
-sub posts { ('phone/hello' => \&_hello, 'phone/bye' => \&_bye, 'phone/report' => \&_report) }
+sub posts { ('phone/hello' => \&_hello, 'phone/bye' => \&_bye, 'phone/report' => \&_report, 'phone/at' => \&_at) }
 
 my $ID = qr/^[0-9a-f]{2}(?::[0-9a-f]{2}){5}$/i;
 my $P = 'Plugins::MallardHelper::Phones';
@@ -86,6 +86,37 @@ sub _report {
 	my $ms = defined $q->{ms} && !ref $q->{ms} && "$q->{ms}" =~ /^-?\d+(?:\.\d+)?$/ ? 0 + $q->{ms} : 0;
 	my $ok = Plugins::MallardHelper::Phones::report($id, { ev => $ev, seq => $seq, ms => $ms, playing => $q->{playing} ? 1 : 0, form => $q->{form} });
 	$done->(200, { ok => $ok ? \1 : \0 });
+}
+
+# The phone played on from its own cache while Lyrion couldn't be reached (owner, 2 Dec, item 107), and says where it is
+# now { player_id, track_id, ms, playing }: Lyrion goes there — that track of its queue, that far in, playing or paused as
+# the phone is — so the phone's place wins. 409 when Lyrion's queue hasn't the track (the phone leaves Lyrion as it is).
+sub _at {
+	my ($q, $done) = @_;
+	my ($id, $tid) = ('' . ($q->{player_id} // ''), '' . ($q->{track_id} // ''));
+	return $done->(400, { error => 'player_id and track_id required' }) unless $id =~ $ID && length $tid;
+	my $client = Slim::Player::Client::getClient($id) or return $done->(404, { error => 'No such player' });
+	my $ms = defined $q->{ms} && !ref $q->{ms} && "$q->{ms}" =~ /^\d+(?:\.\d+)?$/ ? 0 + $q->{ms} : 0;
+	my $playing = $q->{playing} && $q->{playing} ne 'false' ? 1 : 0;
+	Plugins::MallardHelper::Ask::ask($client, ['status', '-', 100, 'tags:u'], sub {
+		my $r = shift or return $done->(503, { error => "Lyrion didn't answer" });
+		my $rows = ref $r->{playlist_loop} eq 'ARRAY' ? $r->{playlist_loop} : [];
+		my $n = Plugins::MallardHelper::PhoneFiles::queueIndexOf($rows, $tid);
+		return $done->(409, { error => "That track isn't in Lyrion's queue" }) unless defined $n;
+		my $cur = @$rows && defined $rows->[0]{'playlist index'} ? 0 + $rows->[0]{'playlist index'} : -1;
+		my $at = $ms / 1000;
+		my $end = sub { $done->(200, { ok => \1, index => 0 + $n }) };
+		# paused on the phone: Lyrion paused once the track is under way again (a pause while it restarts the track is lost)
+		my $state = sub {
+			return (($r->{mode} // '') eq 'play' && $cur == $n ? $end->() : Plugins::MallardHelper::Ask::ask($client, ['play'], $end)) if $playing;
+			Slim::Utils::Timers::setTimer($client, Time::HiRes::time() + 2, sub { Plugins::MallardHelper::Ask::ask($client, ['pause', 1], sub {}) });
+			$end->();
+		};
+		my $seek = sub { $at < 2 ? $state->() : Plugins::MallardHelper::Ask::ask($client, ['time', sprintf('%.1f', $at)], $state) };
+		return $state->() if $cur == $n && abs(($r->{time} // 0) - $at) < 5;   # in step already: only its playing
+		return $seek->() if $cur == $n;
+		Plugins::MallardHelper::Ask::ask($client, ['playlist', 'index', $n], $seek);
+	});
 }
 
 sub _track {

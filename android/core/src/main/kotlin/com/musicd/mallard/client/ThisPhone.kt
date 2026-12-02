@@ -18,6 +18,12 @@ object ThisPhone {
     @Volatile var volume: LocalVolume? = null
     /** Away from home, this phone's player — what every screen's room is sent as (AwayRooms); null at home. Set by the app. */
     @Volatile var awayRoom: () -> String? = { null }
+    /**
+     * Play/pause for this phone's own player (item 108), set by the app while it runs: given a room and a command, the
+     * command Lyrion is to be sent after the phone's player has done it ("play" or "pause", concrete), or null when the room
+     * isn't this phone. The phone acts first: offline, or silenced by another app, a tap still plays.
+     */
+    @Volatile var transport: ((zoneId: String, command: String) -> String?)? = null
 
     /**
      * This phone's LMS player id for [deviceId], whether or not it runs: the server's macFor (lib/phoneplayers.js) —

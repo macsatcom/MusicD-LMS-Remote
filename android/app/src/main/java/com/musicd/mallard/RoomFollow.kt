@@ -34,8 +34,10 @@ import kotlinx.coroutines.withContext
 
 /** What the room [id] is doing, as last answered. */
 internal class RoomState(val id: String = "") {
-    /** The track playing there, null while nothing is (or before the first answer). */
-    var view by mutableStateOf<NowPlayingView?>(null)
+    /** The track playing there as Lyrion last answered, null while nothing is (or before the first answer). */
+    var polled by mutableStateOf<NowPlayingView?>(null)
+    /** What the screens show: [polled], with this phone's own player standing over it for its own room (items 107-108). */
+    val view: NowPlayingView? get() = PhoneNow.over(id, polled)
     /** The room's name, once the server has answered. */
     var zoneName by mutableStateOf<String?>(null)
     /** The room's volume, from its first speaker that has one; null: fixed. */
@@ -83,7 +85,7 @@ internal fun followRoom(zoneId: String, client: () -> ServerClient?): RoomState 
             room.zoneName = st.zone?.name
             room.volume = st.zone?.outputs?.firstNotNullOfOrNull { it.scale }
             room.muted = st.zone?.outputs?.any { it.muted } ?: false
-            room.view = NowPlayingView.of(st, System.currentTimeMillis())
+            room.polled = NowPlayingView.of(st, System.currentTimeMillis())
             room.answered = true
             delay(if (st.zone?.isPlaying == true) 2_000 else 6_000)
         }

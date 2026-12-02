@@ -79,6 +79,34 @@ sub idsAhead {
 	}
 	return \@out;
 }
+# Each track's names among [rows] after the playing one, by the id idsAhead gives it: { id => { title, artist, album } }.
+sub namesAhead {
+	my $rows = shift;
+	my %out;
+	for my $row (@{ ref $rows eq 'ARRAY' ? $rows : [] }[1 .. $#{ ref $rows eq 'ARRAY' ? $rows : [] }]) {
+		next unless ref $row eq 'HASH';
+		my $id = own($row);
+		($id) = streamOf($row->{url}) unless defined $id;
+		next if !defined $id || $out{$id};
+		$out{$id} = { map { ($_ => '' . ($row->{$_} // '')) } qw(title artist album) };
+	}
+	return \%out;
+}
+
+# Where track [id] is in Lyrion's queue (item 107: the phone played on from its cache while Lyrion couldn't be reached, and
+# says where it got to): among [rows] (`status -`, the playing one first), the first whose file id, else streaming id, is
+# [id]; its `playlist index`, or undef when the queue hasn't it.
+sub queueIndexOf {
+	my ($rows, $id) = @_;
+	return undef unless defined $id && length $id;
+	for my $row (@{ ref $rows eq 'ARRAY' ? $rows : [] }) {
+		next unless ref $row eq 'HASH' && defined $row->{'playlist index'};
+		my $rid = own($row);
+		($rid) = streamOf($row->{url}) unless defined $rid;
+		return 0 + $row->{'playlist index'} if defined $rid && $rid eq $id;
+	}
+	return undef;
+}
 # A streaming answer's MIME as Lyrion's content type, for its decoder (flc, mp3, mp4).
 sub typeOfMime {
 	my $m = lc(shift // '');
@@ -145,13 +173,15 @@ sub ahead {
 	my $player = $client->id;
 	my $w = $want{$player} = { count => $n, opus => ($opus ? 1 : 0), at => time(), gen => (($want{$player} || {})->{gen} || 0) + 1 };
 	_rows($client, $n + 1, sub {
-		my $ids = idsAhead(shift, sub { _seen(@_, $player) });
-		$cb->([ map { +{ id => $_ } } @$ids ]);
+		my $rows = shift;
+		my $ids = idsAhead($rows, sub { _seen(@_, $player) });
+		my $names = namesAhead($rows);   # what Now playing says of each while the phone plays on by itself (item 107)
+		$cb->([ map { +{ id => $_, %{ $names->{$_} || {} } } } @$ids ]);
 		_keep($w, $ids);
 	});
 }
 
-sub _rows { my ($client, $n, $cb) = @_; Plugins::MallardHelper::Ask::ask($client, ['status', '-', $n, 'tags:u'], sub { my $r = shift; $cb->($r && ref $r->{playlist_loop} eq 'ARRAY' ? $r->{playlist_loop} : []) }) }
+sub _rows { my ($client, $n, $cb) = @_; Plugins::MallardHelper::Ask::ask($client, ['status', '-', $n, 'tags:ual'], sub { my $r = shift; $cb->($r && ref $r->{playlist_loop} eq 'ARRAY' ? $r->{playlist_loop} : []) }) }
 
 # Lyrion moved on (or the queue changed) for a phone that asked: its tracks ahead made ready again, once the burst of
 # events has settled (the owner's "always stays N ahead").

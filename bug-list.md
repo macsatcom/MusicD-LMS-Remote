@@ -1246,3 +1246,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
     stopped (PhoneZone.goHome), five tracks cached, music back only at 13:54. Away, a tunnel that doesn't answer now keeps
     the phone away and playing and is looked at again every 10 s (core Route.afterTunnelLook); only a phone not yet away is
     left at home.
+107. **Play on from the phone's cache while Lyrion can't be reached** (owner, 2 Dec: "if the phone has cached up to five tracks
+    ahead then an offline mode … should allow those cached tracks to continue playing and normal playback to resume once
+    connection is re-established"; "Do items 1 and 2"). The cache was kept ahead but only ever played when Lyrion named the
+    track, one ahead. Now, while the event channel is down, the phone plays on by itself — Lyrion's queue order (the order
+    the cache was asked in), only tracks held whole, never skipping one (core OfflineQueue); back in touch it says where it
+    is (POST /mallard/api/phone/at: ApiPhone.pm, PhoneFiles::queueIndexOf) and Lyrion goes there — the phone's place wins;
+    the track Lyrion then hands it at that place is taken up, not started again. Lyrion having let the player go during a
+    long outage (15 min), the phone says hello again first. The queue ahead carries each track's names (Now playing offline).
+108. **The play button said "playing" while the phone was silent** (owner, 2 Dec): the screens showed Lyrion's state for the
+    phone's player, which stays "play" through a stall, another app's sound (63 times in the owner's log, the car's) and no
+    connection. For this phone's room the mini player, Now playing, the lock screen and the widget now follow the phone's
+    own player (core PhoneOwn, app PhoneNow); a tap acts on the phone first and tells Lyrion after (ThisPhone.transport), so
+    it plays offline and takes the sound back from an app that kept it.

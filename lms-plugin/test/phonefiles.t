@@ -136,5 +136,17 @@ $land->(0, $FLAC, length $FLAC); $made->(0, 1);
 $run->();
 ok('made whole: all of it sent, and the answer ended', !@closed && $sent[-1][1] == 0 && $sent[-1][2] == 0 && (length join '', map { $_->[0] } @sent) == 50004);
 
+# item 107: where a track is in Lyrion's queue (the phone played on from its cache and says where it got to)
+{
+	my $rows = [ { 'playlist index' => 4, id => 101, url => 'file:///m/a.flac' }, { 'playlist index' => 5, id => -77, url => 'qobuz://72235435.flac', remote => 1 },
+		{ 'playlist index' => 6, id => 102, url => 'file:///m/b.flac' }, { 'playlist index' => 7, id => 101, url => 'file:///m/a.flac' } ];
+	ok('a file by its id, the first from the playing one', (Plugins::MallardHelper::PhoneFiles::queueIndexOf($rows, '101') // -1) == 4);
+	ok('a streaming track by its id', (Plugins::MallardHelper::PhoneFiles::queueIndexOf($rows, 'qobuz-72235435') // -1) == 5);
+	ok('one the queue hasn\'t: none', !defined Plugins::MallardHelper::PhoneFiles::queueIndexOf($rows, '999'));
+	ok('no id: none', !defined Plugins::MallardHelper::PhoneFiles::queueIndexOf($rows, ''));
+	my $n = Plugins::MallardHelper::PhoneFiles::namesAhead([ { %{ $rows->[0] }, title => 'Now' }, { %{ $rows->[1] }, title => 'Next', artist => 'A', album => 'B' } ]);
+	ok('the tracks ahead with their names (not the playing one)', !$n->{101} && ($n->{'qobuz-72235435'}{title} // '') eq 'Next' && $n->{'qobuz-72235435'}{album} eq 'B');
+}
+
 print "\n$pass/" . ($pass + $fail) . " phone-track tests passed.\n";
 exit($fail ? 1 : 0);

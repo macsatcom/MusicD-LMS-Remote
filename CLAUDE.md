@@ -671,6 +671,12 @@ tags, no automatic releases, no cluttered history.
   the server; `/api/zone-state` for it carries the phone's level. Never send it to LMS. AT HOME, Mallard names itself
   (`X-Mallard-Device`) and `/api/zones` lists its own player (`macFor`, = core `ThisPhone.playerId`) as "This phone",
   last; choosing it says hello (`PhoneZone.here`), choosing a room says goodbye (`leaveHere`).
+  OFFLINE, THE PHONE PLAYS ON (items 106-108): away, a tunnel that misses is NOT "home" (core Route.afterTunnelLook — home
+  stopped the player); with the event channel down, PhoneRelay appends the next of Lyrion's queue that the cache holds WHOLE
+  (core OfflineQueue: the order PhoneAhead asked, never skipping one; its own items have NEGATIVE numbers, never reported);
+  back in touch it POSTs /phone/at (track, ms, playing) and Lyrion goes there; for RESYNC_MS Lyrion's stop and its restarts
+  of that track are its jump, and the restart at the phone's place is taken up (alias), never started again. The screens
+  for this phone's room show its OWN player (PhoneNow over RoomState.polled; ThisPhone.transport acts on it first).
   A NETWORK CHANGE NEVER STARTS PLAYBACK (item 60): a goodbye while LMS thinks the player plays makes LMS keep
   `playingAtPowerOff` and resume on the next hello. So `bye` PAUSES it in LMS first (`quiet`, at most `QUIET_MS` 2 s),
   `playerUp` sets `powerOnResume PauseOff-NoneOn`, relayrecover asks `mode ?` and starts nothing unless it plays, and

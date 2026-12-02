@@ -53,6 +53,12 @@ class ServerClient(
 
     /** [command]: play, pause, playpause, stop, previous, next. */
     fun control(zoneId: String, command: String) {
+        // This phone's own player (item 108): it acts first; Lyrion is told what it did, and not reaching Lyrion (offline,
+        // playing on from the phone's cache) is no failure of the tap
+        ThisPhone.transport?.invoke(zoneId, command)?.let { said ->
+            runCatching { post("/api/control", JSONObject().put("zone_or_output_id", zoneId).put("command", said)) }
+            return
+        }
         post("/api/control", JSONObject().put("zone_or_output_id", zoneId).put("command", command))
     }
 

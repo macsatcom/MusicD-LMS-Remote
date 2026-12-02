@@ -119,6 +119,27 @@ fun ServerClient.phoneAhead(playerId: String, count: Int, opus: Boolean = false)
     return (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("id")?.takeIf { id -> id.isNotEmpty() } }
 }
 
+/** A track of the queue ahead, with what Now playing says of it while the phone plays it on its own (item 107). */
+data class AheadTrack(val id: String, val title: String = "", val artist: String = "", val album: String = "")
+
+/** As [phoneAhead], each track with its names where the server gives them (Mallard in Lyrion 1.5.33 on). */
+fun ServerClient.phoneAheadTracks(playerId: String, count: Int, opus: Boolean = false): List<AheadTrack> {
+    val a = getJson(aheadPath(playerId, count, opus), 15_000).optJSONArray("tracks") ?: return emptyList()
+    return (0 until a.length()).mapNotNull { i ->
+        val o = a.optJSONObject(i) ?: return@mapNotNull null
+        val id = o.optString("id").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+        AheadTrack(id, o.optString("title"), o.optString("artist"), o.optString("album"))
+    }
+}
+
+/**
+ * Where the phone is after playing on from its cache while Lyrion couldn't be reached (owner, 2 Dec, item 107): track
+ * [trackId], [ms] into it, playing or not. Lyrion goes there (POST /api/phone/at): the phone's place wins.
+ */
+fun ServerClient.phoneAt(playerId: String, trackId: String, ms: Long, playing: Boolean) {
+    post("/api/phone/at", JSONObject().put("player_id", playerId).put("track_id", trackId).put("ms", ms).put("playing", playing), 15_000)
+}
+
 /** The ahead request: the player, how many, and the form when it is Opus. */
 fun aheadPath(playerId: String, count: Int, opus: Boolean): String =
     "/api/phone/ahead?player_id=" + java.net.URLEncoder.encode(playerId, "UTF-8") + "&count=" + count + if (opus) "&q=opus" else ""
