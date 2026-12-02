@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed: an album's Versions lists TIDAL's copies again — the search read TIDAL's playlists for its albums; and a TIDAL
+  album you imported no longer hides TIDAL's other releases of it. The one search's TIDAL albums are albums too.
+  Mallard in Lyrion 1.5.16 (item 80).
 - Added: sort the Library by Release date — the day each album came out, found on MusicBrainz in the background (by
   the album's MusicBrainz id; an album without one sorts by its year); the album page and the share card say the day.
   Mallard in Lyrion 1.5.15 (item 85).

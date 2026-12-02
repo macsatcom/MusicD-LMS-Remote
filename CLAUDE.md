@@ -358,7 +358,8 @@ tags, no automatic releases, no cluttered history.
   search, found by the server through the engine (a `kind:"search"` row on its top page — TIDAL's —, else one level down
   under a row named or pictured Search — Qobuz's "New search"), kept 20 min per app and player; each app answered on its
   own (`/api/search/app`), two at a time, 12 s each, and its answer's album folder peeked by its ROWS (never a translated
-  name: a search's few results never reach the engine's four-row album grid). Both apps draw it with the Apps screen's
+  name: a search's few results never reach the engine's four-row album grid; up to SIX folders — TIDAL's answer is Everything,
+  Playlists, Artists, Albums, Songs — and a row whose url says playlist is never an album, item 80). Both apps draw it with the Apps screen's
   rows and tiles (web `app-search.js` + `apps-browser.js` `__appRows`, Mallard core `AppSearch.kt`); a plugin's Search row
   opens it with that app first (`menu.tag`). REVIEW_TEXT_TAGS plugins are never searched.
 - **Every album of an artist, and an album's versions** (`lib/discography.js`; owner, items 32/33): each service's

@@ -1089,7 +1089,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
     edition (Qobuz's "Rush (Music from the Motion Picture Soundtrack)" groups with the library's "Rush"): *on dev
     (testing).* Then (owner's answers and box-set screenshots, 2 Dec): a remix, a bracket that only repeats
     the title, an edition with no brackets ("Vol 4 Super Deluxe") and the same title from another year ("Tyr"/"TYR")
-    group too, unless the title is the artist's own name or generic: *on dev (testing).* Open: TIDAL's copies.
+    group too, unless the title is the artist's own name or generic: *on dev (testing).* TIDAL's copies: its search answer is
+    Everything, Playlists, Artists, Albums, Songs, and the one search read only the first three folders and took the
+    Playlists (drawn as album pages) for albums — so TIDAL gave none. Now up to six folders are read and a playlist is never
+    an album (lib/appsearch.js, AppSearch.pm; the one search's TIDAL tiles and Smart Picks' TIDAL finds too); and the
+    library's own TIDAL import is told by the album's id when both say one, so TIDAL's other releases and its explicit or
+    clean twin stay versions: *on dev (testing).*
 81. **[9] Now playing: the artwork's size changes with the track name's length** — fixed to two lines of text.
 82. **[10] Bookmarks**, Roon's logic and style (the Roon build's).
 83. **[11] Tags**, Roon's logic and style.
