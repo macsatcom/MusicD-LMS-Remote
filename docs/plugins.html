@@ -20,16 +20,16 @@
 </header>
 
 <main class="wrap page">
-<h1>Plugins, radio and streaming <span class="badge">Beta</span></h1>
+<h1>Plugins, radio and streaming</h1>
   <p class="lead">Lyrion does the streaming, through its own plugins. The app shows every plugin's menus, installs and
      updates plugins, and puts your streaming albums beside your own.</p>
-  <div class="note"><b>Beta.</b> Plugins are still being worked on: most behave, some may not yet. If one doesn't, please
-     <a href="logs.html">send the log</a>.</div>
-  <h2 id="apps">Apps &amp; radio</h2>
-  <p>The side menu's <b>Apps &amp; radio</b> browses every Lyrion plugin — Qobuz, TIDAL, Spotty, radio, podcasts, whatever
+  <div class="note">A plugin that doesn't work as it should? Please <a href="logs.html">send the log</a>.</div>
+  <h2 id="apps">Apps and Radio</h2>
+  <p>The side menu's <b>Apps</b> browses every Lyrion plugin — Qobuz, TIDAL, Spotty, radio, podcasts, whatever
      you have — as the app's own screens: a menu of albums is the Library's grid, an album opens as the app's album page,
-     ▶ plays, ⋯ adds Play next and Add to queue. In the Android app they are the Apps and Radio screens. Qobuz, TIDAL,
-     Listening History and Pitchfork Reviews have rows of their own in the side menu while Lyrion has them.</p>
+     ▶ plays, ⋯ adds Play next and Add to queue. Radio is a tab of Apps in the web app and a row of its own in the Android
+     app, shown while Lyrion lists radio. Qobuz, TIDAL and Listening History have side-menu rows while Lyrion has their
+     plugins; Pitchfork's row opens the Pitchfork Reviews plugin when Lyrion has it, else Mallard's own Pitchfork screen.</p>
   <p>Some plugins go further: <b>Listen Later</b> (Listen Later and Wish List on every album's ⋯, and Home rows),
      <b>Listening History</b>, <b>Pitchfork Reviews</b> (scores and the link only, never the review text) and
      <b>ListenBrainz Fresh Releases</b> (New Releases and For You on Home) look like the rest of the app.</p>
@@ -40,7 +40,7 @@
   <h2 id="helper">Mallard is a plugin too</h2>
   <p>Mallard itself is a Lyrion plugin, shown in Lyrion's list as <b>Mallard</b> by MusicD Projects. It reads your Qobuz
      and TIDAL albums straight from their plugins, by each album's own id, and fetches their tracks for the phone — only
-     through those plugins' own code, read-only: it changes nothing in them. Its repository is
+     through those plugins' own code, and never changes their files. Its repository is
      <code>https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml</code>; Lyrion's own plugin updater offers each
      new version, and so does Settings → System → Mallard in Lyrion.</p>
   <h2 id="streaming">Your Qobuz and TIDAL albums in the Library</h2>

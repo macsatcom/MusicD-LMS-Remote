@@ -1,114 +1,66 @@
 # Changelog
 
-What each version of MusicD LMS Remote (the server, its web app and the wall display) and Mallard (the Android remote)
-changed. Work merged into `dev` goes under `## Unreleased` until the owner says to cut a version; then that heading is
+What each version of Mallard changed: Mallard in Lyrion (the plugin, its web app and the wall display; numbered as the
+plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Mallard App (Android). Work merged into `dev` goes under `## Unreleased` until the owner says to cut a version; then that heading is
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
-- Added: Qobuz is the second source of release dates — an album MusicBrainz has no date for is looked up on Qobuz
-  (its own copy there by id, else the same album by the same artist, the first day it came out), so more of the
-  library sorts by the exact day. Needs Mallard in Lyrion 1.5.25 (item 85).
-- Added: Tags, as Roon's — Mallard's own tags on albums. An album's ⋯ → Tags… ticks its tags or makes a new one; a
-  selection's Options → Tags… tags (or untags) every album chosen; the side menu's Tags row (under Smart Picks and Bookmarks) lists your tags with their
-  counts (a tap opens the Library on that tag; Rename, Delete); and the Library's Focus has a Tags group, so Dynamic
-  Playlists and bookmarks can use them. In both apps, kept by Mallard in Lyrion 1.5.24 with your other data (and in
-  backups) (item 83).
-- Changed: the side menu has Bookmarks and Tags straight under Smart Picks, in both apps; Bookmarks opens the same
-  sheet as the Library's bookmark button (item 82).
-- Fixed: on a phone, while choosing albums on the Library, its Focus and Sort pills covered the selection's Options
-  button.
-- Added: Mallard opens with an animation — Lyrion's logo scrolls in from the left and the brass duck from the right,
-  the word runs into the duck's head, and what is left is the Mallard mark — for two and a half seconds while the app
-  finds Lyrion behind it, on opening and on coming back after ten minutes or more away. Settings → Appearance →
-  Opening animation switches it off (item 97).
-- Fixed: the Mallard logo is back on the README and the website (item 96).
-- Added: Bookmarks in the Library, as Roon's — a bookmark button beside Focus and Sort saves the Library's Focus and
-  sort under a name and opens it again in one tap; rename or delete it there. In both apps, kept by Mallard in Lyrion
-  1.5.23 with your other data (and in backups) (item 82).
-- Changed: an artist's page on the web page (phone or tablet, Mallard theme) is Mallard's — their picture, round and
-  centred, Play and Shuffle, and Overview / Discography / About tabs (item 86, part 4).
-- Fixed: Shuffle on an artist's page did nothing in Mallard (the server refused it): it now plays their albums with
-  Lyrion's shuffle on, starting anywhere among them. Mallard in Lyrion 1.5.22.
-- Changed: the web page on a phone or a tablet, in the Mallard theme: search is a screen of its own as in Mallard — the
-  count under the field, Home's greeting out of the way while results show, the mini player and the bottom row out of
-  the keyboard's way while typing; the side menu's Rescan library names the Lyrion it rescans. Mallard in Lyrion 1.5.21
-  (item 86, part 3).
-- Fixed: away from home a track could stop and playback stall: when Lyrion couldn't make a track's Opus, the phone was
-  sent nothing and kept that nothing as the whole track. Now the plugin never answers before there is audio and cuts an
-  answer short if the making fails, keeps a download only when it is whole, fetches and makes a failed track again, and
-  makes a streaming track's Opus as it downloads — so the first track of an album starts at once. The phone throws away
-  a kept copy that won't play and keeps caching the tracks after one that fails. Mallard in Lyrion 1.5.20 (item 94).
-- Fixed: Now playing says what the phone really plays away — "Opus 256 kbps · 24/48 · from FLAC 16/44.1" — not the
-  file's format alone (item 95).
-- Changed: the web page on a phone or a tablet, in the Mallard theme, draws every wall as Mallard does — the screen's
-  name as a large serif heading at the top of the page ("Library · 1,234 albums", an artist's "3 albums · Name"), the
-  bar keeping only its back button; the Library's Focus and Sort are brass pills at the top right, and the bottom row's
-  Search there opens the "Starts with…" filter across the top. Home's rows sit closer, as Mallard's; the side menu has
-  no close button and the search field is Mallard's size. Mallard in Lyrion 1.5.19 (item 86, part 2).
-- Changed: the web page on a phone or a tablet, in the Mallard theme, draws the mini player as Mallard does — a solid
-  bar docked on the bottom row, the meter along its top, a bigger cover and buttons, and the room and the format above
-  the title ("KITCHEN · FLAC 24/96"). The bottom row stays on an album's page and on Now playing, as in Mallard (a tap
-  on it leaves the page first); Now playing's cover sits right under the tabs. The volume slider no longer opens on
-  top of the mini player. Mallard in Lyrion 1.5.18 (item 86, part 1).
-- Added: ListenBrainz Fresh Releases' Created for You playlists show their first four albums' covers as a 2 × 2 — small
-  in the list, large on the playlist's page — named Weekly Jams, Weekly Exploration, Daily Jams. Mallard in Lyrion 1.5.17
-  (item 75).
-- Fixed: an album's Versions lists TIDAL's copies again — the search read TIDAL's playlists for its albums; and a TIDAL
-  album you imported no longer hides TIDAL's other releases of it. The one search's TIDAL albums are albums too.
-  Mallard in Lyrion 1.5.16 (item 80).
-- Added: sort the Library by Release date — the day each album came out, found on MusicBrainz in the background (by
-  the album's MusicBrainz id; an album without one sorts by its year); the album page and the share card say the day.
-  Mallard in Lyrion 1.5.15 (item 85).
-- Added: a Channels group in the Library's Focus (Mono, Stereo, 5.1…), from each album's first track as its format is;
-  the Shelf's Formats tiles tell multichannel albums apart. Mallard in Lyrion 1.5.14 (item 84).
-- Added: Settings → Appearance → Under album tiles — the line under every album's title says the artist (as before),
-  the artist and the year, or the artist, the year and the sample rate; on every album grid, in both apps, saved on the
-  device. Mallard in Lyrion 1.5.13 (item 77).
-- Fixed: plugin settings pages (Audioscrobbler, Listen Later, Listening History, Fresh Releases, Additional Browse
-  Modes…) look as they did with the Docker server again — the width of the phone, no dark bands, no Lyrion banner on
-  top: Lyrion's own skin sheets are kept out, as the server's proxy kept them out. Mallard in Lyrion 1.5.12 (item 93).
-- Added: a Discs tab on the album page of a set of discs — Disc 1, Disc 2… each with its own tracks, numbered from 1;
-  Tracks still lists them all. A set Mallard merged by itself counts each part as a disc. Mallard in Lyrion 1.5.11
-  (item 91).
-- Fixed: Mallard's Update Now opens Android's Downloads in front of the app once the new version has downloaded and
-  checked out, so one tap installs it — no hunting in Files (item 92).
-- Changed: Mallard's settings pages look alike — every row the same height with its switch, button or list centred,
-  every button one width with short words (Check, Back up, Rescan, Sign in, Clear, Update), every list one width with
-  its caret; lists still open Android's own picker (item 90).
-- Fixed: Lyrion's plugin settings pages in Mallard look as they did with the Docker server — laid out at the phone's
-  width from the first frame and styled as soon as they show; the extra fit-the-screen rules of 1 Dec, which squeezed
-  forms like Audioscrobbler's, are gone. Mallard in Lyrion 1.5.10.
-- Changed: the side menu's Radio (Mallard) and the Apps screen's Radio tab (the web page) show only while Lyrion lists
-  radio; the BETA marks are gone from Apps, Radio and Plugins in both apps. Mallard in Lyrion 1.5.9.
-- Added: an artist's albums in your order — Newest first (now the default), Oldest first or A–Z — from a Sort button on
-  the artist page (Mallard: its Discography tab), kept on the device. Mallard in Lyrion 1.5.8 (item 76).
-- Added: a set Lyrion shows as one album per disc — "Crossroads (Disc 1)" … "(Disc 4)", "The End (1)" … "(3)", "(Disc 1)
-  (YMXA-10718)" — is one album by itself, its discs in order; it is listed under Merged albums, where Unmerge keeps it
-  apart for good, and renaming it makes it your own merge. Mallard in Lyrion 1.5.7 (item 79).
-- Changed: Versions group more of one album's copies (owner's examples): a remix ("Wrote For Luck (Mella Dee Remix)"),
-  a bracket that only repeats the title ("Union Chapel (London, England) (Union Chapel, London, England)"), an edition
-  with no brackets ("Vol 4 Super Deluxe"), and the same title from another year ("Tyr", "TYR") — unless the title is the
-  artist's own name (Peter Gabriel's four) or a generic one ("Live", "Greatest Hits"). Mallard in Lyrion 1.5.6.
-- Fixed: Mallard's Update Now saves the download in the phone's Downloads folder, where Android's notification can open
-  it to install (0.6.0-t450 kept it in Mallard's own folder: the notification only went away, and Downloads didn't list it).
-- Removed: Settings → Artwork & metadata, in both apps — the Discogs and FanArt.tv keys aren't used by Mallard in Lyrion.
-  Its one live switch, Review on the share card, is under Appearance now; Mallard's Appearance no longer has the
-  Colours note. Mallard in Lyrion 1.5.5.
-- Fixed: a film's music is a version of the same album — "Rush (Music from the Motion Picture Soundtrack)" from Qobuz is
-  one tile with your "Rush" (Soundtrack, Motion Picture, Original Score and OST count as edition words). Mallard in
-  Lyrion 1.5.4 (item 80).
-- Changed: an album has EVERY genre its tracks carry (Lyrion keeps several per track — Roon's Style, as Picard writes it),
-  its main one first: the Shelf's Genres and the Library's Focus count it under each, and the album page shows the main
-  genre beside its total time (Mallard's About lists them all). Mallard in Lyrion 1.5.3 (items 74, 78).
-- Fixed: Now playing's artwork no longer changes size with the track's name — the title always takes two lines (a
-  longer one ends in …), in Mallard and the web page (item 81). Mallard in Lyrion 1.5.2.
-- Fixed: an album a plugin names (Listen Later, Listening History, Pitchfork Reviews, ListenBrainz Fresh Releases, a
-  Qobuz or TIDAL row) is shown as a library album only when the ARTIST matches too. Listen Later's "DJ Plead – Please"
-  was shown on Home's Wish List row as Pet Shop Boys' Please, the library's only album of that name. Mallard in Lyrion
-  1.5.1.
-- Changed - Mallard's Update Now downloads the new version with Android's own download service, keeping one copy and checking it, and Android's "downloaded" notification installs it with one tap (the browser kept every download as another file).
+## v1.5.26
+
+Mallard in Lyrion **v1.5.26** and the Mallard App **v0.6.0**. Update Mallard in Lyrion from Settings → System (or
+Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- **Tags** on albums: from an album's ⋯ menu or a selection. The side menu's Tags lists them; a tap opens the Library on
+  that tag. Focus has a Tags group, so Dynamic Playlists and bookmarks can use them.
+- **Bookmarks**: save the Library's Focus and sort under a name and reopen it in one tap, from the Library or the side
+  menu.
+- **Sort by release date**: the day each album came out, from MusicBrainz, else Qobuz. The album page and share card
+  show it.
+- **Discs tab** on the album page of a multi-disc set.
+- **Disc sets join up by themselves**: "Album (Disc 1)", "(Disc 2)"… become one album. Unmerge keeps them apart.
+- **Channels** in the Library's Focus: Mono, Stereo, 5.1…
+- **Under album tiles** (Settings → Appearance): artist; artist and year; or artist, year and sample rate.
+- **An artist's albums in your order**: newest first, oldest first or A–Z.
+- **ListenBrainz Created for You playlists** show their first four covers.
+- **Opening animation** in the app, while it reconnects to Lyrion. Settings → Appearance turns it off.
+
+### What's changed
+
+- Side menu: Bookmarks and Tags sit under Smart Picks.
+- The web page on phones and tablets matches the app: docked mini player, wall headings, Library buttons, search
+  screen, artist page.
+- An album counts under every genre its tracks carry; the album page shows the main one.
+- Versions group more copies of an album: remixes, soundtracks, editions without brackets.
+- Settings pages are laid out alike. Settings → Artwork & metadata is gone; its share-card review switch is in
+  Appearance.
+- Radio shows only while Lyrion lists radio stations. The Beta marks are gone.
+- Away from home, Now playing says what the phone plays: "Opus 256 kbps · 24/48 · from FLAC 16/44.1".
+
+### What's fixed
+
+- Away from home, a track that failed to convert stalled playback. It is now made again, and an album's first track
+  starts at once.
+- App updates: Update Now opens Android's Downloads when the download is done; one tap installs.
+- Plugin settings pages look as they did with the Docker server.
+- Shuffle on an artist's page.
+- Now playing's artwork no longer changes size with the track name.
+- Versions list TIDAL's copies again.
+- A plugin's album is shown as a library album only when the artist matches too.
+- On a phone, the Library's buttons covered the selection menu.
+- Settings' notes give Lyrion's own addresses for the wall display and the Shelf, not the old server's ports.
+
+## Mallard v0.6.0
+
+- Added - Tags, Bookmarks (both also in the side menu), the Discs tab, sort by release date, Channels in Focus, the line
+  under album tiles, an artist's album order, the opening animation.
+- Changed - Settings pages laid out alike; Artwork & metadata removed; Radio only while Lyrion lists radio; no Beta marks.
+- Changed - Update Now downloads through Android's download service and opens Downloads when done.
+- Fixed - Away from home, playback no longer stalls on a track that failed to convert; a bad cached track is dropped.
+- Fixed - Now playing says Opus when the phone plays Opus; its artwork keeps its size; Shuffle on an artist's page.
 
 ## v1.0.90
 

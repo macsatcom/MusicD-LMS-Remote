@@ -4,14 +4,14 @@ name: Release
 # "Releases"): a tag v<version> pushed on main's commit, or Run workflow on
 # main. The tag must be the commit's own version (package.json). Nothing is
 # released until CI has passed on the same commit (.github/wait-for-ci.sh).
-#   1. tags the commit v<version> (Run workflow) and publishes a GitHub release,
-#      its notes the CHANGELOG.md section for that version;
-#   2. builds the container image and publishes it to the GitHub Container
-#      Registry as ghcr.io/meltface-80/musicd-lms-remote:<version>.
+# It tags the commit v<version> (Run workflow) and publishes a GitHub release,
+# its notes the CHANGELOG.md section for that version. Releases are numbered as
+# the Mallard plugin is (package.json = install.xml's version, from v1.5.26):
+# the plugin reaches Lyrion from the website (docs/helper on main), and there is
+# no Docker image any more (owner, 2 Dec: the server retired with v1.0.90).
 # LATEST IS THE OWNER'S CALL (owner, v1.0.89): Run workflow publishes the
-# release NOT marked Latest and leaves the image's :latest where it was; run it
-# again with "latest" ticked and it marks the release Latest and moves :latest
-# to it (a pushed tag does both at once, as before). The in-app updater
+# release NOT marked Latest; run it again with "latest" ticked and it marks the
+# release Latest (a pushed tag does both at once). The in-app updater
 # (lib/updater.js) reads releases/latest FIRST, so no install is offered a
 # version until it is marked.
 on:
@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       latest:
-        description: "Mark it Latest: installs are offered it and the Docker image's :latest moves to it. Run again ticked to do it later."
+        description: "Mark it Latest. Run again ticked to do it later."
         type: boolean
         default: false
 
@@ -100,69 +100,3 @@ jobs:
             --notes-file /tmp/notes.md \
             --latest="$LATEST"
 
-  image:
-    needs: [test, release]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    env:
-      LATEST: ${{ (github.event_name == 'push' || inputs.latest) && 'true' || 'false' }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Version and image name
-        id: v
-        run: |
-          echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
-          # NAMED, not derived from the repository name: every install command
-          # pulls this exact string, and a repo rename must not move it.
-          echo "image=ghcr.io/$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')/musicd-lms-remote" >> "$GITHUB_OUTPUT"
-
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Is this version already published?
-        id: have
-        run: |
-          if docker buildx imagetools inspect "${{ steps.v.outputs.image }}:${{ steps.v.outputs.version }}" > /dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      # Already built (an earlier run without "latest"): only :latest moves to it.
-      - name: Move :latest to this version
-        if: steps.have.outputs.exists == 'true' && env.LATEST == 'true'
-        run: docker buildx imagetools create -t "${{ steps.v.outputs.image }}:latest" "${{ steps.v.outputs.image }}:${{ steps.v.outputs.version }}"
-
-      - uses: docker/setup-qemu-action@v3
-        if: steps.have.outputs.exists == 'false'
-
-      - uses: docker/setup-buildx-action@v3
-        if: steps.have.outputs.exists == 'false'
-
-      # x86 servers, 64-bit ARM (NAS boxes, Pi 4/5, Apple silicon) and 32-bit
-      # Raspberry Pi OS. The dependencies are pure JS, so the emulated builds
-      # are quick.
-      - name: Build and push
-        if: steps.have.outputs.exists == 'false'
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64,linux/arm/v7
-          push: true
-          tags: |
-            ${{ steps.v.outputs.image }}:${{ steps.v.outputs.version }}
-            ${{ env.LATEST == 'true' && format('{0}:latest', steps.v.outputs.image) || '' }}
-          labels: |
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.title=Mallard
-            org.opencontainers.image.description=Music-discovery PWA and wall display for Lyrion Music Server
-            org.opencontainers.image.licenses=MIT
-            org.opencontainers.image.version=${{ steps.v.outputs.version }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max,ignore-error=true

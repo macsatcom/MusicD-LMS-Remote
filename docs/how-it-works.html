@@ -25,7 +25,7 @@
     <li><b>Lyrion Music Server</b> holds your library and your players, scans your music and plays it. Mallard is one of its
         plugins: Lyrion installs it, runs it and offers its updates.</li>
     <li><b>The plugin</b> builds its own index of the library from Lyrion's database, rebuilt when a scan finishes, and adds
-        what Lyrion doesn't keep: play history, favourites, album edits, merges, rescued covers, labels and Smart Picks.
+        what Lyrion doesn't keep: play history, favourites, tags, bookmarks, Dynamic Playlists, album edits, merges, rescued covers, labels and Smart Picks.
         They live in Lyrion's preferences folder (<code>plugin/mallard.db</code>, with the covers and backups beside it) —
         never in your music files — and back up from Settings → System. It serves the apps' API, the web app, the Shelf and
         the wall display on Lyrion's own port.</li>
@@ -35,9 +35,9 @@
         it. The music itself comes from the plugin: it fetches each track — your file, or a Qobuz or TIDAL track through
         their own plugins — makes it Opus or keeps it bit-perfect, as the phone is set, and sends it straight to the
         phone, keeping the next tracks ready ahead.</li>
-    <li><b>Tailscale</b>, for away from home, is fetched by the plugin for Lyrion's own system when you switch it on, checked
-        and run beside Lyrion, and built into the Android app: they find each other over your own private network, and
-        only your own devices get in — and only to the app's own pages.</li>
+    <li><b>Tailscale</b>, for away from home: the plugin downloads it for Lyrion's system when you switch it on, checks it
+        and runs it beside Lyrion. The Android app has it built in. Only your own devices get in, and only to Mallard's
+        pages.</li>
   </ul>
   <nav class="pager"><a class="back" href="index.html">← Back to contents</a><a class="pill" href="logs.html">Next: Logs and reporting a problem →</a></nav>
 </main>

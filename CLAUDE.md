@@ -35,10 +35,11 @@ tags, no automatic releases, no cluttered history.
   (`.github/wait-for-ci.sh`).
 - The release publishes the GitHub release (notes = that version's
   CHANGELOG.md section, headed What's new / What's changed / What's fixed,
-  short) and the Docker image `ghcr.io/meltface-80/musicd-lms-remote:<version>`.
-  LATEST IS THE OWNER'S CALL: Run workflow leaves the release unmarked and
-  `:latest` where it was; the owner marks it (Run workflow again with "latest"
-  ticked does both). The in-app updater reads `releases/latest` FIRST, so a
+  short). NO DOCKER IMAGE (owner, 2 Dec: Docker is gone; the server retired with
+  v1.0.90). RELEASES ARE NUMBERED AS THE PLUGIN (owner, 2 Dec: "Why v1.0.91"):
+  the bump sets package.json to install.xml's version (v1.5.26 first).
+  LATEST IS THE OWNER'S CALL: Run workflow leaves the release unmarked; the
+  owner marks it (Run workflow again with "latest" ticked). The in-app updater reads `releases/latest` FIRST, so a
   version on `main` is invisible to every install until it is marked — if the
   workflow fails, fix it and re-run it.
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
@@ -81,7 +82,7 @@ tags, no automatic releases, no cluttered history.
    merge of `dev` to `main` brings everything up to date. The owner merges
    `dev` to `main`; then you run the Release workflow for that version, and
    `mallard.yml` with "stable" for Mallard's (see Mallard below).
-   **Keep v1.0.x numbering** until the owner says otherwise.
+   The version is the PLUGIN's (install.xml), not v1.0.x (owner, 2 Dec).
 5. Mark a `bug-list.md` item Fixed only when the owner says so.
 
 ## 5. Quality gates (machine-enforced)

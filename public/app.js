@@ -1021,7 +1021,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     { id: "genre",  label: "Genre",        asc: "A → Z", desc: "Z → A",
       note: "from the genre LMS reports for each album" },
     { id: "year",   label: "Release year", asc: "Oldest first", desc: "Newest first", dir: "desc",
-      note: "albums with no year are listed last" }, { id: "released", label: "Release date", asc: "Oldest first", desc: "Newest first", dir: "desc", note: "the day it came out, from MusicBrainz (else its year); albums with neither are listed last" },
+      note: "albums with no year are listed last" }, { id: "released", label: "Release date", asc: "Oldest first", desc: "Newest first", dir: "desc", note: "the day it came out, from MusicBrainz, else Qobuz (else its year); albums with neither are listed last" },
     { id: "added",  label: "Date added",   asc: "Oldest first", desc: "Newest first", dir: "desc",
       note: "when the album reached your library, from LMS" },
     { id: "plays",  label: "Most played",  asc: "Least played first", desc: "Most played first", dir: "desc",
