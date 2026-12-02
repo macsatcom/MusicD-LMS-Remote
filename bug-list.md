@@ -1104,3 +1104,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
 88. **Radio stays in the side menu after the radio plugin was removed; drop BETA** (owner, 2 Dec, screenshots): Radio
     (Mallard's row, the web page's tab) shows only while Lyrion's `radios` lists something; the BETA marks are gone
     from Apps, Radio and Settings → LMS server → Plugins in both apps: *on dev (testing).*
+89. **Plugin settings pages don't look as they did with Docker** (owner, 2 Dec, Audioscrobbler's page): the server's proxy
+    put the viewport and Mallard's styles INTO each page before the phone saw it; Mallard in Lyrion added them only once
+    the page had loaded, so it was laid out desktop-wide first, and 1 Dec's #settingsRegion rules (to fit Fresh
+    Releases' page) squeezed every form. Those rules are gone (lms-embed-fix.css is the Docker build's again); Mallard's
+    WebView lays the page out at the phone's width from the start (useWideViewPort off) and adds the styles when the
+    page first shows (onPageCommitVisible): *on dev (testing).*

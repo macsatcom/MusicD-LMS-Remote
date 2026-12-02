@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed: Lyrion's plugin settings pages in Mallard look as they did with the Docker server — laid out at the phone's
+  width from the first frame and styled as soon as they show; the extra fit-the-screen rules of 1 Dec, which squeezed
+  forms like Audioscrobbler's, are gone. Mallard in Lyrion 1.5.10.
 - Changed: the side menu's Radio (Mallard) and the Apps screen's Radio tab (the web page) show only while Lyrion lists
   radio; the BETA marks are gone from Apps, Radio and Plugins in both apps. Mallard in Lyrion 1.5.9.
 - Added: an artist's albums in your order — Newest first (now the default), Oldest first or A–Z — from a Sort button on
