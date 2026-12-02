@@ -12,8 +12,11 @@ use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Layers;
 
 my $WSC = $Plugins::MallardHelper::JS::WSC;
-my $DISC      = qr/^(.*?)[${WSC}\-–—]*[(\[{][$WSC]*(?:disc|disk|cd)[$WSC]*\.?[$WSC]*([0-9]{1,2})[$WSC]*[)\]}]([$WSC]*[(\[][^()\[\]]*[)\]])?[$WSC]*$/si;
-my $BARE_DISC = qr/^(.*?)[${WSC}\-–—]+(?:disc|disk|cd)[$WSC]*\.?[$WSC]*([0-9]{1,2})$/si;
+my $DISC      = qr/^(.*?)[${WSC}\-–—]*[(\[{][$WSC]*(?:disc|disk|cd)[$WSC]*\.?[$WSC]*([0-9]{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|[a-h])[$WSC]*[)\]}]([$WSC]*[(\[][^()\[\]]*[)\]])?[$WSC]*$/si;
+my $BARE_DISC = qr/^(.*?)[${WSC}\-–—]+(?:disc|disk|cd)[$WSC]*\.?[$WSC]*([0-9]{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)$/si;
+# A disc's number as its marker says it: 2, "Two", "B" (discsets.js discNumber, item 112).
+my @WORDS = qw(one two three four five six seven eight nine ten);
+sub _discNumber { my $w = lc shift; return 0 + $w if $w =~ /^[0-9]+$/; for my $i (0 .. $#WORDS) { return $i + 1 if $WORDS[$i] eq $w } return ord($w) - 96 }
 my $NUMBER    = qr/^(.*?)[$WSC]*\(([0-9]{1,2})\)[$WSC]*$/s;
 
 sub _trim { Plugins::MallardHelper::JS::trim(defined $_[0] ? $_[0] : '') }
@@ -21,8 +24,8 @@ sub _trim { Plugins::MallardHelper::JS::trim(defined $_[0] ? $_[0] : '') }
 # A title's disc marker: { base, n, style } or undef.
 sub discOf {
 	my $t = _trim(shift);
-	if ($t =~ $DISC)      { my ($b, $n, $c) = ($1, $2, $3); return { base => _trim($b), n => 0 + $n, style => defined $c ? 'disc+cat' : 'disc' } if length _trim($b) }
-	if ($t =~ $BARE_DISC) { my ($b, $n) = ($1, $2); return { base => _trim($b), n => 0 + $n, style => 'disc' } if length _trim($b) }
+	if ($t =~ $DISC)      { my ($b, $n, $c) = ($1, $2, $3); return { base => _trim($b), n => _discNumber($n), style => defined $c ? 'disc+cat' : 'disc' } if length _trim($b) }
+	if ($t =~ $BARE_DISC) { my ($b, $n) = ($1, $2); return { base => _trim($b), n => _discNumber($n), style => 'disc' } if length _trim($b) }
 	if ($t =~ $NUMBER)    { my ($b, $n) = ($1, $2); return { base => _trim($b), n => 0 + $n, style => 'number' } if length _trim($b) }
 	return undef;
 }

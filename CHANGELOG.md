@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Versions: more copies of one album share its tile — titles with no Latin letters ("懐かしい名曲", Sigur Rós's
+  "( )"), a compilation's copies of the same year, Japanese pressings (SHM-CD, HDCD), discs named "Disc One" or "Disc A",
+  and a bracket that repeats the title (plugin 1.5.37).
 - Fixed - The diagnostic log downloads again: Download is the live log (8 MB at most) with the newest of Lyrion's own
   logs, and each older log is its own download under Older logs. Lyrion keeps playing and answering while it is made,
   and lines are written without private details (both apps; plugin 1.5.36).

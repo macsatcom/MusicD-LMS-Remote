@@ -18,7 +18,7 @@ use Plugins::MallardHelper::JS;
 
 my ($W, $WS) = ($Plugins::MallardHelper::JS::W, $Plugins::MallardHelper::JS::WS);
 
-my $VERSION_WORDS = qr/(?<![$W])(?:deluxe|edition|editions|remaster|remastered|remasters|remastering|expanded|anniversary|limited|special|collector'?s|bonus|reissue|reissued|version|mono|stereo|legacy|centenary|definitive|super|box$WS+set|hi-?res|24[- ]?bit|bit|mqa|sacd|vinyl|soundtrack|motion$WS+picture|original$WS+score|ost|remix|remixes|remixed|instrumental|instrumentals|ac3|e-?ac-?3|dts|dts-hd|dolby|atmos|dsd[0-9]*|dxd|flac|alac|l?pcm|surround|multi-?channel|quad|quadraphonic|[0-9]+ch|[57]\.1|(?:16|24|32)[\/-](?:44|48|88|96|176|192|352|384)(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?$WS?khz)(?![$W])/i;
+my $VERSION_WORDS = qr/(?<![$W])(?:deluxe|edition|editions|remaster|remastered|remasters|remastering|expanded|anniversary|limited|special|collector'?s|bonus|reissue|reissued|version|mono|stereo|legacy|centenary|definitive|super|box$WS+set|hi-?res|24[- ]?bit|bit|mqa|sacd|vinyl|soundtrack|motion$WS+picture|original$WS+score|ost|remix|remixes|remixed|instrumental|instrumentals|ac3|e-?ac-?3|dts|dts-hd|dolby|atmos|dsd[0-9]*|dxd|flac|alac|l?pcm|surround|multi-?channel|quad|quadraphonic|[0-9]+ch|[57]\.1|(?:16|24|32)[\/-](?:44|48|88|96|176|192|352|384)(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?$WS?khz|shm-?cd|shm|hdcd|blu-?spec(?:(?:$WS|-)?cd2?)?|xrcd|uhqcd|k2hd|import|pressing)(?![$W])/i;
 
 sub _trim { my $s = shift // ''; $s =~ s/^\s+|\s+$//g; $s }
 
@@ -38,6 +38,16 @@ sub _repeats {
 	return @its && !grep { !$had{$_} } @its;
 }
 
+# A bracket that starts by saying the whole title again (album-version.js leads, item 112).
+sub _leads {
+	my ($inner, $before) = @_;
+	my @t = _words($before);
+	my @its = _words($inner);
+	return 0 unless @t && @its > @t;
+	for my $i (0 .. $#t) { return 0 unless $its[$i] eq $t[$i] }
+	return 1;
+}
+
 sub splitVersion {
 	my $rest = _trim(shift);
 	my @parts;
@@ -48,7 +58,7 @@ sub splitVersion {
 		elsif ($rest =~ $BARE) { $inner = $1; $at = $-[0] }
 		else { last }
 		$inner = _trim($inner);
-		last unless length $inner && ($inner =~ $VERSION_WORDS || _repeats($inner, substr($rest, 0, $at)));
+		last unless length $inner && ($inner =~ $VERSION_WORDS || _repeats($inner, substr($rest, 0, $at)) || _leads($inner, substr($rest, 0, $at)));
 		unshift @parts, $inner;
 		$rest = _trim(substr($rest, 0, $at));
 	}

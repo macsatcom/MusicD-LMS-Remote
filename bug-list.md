@@ -1276,3 +1276,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     file is its own download (GET diagnostics/files, diagnostics/log?file=N; Settings → System → Older logs in both apps);
     lines are cleaned as they are written, and again on the way out a few thousand at a time on Lyrion's loop (4 s, Lyrion
     answering throughout, in the sandbox). lib/diagnostics.js = ApiDiagnostics.pm.
+112. **Versions still on separate tiles** (owner, 2 Dec, screenshots): Modern Jazz Quartet's "懐かしい名曲" twice, Sigur Rós's
+    "( )" twice, Avril Lavigne's "12\" Masters" twice, Black Sabbath's "13 (Japan SHM-CD UICN-1034)", Van Halen's "1984 [HDCD
+    RM 2000]", Blur's "13 (Disc One)/(Disc Two)", Depeche Mode's "101 [Disc A]/[Disc B]", Lacuna Coil's "The 119 Show (The
+    119 Show - Live in London)". A title that folds to nothing in a-z/0-9 was never grouped (now favourites' symFold); a
+    compilation never was (now: its copies of the same year, a generic title excepted); pressings are edition words; discs
+    by word or letter join (discsets); a bracket that starts with the whole title is a version (leads). JS = Perl.

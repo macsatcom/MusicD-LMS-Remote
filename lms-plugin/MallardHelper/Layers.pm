@@ -13,6 +13,7 @@ use Plugins::MallardHelper::JS;
 use Scalar::Util qw(refaddr);
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Albums;
+use Plugins::MallardHelper::Favourites;
 
 sub norm { Plugins::MallardHelper::Search::normalize(@_) }
 
@@ -141,19 +142,22 @@ sub healParts {
 my $LOSSY = qr/^(?:mp3|aac|ogg|vorbis|opus|wma|m4a|mp4|mpc)$/i;
 sub _titleOf  { my $r = shift; '' . ($r->{origTitle} || $r->{title} || '') }
 sub _artistOf { my $r = shift; '' . ($r->{origArtist} || $r->{subtitle} || '') }
-sub groupKey  { my $r = shift; Plugins::MallardHelper::Search::artistKey(_artistOf($r)) . '|' . norm(Plugins::MallardHelper::Albums::baseOf(_titleOf($r))->{base}) }
+# A title with its edition words off, folded; one with no a-z/0-9 keeps its own (albumversions.js titleKey, item 112).
+sub _titleKey { my $b = Plugins::MallardHelper::Albums::baseOf(_titleOf(shift))->{base}; my $n = norm($b); length $n ? $n : Plugins::MallardHelper::Favourites::symFold($b) }
+sub groupKey  { my $r = shift; Plugins::MallardHelper::Search::artistKey(_artistOf($r)) . '|' . _titleKey($r) }
 sub copyKey   { my $r = shift; $r->{extid} ? "$r->{extid}" : 'local|' . norm(_titleOf($r)) . '||' . norm(_artistOf($r)) . '|' . (($r->{origYear} || $r->{year} || 0) + 0 || '') }
 sub _edition  { length Plugins::MallardHelper::Albums::baseOf(_titleOf(shift))->{edition} }
 sub _compilation { my $r = shift; ref $r->{kinds} eq 'ARRAY' && grep { $_ eq 'compilation' } @{ $r->{kinds} } }
 # A title one artist can give several records (albumversions.js ambiguous): their own name, or a generic one.
 sub _ambiguous {
 	my $r = shift;
-	my $t = norm(Plugins::MallardHelper::Albums::baseOf(_titleOf($r))->{base});
+	my $t = _titleKey($r);
 	return $Plugins::MallardHelper::Albums::GENERIC{$t} || Plugins::MallardHelper::Search::artistKey($t) eq Plugins::MallardHelper::Search::artistKey(_artistOf($r));
 }
 sub _joins {
 	my ($a, $b) = @_;
 	my ($ya, $yb) = (($a->{year} || 0) + 0, ($b->{year} || 0) + 0);
+	return (($ya == $yb || !$ya || !$yb) && !$Plugins::MallardHelper::Albums::GENERIC{ _titleKey($a) }) ? 1 : 0 if _compilation($a) || _compilation($b);   # a compilation's copies only
 	return $ya == $yb || _edition($a) || _edition($b) || (($a->{source} || '') ne ($b->{source} || '') && $ya && $yb && abs($ya - $yb) <= 1) || !_ambiguous($a);
 }
 sub _lossless { my $r = shift; $r->{fmtType} ? ("$r->{fmtType}" !~ $LOSSY) : $r->{quality} ? ("$r->{quality}" !~ /kbps|mp3|aac|ogg|opus/i) : 0 }
@@ -171,7 +175,7 @@ sub applyVersions {
 	my (%byKey, @keys);
 	for my $r (@{ $index->{records} }) {
 		delete $r->{versionOf}; delete $r->{versionCount};
-		next if _compilation($r) || _artistOf($r) !~ /\S/;
+		next if _artistOf($r) !~ /\S/;
 		my $k = groupKey($r);
 		next unless length((split /\|/, $k, 2)[1] // '');
 		push @keys, $k unless $byKey{$k};
@@ -182,8 +186,8 @@ sub applyVersions {
 		next if @$list < 2;
 		my @parent = (0 .. $#$list);
 		my $find; $find = sub { my $i = shift; while ($parent[$i] != $i) { $i = $parent[$i] = $parent[$parent[$i]] } $i };
-		my @plain = grep { !_edition($list->[$_]) } 0 .. $#$list;
-		my @eds   = grep {  _edition($list->[$_]) } 0 .. $#$list;
+		my @plain = grep { !_edition($list->[$_]) || _compilation($list->[$_]) } 0 .. $#$list;
+		my @eds   = grep {  _edition($list->[$_]) && !_compilation($list->[$_]) } 0 .. $#$list;
 		for my $i (@plain) { for my $j (@plain) { $parent[$find->($i)] = $find->($j) if $i < $j && _joins($list->[$i], $list->[$j]) } }
 		my %albums = map { $find->($_) => 1 } @plain;
 		if (keys(%albums) <= 1) { for my $i (@eds) { $parent[$find->($i)] = $find->(@plain ? $plain[0] : $eds[0]) } }
