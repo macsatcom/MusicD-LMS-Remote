@@ -1379,3 +1379,8 @@ archives of 8 MB — was already in place on both the server and the plugin):
     movement eases in and out with no jolt. The timeline is core's SplashPlan (SplashPlanTest: the word whole and still
     over a second on phones and tablets, nothing jumps, never two sets of bars, ends exactly on the mark); Splash.kt only
     draws it.
+126. **Mallard's update offer showed each note's first line only** (found at the v0.7.0 release, 2 Dec: mallard.json's
+    notes read "…Add to Listen Later / Wish List for" and stopped). .github/mallard-notes.sh took only the lines starting
+    "- ", so a CHANGELOG entry wrapped onto indented lines lost the rest. It now joins an entry's wrapped lines back
+    into one before it filters (a "Mallard" on a wrapped line counts) and keeps whole entries up to 1200 characters.
+    lib/mallardnotes.test.js holds it. The published 0.7.0 offer keeps the cut notes until the next Mallard release.

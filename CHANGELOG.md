@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Mallard's update offer shows each note whole, not only its first line.
+
 ## v1.6.0
 
 Mallard in Lyrion **v1.6.0** and the Mallard App **v0.7.0**. Update Mallard in Lyrion from Settings → System (or
