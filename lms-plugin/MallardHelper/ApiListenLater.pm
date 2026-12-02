@@ -134,7 +134,7 @@ sub _addAlbum {
 	return $done->(400, { error => 'artist and album required' }) unless length $artist && length $album;
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
-		my $rec = $ix ? Plugins::MallardHelper::Browse::findAlbumByName($ix, $album, $artist) : undef;
+		my $rec = $ix ? Plugins::MallardHelper::Browse::findAlbumByName($ix, Plugins::MallardHelper::Albums::bareTitle($album), $artist) : undef;
 		my $words = Plugins::MallardHelper::MppLater::albumWords($q, $list, $rec) or return $done->(409, { error => "Listen Later can't save this album" });
 		installed(sub {
 			return $done->(503, { error => "The Listen Later plugin isn't installed in LMS", unavailable => \1 }) unless shift;

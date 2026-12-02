@@ -34,6 +34,8 @@ fun ListenLater.albumBody(row: AppRow, list: String): JSONObject? {
     if (row.title.isBlank()) return null
     return JSONObject().put("artist", artist).put("album", row.title).put("list", list)
         .apply { row.service?.let { put("service", it) }; row.url?.let { put("url", it) }; row.year?.let { put("year", it) } }
+        // its picture, which the plugin keeps and its rows then wear (item 110: without one, the tile was blank)
+        .apply { row.imageKey?.let { put("image_key", it) }; row.imagePath?.let { put("image_path", it) } }
 }
 
 /** [row]'s album onto [list] ("later" or "wishlist"); what to say of it. Refused: a ServerException. */

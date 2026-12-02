@@ -42,7 +42,7 @@ class ListenLaterTest {
     @Test fun `an album not in the library is saved by its names, service, url and year (item 100)`() {
         val tidal = AppRow("playable", "Carmina Burana", "Carl Orff \u00b7 2015", "url-x", null, go = "g", url = "tidal://album:4711", year = 2015, albumPage = true)
         val b = ListenLater.albumBody(tidal, "wishlist")!!
-        assertEquals("Carl Orff|Carmina Burana|wishlist|tidal://album:4711|2015", listOf("artist", "album", "list", "url", "year").joinToString("|") { b.get(it).toString() })
+        assertEquals("Carl Orff|Carmina Burana|wishlist|tidal://album:4711|2015|url-x", listOf("artist", "album", "list", "url", "year", "image_key").joinToString("|") { b.get(it).toString() })
         val qobuz = AppRow("playable", "Carmina Burana (Hi-Res)", "Gundula Janowitz", null, null, go = "g", service = "qobuz", albumPage = true)
         assertEquals("qobuz", ListenLater.albumBody(qobuz, "later")!!.getString("service"))
         assertEquals(null, ListenLater.albumBody(qobuz.copy(subtitle = null), "later"))   // no artist: nothing to name it by

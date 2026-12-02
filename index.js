@@ -3247,7 +3247,7 @@ const qobuzRowArtist = (s) => String(s || "").replace(/\s*\(\d{4}\)\s*$/, "").tr
 const smartSources = require("./lib/smartsources").makeSmartSources({ helper: () => require("./lib/lmshelper").shared(), artistKey: search.artistKey, normalize: search.normalize,
   bareTitle: (t) => require("./lib/qobuzlibrary").bareTitle(t), log: spLog, lms: () => state.lms, engine: () => (state.connected ? apps() : null),
   appSearch: () => appSearch, player: appsPlayer, record: (album, artist) => smartLibraryRecord(album, artist),
-  later: { installed: () => listenLaterPlugin.installed(), serviceWords: require("./lib/listenlater").serviceWords, libraryWords: require("./lib/listenlater").addWords },
+  later: { installed: () => listenLaterPlugin.installed(), serviceWords: require("./lib/listenlater").serviceWords, libraryWords: require("./lib/listenlater").addWords, artworkOf: require("./lib/listenlater").artworkOf },
   qobuz: { usable: () => serviceUsable("qobuz"), search: (pid, t, n) => state.lms.qobuzSearchAlbums(pid, t, n), rowArtist: qobuzRowArtist,
     favourite: async (pid, node) => { await state.lms.qobuzAlbumFavoriteToggle(pid, node, true); qobuzFavs.forget(); },
     run: (z, a) => state.lms.qobuzRunAction(z, a), keys: async () => { const f = await qobuzFavorites(false); return f.read ? f.keys : null; }, key: qobuzFavKey } });

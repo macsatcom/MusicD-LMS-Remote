@@ -37,7 +37,8 @@
   w.__laterForApp = (r) => {
     const artist = r && !r.album && !(r.covers && r.covers.length > 1) ? String(r.subtitle || "").split(" \u00b7 ")[0].trim() : "";
     if (!installed || !artist || !r.title) return [];
-    const save = (/** @type {string} */ list) => post("/api/listenlater/add-album", { artist, album: r.title, service: r.service || null, url: r.url || null, year: r.year || null, list });
+    const save = (/** @type {string} */ list) => post("/api/listenlater/add-album", { artist, album: r.title, service: r.service || null, url: r.url || null, year: r.year || null,
+      image_key: r.image_key || null, image_path: r.image_path || null, list });   // its picture: the plugin's rows wear it (item 110)
     return [["Add to Listen Later", "later"], ["Add to Wish List", "wishlist"]].map(([label, list]) => ({ label, onClick: () => save(list), act: () => save(list) }));
   };
   ask();

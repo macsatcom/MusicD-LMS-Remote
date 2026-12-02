@@ -211,6 +211,7 @@ class ServerClient(
 
     /** A pick named for the server: its names, and the service it was found on (Qobuz, TIDAL…) with its album's url there. */
     private fun pickBody(p: Pick): JSONObject = JSONObject().put("artist", p.artist).put("album", p.album).put("service", p.service ?: "qobuz").put("url", p.url ?: JSONObject.NULL)
+        .apply { p.imageKey?.let { put("image_key", it) } }   // Listen Later keeps it as the album's picture (item 110)
 
     /** A pick played straight from its streaming service ([kind] play_now or queue); found again by search each time. */
     fun playSmartPick(p: Pick, zoneId: String, kind: String): JSONObject =

@@ -1263,3 +1263,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     24/48)" and "Tarot (DTS 24/48)", "Reaching for the Moon (AC3 6CH 24/48)", The Human League's "Dare! (Instrumental
     Mix)". A format in brackets (codec, surround, channels, a rate as 24/48 or 96kHz) and an instrumental are now edition
     words (lib/album-version.js = Albums.pm), so they group as versions.
+110. **Listen Later covers blank** (owner, 2 Dec, screenshot): every saved album but the library's showed the blank tile. Our
+    `listenlater add` sent no `artwork:`, so the plugin gave the row its own icon (Browse.pm `artwork || icon`), which the apps
+    leave out. Now the album's picture goes with it (lib/listenlater.js artworkOf = MppLater.pm: a picture's address, a Lyrion
+    cover as music/<id>/cover, a proxied picture), from Search, plugin pages and Smart Picks, and its name without the
+    service's marks (bareTitle). A row whose picture is a Lyrion cover path now carries its cover id, which a tile draws
+    (rowImage). Albums saved before keep no picture until saved again.

@@ -36,7 +36,7 @@
     btn.disabled = true;
     try {
       const r = await fetch("/api/smart-picks/later", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ artist: pick.artist, album: pick.album, service: pick.service, url: pick.url }) });
+        body: JSON.stringify({ artist: pick.artist, album: pick.album, service: pick.service, url: pick.url, image_key: pick.image_key || null }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "Listen Later couldn’t save it");
       btn.textContent = "✓ Listen Later"; btn.classList.add("is-done");

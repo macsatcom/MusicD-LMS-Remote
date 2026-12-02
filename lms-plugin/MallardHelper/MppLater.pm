@@ -8,6 +8,9 @@ package Plugins::MallardHelper::MppLater;
 
 use strict;
 use utf8;
+use Encode ();
+use MIME::Base64 ();
+use Plugins::MallardHelper::Albums;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::Search;
 
@@ -80,14 +83,32 @@ sub albumWords {
 	my ($b, $list, $rec) = @_;
 	$b = {} unless ref $b eq 'HASH';
 	my $artist = Plugins::MallardHelper::JS::trim(_s(_t($b->{artist}) ? $b->{artist} : ''));
-	my $album = Plugins::MallardHelper::JS::trim(_s(_t($b->{album}) ? $b->{album} : ''));
+	my $album = Plugins::MallardHelper::Albums::bareTitle(_s(_t($b->{album}) ? $b->{album} : ''));
 	return undef unless length $artist && length $album;
-	return addWords($rec, $list) if $rec;
+	my $artwork = artworkOf($b);
+	return addWords($rec, $list, $artwork) if $rec;
 	my $url = _s(_t($b->{url}) ? $b->{url} : '');
 	my ($scheme) = $url =~ /^([A-Za-z]+):/;
 	my $service = lc(_t($b->{service}) ? _s($b->{service}) : $scheme // '');
 	my ($id) = $url =~ /album[:\/]+([A-Za-z0-9_-]+)/i;
-	return serviceWords({ source => $SOURCES{$service} // '', albumid => $id, artist => $artist, album => $album, year => $b->{year} }, $list);
+	return serviceWords({ source => $SOURCES{$service} // '', albumid => $id, artist => $artist, album => $album, year => $b->{year}, artwork => $artwork }, $list);
+}
+
+# The picture Listen Later keeps for a saved album (lib/listenlater.js artworkOf, item 110): an absolute picture (image_key
+# "url-…"), a Lyrion cover id (as "music/<id>/cover"), or a Lyrion path to a cover or a proxied picture; else undef.
+sub artworkOf {
+	my $b = shift;
+	$b = {} unless ref $b eq 'HASH';
+	my ($key, $path) = map { _t($_) ? _s($_) : '' } $b->{image_key}, $b->{image_path};
+	my $out;
+	if ($key =~ /^url-([A-Za-z0-9_-]+)\z/) {
+		(my $b64 = $1) =~ tr{-_}{+/};
+		my $u = Encode::decode('UTF-8', MIME::Base64::decode_base64($b64));
+		$out = $u if $u =~ m{^https?://(?:(?!$WS).)+\z}is;
+	}
+	elsif ($key =~ /^(?:[0-9a-f]{8}|[0-9]+)\z/i) { $out = "music/$key/cover" }
+	elsif ($path =~ m{^/?(?:music/[0-9a-f]+/cover|imageproxy/)(?:(?!$WS).)*\z}is) { ($out = $path) =~ s{^/+}{} }
+	return defined $out && length($out) <= 2000 ? $out : undef;
 }
 
 # Home's tiles for one list, in the plugin's order (lib/listenlater.js homeTiles; owner, 2 Dec): [rows] the section's saved
@@ -175,7 +196,7 @@ sub llAlbumFinder {
 
 # The plugin's `add` words for a library album [rec] on [list] (by its LMS album id: a merge's first part), or undef.
 sub addWords {
-	my ($rec, $list) = @_;
+	my ($rec, $list, $artwork) = @_;
 	my $id = ref $rec->{partIds} eq 'ARRAY' && @{ $rec->{partIds} } ? $rec->{partIds}[0] : $rec->{id};
 	return undef unless defined $id && _s($id) =~ /^[0-9]+\z/;
 	my @words = ('listenlater', 'add', 'source:library', 'albumid:' . _s($id));
@@ -184,6 +205,8 @@ sub addWords {
 	push @words, "artist:$artist" if length $artist;
 	push @words, "album:$album" if length $album;
 	push @words, 'year:' . _s($rec->{year}) if _t($rec->{year});
+	my $art = artworkOf({ image_key => $rec->{image_key} }) // $artwork;
+	push @words, "artwork:$art" if defined $art && length $art;
 	push @words, "list:$list";
 	return \@words;
 }
@@ -197,6 +220,7 @@ sub serviceWords {
 	push @words, 'albumid:' . _s($o->{albumid}) if _t($o->{albumid}) && _s($o->{albumid}) =~ /^[A-Za-z0-9_-]+\z/;
 	push @words, "artist:$artist", "album:$album";
 	push @words, 'year:' . _s($o->{year}) if _t($o->{year});
+	push @words, 'artwork:' . _s($o->{artwork}) if _t($o->{artwork});
 	push @words, 'list:' . (defined $list && !ref $list && $list eq 'wishlist' ? 'wishlist' : 'later');
 	return \@words;
 }
