@@ -1338,3 +1338,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
     they are equal; an edition never joins an album of another known group. Within one title only (Mandarin also joins
     across titles by group; not done: the main version's choice is kept per title). Disc markers take Mandarin's ":" and
     "," separators (Scanner.Discs.cs). Mandarin's disc sets are one folder's; Lyrion's rows give no folder, so not that.
+122. **Mallard stops as it opens** (owner, 2 Dec, 0.7.0-t587, Android 16: IllegalStateException "Reading a state that
+    was created after the snapshot was taken" at PhoneNow.getOwn < PhoneNow.over < RoomState.getView < HomeScreen).
+    Since items 107-108 (#403) the lock screen's poll (NowPlayingService, its own thread) called PhoneNow.zone, and when
+    that was PhoneNow's FIRST use its Compose state was made on that thread while Home was being drawn: state newer
+    than the frame's snapshot, and the frame's read of it threw. Fixed both ways: MusicDApp.onCreate makes EVERY object
+    holding Compose state first, on the main thread (ComposeState.create), and PhoneNow.zone reads plain @Volatile
+    copies kept in step by the setters, so the poll never reads Compose state. lib/mallard-state.test.js scans the
+    sources: a new state-holding object missing from the list, or zone() reading the state, fails the suite.

@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Mallard could stop as it opened (0.7.0-t587, "Reading a state that was created after the snapshot was
+  taken"): the screens' shared state is now made when the app starts, before any screen or the lock screen's player.
 - Fixed - Versions (owner's rule): one artist's albums with the same name are one album whatever is in brackets — (),
   [] or {} — so MC5's "10 More (Live)" is a version of "10 More"; a bracket that names a disc is never ignored. Disc
   sets join by themselves up to disc 240, written any way ("Disc 2", "Discs 2", "CD2", "cd 2", "Disc 2 of 4", with or
