@@ -538,7 +538,7 @@ async function buildIndex() {
   // whole track table, so it runs in the BACKGROUND and patches records in
   // place — the Library is usable immediately and simply lacks that one sort
   // until it lands. Cached with the index so a restart doesn't repeat it.
-  applyAddedTimes(sig, rows.length); require("./lib/releasedates").shared({ dataDir: DATA_DIR, log: log.child("released"), records: () => index.records, changed: () => { index.builtAt = Date.now(); libraryViewCache.clear(); } }).onIndex();   // the day each came out (item 85)
+  applyAddedTimes(sig, rows.length); require("./lib/releasedates").shared({ dataDir: DATA_DIR, log: log.child("released"), records: () => index.records, changed: () => { index.builtAt = Date.now(); libraryViewCache.clear(); }, qobuz: (term) => require("./lib/lmshelper").shared().search("qobuz", term, (state.players[0] && state.players[0].id) || "", 10) }).onIndex();   // the day each came out (item 85): MusicBrainz, else Qobuz through Mallard helper
   if (DEBUG) console.log("[index] built", index.records.length, "albums" + (fromCache ? " (from cache)" : ""));
   // Background sweep: fetch + store covers for local albums that still have
   // none. Best-effort, rate-limited (MusicBrainz), mutates records in place so

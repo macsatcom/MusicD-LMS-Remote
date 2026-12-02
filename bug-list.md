@@ -1122,7 +1122,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     its release id in the background (the server's lib/releasedates.js, the plugin's ReleaseDates.pm, one gate, one album
     at a time) — the album's FIRST release date (its release group's), else that release's own — and kept for good by
     release id; the Library sorts by Release date (both apps; an album with no date sorts by its year, with neither last)
-    and the album page says the day (web facts line, Mallard's date line, the share card): *on dev (testing).*
+    and the album page says the day (web facts line, Mallard's date line, the share card): Then (owner, 2 Dec): Qobuz is the SECOND source — an album MusicBrainz has no date for is
+    asked of Qobuz through the helper's own search (plugin 1.5.25): its Qobuz copy by id, else the same title by the same
+    artist, the earliest day: *on dev (testing).*
 86. **[17] The web page on phones and tablets matches the app, screen by screen** (desktops later): e.g. the app's
     mini transport is a solid docked bar where the web page floats a pill; the app's Library Focus and Sort are pills
     at the top right where the web page has text on the left.

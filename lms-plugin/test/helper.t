@@ -87,7 +87,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.5.24' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.5.25' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -166,7 +166,7 @@ ok('by id: search, album and library for no player; play is a command on a playe
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
 $MockQobuzAPI::qSearch = { albums => { items => [
-	{ id => 'q1', title => 'Mezzanine', version => 'Deluxe', artist => { name => 'Massive Attack' }, release_date_stream => '2018-04-20', hires_streamable => 1,
+	{ id => 'q1', title => 'Mezzanine', version => 'Deluxe', artist => { name => 'Massive Attack' }, release_date_stream => '2018-04-20', release_date_original => '1998-04-20', hires_streamable => 1,
 	  maximum_bit_depth => 24, maximum_sampling_rate => 96, image => { large => 'https://qobuz.example/q1.jpg' }, streamable => 1 },
 	{ id => 'q2', title => 'Mezzanine', artist => { name => 'Massive Attack' }, streamable => 0 } ] } };
 $r = $ask->('search', service => 'qobuz', term => 'Massive Attack Mezzanine', count => 20);
@@ -174,6 +174,7 @@ my $a1 = $r->{loops}{albums_loop}[0];
 ok('Qobuz search: its own search, raw (never a cached "none"), each album by id with its url, year, hi-res and cover; not a stream it can\'t play',
 	$r->{results}{count} == 1 && $a1->{id} eq 'q1' && $a1->{url} eq 'qobuz:album:q1' && $a1->{year} eq '2018' && $a1->{hires} == 1 && $a1->{bits} == 24
 	&& $a1->{version} eq 'Deluxe' && $a1->{image} eq 'https://qobuz.example/q1.jpg' && $MockQobuzAPI::qAsked[-1] eq 'search Massive Attack Mezzanine albums 20 raw');
+ok('…and the day it first came out (release dates\' second source), not the streaming one', $a1->{released} eq '1998-04-20');
 $MockQobuzAPI::qSearch = undef;
 $r = $ask->('search', service => 'qobuz', term => 'x');
 ok('Qobuz search not answering: an error, no count', $r->{results}{error} && !defined $r->{results}{count} && $r->{done} == 1);

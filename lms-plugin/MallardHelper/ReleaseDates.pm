@@ -7,10 +7,16 @@ package Plugins::MallardHelper::ReleaseDates;
 # `released` only when known; the Library's "released" sort reads sortKey (Views.pm). It looks only while NO server
 # mirrors the store (two finders would ask MusicBrainz twice), and stops while Lyrion scans. lib/plugin-parity-apps.test.js
 # holds the pure half to the server's.
+# QOBUZ IS THE SECOND SOURCE (owner, 2 Dec): an album MusicBrainz gives no date is looked for through the helper's own
+# `mallard search` (ById.pm: `released` = Qobuz's release_date_original), one a second after the MusicBrainz pass — its
+# Qobuz import by id, else the same title by the same artist, the earliest day; kept by the album's favourites key in the
+# doc's `qobuz` ("" = none). A search that fails, or answers without `released`, is not kept.
 
 use strict;
 use Time::HiRes ();
 use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::Favourites;
+use Plugins::MallardHelper::Search;
 # Store and MusicBrainz are named in full and loaded by Plugin.pm: the pure half (releasedOf, stamp, sortKey) loads outside Lyrion.
 
 use constant SAVE_EVERY => 50;
@@ -29,12 +35,33 @@ sub releasedOf {
 	return $own =~ $DATE ? $own : '';
 }
 
-# Stamps [records] with what [dates] knows: `released` set where known, taken off where not; how many changed.
+sub _text { my $v = shift; defined $v && !ref $v ? '' . $v : '' }
+# An album's key for Qobuz's answers (the favourites' key).
+sub qobuzKey { my $rec = shift; my $k = Plugins::MallardHelper::Favourites::keyFor($rec->{title}, $rec->{subtitle}); defined $k ? $k : '' }
+# Whether MusicBrainz has had its say on [rec] and gave no date.
+sub needsQobuz { my ($rec, $dates) = @_; return 0 unless ref $rec eq 'HASH'; return 1 unless $rec->{mbid}; my $d = $dates->{ '' . $rec->{mbid} }; (defined $d && $d eq '') ? 1 : 0 }
+
+# The day Qobuz gives [rec] among the search answer [albums]: its own Qobuz import by id, else the same title by the same
+# artist, the earliest; '' when none (lib/releasedates.js qobuzDateOf).
+sub qobuzDateOf {
+	my ($rec, $albums) = @_;
+	my @dated = grep { ref $_ eq 'HASH' && _text($_->{released}) =~ $DATE } @{ ref $albums eq 'ARRAY' ? $albums : [] };
+	if (_text($rec->{extid}) =~ /^qobuz:album:(.+)\z/s) { my $id = $1; my ($own) = grep { _text($_->{id}) eq $id } @dated; return _text($own->{released}) if $own }
+	my $t = Plugins::MallardHelper::Search::normalize(_text($rec->{title}));
+	my $ar = Plugins::MallardHelper::Search::artistKey(_text($rec->{subtitle}));
+	return '' unless length $t && length $ar;
+	my @days = sort map { _text($_->{released}) } grep { Plugins::MallardHelper::Search::normalize(_text($_->{title})) eq $t
+		&& Plugins::MallardHelper::Search::artistKey(_text($_->{artist})) eq $ar } @dated;
+	return @days ? $days[0] : '';
+}
+
+# Stamps [records] with what [dates] knows, else [qobuz]: `released` set where known, taken off where not; how many changed.
 sub stamp {
-	my ($records, $dates) = @_;
+	my ($records, $dates, $qobuz) = @_;
 	my $changed = 0;
 	for my $rec (@{ $records || [] }) {
 		my $d = $rec->{mbid} ? $dates->{ '' . $rec->{mbid} } : '';
+		$d = $qobuz->{ qobuzKey($rec) } if (!defined $d || !length $d) && ref $qobuz eq 'HASH';
 		my $want = defined $d && length $d ? '' . $d : undef;
 		my $had = $rec->{released};
 		next if (!defined $had && !defined $want) || (defined $had && defined $want && $had eq $want);
@@ -57,22 +84,25 @@ sub sortKey {
 sub signature { 0 + $gen }
 
 sub _dates { my ($d) = Plugins::MallardHelper::Store::view('release-dates'); ref $d eq 'HASH' && ref $d->{dates} eq 'HASH' ? $d->{dates} : {} }
+sub _qobuz { my ($d) = Plugins::MallardHelper::Store::view('release-dates'); ref $d eq 'HASH' && ref $d->{qobuz} eq 'HASH' ? $d->{qobuz} : {} }
 
 # After a build (Index.pm): the dates known, stamped.
-sub stampFromStore { stamp(shift, _dates()) }
+sub stampFromStore { stamp(shift, _dates(), _qobuz()) }
 
 sub init { $log = shift }
 sub _can { !Plugins::MallardHelper::Store::mirrored() }
 sub _lyrionScanning { eval { Slim::Music::Import->stillScanning() } ? 1 : 0 }
 
-# [new] (mbid → date) added over what the store holds, never in its place.
+# [new] (mbid → date) added over what the store holds, never in its place; [part] which map ('dates', or 'qobuz').
 sub _save {
-	my $new = shift;
+	my ($new, $part) = @_;
+	$part ||= 'dates';
 	return unless %$new;
 	for (1 .. 3) {
 		my ($d, $rev) = Plugins::MallardHelper::Store::doc('release-dates');
-		my %all = (%{ ref $d eq 'HASH' && ref $d->{dates} eq 'HASH' ? $d->{dates} : {} }, %$new);
-		last if defined Plugins::MallardHelper::Store::put('release-dates', { dates => \%all }, $rev);
+		my %doc = map { ($_ => { %{ ref $d eq 'HASH' && ref $d->{$_} eq 'HASH' ? $d->{$_} : {} } }) } qw(dates qobuz);
+		$doc{$part} = { %{ $doc{$part} }, %$new };
+		last if defined Plugins::MallardHelper::Store::put('release-dates', \%doc, $rev);
 	}
 }
 
@@ -83,13 +113,13 @@ sub start {
 	my $known = _dates();
 	my %seen;
 	my @todo = grep { length $_ && !exists $known->{$_} && !$seen{$_}++ } map { defined $_->{mbid} ? '' . $_->{mbid} : '' } @$records;
-	return unless @todo;
+	return _askQobuz($records) unless @todo;
 	$scanning = 1;
 	$log->info('mallard release dates: ' . (0 + @todo) . ' to find on MusicBrainz') if $log;
 	(my $base = $Plugins::MallardHelper::MusicBrainz::ARTIST_BASE) =~ s{/artist\z}{/release};
 	my %new;
 	my ($fails, $n) = (0, 0);
-	my $end = sub { _save(\%new); stampFromStore($records); $scanning = 0 };
+	my $end = sub { _save(\%new); stampFromStore($records); $scanning = 0; _askQobuz($records) };
 	my $next; $next = sub {
 		my $mbid = shift @todo;
 		if (!defined $mbid || !_can() || _lyrionScanning()) { undef $next; return $end->() }
@@ -105,7 +135,38 @@ sub start {
 	$next->();
 }
 
+# The albums MusicBrainz gave no date, asked of Qobuz through the helper's own search, one a second ([records]: the index's).
+sub _askQobuz {
+	my $records = shift;
+	return if $scanning || !_can();
+	my ($known, $asked, %seen) = (_dates(), _qobuz());
+	my @todo = grep { my $k = qobuzKey($_); needsQobuz($_, $known) && length $k && !exists $asked->{$k} && !$seen{$k}++ } @$records;
+	return unless @todo;
+	$scanning = 1;
+	$log->info('mallard release dates: ' . (0 + @todo) . ' to find on Qobuz') if $log;
+	my ($client) = eval { Slim::Player::Client::clients() };
+	my (%new, $n);
+	my $end = sub { _save(\%new, 'qobuz'); stampFromStore($records); $scanning = 0 };
+	my $next; $next = sub {
+		my $rec = shift @todo;
+		if (!$rec || !_can() || _lyrionScanning()) { undef $next; return $end->() }
+		Plugins::MallardHelper::Ask::ask($client, ['mallard', 'search', 'service:qobuz', 'term:' . _text($rec->{subtitle}) . ' ' . _text($rec->{title}), 'count:10'], sub {
+			my $r = shift;
+			my $albums = $r && defined $r->{count} ? ($r->{albums_loop} || []) : undef;
+			# no answer, or one without `released`: not kept, asked on a later pass
+			if (!$albums || (@$albums && !grep { ref $_ eq 'HASH' && exists $_->{released} } @$albums)) {
+				$log->info('mallard release dates: Qobuz cannot say now; the rest wait') if $log;
+				undef $next; return $end->();
+			}
+			$new{ qobuzKey($rec) } = qobuzDateOf($rec, $albums);
+			if (++$n % SAVE_EVERY == 0) { _save(\%new, 'qobuz'); %new = (); stampFromStore($records) }
+			Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 1, sub { $next->() if $next });
+		});
+	};
+	$next->();
+}
+
 # For the parity test: [records] stamped from [dates], then each one's sort key.
-sub _stamp { my ($records, $dates) = @_; stamp($records, $dates); [ map { +{ (defined $_->{released} ? (released => $_->{released}) : ()), key => sortKey($_) } } @$records ] }
+sub _stamp { my ($records, $dates, $qobuz) = @_; stamp($records, $dates, $qobuz); [ map { +{ (defined $_->{released} ? (released => $_->{released}) : ()), key => sortKey($_) } } @$records ] }
 
 1;

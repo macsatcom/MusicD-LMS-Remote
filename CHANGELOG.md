@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added: Qobuz is the second source of release dates — an album MusicBrainz has no date for is looked up on Qobuz
+  (its own copy there by id, else the same album by the same artist, the first day it came out), so more of the
+  library sorts by the exact day. Needs Mallard in Lyrion 1.5.25 (item 85).
 - Added: Tags, as Roon's — Mallard's own tags on albums. An album's ⋯ → Tags… ticks its tags or makes a new one; a
   selection's Options → Tags… tags (or untags) every album chosen; the side menu's Tags row (under Smart Picks and Bookmarks) lists your tags with their
   counts (a tap opens the Library on that tag; Rename, Delete); and the Library's Focus has a Tags group, so Dynamic

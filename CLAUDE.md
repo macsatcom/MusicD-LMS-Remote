@@ -1860,7 +1860,11 @@ tags, no automatic releases, no cluttered history.
   group's first-release-date, else the release's own date; kept by release id for good ("" = none; a failure is not kept,
   five in a row end a pass) in data/cache/release-dates.json (server) or the plugin-only store doc `release-dates` (the
   plugin looks only while no server mirrors). Records carry `released`; the "released" sort orders by `sortKey` (the date,
-  else the year, else held out); albumDetail `released`, extras `release_date`.
+  else the year, else held out); albumDetail `released`, extras `release_date`. QOBUZ IS THE SECOND SOURCE (owner, 2 Dec):
+  an album MusicBrainz gives no date is asked of the helper's `mallard search` (its `released` = release_date_original),
+  one a second after the MusicBrainz pass — its Qobuz import by id, else same title AND artist, the earliest day
+  (`qobuzDateOf`, held by lib/plugin-parity-apps.test.js); kept by favourites key under `qobuz`; an answer without
+  `released` (an older helper) is never kept.
 - SMART PICKS (v1.0.63) is six albums a day by artists NOT in the library:
   five "adjacent" from the neighbourhood it lives in, one "stretch" from a
   genre it barely touches. `lib/smartpickalgo.js` holds the CHOOSING as pure
