@@ -7,6 +7,10 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed: an artist's page on the web page (phone or tablet, Mallard theme) is Mallard's — their picture, round and
+  centred, Play and Shuffle, and Overview / Discography / About tabs (item 86, part 4).
+- Fixed: Shuffle on an artist's page did nothing in Mallard (the server refused it): it now plays their albums with
+  Lyrion's shuffle on, starting anywhere among them. Mallard in Lyrion 1.5.22.
 - Changed: the web page on a phone or a tablet, in the Mallard theme: search is a screen of its own as in Mallard — the
   count under the field, Home's greeting out of the way while results show, the mini player and the bottom row out of
   the keyboard's way while typing; the side menu's Rescan library names the Lyrion it rescans. Mallard in Lyrion 1.5.21

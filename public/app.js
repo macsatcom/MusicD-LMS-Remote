@@ -5118,7 +5118,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       });
       if (r.ok) { done++; first = false; }
     }
-    const verb = kind === "play_now" ? "Playing" : "Queued";
+    const verb = kind === "play_now" ? "Playing" : kind === "shuffle" ? "Shuffling" : "Queued";
     showToast(verb + " " + done + " album" + (done === 1 ? "" : "s") + " \u2192 " + zoneName(selectedZoneId));
   };
 

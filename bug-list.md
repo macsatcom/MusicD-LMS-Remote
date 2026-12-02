@@ -1123,7 +1123,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
     headings on walls and the artist page (`wall-head.js`), Home spacing, Search field size, side menu close. Next:
     Search as its own screen, the artist page's hero (portrait, Play/Shuffle, tabs), Rescan's Lyrion sub-line.
     Part 3: search as Mallard's screen (the count under the field, Home's greeting and strip away while results show,
-    the mini player and row away while typing), Rescan library names the Lyrion (`menu-rescan.js`). Next: the artist page.
+    the mini player and row away while typing), Rescan library names the Lyrion (`menu-rescan.js`). Part 4: the artist
+    page as ArtistScreen.kt (`artist-page.js`: round portrait, Play and Shuffle, Overview / Discography / About), and
+    Shuffle itself fixed in both apps — play-multi refused kind "shuffle" (server and plugin); now Play Now with
+    Lyrion's song shuffle on first.
 87. **Settings → Artwork & metadata is obsolete** (owner, 2 Dec, two screenshots: the FanArt.tv key "Couldn't save: Not
     kept in Lyrion"): the Discogs and FanArt.tv keys went with the server (Mallard in Lyrion doesn't use them), so the
     page is gone from both apps; Review on the share card moved to Appearance, and Mallard's Appearance lost its

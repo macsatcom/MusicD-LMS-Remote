@@ -1156,9 +1156,9 @@ app.post("/api/play-multi", async (req, res) => {
   const { offsets, zone_or_output_id, kind } = req.body || {};
   if (!Array.isArray(offsets) || !offsets.length) return res.status(400).json({ error: "offsets required" });
   if (!zone_or_output_id) return res.status(400).json({ error: "zone_or_output_id required" });
-  const mode = KIND_TO_MODE[kind];
+  const mode = KIND_TO_MODE[kind === "shuffle" ? "play_now" : kind];   // Shuffle (an artist's page): Play Now with Lyrion's song shuffle on
   if (!mode) return res.status(400).json({ error: "kind required" });
-  try {
+  try { if (kind === "shuffle") await state.lms.setShuffle(zone_or_output_id, 1);   // on BEFORE the load, so it starts anywhere among them
     // The first album that actually resolves uses the requested mode (e.g.
     // Play Now = replace); the rest are appended in order. Tracking "first
     // resolved" (not index 0) means an unknown leading offset can't silently

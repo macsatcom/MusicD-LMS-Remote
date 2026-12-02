@@ -272,8 +272,13 @@ sub _play {
 sub _playMulti {
 	my ($q, $done) = @_;
 	my $offs = $q->{offsets};
+	# Shuffle (an artist's page): Lyrion's own song shuffle switched on BEFORE the load, so it starts anywhere among them —
+	# then played as Play Now (Mallard's ArtistHero sent it, and it was refused as no kind at all).
+	my $shuffle = ($q->{kind} // '') eq 'shuffle';
+	$q = { %$q, kind => 'play_now' } if $shuffle;
 	_playing($q, $done, sub { ref $offs eq 'ARRAY' && @$offs ? 0 : ($done->(400, { error => 'offsets required' }), 1) }, sub {
 		my ($ix, $client, $mode) = @_;
+		Slim::Control::Request::executeRequest($client, ['playlist', 'shuffle', 1]) if $shuffle;
 		my ($first, $queued, $failed) = (1, 0, 0);
 		for my $off (@$offs) {   # the first that RESOLVES plays as asked, the rest append; one that doesn't is counted
 			my $rec = _isNum($off) && $ix->{byOffset}{$off} or do { $failed++; next };
