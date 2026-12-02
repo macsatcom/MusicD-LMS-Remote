@@ -1269,3 +1269,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
     cover as music/<id>/cover, a proxied picture), from Search, plugin pages and Smart Picks, and its name without the
     service's marks (bareTitle). A row whose picture is a Lyrion cover path now carries its cover id, which a tile draws
     (rowImage). Albums saved before keep no picture until saved again.
+111. **Logs don't download** (owner, 2 Dec; "I thought I instructed you to create sequential logs at a max of 8mb each, max of
+    10 plus live"): the files were kept so, but Download joined the newest 24 MB of them with 12 MB of Lyrion's logs and
+    cleaned every line on Lyrion's one thread before answering — 13 s on a fast PC with Lyrion frozen meanwhile, past
+    Mallard's 90 s on a NAS. Now Download is the LIVE file (8 MB at most) with Lyrion's newest 1 MB / 256 KB; each older
+    file is its own download (GET diagnostics/files, diagnostics/log?file=N; Settings → System → Older logs in both apps);
+    lines are cleaned as they are written, and again on the way out a few thousand at a time on Lyrion's loop (4 s, Lyrion
+    answering throughout, in the sandbox). lib/diagnostics.js = ApiDiagnostics.pm.

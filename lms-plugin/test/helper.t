@@ -36,6 +36,7 @@ package Slim::Utils::Log;            sub addLogCategory { bless {}, 'Slim::Utils
 package Slim::Utils::PluginManager;  sub isEnabled { $enabled{$_[1]} }
 package Slim::Utils::Timers;         sub setTimer { my ($obj, $when, $sub) = @_; push @timers, $sub }
 package Slim::Web::HTTP;              sub addCloseHandler { }
+package Slim::Player::Client;        sub clients { () }
 
 package MockRequest;
 sub new { my ($c, %p) = @_; bless { params => {%p}, results => {}, loops => {}, done => 0, processing => 0 }, $c }
@@ -87,7 +88,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.5.35' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.5.36' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -347,6 +348,29 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 		Plugins::MallardHelper::ApiDiagnostics::rotate($f);
 		!-e $f && $get->("$f.1") eq 'live' && $get->("$f.2") eq 'old1' && $get->("$f.10") eq 'old9' && !-e "$f.11"
 			&& do { $put->($f, 'next'); Plugins::MallardHelper::ApiDiagnostics::rotate($f); $get->("$f.1") eq 'next' && $get->("$f.2") eq 'live' && $get->("$f.10") eq 'old8' } });
+	ok('the diagnostic log (item 111): each line written without what is the owner\'s alone; the download is the LIVE file and the newest of '
+		. 'Lyrion\'s logs, cleaned a slice at a time with Lyrion\'s loop turning between; an archive alone by its number; the files listed', do {
+		my $D = 'Plugins::MallardHelper::ApiDiagnostics';
+		my $f = $D->can('file')->();
+		mkdir "$Slim::Utils::Prefs::DIR/plugin";
+		unlink $f, map { "$f.$_" } 1 .. 10;
+		$D->can('line')->('info', 'test', 'written by me@example.com');
+		my $written = do { open(my $h, '<', $f) or die; local $/; <$h> };
+		open(my $h, '>>', $f) or die; print $h "old line $_ from me\@example.com\n" for 1 .. 4500; close $h;   # lines from before: cleaned on the way out
+		open($h, '>', "$f.1") or die; print $h "archive one from me\@example.com\n"; close $h;
+		my $ask = sub { my $q = shift; my @got; @timers = (); $D->can('_log')->($q, sub { @got = @_ }); my $early = @got ? 1 : 0; my $turns = 0;
+			while (!@got && @timers) { $turns++; (shift @timers)->() } return ($early, $turns, @got) };
+		my ($early, $turns, $code, $body, $hdr) = $ask->({});
+		my ($e1, $t1, $c1, $b1, $h1) = $ask->({ file => '1' });
+		my ($c5) = ($ask->({ file => '5' }))[2]; my ($cx) = ($ask->({ file => 'x' }))[2];
+		my $list; $D->can('_files')->({}, sub { $list = $_[1] });
+		$written =~ /written by \[email\]/ && $written !~ /example\.com/
+			&& $code == 200 && !$early && $turns >= 2 && $$body =~ /===== Mallard helper: mallard-diagnostics\.log =====/ && $$body =~ /old line 4500 from \[email\]/
+			&& $$body !~ /example\.com/ && $$body =~ /===== Lyrion: server\.log =====/ && $$body !~ /archive one/
+			&& $hdr->{'Content-Disposition'} =~ /mallard-log-[0-9]{12}\.txt/
+			&& $c1 == 200 && $$b1 =~ /archive one from \[email\]/ && $$b1 !~ /old line/ && $$b1 !~ /Lyrion: server/ && $h1->{'Content-Disposition'} =~ /mallard-log-[0-9]{12}-1\.txt/
+			&& $c5 == 404 && $cx == 400
+			&& join(',', map { "$_->{file}:$_->{name}" } @{ $list->{files} }) eq '0:mallard-diagnostics.log,1:mallard-diagnostics.log.1' && $list->{files}[0]{size} > 100_000 });
 	ok('the test channel is named when Lyrion lists it, else the public repository', defined &Plugins::MallardHelper::ApiLmsPlugins::repoFor
 		&& Plugins::MallardHelper::ApiLmsPlugins::repoFor(['https://x/repo.xml', 'https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml']) =~ /mallard-helper-test/
 		&& Plugins::MallardHelper::ApiLmsPlugins::repoFor(['https://x/repo.xml']) =~ m{github\.io/MusicD-LMS-Remote/helper/repo\.xml$}

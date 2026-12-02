@@ -19,7 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.musicd.mallard.client.DiagnosticFile
 import com.musicd.mallard.client.Failure
+import com.musicd.mallard.client.LogFileInfo
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.diagnosticFiles
 import com.musicd.mallard.client.diagnosticLog
 import com.musicd.mallard.client.diagnostics
 import com.musicd.mallard.client.setDiagnostics
@@ -72,25 +74,47 @@ internal fun DiagnosticsBlock(client: () -> ServerClient?, info: (String) -> Uni
             }
         }, on != null)
     }
+    // [file] 0: the live log, Lyrion's newest lines and this phone's; 1-10: one older log file alone (item 111)
+    fun download(file: Int) {
+        val c = client() ?: return
+        busy = true
+        scope.launch {
+            val device = PhoneZone.phoneName(context)
+            val got = withContext(Dispatchers.IO) {
+                runCatching { String(c.diagnosticLog(file)).let { if (file == 0) DiagnosticFile.join(it, AppLog.lines().joinToString("\n"), device) else it } }
+            }
+            busy = false
+            val text = got.getOrElse { setupToast(context, Failure.said(it, "Couldn't get the log from the server")); return@launch }
+            val name = DiagnosticFile.name(System.currentTimeMillis(), file)
+            if (Build.VERSION.SDK_INT >= 29) {
+                val r = withContext(Dispatchers.IO) { runCatching { saveToDownloads(context, name, text) } }
+                setupToast(context, r.fold({ "Saved to Downloads/Mallard/$name" }, { Failure.said(it, "Couldn't save the log") }))
+            } else { pending = text; pick.launch(name) }
+        }
+    }
     SetupRow("Log", Modifier, null) {
-        SetupButton(if (busy) "…" else "Download", busy, Modifier.clickable(enabled = !busy) {
+        SetupButton(if (busy) "…" else "Download", busy, Modifier.clickable(enabled = !busy) { download(0) })
+    }
+    SetupNote("The live log — with this phone's and the web app's lines while logging is on — the newest of Lyrion's own " +
+        "server and scanner logs, and this phone's recent lines. Look through it before you send it.", Modifier)
+    // The older log files (8 MB each, ten at most), one at a time, when asked for
+    var older by remember { mutableStateOf<List<LogFileInfo>?>(null) }
+    SetupRow("Older logs", Modifier, null) {
+        SetupButton(if (older == null) "Show" else "Hide", false, Modifier.clickable {
+            if (older != null) { older = null; return@clickable }
             val c = client() ?: return@clickable
-            busy = true
             scope.launch {
-                val device = PhoneZone.phoneName(context)
-                val got = withContext(Dispatchers.IO) { runCatching { DiagnosticFile.join(String(c.diagnosticLog()), AppLog.lines().joinToString("\n"), device) } }
-                busy = false
-                val text = got.getOrElse { setupToast(context, Failure.said(it, "Couldn't get the log from the server")); return@launch }
-                val name = DiagnosticFile.name(System.currentTimeMillis())
-                if (Build.VERSION.SDK_INT >= 29) {
-                    val r = withContext(Dispatchers.IO) { runCatching { saveToDownloads(context, name, text) } }
-                    setupToast(context, r.fold({ "Saved to Downloads/Mallard/$name" }, { Failure.said(it, "Couldn't save the log") }))
-                } else { pending = text; pick.launch(name) }
+                val r = withContext(Dispatchers.IO) { runCatching { c.diagnosticFiles().filter { it.file > 0 } } }
+                r.onSuccess { older = it; if (it.isEmpty()) setupToast(context, "No older logs yet") }
+                    .onFailure { setupToast(context, Failure.said(it, "Couldn't reach the server")) }
             }
         })
     }
-    SetupNote("One file: Mallard's log in Lyrion — with this phone's and the web app's lines while logging is on — Lyrion's own " +
-        "server and scanner logs, and this phone's recent lines. Look through it before you send it.", Modifier)
+    older?.forEach { f ->
+        SetupRow(f.label, Modifier, null) {
+            SetupButton(if (busy) "…" else "Download", busy, Modifier.clickable(enabled = !busy) { download(f.file) })
+        }
+    }
 }
 
 /** [text] saved as Downloads/Mallard/[name] (Android 10 and later: MediaStore, no permission needed). */

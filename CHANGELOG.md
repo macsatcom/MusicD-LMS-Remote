@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - The diagnostic log downloads again: Download is the live log (8 MB at most) with the newest of Lyrion's own
+  logs, and each older log is its own download under Older logs. Lyrion keeps playing and answering while it is made,
+  and lines are written without private details (both apps; plugin 1.5.36).
 - Fixed - Listen Later: an album saved from Search, a Qobuz or TIDAL page or Smart Picks now keeps its cover, and its
   name without "[E]" or "(Hi-Res)" (both apps; plugin 1.5.35). Albums saved before keep the blank tile until saved again.
 - Fixed - Versions: an album whose title ends in a format ("(AC3 24/48)", "(DTS 24/48)", "[5.1 Surround]", "(96kHz)")
