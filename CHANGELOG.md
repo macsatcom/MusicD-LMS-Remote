@@ -7,6 +7,14 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Versions (owner's rule): one artist's albums with the same name are one album whatever is in brackets — (),
+  [] or {} — so MC5's "10 More (Live)" is a version of "10 More"; a bracket that names a disc is never ignored. Disc
+  sets join by themselves up to disc 240, written any way ("Disc 2", "Discs 2", "CD2", "cd 2", "Disc 2 of 4", with or
+  without brackets), and "Title 1", "Title 2"… is a set when its 1 and 2 are there and every part is the same year
+  (Bon Jovi's "100,000,000 Bon Jovi Fans Can't Be Wrong 1" to "4") — never after "Vol" or "Part", nor on the artist's
+  own name ("Peter Gabriel 2"). As Mandarin does, MusicBrainz's release group comes first where your files carry a
+  MusicBrainz id: one release group is one album whatever its title or year, two release groups are two albums (each
+  album's release is asked of MusicBrainz once more, in the background, to learn it) (plugin 1.5.46).
 - Changed - Now playing: the artist and album a little bigger (20 and 16), the title's size and its two lines kept (both
   apps; plugin 1.5.45).
 - Changed - Share card: a title that wraps breaks at its phrases — after " / ", and before a closing "(…)" — so

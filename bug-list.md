@@ -1317,3 +1317,24 @@ archives of 8 MB — was already in place on both the server and the plugin):
 120. **Now playing: artist and album a little bigger** (owner, 2 Dec: "slightly bigger but not to hinder long track
     names"): artist 18 → 20, album 14 → 16 in both apps (style.css .np-artist/.np-album, Mallard NowPlayingScreen); the
     title stays 27 with its two lines, the cover giving up the few pixels. (Rouen keeps 18/14: this is the owner's change.)
+121. **Versions still slipping through; disc sets numbered after the title** (owner, 2 Dec, screenshots: MC5's "10 More"
+    and "10 More (Live)"; Bon Jovi's "100,000,000 Bon Jovi Fans Can't Be Wrong 1"–"4"). THE OWNER'S RULE: "If the albums
+    share the same artist name - album name, it must ignore anything in (), [], {} unless it says disc 1, disc 2 … CD1,
+    CD 2 … Either in brackets of any type or not, then these are automatically merged as multi-disc albums. Even if
+    numbers extend to 240. Some albums may have 1, 2, 3, 4 etc after the album name. These are only multi disc sets if
+    the artist - album name match each other." So baseOf (lib/discography.js = Albums.pm) takes EVERY bracket, anywhere,
+    as the edition, except a disc's ("Disc 2", "CD 12", "(2)": discsets isDiscMark) — this reverses "Live stays another
+    record" for a bracketed Live; an unbracketed "Alive Live" is still its own. Disc markers (discsets.js = DiscSets.pm)
+    take discs?/disks?/cd, 1 to 240, "of N", {} too. A bare trailing number is style "bare": a set only with its 1 and 2,
+    one year (Now 1/Now 2 are years apart), never after Vol/Part/No/Chapter…, never when the base is the artist's name
+    (Peter Gabriel 1–4), never on a base of digits alone ("1999 2").
+    THEN, OWNER: "refer to Mandarin code to see how that's doing things" (Rouen reads Roon's library, so not Rouen).
+    Mandarin (server/Mandarin.Server/Library.Versions.cs) groups versions by the MusicBrainz RELEASE GROUP first — one
+    group, one album; never two of different groups — and only where none is known by act + title without its version
+    words (same year, an edition word, or two sources a year apart). Lyrion keeps no release group, but the release-date
+    finder (item 85) already asks each release with inc=release-groups: it now keeps the group id (`groups` in
+    release-dates.json / the store's release-dates doc), stamps `mbGroup`, and the versions are regrouped when groups land
+    (index.js changed(regroup), Index.pm regroup). albumversions.js / Layers.pm: a pair with both groups known joins iff
+    they are equal; an edition never joins an album of another known group. Within one title only (Mandarin also joins
+    across titles by group; not done: the main version's choice is kept per title). Disc markers take Mandarin's ":" and
+    "," separators (Scanner.Discs.cs). Mandarin's disc sets are one folder's; Lyrion's rows give no folder, so not that.

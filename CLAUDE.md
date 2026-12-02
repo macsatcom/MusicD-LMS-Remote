@@ -370,7 +370,7 @@ tags, no automatic releases, no cluttered history.
   folder; the artist's page; its album folders judged by their ROWS), kept 15 min per artist and player. The artist page
   adds those the library hasn't (a row the MPP knows as the library's, `album_offset`, is out; one edition each, the
   plain one; an album two services have, under the first). Versions group by `baseOf()`: lib/album-version.js's edition
-  words, a bracketed year and bareTitle's marks off — "Live" stays another record; a remix, a soundtrack and a bracket that only repeats the title are versions (owner, 2 Dec). ＋/− go through item 30's
+  words, a bracketed year and bareTitle's marks off, then EVERY other bracket but a disc's (owner, item 121: "10 More (Live)" is "10 More"; an unbracketed "Live" stays another record); a remix, a soundtrack and a bracket that only repeats the title are versions (owner, 2 Dec). ＋/− go through item 30's
   `/api/streaming/library`.
   VERSIONS SEARCH "artist title" on each service (item 63: the artist-page walk found none on real pages), all at
   once, 15 s each; MANDARIN'S RULE: the same title, another year, no edition words is ANOTHER record (Peter Gabriel's).
@@ -379,6 +379,8 @@ tags, no automatic releases, no cluttered history.
   ONE TILE PER ALBUM (item 64, `lib/albumversions.js`): the library's copies grouped by Mandarin's rules; `index.shown`
   (the main versions) is what every LIST reads (`index.shown || index.records`), `index.records`/`byId`/`byOffset` keep
   EVERY copy (opening, playing, matching, Smart Picks' owned checks, MPP's album_offset, merges must see them all).
+  MANDARIN'S RELEASE GROUP FIRST (item 121): `mbGroup` (lib/releasedates.js `groups` = ReleaseDates.pm, from the release
+  answer's release-group id): both known → one album iff equal, whatever title or year says. Regrouped when they land.
   Regrouped after loadRecords, when the formats land (the main is the best copy) and after an edit; a list that maps an
   LMS row or a name to a record maps a non-main copy to its main (`versionOf`). The choice: data/album-versions.json.
 - **Backup and restore** (`lib/backup.js`; owner, item 41): ONE JSON file per backup in data/backups (the volume), the
@@ -876,7 +878,8 @@ tags, no automatic releases, no cluttered history.
   carries no disc number (only tracks do, tag `i`). The merged title comes from
   `stripDiscSuffix()` on the primary part.
 - DISC SETS MERGE BY THEMSELVES (owner, 2 Dec, item 79; `lib/discsets.js` = `DiscSets.pm`): one artist's albums whose
-  titles differ only by a disc marker ("(Disc N)", "[CD N]", " - Disc N", "(Disc N) (catalogue)", "(N)" with its 1 and 2),
+  titles differ only by a disc marker ("(Disc N)", "[CD N]", " - Disc N", "cd N", "Discs N of M", "(Disc N) (catalogue)", N up to 240; "(N)" or a bare
+  trailing " N" with its 1 and 2 — the bare one only in one year, never after Vol/Part, never on the artist's own name — item 121),
   each number once, become a merge "auto:<style|artist|title>" at every build — never stored; `list()`/Merged albums show
   them, Unmerge puts the set in the merges document's `refused` (every writer of that document KEEPS it: ApiWrites
   `_mergesDoc`, albummerges `save`), renaming one stores it as the owner's merge, a disc in an owner's merge is left to it.

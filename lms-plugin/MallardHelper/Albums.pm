@@ -85,8 +85,29 @@ sub baseOf {
 		$edition = $v->{version} . (length $edition ? " · $edition" : '');
 		$t = $v->{base};
 	}
+	# every other bracket, anywhere, is the record's edition too, except one that names a disc (item 121, discography.js)
+	my @kept;
+	my $rest = $t;
+	for (1 .. 3) {
+		$rest =~ s{$WS*(?:\(([^()]*)\)|\[([^\[\]]*)\]|\{([^{}]*)\})}{ _bracket($&, defined $1 ? $1 : defined $2 ? $2 : $3, \@kept) }ge;
+	}
+	$rest =~ s/$WS+/ /g;
+	$rest = Plugins::MallardHelper::JS::trim($rest);
+	if (@kept && length $rest) { $t = $rest; $edition = join(' · ', @kept) . (length $edition ? " · $edition" : '') }
 	return { base => $t, edition => $edition };
 }
+sub _bracket {
+	my ($all, $inner, $kept) = @_;
+	$inner = Plugins::MallardHelper::JS::trim($inner);
+	return $all if isDiscMark($inner);
+	push @$kept, $inner if length $inner;
+	return ' ';
+}
+
+# A bracket's words that name a disc, or a bare number (discsets.js isDiscMark).
+my $WSC = $Plugins::MallardHelper::JS::WSC;
+my $DISC_WORDS = qr/^(?:(?:discs?|disks?|cd)[$WSC]*\.?[$WSC]*(?:[0-9]{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|[a-h])(?:[$WSC]*(?:of|\/)[$WSC]*[0-9]{1,3})?|[0-9]{1,3})\z/i;
+sub isDiscMark { Plugins::MallardHelper::JS::trim(defined $_[0] ? $_[0] : '') =~ $DISC_WORDS ? 1 : 0 }
 
 my %TYPE_KIND = (ALBUM => 'album', LP => 'album', EP => 'ep', EPMINI => 'ep', SINGLE => 'single', COMPILATION => 'compilation',
 	BESTOF => 'compilation', 'BEST OF' => 'compilation', COLLECTION => 'compilation', LIVE => 'live', SOUNDTRACK => 'soundtrack',

@@ -154,8 +154,12 @@ sub _ambiguous {
 	my $t = _titleKey($r);
 	return $Plugins::MallardHelper::Albums::GENERIC{$t} || Plugins::MallardHelper::Search::artistKey($t) eq Plugins::MallardHelper::Search::artistKey(_artistOf($r));
 }
+# Its MusicBrainz release group, where known (ReleaseDates.pm: one group is one album, two are two; item 121, Mandarin's).
+sub _group { my $r = shift; defined $r->{mbGroup} && length $r->{mbGroup} ? '' . $r->{mbGroup} : '' }
 sub _joins {
 	my ($a, $b) = @_;
+	my ($ga, $gb) = (_group($a), _group($b));
+	return $ga eq $gb ? 1 : 0 if length $ga && length $gb;
 	my ($ya, $yb) = (($a->{year} || 0) + 0, ($b->{year} || 0) + 0);
 	return (($ya == $yb || !$ya || !$yb) && !$Plugins::MallardHelper::Albums::GENERIC{ _titleKey($a) }) ? 1 : 0 if _compilation($a) || _compilation($b);   # a compilation's copies only
 	return $ya == $yb || _edition($a) || _edition($b) || (($a->{source} || '') ne ($b->{source} || '') && $ya && $yb && abs($ya - $yb) <= 1) || !_ambiguous($a);
@@ -188,9 +192,17 @@ sub applyVersions {
 		my $find; $find = sub { my $i = shift; while ($parent[$i] != $i) { $i = $parent[$i] = $parent[$parent[$i]] } $i };
 		my @plain = grep { !_edition($list->[$_]) || _compilation($list->[$_]) } 0 .. $#$list;
 		my @eds   = grep {  _edition($list->[$_]) && !_compilation($list->[$_]) } 0 .. $#$list;
+		for my $i (0 .. $#$list) { for my $j ($i + 1 .. $#$list) { my $g = _group($list->[$i]); $parent[$find->($i)] = $find->($j) if length $g && $g eq _group($list->[$j]) } }   # one release group
 		for my $i (@plain) { for my $j (@plain) { $parent[$find->($i)] = $find->($j) if $i < $j && _joins($list->[$i], $list->[$j]) } }
 		my %albums = map { $find->($_) => 1 } @plain;
-		if (keys(%albums) <= 1) { for my $i (@eds) { $parent[$find->($i)] = $find->(@plain ? $plain[0] : $eds[0]) } }
+		my $clash = sub {   # whether [i] and the album [to] is in name different release groups
+			my ($i, $to) = @_;
+			my $g = _group($list->[$i]);
+			return 0 unless length $g;
+			for my $j (0 .. $#$list) { my $h = _group($list->[$j]); return 1 if $find->($j) == $find->($to) && length $h && $h ne $g }
+			return 0;
+		};
+		if (keys(%albums) <= 1) { for my $i (@eds) { my $to = @plain ? $plain[0] : $eds[0]; $parent[$find->($i)] = $find->($to) unless $clash->($i, $to) } }
 		my (%sets, @setOrder);
 		for my $i (0 .. $#$list) { my $s = $find->($i); push @setOrder, $s unless $sets{$s}; push @{ $sets{$s} }, $list->[$i] }
 		for my $s (@setOrder) {

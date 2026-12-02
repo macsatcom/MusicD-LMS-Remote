@@ -35,6 +35,14 @@ sub releasedOf {
 	return $own =~ $DATE ? $own : '';
 }
 
+# The release group a MusicBrainz release answer names: its id, '' when none (releasedates.js groupOf, item 121).
+sub groupOf {
+	my $j = shift;
+	my $rg = ref $j eq 'HASH' ? $j->{'release-group'} : undef;
+	my $id = ref $rg eq 'HASH' && defined $rg->{id} && !ref $rg->{id} ? '' . $rg->{id} : '';
+	return $id =~ /^[0-9a-fA-F-]{36}\z/ ? lc $id : '';
+}
+
 sub _text { my $v = shift; defined $v && !ref $v ? '' . $v : '' }
 # An album's key for Qobuz's answers (the favourites' key).
 sub qobuzKey { my $rec = shift; my $k = Plugins::MallardHelper::Favourites::keyFor($rec->{title}, $rec->{subtitle}); defined $k ? $k : '' }
@@ -55,21 +63,29 @@ sub qobuzDateOf {
 	return @days ? $days[0] : '';
 }
 
-# Stamps [records] with what [dates] knows, else [qobuz]: `released` set where known, taken off where not; how many changed.
+# Stamps [records] with what [dates] knows, else [qobuz]: `released` set where known, taken off where not; and `mbGroup`
+# from [groups]. { changed, groups }: how many records changed, how many of them in their group.
 sub stamp {
-	my ($records, $dates, $qobuz) = @_;
-	my $changed = 0;
+	my ($records, $dates, $qobuz, $groups) = @_;
+	my ($changed, $moved) = (0, 0);
 	for my $rec (@{ $records || [] }) {
 		my $d = $rec->{mbid} ? $dates->{ '' . $rec->{mbid} } : '';
 		$d = $qobuz->{ qobuzKey($rec) } if (!defined $d || !length $d) && ref $qobuz eq 'HASH';
 		my $want = defined $d && length $d ? '' . $d : undef;
 		my $had = $rec->{released};
-		next if (!defined $had && !defined $want) || (defined $had && defined $want && $had eq $want);
-		if (defined $want) { $rec->{released} = $want } else { delete $rec->{released} }
-		$changed++;
+		unless ((!defined $had && !defined $want) || (defined $had && defined $want && $had eq $want)) {
+			if (defined $want) { $rec->{released} = $want } else { delete $rec->{released} }
+			$changed++;
+		}
+		my $g = $rec->{mbid} && ref $groups eq 'HASH' ? $groups->{ '' . $rec->{mbid} } : undef;
+		$g = defined $g && length $g ? '' . $g : undef;
+		my $was = $rec->{mbGroup};
+		next if (!defined $was && !defined $g) || (defined $was && defined $g && $was eq $g);
+		if (defined $g) { $rec->{mbGroup} = $g } else { delete $rec->{mbGroup} }
+		$changed++; $moved++;
 	}
 	$gen++ if $changed;
-	return 0 + $changed;
+	return { changed => 0 + $changed, groups => 0 + $moved };
 }
 
 # What the "released" sort orders by: the date when known, else the year (the start of it), else undef (held out).
@@ -84,24 +100,33 @@ sub sortKey {
 sub signature { 0 + $gen }
 
 sub _dates { my ($d) = Plugins::MallardHelper::Store::view('release-dates'); ref $d eq 'HASH' && ref $d->{dates} eq 'HASH' ? $d->{dates} : {} }
+sub _groups { my ($d) = Plugins::MallardHelper::Store::view('release-dates'); ref $d eq 'HASH' && ref $d->{groups} eq 'HASH' ? $d->{groups} : {} }
 sub _qobuz { my ($d) = Plugins::MallardHelper::Store::view('release-dates'); ref $d eq 'HASH' && ref $d->{qobuz} eq 'HASH' ? $d->{qobuz} : {} }
 
-# After a build (Index.pm): the dates known, stamped.
-sub stampFromStore { stamp(shift, _dates(), _qobuz()) }
+# The dates and release groups known, stamped: in a build (Index.pm, [inBuild]: its versions grouped after), or as a pass
+# finds them, the library's versions then grouped again where a release group moved (Index.pm regroup).
+sub stampFromStore {
+	my ($records, $inBuild) = @_;
+	my $s = stamp($records, _dates(), _qobuz(), _groups());
+	Plugins::MallardHelper::Index::regroup($records) if $s->{groups} && !$inBuild && Plugins::MallardHelper::Index->can('regroup');
+	return $s;
+}
 
 sub init { $log = shift }
 sub _can { !Plugins::MallardHelper::Store::mirrored() }
 sub _lyrionScanning { eval { Slim::Music::Import->stillScanning() } ? 1 : 0 }
 
-# [new] (mbid → date) added over what the store holds, never in its place; [part] which map ('dates', or 'qobuz').
+# [new] (mbid → date) added over what the store holds, never in its place; [part] which map ('dates', or 'qobuz');
+# [groupsNew] (mbid → release group) beside the dates.
 sub _save {
-	my ($new, $part) = @_;
+	my ($new, $part, $groupsNew) = @_;
 	$part ||= 'dates';
 	return unless %$new;
 	for (1 .. 3) {
 		my ($d, $rev) = Plugins::MallardHelper::Store::doc('release-dates');
-		my %doc = map { ($_ => { %{ ref $d eq 'HASH' && ref $d->{$_} eq 'HASH' ? $d->{$_} : {} } }) } qw(dates qobuz);
+		my %doc = map { ($_ => { %{ ref $d eq 'HASH' && ref $d->{$_} eq 'HASH' ? $d->{$_} : {} } }) } qw(dates qobuz groups);
 		$doc{$part} = { %{ $doc{$part} }, %$new };
+		$doc{groups} = { %{ $doc{groups} }, %$groupsNew } if $groupsNew && %$groupsNew;
 		last if defined Plugins::MallardHelper::Store::put('release-dates', \%doc, $rev);
 	}
 }
@@ -110,25 +135,25 @@ sub _save {
 sub start {
 	my $records = shift;
 	return if $scanning || !_can() || ref $records ne 'ARRAY';
-	my $known = _dates();
+	my ($known, $grouped) = (_dates(), _groups());
 	my %seen;
-	my @todo = grep { length $_ && !exists $known->{$_} && !$seen{$_}++ } map { defined $_->{mbid} ? '' . $_->{mbid} : '' } @$records;
+	my @todo = grep { length $_ && (!exists $known->{$_} || !exists $grouped->{$_}) && !$seen{$_}++ } map { defined $_->{mbid} ? '' . $_->{mbid} : '' } @$records;
 	return _askQobuz($records) unless @todo;
 	$scanning = 1;
 	$log->info('mallard release dates: ' . (0 + @todo) . ' to find on MusicBrainz') if $log;
 	(my $base = $Plugins::MallardHelper::MusicBrainz::ARTIST_BASE) =~ s{/artist\z}{/release};
-	my %new;
+	my (%new, %groups);
 	my ($fails, $n) = (0, 0);
-	my $end = sub { _save(\%new); stampFromStore($records); $scanning = 0; _askQobuz($records) };
+	my $end = sub { _save(\%new, 'dates', \%groups); stampFromStore($records); $scanning = 0; _askQobuz($records) };
 	my $next; $next = sub {
 		my $mbid = shift @todo;
 		if (!defined $mbid || !_can() || _lyrionScanning()) { undef $next; return $end->() }
 		Plugins::MallardHelper::MusicBrainz::get("$base/" . Plugins::MallardHelper::JS::encodeURIComponent($mbid) . '?inc=release-groups&fmt=json', sub {
 			my ($data, $err) = @_;
-			if ($data) { $new{$mbid} = releasedOf($data); $fails = 0 }
-			elsif (($err // '') =~ /HTTP 40[04]\b/) { $new{$mbid} = ''; $fails = 0 }   # MusicBrainz has no such release
+			if ($data) { $new{$mbid} = releasedOf($data); $groups{$mbid} = groupOf($data); $fails = 0 }
+			elsif (($err // '') =~ /HTTP 40[04]\b/) { $new{$mbid} = ''; $groups{$mbid} = ''; $fails = 0 }   # MusicBrainz has no such release
 			elsif (++$fails >= MAX_FAILS) { $log->info('mallard release dates: MusicBrainz is not answering; the rest wait') if $log; @todo = () }
-			if (++$n % SAVE_EVERY == 0) { _save(\%new); %new = (); stampFromStore($records) }
+			if (++$n % SAVE_EVERY == 0) { _save(\%new, 'dates', \%groups); %new = (); %groups = (); stampFromStore($records) }
 			$next->();
 		});
 	};
@@ -167,6 +192,7 @@ sub _askQobuz {
 }
 
 # For the parity test: [records] stamped from [dates], then each one's sort key.
-sub _stamp { my ($records, $dates, $qobuz) = @_; stamp($records, $dates, $qobuz); [ map { +{ (defined $_->{released} ? (released => $_->{released}) : ()), key => sortKey($_) } } @$records ] }
+sub _stamp { my ($records, $dates, $qobuz, $groups) = @_; my $s = stamp($records, $dates, $qobuz, $groups);
+	{ count => $s, records => [ map { +{ (defined $_->{released} ? (released => $_->{released}) : ()), (defined $_->{mbGroup} ? (mbGroup => $_->{mbGroup}) : ()), key => sortKey($_) } } @$records ] } }
 
 1;
