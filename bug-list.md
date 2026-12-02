@@ -1110,3 +1110,8 @@ archives of 8 MB — was already in place on both the server and the plugin):
     Releases' page) squeezed every form. Those rules are gone (lms-embed-fix.css is the Docker build's again); Mallard's
     WebView lays the page out at the phone's width from the start (useWideViewPort off) and adds the styles when the
     page first shows (onPageCommitVisible): *on dev (testing).*
+90. **Settings pages aren't uniform** (owner, 2 Dec): gaps between buttons and switches differ, and buttons are as long as
+    their words. Mallard's settings now draw every row at least 52 tall with its control centred (the extra gaps some
+    pages added between rows are gone), every button one width (96) with short words ("Check", "Back up", "Rescan",
+    "Sign in", "Clear", "Update" — the version stays in the line under it) and every list one width (170, its caret
+    always shown; a long choice ends in "…"). A tap on a list still opens Android's own list: *on dev (testing).*

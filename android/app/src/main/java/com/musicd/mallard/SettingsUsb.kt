@@ -73,7 +73,7 @@ internal fun UsbBlock(info: (String) -> Unit) {
             listOfNotNull(u.clock?.let { "Clock now" to it })) {
             SetupRow(label, Modifier, null) { Text(value, color = dim, fontSize = 14.sp) }
         }
-        SetupRow("USB direct", Modifier.padding(top = 10.dp), Modifier.clickable { info(UsbView.DIRECT_INFO) }) {
+        SetupRow("USB direct", Modifier, Modifier.clickable { info(UsbView.DIRECT_INFO) }) {
             Toggle(u.direct, Modifier.clickable {
                 Store.setUsbDirect(context, !u.direct)
                 if (!u.direct) UsbDriver.forgetVolume(context)
@@ -82,25 +82,25 @@ internal fun UsbBlock(info: (String) -> Unit) {
         }
         SetupNote(u.directNote, Modifier)
         if (u.direct) {
-            SetupRow("Fixed volume", Modifier.padding(top = 10.dp), null) {
+            SetupRow("Fixed volume", Modifier, null) {
                 Toggle(u.fixed, Modifier.clickable { Store.setUsbFixed(context, !u.fixed); UsbDriver.settingsChanged(); again() })
             }
             SetupNote(u.fixedNote, Modifier)
             if (!u.fixed) {
                 // The DAC's level, 0 to the limit, as the phone's volume buttons step it too.
                 var level by remember(u.volume) { mutableIntStateOf(u.volume) }
-                SetupRow("DAC volume", Modifier.padding(top = 10.dp), null) { Text("$level%", color = paletteColor(Palette.TEXT), fontSize = 13.5.sp) }
+                SetupRow("DAC volume", Modifier, null) { Text("$level%", color = paletteColor(Palette.TEXT), fontSize = 13.5.sp) }
                 LevelTrack(level / 100f, u.limit / 100f) { frac, done -> level = Math.round(frac * 100).coerceIn(0, u.limit); if (done) { UsbDriver.setVolume(level); again() } }
                 var limit by remember(u.limit) { mutableIntStateOf(u.limit) }
-                SetupRow("Volume limit", Modifier.padding(top = 10.dp), null) { Text("$limit%", color = paletteColor(Palette.TEXT), fontSize = 13.5.sp) }
+                SetupRow("Volume limit", Modifier, null) { Text("$limit%", color = paletteColor(Palette.TEXT), fontSize = 13.5.sp) }
                 // 10 to 100 in fives, the value beside it as it moves, kept once let go.
                 LevelTrack((limit - 10) / 90f, 1f) { frac, done -> limit = 10 + Math.round(frac * 18) * 5; if (done) { Store.setUsbLimit(context, limit); UsbDriver.settingsChanged(); again() } }
                 SetupNote(UsbView.LIMIT_NOTE, Modifier)
             }
         }
-        u.streaming?.let { SetupRow("Streaming now", Modifier.padding(top = 10.dp), null) {}; Text(it, color = dim, fontSize = 13.5.sp) }
+        u.streaming?.let { SetupRow("Streaming now", Modifier, null) {}; Text(it, color = dim, fontSize = 13.5.sp) }
         u.streamError?.let { Danger(it) }
-        SetupRow("Diagnostics", Modifier.padding(top = 10.dp), null) {
+        SetupRow("Diagnostics", Modifier, null) {
             SetupButton("Copy", false, Modifier.clickable {
                 runCatching {
                     (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Mallard USB DAC", UsbDac.diagnostics(context)))

@@ -62,7 +62,7 @@ internal fun PhoneMusicBlock(info: (String) -> Unit) {
     }
     if (asking) ConfirmDialog(LocalFolder.FORGET_QUESTION) { yes -> asking = false; if (yes) scope.launch(Dispatchers.IO) { LocalMusic.forget(context) } }
     SetupRow("Music on device", Modifier, Modifier.clickable { info(LocalFolder.INFO) }) {
-        if (local == null) SetupButton("Choose a folder", false, Modifier.clickable { pick.launch(null) })
+        if (local == null) SetupButton("Choose", false, Modifier.clickable { pick.launch(null) })
     }
     val l = local
     if (l == null) SetupNote(LocalFolder.NONE_NOTE, Modifier)
@@ -76,7 +76,7 @@ internal fun PhoneMusicBlock(info: (String) -> Unit) {
         l.error?.takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.padding(top = 6.dp), color = paletteColor(Palette.DANGER), fontSize = 12.sp, lineHeight = 17.4.sp) }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SetupButton("Read again", l.scanning, Modifier.clickable(enabled = !l.scanning) { scope.launch(Dispatchers.IO) { LocalMusic.rescan(context, force = true) } })
-            SetupButton("Change folder", false, Modifier.clickable { pick.launch(null) })
+            SetupButton("Change", false, Modifier.clickable { pick.launch(null) })
             SetupButton("Forget", false, Modifier.clickable { asking = true })
         }
     }

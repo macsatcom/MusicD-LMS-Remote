@@ -69,10 +69,10 @@ internal fun PhoneTailscaleBlock() {
             s.dnsName?.let { n -> SetupRow("Name", Modifier, null) { Text(n, color = dim, fontSize = 14.sp) } }
             s.address?.let { a -> SetupRow("Address", Modifier, null) { Text(a, color = dim, fontSize = 14.sp) } }
             SetupRow("Now", Modifier, null) { Text(if (away) "Away, through Tailscale" else "At home", color = dim, fontSize = 14.sp) }
-            SetupRow("", Modifier, null) { SetupButton("Sign out of Tailscale", busy, Modifier.clickable(enabled = !busy) { act({ PhoneEngine.logout(context) }) }) }
+            SetupRow("", Modifier, null) { SetupButton("Sign out", busy, Modifier.clickable(enabled = !busy) { act({ PhoneEngine.logout(context) }) }) }
         } else if (s != null) {
             SetupRow("", Modifier, null) {
-                SetupButton("Sign in to Tailscale", busy, Modifier.clickable(enabled = !busy) {
+                SetupButton("Sign in", busy, Modifier.clickable(enabled = !busy) {
                     val link = s.authUrl
                     if (link != null) open(link) else act({ PhoneEngine.login(context) }) { r -> r.authUrl?.let(::open) }
                 })

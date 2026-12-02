@@ -73,11 +73,11 @@ internal fun AwayPane(client: () -> ServerClient?, onBack: () -> Unit, info: (St
                 if (s.state == "Running" && s.enabled) {
                     s.dnsName?.let { n -> SetupRow("Name", Modifier, null) { Text(n, color = paletteColor(Palette.TEXT_DIM), fontSize = 14.sp) } }
                     s.address?.let { a -> SetupRow("Address", Modifier, null) { Text(a.removePrefix("http://"), color = paletteColor(Palette.TEXT_DIM), fontSize = 14.sp) } }
-                    SetupRow("", Modifier, null) { SetupButton("Sign out of Tailscale", busy, Modifier.clickable(enabled = !busy) { act({ it.tailscaleLogout() }) }) }
+                    SetupRow("", Modifier, null) { SetupButton("Sign out", busy, Modifier.clickable(enabled = !busy) { act({ it.tailscaleLogout() }) }) }
                     SetupNote("On your tailnet as “${s.hostname}”. Any device signed in to the same Tailscale account opens ${s.address ?: "the address above"}.", Modifier)
                 } else if (s.enabled) {
                     SetupRow("", Modifier, null) {
-                        SetupButton("Sign in to Tailscale", busy, Modifier.clickable(enabled = !busy) {
+                        SetupButton("Sign in", busy, Modifier.clickable(enabled = !busy) {
                             val link = s.authUrl
                             if (link != null) open(link) else act({ it.tailscaleLogin() }) { r -> r.authUrl?.let(::open) }
                         })

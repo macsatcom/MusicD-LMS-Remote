@@ -59,7 +59,7 @@ internal fun LabelsPane(client: () -> ServerClient?, onBack: () -> Unit, info: (
         }
         Block {
             SetupRow("Label data", Modifier, Modifier.clickable { info("Force a complete rescan of all label sources (iTunes, MusicBrainz, Discogs, file tags). Use this after importing new music or if label data looks wrong. This clears the label name cache — logos and MBIDs are kept.") }) {
-                SetupButton("Force rescan", rescanning, Modifier.clickable(enabled = !rescanning && on) {
+                SetupButton("Rescan", rescanning, Modifier.clickable(enabled = !rescanning && on) {
                     val c = client() ?: return@clickable
                     rescanning = true
                     scope.launch {

@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed: Mallard's settings pages look alike — every row the same height with its switch, button or list centred,
+  every button one width with short words (Check, Back up, Rescan, Sign in, Clear, Update), every list one width with
+  its caret; lists still open Android's own picker (item 90).
 - Fixed: Lyrion's plugin settings pages in Mallard look as they did with the Docker server — laid out at the phone's
   width from the first frame and styled as soon as they show; the extra fit-the-screen rules of 1 Dec, which squeezed
   forms like Audioscrobbler's, are gone. Mallard in Lyrion 1.5.10.

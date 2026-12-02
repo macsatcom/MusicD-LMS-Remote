@@ -182,7 +182,7 @@ private fun AppearancePane(client: () -> ServerClient?, onBack: () -> Unit, info
                 SetupRow(UI_NAMES[i], Modifier, Modifier.clickable { info(UI_INFO[i]) }) {
                     SelectBox(choiceWords(choices, value), choices, Modifier, Modifier.clickable {
                         pickChoice(context, choices, value) { v -> prefs = setPagePref(context, key, v) }
-                    }, width = 142.5.dp)
+                    })
                 }
             }
         }
