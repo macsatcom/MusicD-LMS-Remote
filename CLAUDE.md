@@ -365,7 +365,7 @@ tags, no automatic releases, no cluttered history.
   folder; the artist's page; its album folders judged by their ROWS), kept 15 min per artist and player. The artist page
   adds those the library hasn't (a row the MPP knows as the library's, `album_offset`, is out; one edition each, the
   plain one; an album two services have, under the first). Versions group by `baseOf()`: lib/album-version.js's edition
-  words, a bracketed year and bareTitle's marks off — "Live"/"Remix" stay another record. ＋/− go through item 30's
+  words, a bracketed year and bareTitle's marks off — "Live" stays another record; a remix, a soundtrack and a bracket that only repeats the title are versions (owner, 2 Dec). ＋/− go through item 30's
   `/api/streaming/library`.
   VERSIONS SEARCH "artist title" on each service (item 63: the artist-page walk found none on real pages), all at
   once, 15 s each; MANDARIN'S RULE: the same title, another year, no edition words is ANOTHER record (Peter Gabriel's).

@@ -7,6 +7,10 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed: Versions group more of one album's copies (owner's examples): a remix ("Wrote For Luck (Mella Dee Remix)"),
+  a bracket that only repeats the title ("Union Chapel (London, England) (Union Chapel, London, England)"), an edition
+  with no brackets ("Vol 4 Super Deluxe"), and the same title from another year ("Tyr", "TYR") — unless the title is the
+  artist's own name (Peter Gabriel's four) or a generic one ("Live", "Greatest Hits"). Mallard in Lyrion 1.5.6.
 - Fixed: Mallard's Update Now saves the download in the phone's Downloads folder, where Android's notification can open
   it to install (0.6.0-t450 kept it in Mallard's own folder: the notification only went away, and Downloads didn't list it).
 - Removed: Settings → Artwork & metadata, in both apps — the Discogs and FanArt.tv keys aren't used by Mallard in Lyrion.

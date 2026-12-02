@@ -80,7 +80,11 @@ sub joins {
 	return 1 if ref $a && ref $rec && $a == $rec;
 	return 1 if length _base($a->{title})->{edition} || length _base($rec->{title})->{edition} || !_t($a->{year}) || !_t($rec->{year});
 	my ($x, $y) = (_n($a->{year}), _n($rec->{year}));
-	return defined $x && defined $y && abs($x - $y) <= 1 ? 1 : 0;
+	return 1 if defined $x && defined $y && abs($x - $y) <= 1;
+	# any year joins unless the title is one an artist gives several records (owner, 2 Dec; discography.js joins)
+	my $t = keyOf($rec->{title});
+	my $ambiguous = $Plugins::MallardHelper::Albums::GENERIC{$t} || _ak($t) eq _ak(_s($rec->{subtitle}) || _s($rec->{artist}));
+	return $ambiguous ? 0 : 1;
 }
 
 sub _label { my ($title, $year) = @_; my $e = _base($title)->{edition}; length $e ? $e : _t($year) ? Plugins::MallardHelper::JS::str($year) . ' release' : 'Original' }
