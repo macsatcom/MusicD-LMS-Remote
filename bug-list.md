@@ -1058,3 +1058,28 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
     carries the title and text window Lyrion really sends (it failed on the old code), the parity table holds both sides
     alike, and a stand-in Pitchfork Reviews on a real Lyrion, walked through the server and the plugin three levels deep,
     finds no review text anywhere: *on dev (testing).*
+
+The owner's list of 2 Dec (their numbers in brackets; 12 and 13 were done, 14 — the log rotation, a live file and ten
+archives of 8 MB — was already in place on both the server and the plugin):
+
+73. **[1] ListenBrainz Fresh Releases → Created for you → For You generates nothing; its Genre list is empty.**
+74. **[2] The Shelf's Genres look short under Rock, Metal…** Mallard keeps ONE genre per album (its first track's first);
+    see 78.
+75. **[3] ListenBrainz Fresh Releases → Created for you → playlists**: a playlist's cover is a grid of its first four
+    albums' covers, small in the list and large on its page (the album view).
+76. **[4] An artist's albums in a chosen order** (selectable, or by date).
+77. **[5] The year under album tiles**, as an option — and further optional fields on album grids.
+78. **[6] Every genre of an album** (owner's question: one genre or several? Lyrion keeps several per track, split on
+    ";" — Roon's Style, as Picard writes it; Mallard used one): the Shelf and the Library's Focus see them all, and the
+    album page shows the main genre beside the total time.
+79. **[7] Multi-disc albums show split** (a user's screenshots): Mallard shows an album as Lyrion groups it — Mandarin's
+    handling of multi-disc albums to be compared.
+80. **[8] Versions: better disambiguation, and TIDAL's copies missing** (screenshots).
+81. **[9] Now playing: the artwork's size changes with the track name's length** — fixed to two lines of text.
+82. **[10] Bookmarks**, Roon's logic and style (the Roon build's).
+83. **[11] Tags**, Roon's logic and style.
+84. **[15] Channel count** in the Library's and the Shelf's Focus.
+85. **[16] Sort by release date, the exact date** (day/month/year), newest or oldest first.
+86. **[17] The web page on phones and tablets matches the app, screen by screen** (desktops later): e.g. the app's
+    mini transport is a solid docked bar where the web page floats a pill; the app's Library Focus and Sort are pills
+    at the top right where the web page has text on the left.

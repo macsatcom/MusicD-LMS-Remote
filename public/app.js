@@ -5679,14 +5679,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     lastNpTitle = title;
     npTrack.textContent = "";
     const m = /^(.*\S)\s*(\([^()]*\))$/.exec(title);
+    const main = npTrack.appendChild(document.createElement("span"));   // held to two lines (item 81: the art never resizes)
+    main.className = "np-track-main";
+    main.textContent = m ? m[1] : title;
+    npTrack.classList.toggle("has-sub", !!m);
     if (m) {
-      npTrack.append(m[1]);
-      const sub = document.createElement("div");
+      const sub = npTrack.appendChild(document.createElement("div"));
       sub.className = "np-track-sub";
       sub.textContent = m[2];
-      npTrack.appendChild(sub);
-    } else {
-      npTrack.textContent = title;
     }
   }
 

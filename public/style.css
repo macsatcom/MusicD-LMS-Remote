@@ -1810,7 +1810,14 @@ main {
   font-size: 27px; font-weight: 700; line-height: 1.15;
   letter-spacing: -.01em; color: var(--text);
   word-break: break-word;
+  /* ALWAYS two lines tall (bug-list item 81, as Mallard's minLines 2): the artwork above is the flexible piece, so a
+     title that took one line or three moved its size from track to track. A longer title ends in an ellipsis. */
+  height: 2.3em; flex: 0 0 auto; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center;
 }
+.np-track-main { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.np-track.has-sub .np-track-main { -webkit-line-clamp: 1; }
+.np-track-sub { flex: 0 0 auto; }
 /* A trailing "(…)" detail in the track title renders on its own line,
    smaller and dimmer, so the main title stays clean (e.g. "Blues 365"
    over "(Live)"). Populated by setNpTrack() in app.js. */

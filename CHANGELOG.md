@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed: Now playing's artwork no longer changes size with the track's name — the title always takes two lines (a
+  longer one ends in …), in Mallard and the web page (item 81). Mallard in Lyrion 1.5.2.
 - Fixed: an album a plugin names (Listen Later, Listening History, Pitchfork Reviews, ListenBrainz Fresh Releases, a
   Qobuz or TIDAL row) is shown as a library album only when the ARTIST matches too. Listen Later's "DJ Plead – Please"
   was shown on Home's Wish List row as Pet Shop Boys' Please, the library's only album of that name. Mallard in Lyrion
