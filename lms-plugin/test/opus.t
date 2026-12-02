@@ -41,6 +41,16 @@ my $w = Plugins::MallardHelper::Opus::line($flac, 'C:\\c\\x.part', sub { "C:\\Pr
 ok("Windows: double quotes", $w =~ /^"C:\\Program Files\\sox\.exe" -q -t flac "\/m\/a b\.flac" .* \| "C:\\Program Files\\opusenc\.exe" .* > "C:\\c\\x\.part"$/);
 ok("a program missing: no line at all", !defined Plugins::MallardHelper::Opus::line($flac, 'o', sub { $_[0] eq 'opusenc' ? undef : "/b/$_[0]" }, 0));
 
+# Made AS IT DOWNLOADS (the first track at once): a Perl reader of the growing file, then sox from the pipe, then opusenc.
+my $fed = Plugins::MallardHelper::Opus::fedChain('flc', '/c/x.flc.part', '/c/x.flc');
+ok("fed: the reader, sox from stdin, opusenc", join(',', @{ $bins->($fed) }) eq 'perl,sox,opusenc' && $fed->[0][1] eq '-e'
+	&& "@{ $fed->[0] }[3,4]" eq '/c/x.flc.part /c/x.flc' && join(' ', @{ $fed->[1] }) =~ /^sox -q -t flac - /);
+ok("fed: MP3 too; not what sox can't read from a pipe (AAC, ALAC)", Plugins::MallardHelper::Opus::fedChain('mp3', 'a', 'b') && !Plugins::MallardHelper::Opus::fedChain('mp4', 'a', 'b') && !Plugins::MallardHelper::Opus::fedChain('alc', 'a', 'b'));
+ok("canFeed: FLAC and MP3 where Perl runs it (not Windows)", ($^O =~ /Win32/ ? 1 : Plugins::MallardHelper::Opus::canFeed('flc')) && !Plugins::MallardHelper::Opus::canFeed('mp4'));
+my $st = Plugins::MallardHelper::Opus::line($flac, '/o.part', $find, 0, '/o.st');
+ok("with status: each program but the last says how it ended, and every program's errors are kept",
+	$st =~ m{^\{ \{ '/bin dir/sox' .*; echo \$\? > /o\.st1; \} \| '/bin dir/opusenc' .* > /o\.part; \} 2> /o\.sterr$});
+
 # ---- for real, where the tools are -------------------------------------------------------------------------------------
 my $bin = $ENV{MALLARD_LMS_BIN};
 my $opusenc = `command -v opusenc 2>/dev/null`; chomp $opusenc;
@@ -59,6 +69,28 @@ if ($bin && -x "$bin/sox" && $opusenc && $ffmpeg) {
 		my $info = $made ? `ffprobe -v error -show_entries stream=codec_name,sample_rate,channels:format=duration -of default=nw=1 '$d/$t.opus' 2>/dev/null` : '';
 		my ($dur) = $info =~ /duration=([\d.]+)/;
 		ok("$t made for real: Opus, 48 kHz, two channels, 5 s", $info =~ /codec_name=opus/ && $info =~ /sample_rate=48000/ && $info =~ /channels=2/ && $dur && abs($dur - 5) < 0.1);
+	}
+	# A download arriving a piece at a time, made as it comes: whole, then given up half-way (the reader says so).
+	my $src = "$d/fed-src.flac";
+	system("$ffmpeg -hide_banner -loglevel error -y -f lavfi -i 'sine=f=440:d=20' -ac 2 -c:a flac -sample_fmt s32 -ar 192000 '$src'") == 0;
+	for my $case ('whole', 'given up') {
+		my ($part, $final) = ("$d/dl.flac.part", "$d/dl.flac");
+		unlink $part, $final, "$d/fed.opus", map { "$d/fed.st$_" } 1, 2, 'err';
+		my $line = Plugins::MallardHelper::Opus::line(Plugins::MallardHelper::Opus::fedChain('flc', $part, $final), "$d/fed.opus",
+			sub { $_[0] eq 'perl' ? $^X : $find2->($_[0]) }, 0, "$d/fed.st");
+		my $pid = fork;
+		if (!$pid) {
+			open(my $in, '<', $src) or exit 1; binmode $in; open(my $out, '>', $part) or exit 1; binmode $out; select((select($out), $| = 1)[0]);
+			my $n = 0;
+			while (read($in, my $b, 200_000)) { print $out $b; select(undef, undef, undef, 0.03); if ($case ne 'whole' && ++$n == 5) { close $out; unlink $part; exit 0 } }
+			close $out; rename $part, $final; exit 0;
+		}
+		system('/bin/sh', '-c', $line); waitpid($pid, 0);
+		my $why = Plugins::MallardHelper::Opus::_verdict("$d/fed.st", 3);
+		my $info = `ffprobe -v error -show_entries format=duration -of default=nw=1 '$d/fed.opus' 2>/dev/null`;
+		my ($dur) = $info =~ /duration=([\d.]+)/;
+		if ($case eq 'whole') { ok("fed for real: made as it downloaded, all 20 s of it", !defined $why && $dur && abs($dur - 20) < 0.1) }
+		else { ok("fed for real: a download given up half-way is a failure (" . ($why // 'none') . "), never half a track kept as whole", defined $why) }
 	}
 } else { print "  [SKIP] the real runs: no Lyrion Bin folder (MALLARD_LMS_BIN), opusenc or ffmpeg here\n" }
 

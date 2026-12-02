@@ -1160,3 +1160,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
     Mallard's viewer now answers those three empty before the first layout (core LmsEmbed.blocked), the web app's frames
     take their links out (lms-embed-fix.js, the same rule), and a plugin's page loses Lyrion's "Server Settings" banner
     and chooser (Lyrion's own settings keep it). Seen on a real Lyrion 9.2 with Material in the sandbox: *on dev (testing).*
+
+94. **Away, a track stopped and playback stalled ~15 s** (owner, 2 Dec, PRIORITY: "if the app is set to cache five tracks
+    on mobile data, as soon as I start playing an album the plugin plays that album's first track to the phone instantly
+    and caches the rest, Opus or bit-perfect as set — this must work"). Log: Lyrion 1.5.16 couldn't make track 3's Opus
+    ("no Opus for qobuz-16104035", again on every ask); its send-as-made answer had already said 200 and ended with no
+    audio, so the phone's cache-ahead kept that nothing as the WHOLE track ("kept 5"), played it ("no extractor"), and
+    fell back to Lyrion's stream, which stalled. Fixed (plugin 1.5.20, Mallard): the answer never says 200 before there is
+    audio, and is CUT SHORT if the making fails part-way (never ended as if whole); a download is kept only when whole
+    (its stated length, a FLAC beginning as one); a failed making lets the download go and is fetched and made once more;
+    every program's exit and errors are read (a decoder stopping half-way left half a track looking whole), and why goes
+    to the diagnostic log; a streaming track's Opus is made AS IT DOWNLOADS (the first track at once, not after the whole
+    24/192 file); the phone lets go of a kept copy that won't play and caches past a track that fails.
+95. **Now playing said FLAC for a track the phone plays as Opus** (owner, 2 Dec, Metal Church away: "FLAC 16/44.1").
+    The plugin's zone answer never passed what the phone plays (the server's quality-routes did): now "Opus 256 kbps ·
+    24/48 · from FLAC 16/44.1" — what plays, and the file it is made from.

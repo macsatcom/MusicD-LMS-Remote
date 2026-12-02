@@ -170,7 +170,11 @@ sub appliedGain {
 
 sub qualityLine {
 	my $o = shift;
-	my $base = $o->{phone} && ($o->{phone}{form} // '') eq 'opus' ? { kind => 'opus', text => "Opus 256 kbps \x{b7} 24/48" } : formatOf($o->{fmt});
+	# This phone away with Opus: what it really plays, and the file it is made from (owner, 2 Dec: "show exactly what the
+	# format is, including when transcoded to Opus").
+	my $src = formatOf($o->{fmt});
+	my $base = $o->{phone} && ($o->{phone}{form} // '') eq 'opus'
+		? { kind => 'opus', text => "Opus 256 kbps \x{b7} 24/48" . ($src ? " \x{b7} from $src->{text}" : '') } : $src;
 	my $gain = $o->{phone} ? $o->{phone}{gainDb} : appliedGain(($o->{mode} // 0) + 0, $o->{fmt});
 	my $g = defined $gain && abs($gain) >= 0.05 ? 'ReplayGain ' . dbText($gain) : undef;
 	return undef unless $base || $g;

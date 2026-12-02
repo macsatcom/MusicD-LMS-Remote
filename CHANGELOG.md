@@ -7,6 +7,13 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed: away from home a track could stop and playback stall: when Lyrion couldn't make a track's Opus, the phone was
+  sent nothing and kept that nothing as the whole track. Now the plugin never answers before there is audio and cuts an
+  answer short if the making fails, keeps a download only when it is whole, fetches and makes a failed track again, and
+  makes a streaming track's Opus as it downloads — so the first track of an album starts at once. The phone throws away
+  a kept copy that won't play and keeps caching the tracks after one that fails. Mallard in Lyrion 1.5.20 (item 94).
+- Fixed: Now playing says what the phone really plays away — "Opus 256 kbps · 24/48 · from FLAC 16/44.1" — not the
+  file's format alone (item 95).
 - Changed: the web page on a phone or a tablet, in the Mallard theme, draws every wall as Mallard does — the screen's
   name as a large serif heading at the top of the page ("Library · 1,234 albums", an artist's "3 albums · Name"), the
   bar keeping only its back button; the Library's Focus and Sort are brass pills at the top right, and the bottom row's

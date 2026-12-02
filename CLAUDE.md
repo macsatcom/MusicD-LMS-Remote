@@ -437,6 +437,11 @@ tags, no automatic releases, no cluttered history.
   1.4.55 STAYING AHEAD (`PhoneFiles.pm`, `ApiPhone.pm`, `Opus.pm`): /mallard/api/phone/ahead keeps the asked count of tracks past the
   playing one made (Opus in <cachedir>/mallard-phone, 2 GB LRU, or the original), re-kept on every playlist move; phone/file
   serves one (Range). Opus = Lyrion's own decoders + sox (rate -v 48000, float) | opusenc, as lib/relayplayer.js opusArgs.
+  1.5.20 NEVER "200" AND NO AUDIO (item 94): PhoneFiles::stream says nothing until 32 KB are made (else 502), and a making
+  that fails after that CUTS THE ANSWER SHORT (closeHTTPSocket) — a cleanly ended answer is a WHOLE track to the phone's
+  cache. A download is kept only when whole (wholeWhy); a failed making lets it go and tries once more; Opus.pm reads every
+  program's exit (status files) and keeps their errors; a streaming FLAC/MP3 is made AS IT DOWNLOADS (fedChain: a Perl
+  reader of the growing .part, not on Windows). lms-plugin/test/phonefiles.t holds it on stand-ins.
   1.4.56 THIS PHONE AS LYRION'S PLAYER, FROM INSIDE LYRION (`Relay.pm` = lib/relayplayer.js, `Phones.pm` = lib/phoneplayers.js +
   relayrecover, `Slimproto.pm` = lib/slimproto.js, held by lib/plugin-parity-relay.test.js; routes ApiPhone.pm): a Slimproto
   CLIENT socket to this Lyrion's own 3483, on Lyrion's loop — every socket non-blocking and registered idle (1), the stream

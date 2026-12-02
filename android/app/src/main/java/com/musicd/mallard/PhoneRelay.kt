@@ -33,6 +33,8 @@ internal class PhoneRelay(
     private val player: ExoPlayer, private val client: () -> ServerClient?, private val playerId: String, private val opus: () -> Boolean,
     private val files: MediaSource.Factory, private val bytes: MediaSource.Factory, private val ahead: PhoneAhead,
     private val kept: (String) -> Boolean,
+    /** A kept track let go (StreamCache.remove): one that wouldn't play by its id isn't tried from the phone's cache again. */
+    private val drop: (String) -> Unit = {},
     /** The server's words for the person (`say`: Lyrion sent no audio, and why), shown by the service. */
     private val onSay: (String) -> Unit = {}
 ) {
@@ -52,6 +54,8 @@ internal class PhoneRelay(
     private val fallback = HashMap<Int, MediaSource>()
     /** Where in the track a by-id item was started (Lyrion's start part-way): its position counts from there, as Lyrion's. */
     private val startAt = HashMap<Int, Long>()
+    /** The cache key a by-id item plays under ("t<id>:opus|orig"), to let it go when it won't play. */
+    private val keys = HashMap<Int, String>()
 
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -86,6 +90,9 @@ internal class PhoneRelay(
             if (fb != null && i >= 0) {
                 // By its id it wouldn't play (the file, or its Opus, didn't come): the same track as the player's bytes.
                 note("track #$s didn't play by its id (${error.errorCodeName}: ${error.cause?.message}); playing the player's stream of it", true)
+                // What the phone holds of it is no good (a track that came as nothing was once kept as whole, 2 Dec): let go, so
+                // the tracks-ahead fetch it again whole and it is never played from that copy again.
+                keys.remove(s)?.let { k -> reports.execute { drop(k) }; ahead.soon() }
                 // the player's bytes begin where Lyrion started the track: the place in them is the place in the track less that
                 val at = (player.currentPosition - (startAt.remove(s) ?: 0)).coerceAtLeast(0)
                 player.removeMediaItem(i); player.addMediaSource(i, fb); player.seekTo(i, at); player.prepare()
@@ -203,6 +210,7 @@ internal class PhoneRelay(
                     .apply { val m = if (asOpus) "audio/ogg" else c.mime; if (m.isNotEmpty()) setMimeType(m) }.build()
                 val source = (if (byId != null) files else bytes).createMediaSource(item)
                 if (byId != null) fallback[c.seq] = bytes.createMediaSource(item.buildUpon().setUri(PhoneStream.trackPath(playerId, c.seq, asOpus)).build())
+                if (byId != null) keys[c.seq] = CachePlan.key(byId, asOpus) else keys.remove(c.seq)
                 gainDb[c.seq] = c.gainDb
                 forms[c.seq] = if (asOpus) "opus" else "orig"
                 if (byId != null && c.startMs > 0) startAt[c.seq] = c.startMs else startAt.remove(c.seq)
@@ -222,7 +230,7 @@ internal class PhoneRelay(
             "drop" -> for (i in player.mediaItemCount - 1 downTo 0) {
                 if (i != player.currentMediaItemIndex && player.getMediaItemAt(i).mediaId == c.seq.toString()) player.removeMediaItem(i)
             }
-            "stop" -> { player.stop(); player.clearMediaItems(); started.clear(); base.clear(); gainDb.clear(); fallback.clear(); forms.clear(); TrackGain.reset() }
+            "stop" -> { player.stop(); player.clearMediaItems(); started.clear(); base.clear(); gainDb.clear(); fallback.clear(); keys.clear(); forms.clear(); TrackGain.reset() }
             "pause" -> player.pause()
             "resume" -> player.play()
             "say" -> { note("the server says: ${c.text}", anomaly = true); onSay(c.text) }

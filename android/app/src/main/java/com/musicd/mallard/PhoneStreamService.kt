@@ -89,7 +89,7 @@ class PhoneStreamService : Service() {
         val opus = { PhoneStream.opus(Store.awayVia, Store.awayQuality(this)) }
         val ahead = PhoneAhead(this, p, cached, client, playerId, opus)
         relay = PhoneRelay(p, client, playerId, opus, DefaultMediaSourceFactory(cached).setLoadErrorHandlingPolicy(retrying),
-            DefaultMediaSourceFactory(routed).setLoadErrorHandlingPolicy(retrying), ahead, { StreamCache.complete(this, it) },
+            DefaultMediaSourceFactory(routed).setLoadErrorHandlingPolicy(retrying), ahead, { StreamCache.complete(this, it) }, { StreamCache.remove(this, it) },
             { text -> android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }).also { it.start() }
     }
 
