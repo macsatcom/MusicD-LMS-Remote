@@ -1304,3 +1304,8 @@ archives of 8 MB — was already in place on both the server and the plugin):
     six), and none in Mallard had one. Now every card has Queue — a library album queued by its offset (__albumAction,
     Mallard playAlbum), a streamed one from its service — and from 700 wide the web page lays the cards two by two, their
     buttons in a row under the words. The phone page and Mallard keep their layout (owner).
+115. **Web pages slide sideways on an iPad, names running into the next tile** (owner, 2 Dec, screenshots): older iPad
+    WebKit gives every <button> `align-items: flex-start`, so an album tile's words (a <button>, a flex column) were sized
+    to their widest line: a long artist line made the block wider than the tile, into its neighbour and past the page's
+    edge. Rouen met it in its v1.8.66; its two rules, as they are: `button { align-items: normal }` and `.album-meta`
+    `max-width: 100%`. Reproduced in the sandbox with that WebKit rule added (the words 386 wide in a 159 tile; 159 after).

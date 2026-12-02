@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Web app on an iPad: album names no longer run into the next tile and push the page sideways (Rouen's rule
+  for older iPad Safari; plugin 1.5.43).
 - Changed - Smart Picks: every card has Queue, in the library or not (both apps); on a tablet or desktop the web page shows
   the six cards two by two, each card's buttons in a row under its words (plugin 1.5.42).
 - Fixed - Web app on an iPad held sideways: Random albums opens as the tablet's grid, not the phone's three columns
