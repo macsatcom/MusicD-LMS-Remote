@@ -1076,7 +1076,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     first: *on dev (testing).*
 79. **[7] Multi-disc albums show split** (a user's screenshots): Mallard shows an album as Lyrion groups it — Mandarin's
     handling of multi-disc albums to be compared.
-80. **[8] Versions: better disambiguation, and TIDAL's copies missing** (screenshots).
+80. **[8] Versions: better disambiguation, and TIDAL's copies missing** (screenshots). A film's music now reads as an
+    edition (Qobuz's "Rush (Music from the Motion Picture Soundtrack)" groups with the library's "Rush"): *on dev
+    (testing).* Open: remixes ("Wrote For Luck (Mella Dee Remix)"), Union Chapel's Qobuz title, TIDAL's copies.
 81. **[9] Now playing: the artwork's size changes with the track name's length** — fixed to two lines of text.
 82. **[10] Bookmarks**, Roon's logic and style (the Roon build's).
 83. **[11] Tags**, Roon's logic and style.

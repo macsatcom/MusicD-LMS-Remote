@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed: a film's music is a version of the same album — "Rush (Music from the Motion Picture Soundtrack)" from Qobuz is
+  one tile with your "Rush" (Soundtrack, Motion Picture, Original Score and OST count as edition words). Mallard in
+  Lyrion 1.5.4 (item 80).
 - Changed: an album has EVERY genre its tracks carry (Lyrion keeps several per track — Roon's Style, as Picard writes it),
   its main one first: the Shelf's Genres and the Library's Focus count it under each, and the album page shows the main
   genre beside its total time (Mallard's About lists them all). Mallard in Lyrion 1.5.3 (items 74, 78).

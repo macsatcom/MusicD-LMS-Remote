@@ -18,7 +18,7 @@ use Plugins::MallardHelper::JS;
 
 my ($W, $WS) = ($Plugins::MallardHelper::JS::W, $Plugins::MallardHelper::JS::WS);
 
-my $VERSION_WORDS = qr/(?<![$W])(?:deluxe|edition|editions|remaster|remastered|remasters|remastering|expanded|anniversary|limited|special|collector'?s|bonus|reissue|reissued|version|mono|stereo|legacy|centenary|definitive|super|box$WS+set|hi-?res|24[- ]?bit|bit|mqa|sacd|vinyl)(?![$W])/i;
+my $VERSION_WORDS = qr/(?<![$W])(?:deluxe|edition|editions|remaster|remastered|remasters|remastering|expanded|anniversary|limited|special|collector'?s|bonus|reissue|reissued|version|mono|stereo|legacy|centenary|definitive|super|box$WS+set|hi-?res|24[- ]?bit|bit|mqa|sacd|vinyl|soundtrack|motion$WS+picture|original$WS+score|ost)(?![$W])/i;
 
 sub _trim { my $s = shift // ''; $s =~ s/^\s+|\s+$//g; $s }
 
