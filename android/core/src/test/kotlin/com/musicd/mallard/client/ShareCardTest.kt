@@ -27,6 +27,18 @@ class ShareCardTest {
         assertEquals(68 + Math.round((464 - l.headerTextH) / 2.0).toInt(), l.textY)
     }
 
+    @Test fun `a wrapping title breaks at its phrases, after a slash and before a closing bracket (item 119)`() {
+        val t = CardLayout.measure(font, "And She Was / And She Was (E.T. Version)", "Talking Heads", "", "", "").title
+        assertEquals(listOf("And She Was /", "And She Was", "(E.T. Version)"), t.lines)
+        assertEquals(56, t.size)
+        assertEquals(listOf("Kid A (Remastered)"), CardLayout.measure(font, "Kid A (Remastered)", "Radiohead", "", "", "").title.lines)
+        assertEquals(listOf("A /", "B /", "C", "(Live)"), CardLayout.phrases("A / B / C (Live)"))
+        assertEquals(listOf("Plain"), CardLayout.phrases("Plain"))
+        val many = CardLayout.measure(font, "Alpha Beta Gamma Delta / E / F / G (H)", "X", "", "", "").title
+        assertEquals("its phrases would need more than four lines: the plain wrap", listOf("Alpha Beta Gamma", "Delta / E / F / G", "(H)"), many.lines)
+        assertEquals(56, many.size)
+    }
+
     @Test fun `a long title steps down in size before it is cut, and only the smallest size is cut with an ellipsis`() {
         // In the 580px column (item 387): 26 three-letter words take five lines at 48 and four at 42.
         assertEquals(580, CardLayout.TEXT_W)

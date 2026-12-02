@@ -1309,3 +1309,8 @@ archives of 8 MB — was already in place on both the server and the plugin):
     to their widest line: a long artist line made the block wider than the tile, into its neighbour and past the page's
     edge. Rouen met it in its v1.8.66; its two rules, as they are: `button { align-items: normal }` and `.album-meta`
     `max-width: 100%`. Reproduced in the sandbox with that WebKit rule added (the words 386 wide in a 159 tile; 159 after).
+119. **Share card title badly broken** (owner, 2 Dec): "And She Was / And She Was (E.T. Version)" wrapped word by word as
+    "And She Was / And", "She Was (E.T.", "Version)". A title that needs more than one line now breaks at its phrases —
+    after each " / " (kept at the line's end) and before a closing bracket — when that fits in the title's four lines,
+    else as before. Not in Rouen or Mandarin (their cards wrap by words). One layout in both apps: sharecard-layout.js
+    phrases/wrapTitle = ShareCard.kt CardLayout; sharecard.test.js and ShareCardTest.kt hold the same cases.

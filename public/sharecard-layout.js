@@ -81,13 +81,44 @@ const ShareCardLayout = (() => {
     return { lines, overflow };
   }
 
-  /** [text] fitted: each size tried until it fits; only at the smallest is the last line cut with "…". */
-  function fit(measureText, text, maxWidth, maxLines, weight, sizes, lhRatio) {
+  /**
+   * A title's phrases (item 119, owner: "And She Was / And She Was (E.T. Version)" reads as "And She Was /", "And She Was",
+   * "(E.T. Version)"): it breaks after each " / ", the slash kept at the line's end, and a bracket at its very end is a
+   * phrase of its own. Mallard's ShareCard.kt CardLayout.phrases, the same.
+   */
+  function phrases(text) {
+    const out = [];
+    for (const part of String(text).trim().split(/(?<= \/)\s+/)) if (part) out.push(part);
+    const m = out.length ? /^(.*\S)\s+(\([^()]*\)|\[[^[\]]*\])$/.exec(out[out.length - 1]) : null;
+    if (m) out.splice(out.length - 1, 1, m[1], m[2]);
+    return out;
+  }
+
+  /**
+   * A title wrapped: on one line when it fits; else each phrase starts a line of its own (wrapped within itself), as long
+   * as that fits in [maxLines] — otherwise the plain wrap.
+   */
+  function wrapTitle(width, text, maxWidth, maxLines) {
+    const plain = wrap(width, text, maxWidth, maxLines);
+    const ps = phrases(text);
+    if ((plain.lines.length <= 1 && !plain.overflow) || ps.length < 2) return plain;
+    const lines = [];
+    for (const p of ps) {
+      if (lines.length >= maxLines) return plain;
+      const r = wrap(width, p, maxWidth, maxLines - lines.length);
+      if (r.overflow) return plain;
+      lines.push(...r.lines);
+    }
+    return { lines, overflow: false };
+  }
+
+  /** [text] fitted: each size tried until it fits; only at the smallest is the last line cut with "…". A title ([phrased]) breaks at its phrases. */
+  function fit(measureText, text, maxWidth, maxLines, weight, sizes, lhRatio, phrased) {
     let r = { lines: [], overflow: false };
     let size = sizes[0];
     for (const s of sizes) {
       size = s;
-      r = wrap((t) => measureText(t, weight, s), text, maxWidth, maxLines);
+      r = (phrased ? wrapTitle : wrap)((t) => measureText(t, weight, s), text, maxWidth, maxLines);
       if (!r.overflow) break;
     }
     const lines = r.lines.slice();
@@ -106,7 +137,7 @@ const ShareCardLayout = (() => {
   function measure(measureText, data) {
     const rel = releaseDate(data.releaseRaw);
     const metaText = rel ? "Released " + rel : null;
-    const title = fit(measureText, data.title || "", TEXT_W, 4, 700, TITLE_SIZES, 68 / 56);
+    const title = fit(measureText, data.title || "", TEXT_W, 4, 700, TITLE_SIZES, 68 / 56, true);
     const artist = fit(measureText, "by " + (data.artist || ""), TEXT_W, 4, 400, ARTIST_SIZES, 48 / 37);
     const headerTextH = (metaText ? META_H + META_GAP : 0) + title.lines.length * title.lh + BLOCK_GAP + artist.lines.length * artist.lh;
     const headerH = Math.max(ART, headerTextH);
@@ -144,7 +175,7 @@ const ShareCardLayout = (() => {
   }
 
   return {
-    measure, fit, wrap, releaseDate, trimReview, fileName,
+    measure, fit, wrap, phrases, wrapTitle, releaseDate, trimReview, fileName,
     CARD_W, MIN_CARD_H, MAX_CARD_H, INSET, PANE_W, PANE_PAD, ART, ART_X, TEXT_X, TEXT_W, CONTENT_W,
     META_SIZE, META_H, META_GAP, BLOCK_GAP, RULE_GAP, SRC_SIZE, SRC_GAP,
   };
