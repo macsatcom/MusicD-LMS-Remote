@@ -1101,3 +1101,6 @@ archives of 8 MB — was already in place on both the server and the plugin):
     kept in Lyrion"): the Discogs and FanArt.tv keys went with the server (Mallard in Lyrion doesn't use them), so the
     page is gone from both apps; Review on the share card moved to Appearance, and Mallard's Appearance lost its
     Colours note (not relevant there): *on dev (testing).*
+88. **Radio stays in the side menu after the radio plugin was removed; drop BETA** (owner, 2 Dec, screenshots): Radio
+    (Mallard's row, the web page's tab) shows only while Lyrion's `radios` lists something; the BETA marks are gone
+    from Apps, Radio and Settings → LMS server → Plugins in both apps: *on dev (testing).*

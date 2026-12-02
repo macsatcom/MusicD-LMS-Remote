@@ -119,6 +119,10 @@
   }
   /** @param {any} j */
   function drawList(j) {
+    // the Radio tab only while Lyrion lists radio (owner, 2 Dec: removed the radio plugin, the tab stayed)
+    const radio = tabsEl && tabsEl.querySelector('[data-kind="radio"]');
+    if (radio) radio.classList.toggle("hidden", !(j.radio || []).length);
+    if (kind === "radio" && !(j.radio || []).length) { kind = "app"; if (tabsEl) for (const b of tabsEl.querySelectorAll("[data-kind]")) b.setAttribute("aria-pressed", String(b.dataset.kind === kind)); }
     const list = (kind === "radio" ? j.radio : j.apps) || [];
     body.innerHTML = "";
     if (!list.length) { say(kind === "radio" ? "LMS offers no radio here." : "No apps yet — install plugins in Settings → LMS server → Plugins, then come back."); return; }

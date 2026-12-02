@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed: the side menu's Radio (Mallard) and the Apps screen's Radio tab (the web page) show only while Lyrion lists
+  radio; the BETA marks are gone from Apps, Radio and Plugins in both apps. Mallard in Lyrion 1.5.9.
 - Added: an artist's albums in your order — Newest first (now the default), Oldest first or A–Z — from a Sort button on
   the artist page (Mallard: its Discography tab), kept on the device. Mallard in Lyrion 1.5.8 (item 76).
 - Added: a set Lyrion shows as one album per disc — "Crossroads (Disc 1)" … "(Disc 4)", "The End (1)" … "(3)", "(Disc 1)
