@@ -1259,3 +1259,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
     connection. For this phone's room the mini player, Now playing, the lock screen and the widget now follow the phone's
     own player (core PhoneOwn, app PhoneNow); a tap acts on the phone first and tells Lyrion after (ThisPhone.transport), so
     it plays offline and takes the sound back from an app that kept it.
+109. **Versions of one album still on separate tiles** (owner, 2 Dec, a user's screenshots): Magenta's "Tarot", "Tarot (AC3
+    24/48)" and "Tarot (DTS 24/48)", "Reaching for the Moon (AC3 6CH 24/48)", The Human League's "Dare! (Instrumental
+    Mix)". A format in brackets (codec, surround, channels, a rate as 24/48 or 96kHz) and an instrumental are now edition
+    words (lib/album-version.js = Albums.pm), so they group as versions.

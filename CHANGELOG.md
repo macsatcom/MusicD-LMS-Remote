@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Versions: an album whose title ends in a format ("(AC3 24/48)", "(DTS 24/48)", "[5.1 Surround]", "(96kHz)")
+  or an instrumental ("(Instrumental Mix)") is a version of that album, under its one tile (plugin 1.5.34).
 - Added - Mallard away from home: when Lyrion can't be reached, the phone plays on through the tracks it has cached, in
   Lyrion's order; back in touch, Lyrion carries on from where the phone is (plugin 1.5.33).
 - Fixed - Mallard: for this phone, the play button, Now playing and the lock screen follow the phone's own player, so a

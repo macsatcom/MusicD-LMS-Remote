@@ -18,7 +18,7 @@ use Plugins::MallardHelper::JS;
 
 my ($W, $WS) = ($Plugins::MallardHelper::JS::W, $Plugins::MallardHelper::JS::WS);
 
-my $VERSION_WORDS = qr/(?<![$W])(?:deluxe|edition|editions|remaster|remastered|remasters|remastering|expanded|anniversary|limited|special|collector'?s|bonus|reissue|reissued|version|mono|stereo|legacy|centenary|definitive|super|box$WS+set|hi-?res|24[- ]?bit|bit|mqa|sacd|vinyl|soundtrack|motion$WS+picture|original$WS+score|ost|remix|remixes|remixed)(?![$W])/i;
+my $VERSION_WORDS = qr/(?<![$W])(?:deluxe|edition|editions|remaster|remastered|remasters|remastering|expanded|anniversary|limited|special|collector'?s|bonus|reissue|reissued|version|mono|stereo|legacy|centenary|definitive|super|box$WS+set|hi-?res|24[- ]?bit|bit|mqa|sacd|vinyl|soundtrack|motion$WS+picture|original$WS+score|ost|remix|remixes|remixed|instrumental|instrumentals|ac3|e-?ac-?3|dts|dts-hd|dolby|atmos|dsd[0-9]*|dxd|flac|alac|l?pcm|surround|multi-?channel|quad|quadraphonic|[0-9]+ch|[57]\.1|(?:16|24|32)[\/-](?:44|48|88|96|176|192|352|384)(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?$WS?khz)(?![$W])/i;
 
 sub _trim { my $s = shift // ''; $s =~ s/^\s+|\s+$//g; $s }
 
