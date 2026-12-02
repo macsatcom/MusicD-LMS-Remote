@@ -28,7 +28,7 @@ sub rows { my ($d, $rev) = Plugins::MallardHelper::Store::doc('live-playlists');
 # [rec]'s albums in its own order, through the Library's view.
 sub albumsOf {
 	my ($ix, $rec) = @_;
-	my $view = eval { Plugins::MallardHelper::Views::libraryView($ix, $rec->{view}, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName) } || [];
+	my $view = eval { Plugins::MallardHelper::Views::libraryView($ix, $rec->{view}, _plays(), time() * 1000, \&Plugins::MallardHelper::ApiLabels::labelName, Plugins::MallardHelper::ApiTags::tagsFor()) } || [];
 	return Plugins::MallardHelper::LivePlaylists::ordered($view, $rec);
 }
 

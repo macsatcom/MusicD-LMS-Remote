@@ -76,6 +76,8 @@
     position: fixed; z-index: 21; top: calc(var(--topbar-h) - 52px); right: 14px;
     height: 40px; margin: 0; padding: 0; border: 0; gap: 8px; justify-content: flex-end;
   }
+  /* …stepping aside while albums are chosen: the bar's own row is the selection's then, its Options where they sit. */
+  html[data-palette="hifi"] body:has(#album-select-row:not(.hidden)) .library-controls { visibility: hidden; }
   html[data-palette="hifi"] .library-controls .lib-ctl-focus,
   html[data-palette="hifi"] .library-controls .lib-ctl-sort {
     height: 32px; min-height: 32px; padding: 0 11px; gap: 5px; border-radius: 999px;

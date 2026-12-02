@@ -105,6 +105,10 @@
     b.addEventListener("click", open);
     sort.after(b);
   }
+  // The side menu's Bookmarks (owner, 2 Dec: under Smart Picks): the same sheet over whatever is on screen; "Bookmark
+  // this view" there is the Library's view as last set.
+  const menuRow = document.getElementById("menu-item-bookmarks");
+  if (menuRow) menuRow.addEventListener("click", open);
   new MutationObserver(place).observe(controls, { childList: true, attributes: true, attributeFilter: ["class"] });
   place();
 })();

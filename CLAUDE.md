@@ -600,6 +600,11 @@ tags, no automatic releases, no cluttered history.
   the page's OWN root paths on Lyrion's port (/api/, assets, /shelf, /display; only names web/ holds — never "/" or
   index.html, which are Lyrion's): the app is /mallard/, and the plugin's pages carry <meta name="mallard-home">, which
   any link home must read (the server serves none). WebApp::init runs after Api's (first registered match wins).
+- **Tags** (item 83; `lib/tags.js` = `Tags.pm`, `lib/tag-routes.js` = `ApiTags.pm`): an album's tags keyed by favourites'
+  `keyFor(title, artist)`, a copy tagged as its MAIN; the Library's facet `tag` (every FACET_IDS list carries it), its kept
+  views keyed by the tags' revision (server `tagsRev`, plugin `ApiTags::revision` in Api.pm `_kept`). Web `tags.js` (album
+  ⋯ via `__albumMenuExtras`, a selection via app.js's `__albumSelectExtras`, the side menu's `menu-item-tags`); Mallard
+  `TagsSheet.kt` (`TagsAsk`, hosted once in NativeShell, with the menu's `BookmarksOver`), core `Tags.kt` (TagsTest = lib/tagsui.test.js).
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
@@ -1783,7 +1788,7 @@ tags, no automatic releases, no cluttered history.
   `overflow:hidden` itself, and blanking it unlocked the page behind a still-open
   modal.
 - THE SIDE MENU'S ORDER IS THE OWNER'S (30 Nov, bug-list item 39; replaces v1.0.61/62's Roon list), the same in both
-  apps: Qobuz, TIDAL, Smart Picks, Listening History, Pitchfork, Playlists, Dynamic Playlists; then the rows shown
+  apps: Qobuz, TIDAL, Smart Picks, Bookmarks, Tags (owner, 2 Dec: each a sheet over any screen), Listening History, Pitchfork, Playlists, Dynamic Playlists; then the rows shown
   ONLY WHEN NEEDED — Labels while its feature is on, Merged albums once an album is merged (`/api/settings/features`
   `merged`, asked as the web menu opens; Mallard's MenuKept, made stale by a merge) — and Apps (Mallard: Apps, Radio);
   Rescan library (LMS's scan; the server rebuilds its own index when `lastScan` moves); Settings. Home, Random albums and

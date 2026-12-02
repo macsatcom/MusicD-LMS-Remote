@@ -190,6 +190,8 @@ internal fun menuTap(nav: NavHostController, what: String, context: android.cont
         "pitchfork" -> MenuStandIns.app(AppList.PITCHFORK_REVIEWS)?.let { overHome(nav, ShellRoute.appMenu(it.go, it.name, z)) } ?: overHome(nav, ShellRoute.pitchfork("", z))
         "picks" -> overHome(nav, ShellRoute.picks(z))
         "merges" -> overHome(nav, CollectionRoute.merges(z))
+        "tags" -> TagsAsk.list()
+        "bookmarks" -> TagsAsk.bookmarks.value = true
         "liveplaylists" -> overHome(nav, CollectionRoute.livePlaylists(z))
         "playlists" -> overHome(nav, CollectionRoute.playlists(z))
         "settings" -> overHome(nav, ShellRoute.settings())
@@ -256,7 +258,7 @@ private fun MenuHead() {
 
 /**
  * The list, as the web app's menu (public/index.html), in the owner's order (bug-list item 39): the services, Smart Picks,
- * Listening History, Pitchfork, the playlists; then what shows only when needed (Labels while on, Merged albums once an
+ * Bookmarks, Tags (owner, 2 Dec), Listening History, Pitchfork, the playlists; then what shows only when needed (Labels while on, Merged albums once an
  * album is), Apps and Radio; Rescan; Settings. Home, Random albums and Favourites are Home's and the bottom bar's; Import
  * a playlist is at the Playlists screen's top right; the Shelf is the bottom bar's (item 37).
  */
@@ -266,6 +268,9 @@ private fun MenuList(lms: String, features: Features, qobuz: String?, tidal: Str
         if (qobuz != null) MenuItem(Modifier.clip(ITEM).clickable { onItem("qobuz") }, R.drawable.mn_qobuz, qobuz)
         if (tidal != null) MenuItem(Modifier.clip(ITEM).clickable { onItem("tidal") }, R.drawable.mn_tidal, tidal)
         if (features.on("smartPicks")) MenuItem(Modifier.clip(ITEM).clickable { onItem("picks") }, R.drawable.mn_picks, "Smart Picks")
+        // Bookmarks, then Tags (owner, 2 Dec: under Smart Picks; items 82, 83): each a sheet over whatever is on screen
+        MenuItem(Modifier.clip(ITEM).clickable { onItem("bookmarks") }, R.drawable.mn_bookmarks, "Bookmarks")
+        MenuItem(Modifier.clip(ITEM).clickable { onItem("tags") }, R.drawable.mn_tags, "Tags")
         if (history) MenuItem(Modifier.clip(ITEM).clickable { onItem("history") }, R.drawable.mn_history, "Listening History")
         MenuItem(Modifier.parity("menu.pitchfork", Contract.label("menu.pitchfork")).clip(ITEM).clickable { onItem("pitchfork") }, R.drawable.mn_pitchfork, Contract.label("menu.pitchfork"))
         MenuItem(Modifier.clip(ITEM).clickable { onItem("playlists") }, R.drawable.mn_playlists, "Playlists")

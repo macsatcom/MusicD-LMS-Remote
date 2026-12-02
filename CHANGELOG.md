@@ -7,6 +7,15 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added: Tags, as Roon's — Mallard's own tags on albums. An album's ⋯ → Tags… ticks its tags or makes a new one; a
+  selection's Options → Tags… tags (or untags) every album chosen; the side menu's Tags row (under Smart Picks and Bookmarks) lists your tags with their
+  counts (a tap opens the Library on that tag; Rename, Delete); and the Library's Focus has a Tags group, so Dynamic
+  Playlists and bookmarks can use them. In both apps, kept by Mallard in Lyrion 1.5.24 with your other data (and in
+  backups) (item 83).
+- Changed: the side menu has Bookmarks and Tags straight under Smart Picks, in both apps; Bookmarks opens the same
+  sheet as the Library's bookmark button (item 82).
+- Fixed: on a phone, while choosing albums on the Library, its Focus and Sort pills covered the selection's Options
+  button.
 - Added: Mallard opens with an animation — Lyrion's logo scrolls in from the left and the brass duck from the right,
   the word runs into the duck's head, and what is left is the Mallard mark — for two and a half seconds while the app
   finds Lyrion behind it, on opening and on coming back after ten minutes or more away. Settings → Appearance →

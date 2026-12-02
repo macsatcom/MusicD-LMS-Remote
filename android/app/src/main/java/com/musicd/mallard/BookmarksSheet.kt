@@ -112,9 +112,9 @@ internal fun BookmarksSheet(view: LibraryView, client: () -> ServerClient?, onOp
     }
 }
 
-/** A small outlined pill (the page's .bm-act). */
+/** A small outlined pill (the page's .bm-act; the Tags sheets' too). */
 @Composable
-private fun SmallPill(word: String, colour: androidx.compose.ui.graphics.Color, onTap: () -> Unit) {
+internal fun SmallPill(word: String, colour: androidx.compose.ui.graphics.Color, onTap: () -> Unit) {
     Text(word, Modifier.clip(RoundedCornerShape(999.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(999.dp)).clickable(onClick = onTap)
         .padding(horizontal = 12.dp, vertical = 5.dp), color = colour, fontSize = 12.5.sp, lineHeight = 17.sp)
 }

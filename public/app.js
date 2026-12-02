@@ -1077,7 +1077,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // active-filter count; the sheet renders in the order the server sends.
   // "chan": the album's channel count (its first track's, LMS tag H; item 84),
   // shown as Mono / Stereo / 5.1.
-  const LIB_FACET_IDS = ["genre", "source", "decade", "label", "format",
+  const LIB_FACET_IDS = ["genre", "tag", "source", "decade", "label", "format",
                          "rate", "bits", "chan", "letter", "added"];
   const emptyFacets = () => { const o = {}; for (const id of LIB_FACET_IDS) o[id] = []; return o; };
   // `prefix` is deliberately NOT in the persisted view: a filter you set to
@@ -2389,7 +2389,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     row(allFav ? "Remove from Favourites" : "Add to Favourites",
         "Kept in this app, separate from your Qobuz favourites",
         n === 0, () => albumActFavourite(allFav));
-    row("Add to playlist", null, n === 0, albumActPlaylist);
+    row("Add to playlist", null, n === 0, albumActPlaylist); for (const x of (window.__albumSelectExtras ? window.__albumSelectExtras(albumSelected.slice()) : [])) row(x.label, x.note || null, n === 0, x.onClick);   // + tags.js's Tags… (item 83)
     // Merge is the one action that needs at least two albums.
     row("Merge into one album", n < 2 ? "Select two or more discs to merge them" : null,
         n < 2, albumActMerge);

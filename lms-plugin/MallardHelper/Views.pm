@@ -49,9 +49,10 @@ sub _num { my $v = shift; return defined $v && $v ne '' ? $v + 0 : undef }
 
 # The facet table: [id, label, values(r), sort, order, labels(v)].
 sub facetDefs {
-	my ($now, $labelName) = @_;
+	my ($now, $labelName, $tagsOf) = @_;
 	return [
 		{ id => 'genre', label => 'Genre', values => \&Plugins::MallardHelper::AlbumGenres::genresOf, sort => 'count' },   # every genre
+		{ id => 'tag', label => 'Tags', values => sub { $tagsOf ? [ map { "$_" } @{ $tagsOf->($_[0]) } ] : [] }, sort => 'count' },   # Mallard's own tags (item 83)
 		{ id => 'source', label => 'Source', values => sub { [ '' . ($_[0]{source} || 'local') ] }, order => [qw(local qobuz tidal)], labels => sub { $SRC{$_[0]} || $_[0] } },
 		{ id => 'decade', label => 'Decade', values => sub { my $y = _num($_[0]{year}); defined $y && $y >= 1000 ? [ '' . floor($y / 10) * 10 ] : [] },
 			sort => 'numeric-desc', labels => sub { "$_[0]s" } },
@@ -101,12 +102,12 @@ sub _lt { my $s = lc('' . (shift // '')); $s =~ s/^\s+|\s+$//g; $s }
 
 # The wall for query [q] ({ sort, dir, seed, played, prefix, <facet id> => value or [values] }).
 sub libraryView {
-	my ($index, $q, $plays, $now, $labelName) = @_;
+	my ($index, $q, $plays, $now, $labelName, $tagsOf) = @_;
 	my $sort = $SORTS{ $q->{sort} // '' } ? $q->{sort} : 'album';
 	my $desc = ($q->{dir} // 'asc') eq 'desc';
 	my $seed = (($q->{seed} // '') =~ /^\s*(-?\d+)/ ? $1 + 0 : 0) || 1;
 	my $asList = sub { my $v = shift; return [] unless defined $v; [ grep { length } map { "$_" } (ref $v eq 'ARRAY' ? @$v : ($v)) ] };
-	my $defs = facetDefs($now, $labelName);
+	my $defs = facetDefs($now, $labelName, $tagsOf);
 	my @picked = grep { @{ $_->[1] } } map { [ $_, $asList->($q->{ $_->{id} }) ] } @$defs;
 	my $played = defined $q->{played} ? "$q->{played}" : 'any';
 	my $prefix = Plugins::MallardHelper::Search::sortKey(do { my $p = $q->{prefix} // ''; $p =~ s/^\s+|\s+$//g; $p });
@@ -155,8 +156,8 @@ sub libraryView {
 
 # The Focus sheet's lists: counts of the WHOLE library (lib/libraryview.js facets()).
 sub facets {
-	my ($index, $plays, $now, $labelName) = @_;
-	my $defs = facetDefs($now, $labelName);
+	my ($index, $plays, $now, $labelName, $tagsOf) = @_;
+	my $defs = facetDefs($now, $labelName, $tagsOf);
 	my @counts = map { {} } @$defs;
 	my @order  = map { [] } @$defs;   # first-seen order, as a JavaScript Map keeps it
 	my @covered = (0) x @$defs;
@@ -208,15 +209,16 @@ sub albumOut {
 
 # For the parity test: a page of the wall, and the facets, over [records].
 sub _wall {
-	my ($records, $q, $plays, $now, $labels) = @_;
+	my ($records, $q, $plays, $now, $labels, $tags) = @_;
 	my $index = { records => $records, shown => [ grep { !defined $_->{versionOf} } @$records ] };
 	my $lab = $labels ? sub { $labels->{ $_[0]{offset} } } : undef;
-	return [ map { albumOut($_) } @{ libraryView($index, $q, $plays, $now, $lab) } ];
+	return [ map { albumOut($_) } @{ libraryView($index, $q, $plays, $now, $lab, _tagsBy($tags)) } ];
 }
 sub _facets {
-	my ($records, $plays, $now, $labels) = @_;
+	my ($records, $plays, $now, $labels, $tags) = @_;
 	my $index = { records => $records, shown => [ grep { !defined $_->{versionOf} } @$records ] };
-	return facets($index, $plays, $now, $labels ? sub { $labels->{ $_[0]{offset} } } : undef);
+	return facets($index, $plays, $now, $labels ? sub { $labels->{ $_[0]{offset} } } : undef, _tagsBy($tags));
 }
+sub _tagsBy { my $t = shift; $t ? sub { $t->{ $_[0]{offset} } || [] } : undef }
 
 1;
