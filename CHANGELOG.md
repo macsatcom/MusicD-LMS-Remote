@@ -7,6 +7,10 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed: the web page on a phone or a tablet, in the Mallard theme: search is a screen of its own as in Mallard — the
+  count under the field, Home's greeting out of the way while results show, the mini player and the bottom row out of
+  the keyboard's way while typing; the side menu's Rescan library names the Lyrion it rescans. Mallard in Lyrion 1.5.21
+  (item 86, part 3).
 - Fixed: away from home a track could stop and playback stall: when Lyrion couldn't make a track's Opus, the phone was
   sent nothing and kept that nothing as the whole track. Now the plugin never answers before there is audio and cuts an
   answer short if the making fails, keeps a download only when it is whole, fetches and makes a failed track again, and

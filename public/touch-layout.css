@@ -121,6 +121,16 @@
   /* The search field as Mallard's FieldBar: 40 high on the raised ground, a 28 clear disc. */
   [data-palette="hifi"] .search-box { height: 40px; box-sizing: border-box; padding: 0 6px 0 14px; background: var(--bg-elev); }
   [data-palette="hifi"] .search-clear { width: 28px; height: 28px; }
+  /* Search is a screen of its own (SearchScreen.kt): the count UNDER the field (14 in from it, 12 px), and while
+     results show, Home's greeting and today's strip step aside with the rest of Home. */
+  [data-palette="hifi"] #topbar-search .search-row { flex-wrap: wrap; row-gap: 6px; }
+  [data-palette="hifi"] #topbar-search .search-box { flex: 1 1 100%; }
+  [data-palette="hifi"] #topbar-search .search-status { flex: 1 1 100%; padding-left: 14px; }
+  [data-palette="hifi"] .home-view:has(> #home-sections.hidden) > .home-greeting,
+  [data-palette="hifi"] .home-view:has(> #home-sections.hidden) > .home-today { display: none; }
+  /* While a field is being typed in (the keyboard up), the mini player and the row step aside (SearchScreen.kt). */
+  html[data-palette="hifi"]:has(#search-input:focus, .lib-filter-input:focus) .touch-nav,
+  html[data-palette="hifi"]:has(#search-input:focus, .lib-filter-input:focus) .mini-transport { display: none; }
 
   /* The page's foot keeps room for the bar and the row (Mallard's grids: 164). */
   [data-palette="hifi"] main { padding-bottom: calc(164px + env(safe-area-inset-bottom)); }

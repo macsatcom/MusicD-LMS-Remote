@@ -1062,7 +1062,7 @@ The owner rule behind most of this list: **the web app and Mallard mirror each o
 The owner's list of 2 Dec (their numbers in brackets; 12 and 13 were done, 14 — the log rotation, a live file and ten
 archives of 8 MB — was already in place on both the server and the plugin):
 
-73. **[1] ListenBrainz Fresh Releases → Created for you → For You generates nothing; its Genre list is empty.**
+73. **[1] ListenBrainz Fresh Releases → Created for you → For You generates nothing; its Genre list is empty.** *Dropped by the owner (2 Dec): the plugin's own settings and the ListenBrainz account's data, not Mallard's.*
 74. **[2] The Shelf's Genres look short under Rock, Metal…** Mallard kept ONE genre per album (its first track's first);
     fixed with 78: *on dev (testing).*
 75. **[3] ListenBrainz Fresh Releases → Created for you → playlists**: a playlist's cover is a grid of its first four
@@ -1122,6 +1122,8 @@ archives of 8 MB — was already in place on both the server and the plugin):
     Now playing's spacing (`public/touch-layout.css`, `mt-kicker.js`). Part 2: Library pills + name filter, serif
     headings on walls and the artist page (`wall-head.js`), Home spacing, Search field size, side menu close. Next:
     Search as its own screen, the artist page's hero (portrait, Play/Shuffle, tabs), Rescan's Lyrion sub-line.
+    Part 3: search as Mallard's screen (the count under the field, Home's greeting and strip away while results show,
+    the mini player and row away while typing), Rescan library names the Lyrion (`menu-rescan.js`). Next: the artist page.
 87. **Settings → Artwork & metadata is obsolete** (owner, 2 Dec, two screenshots: the FanArt.tv key "Couldn't save: Not
     kept in Lyrion"): the Discogs and FanArt.tv keys went with the server (Mallard in Lyrion doesn't use them), so the
     page is gone from both apps; Review on the share card moved to Appearance, and Mallard's Appearance lost its

@@ -3483,6 +3483,10 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
   transition: background .12s ease, transform .06s ease;
 }
 .menu-item:hover { background: var(--bg-elev-2); }
+/* A row with a line under its word (Rescan library: the Lyrion it rescans; Mallard's MenuItem sub, 12 dim). */
+.menu-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.menu-sub { font-size: 12px; line-height: 15.6px; color: var(--text-dim); }
+.menu-sub:empty { display: none; }
 .menu-item:active { transform: scale(.99); }
 .menu-item.hidden { display: none; }
 .menu-item svg { width: 22px; height: 22px; flex-shrink: 0; color: var(--text-dim); }
