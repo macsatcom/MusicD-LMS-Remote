@@ -855,14 +855,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       });
       actions.appendChild(play);
 
-      // Queue only for a streamed pick: an owned album has the app's whole
-      // queue/play vocabulary on its own screen, which Play opens.
-      if (!owned) {
+      // Queue on every card (item 117, owner: "All should have queue"): a streamed pick queued from its service, one the
+      // library has queued as the library's album (__albumAction, by its offset).
+      {
         const queue = document.createElement("button");
         queue.type = "button";
         queue.className = "pick-secondary pick-queue";
         queue.textContent = "Queue";
-        queue.addEventListener("click", () => playSmartPick(pick, "queue", queue));
+        queue.addEventListener("click", () => owned ? window.__albumAction([{ offset: pick.offset, title: pick.library_title || pick.album || "", subtitle: pick.library_subtitle || pick.artist || "" }], "queue") : playSmartPick(pick, "queue", queue));
         actions.appendChild(queue);
       }
 

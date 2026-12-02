@@ -3652,6 +3652,16 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
   .pick-actions { flex-direction: row; flex-wrap: wrap; width: 100%; }
   .pick-add, .pick-block, .pick-secondary { flex: 1 1 auto; text-align: center; }
 }
+/* A tablet or a desktop (item 117, owner: "As there are 6 make a 2 column, 3 row"): the six cards two by two, each card's
+   buttons in a row under its words — a phone (to 520) keeps its own cards, as Mallard's */
+@media (min-width: 700px) {
+  .pick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+  .pick-card-full { flex-wrap: wrap; min-width: 0; }
+  .pick-card-full .pick-art { width: clamp(96px, 11vw, 150px); flex: 0 0 clamp(96px, 11vw, 150px); }
+  .pick-card-full .pick-meta { flex: 1 1 0; min-width: 0; }
+  .pick-actions { flex-direction: row; flex-wrap: wrap; width: 100%; }
+  .pick-actions > * { flex: 1 1 auto; text-align: center; }
+}
 /* 12 genre buttons divide evenly into 2 / 3 / 4 / 6 columns, so every screen
    width shows full rows with no lone trailing card. */
 .home-genre-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }

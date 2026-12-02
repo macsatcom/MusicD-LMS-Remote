@@ -1299,3 +1299,8 @@ archives of 8 MB — was already in place on both the server and the plugin):
     phone layout (three fixed columns sized to fit) whenever the window's smaller side was under 768 — and Safari's bars
     leave an iPad held sideways about 740 high. A phone is now one by its screen too (its smaller side under 600), at the
     three places that decide it (app.js applyWallGridSizing, computeAlbumCount, the resize watch); lib/tablet.test.js holds it.
+117. **Smart Picks: long cards on a tablet, Queue missing** (owner, 2 Dec): on a tablet or desktop the six cards were one a
+    row with their buttons stacked down the side; a pick the library has got no Queue on the web (four buttons against
+    six), and none in Mallard had one. Now every card has Queue — a library album queued by its offset (__albumAction,
+    Mallard playAlbum), a streamed one from its service — and from 700 wide the web page lays the cards two by two, their
+    buttons in a row under the words. The phone page and Mallard keep their layout (owner).

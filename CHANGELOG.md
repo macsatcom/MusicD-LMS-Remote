@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Smart Picks: every card has Queue, in the library or not (both apps); on a tablet or desktop the web page shows
+  the six cards two by two, each card's buttons in a row under its words (plugin 1.5.42).
 - Fixed - Web app on an iPad held sideways: Random albums opens as the tablet's grid, not the phone's three columns
   with names running into each other (plugin 1.5.41).
 - Fixed - Web app, an album's Versions: the + and − sit at the centre of their circles (plugin 1.5.40).

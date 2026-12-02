@@ -237,12 +237,31 @@ private fun PickCardFull(p: Pick, zone: String, client: () -> ServerClient?, onO
         // Listen Later beside it while its plugin is in LMS: any pick, in the library or not (bug-list item 34).
         val pill = RoundedCornerShape(999.dp)
         Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PickQueue(p, zone, client, onSaid, Modifier.weight(1f))   // every card (item 117), as the page's
             if (later) PickLater(p, client, onSaid, Modifier.weight(1f))
             Box(Modifier.parity("picks.block", Contract.label("picks.block")).weight(1f).height(36.dp).clip(pill).background(MaterialTheme.colorScheme.background)
                 .border(1.dp, MaterialTheme.colorScheme.outline, pill).clickable(onClick = onBlock), contentAlignment = Alignment.Center) {
                 Text(Contract.label("picks.block"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
             }
         }
+    }
+}
+
+/** Queue on every pick's card (item 117; the page's .pick-queue): a pick the library has as its album, else from its service. */
+@Composable
+private fun PickQueue(p: Pick, zone: String, client: () -> ServerClient?, onSaid: (String) -> Unit, modifier: Modifier) {
+    val scope = rememberCoroutineScope()
+    val pill = RoundedCornerShape(999.dp)
+    Box(modifier.height(36.dp).clip(pill).background(MaterialTheme.colorScheme.background)
+        .border(1.dp, MaterialTheme.colorScheme.outline, pill).clickable {
+            val c = client() ?: return@clickable
+            if (zone.isEmpty()) { onSaid("Pick a player first"); return@clickable }
+            scope.launch {
+                val r = withContext(Dispatchers.IO) { runCatching { p.offset?.let { c.playAlbum(it, zone, "queue") } ?: c.playSmartPick(p, zone, "queue") } }
+                r.onSuccess { onSaid("Queued") }.onFailure { onSaid(com.musicd.mallard.client.Failure.said(it, "Couldn't queue that album")) }
+            }
+        }, contentAlignment = Alignment.Center) {
+        Text("Queue", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600)
     }
 }
 
