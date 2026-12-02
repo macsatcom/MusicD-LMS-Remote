@@ -157,13 +157,14 @@ private fun DisplayPane(client: () -> ServerClient?, onBack: () -> Unit, info: (
 
 // ---- Appearance --------------------------------------------------------------------------------------------------
 
-private val UI_NAMES = listOf("Album & artist text", "Grid screen title", "Menu & Home Screen text", "Grid layout", "Tile size")
+private val UI_NAMES = listOf("Album & artist text", "Grid screen title", "Menu & Home Screen text", "Grid layout", "Tile size", "Under album tiles")
 private val UI_INFO = listOf(
     "The size of the album name and artist name under every tile.",
     "The size of the title at the top of a grid screen.",
     "The size of the side menu, Home's greeting and row headings.",
     "How album grids are laid out. Auto fits as many columns as the screen suits; 3 or 2 columns fixes the count; List shows one row per album.",
-    "The size of album tiles on every screen.")
+    "The size of album tiles on every screen.",
+    "What the line under each album's title says on every album grid: its artist, the artist and the year, or the artist, the year and the sample rate.")
 
 @Composable
 private fun AppearancePane(client: () -> ServerClient?, onBack: () -> Unit, info: (String) -> Unit) {
@@ -175,8 +176,8 @@ private fun AppearancePane(client: () -> ServerClient?, onBack: () -> Unit, info
     LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { review = it.optBoolean("review", true); known = true } }
     SettingsFrame {
         PaneHead("Appearance", onBack)
-        for ((i, key) in listOf("text", "title", "menu", "layout", "tile").withIndex()) {
-            val choices = when (key) { "layout" -> SetupSettings.LAYOUT; "tile" -> SetupSettings.TILE; else -> SetupSettings.TEXT }
+        for ((i, key) in listOf("text", "title", "menu", "layout", "tile", "under").withIndex()) {
+            val choices = when (key) { "layout" -> SetupSettings.LAYOUT; "tile" -> SetupSettings.TILE; "under" -> SetupSettings.UNDER; else -> SetupSettings.TEXT }
             val value = SetupSettings.uiValue(prefs, key)
             Block {
                 SetupRow(UI_NAMES[i], Modifier, Modifier.clickable { info(UI_INFO[i]) }) {

@@ -50,7 +50,7 @@
       const hdr = document.createElement("div"); hdr.className = "artist-section-header artist-disc"; hdr.textContent = j.heading;
       const frag = document.createDocumentFragment(); frag.appendChild(hdr);
       for (const r of j.albums) {
-        const t = w.__buildAlbumTile({ title: r.title, subtitle: r.year ? String(r.year) : (r.subtitle || ""), image_key: r.image_key || null, source: r.service },
+        const t = w.__buildAlbumTile({ title: r.title, subtitle: r.year ? String(r.year) : (r.subtitle || ""), year: null, image_key: r.image_key || null, source: r.service },
           () => (w.__openAppAlbum ? w.__openAppAlbum(r) : null));
         plus(r, t);
         frag.appendChild(t);

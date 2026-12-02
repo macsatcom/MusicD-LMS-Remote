@@ -2209,7 +2209,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     meta.className = "album-meta";
     meta.innerHTML = `<div class="album-title"></div><div class="album-artist"></div>`;
     meta.querySelector(".album-title").textContent  = a.title    || "Untitled";
-    meta.querySelector(".album-artist").textContent = a.subtitle || ""; if (a.versions > 1) meta.insertAdjacentHTML("beforeend", `<div class="album-versions-line">${Number(a.versions)} versions</div>`);   // one tile per album (item 64)
+    if (window.__tileLine) window.__tileLine(meta.querySelector(".album-artist"), a); else meta.querySelector(".album-artist").textContent = a.subtitle || ""; if (a.versions > 1) meta.insertAdjacentHTML("beforeend", `<div class="album-versions-line">${Number(a.versions)} versions</div>`);   // one tile per album (item 64)
 
     btn.appendChild(artWrap);
     btn.appendChild(meta);
@@ -3808,7 +3808,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       document.querySelectorAll(".album[data-offset]").forEach(tile => {
         if (tile.dataset.offset !== String(currentAlbum.offset)) return;
         const t = tile.querySelector(".album-title");    if (t) t.textContent = currentAlbum.title || "";
-        const a = tile.querySelector(".album-artist");   if (a) a.textContent = currentAlbum.subtitle || "";
+        const a = tile.querySelector(".album-artist");   if (a && window.__tileLine) window.__tileLine(a, { subtitle: currentAlbum.subtitle, year: currentAlbum.year }); else if (a) a.textContent = currentAlbum.subtitle || "";
         const wrap = tile.querySelector(".album-art-wrap");
         if (wrap && currentAlbum.image_key) {
           let im = wrap.querySelector("img");

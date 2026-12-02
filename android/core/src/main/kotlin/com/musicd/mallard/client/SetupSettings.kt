@@ -20,6 +20,8 @@ object SetupSettings {
     val TEXT = listOf(Choice("1", "Normal"), Choice("1.1", "+10%"), Choice("1.25", "+25%"), Choice("1.5", "+50%"))
     val LAYOUT = listOf(Choice("auto", "Auto"), Choice("3", "3 columns"), Choice("2", "2 columns"), Choice("list", "List"))
     val TILE = listOf(Choice("0.5", "−50%"), Choice("0.75", "−25%"), Choice("0.9", "−10%"), Choice("1", "Normal"), Choice("1.1", "+10%"), Choice("1.25", "+25%"), Choice("1.5", "+50%"))
+    /** What the line under album tiles says (item 77; the page's #tile-line-select). */
+    val UNDER = listOf(Choice("artist", "Artist"), Choice("year", "Artist · Year"), Choice("quality", "Artist · Year · Quality"))
     /** The hours the day's picks can be built at: 00:00 to 23:00. */
     val HOURS = (0 until 24).map { Choice(it.toString(), (if (it < 10) "0$it" else "$it") + ":00") }
 
@@ -28,7 +30,7 @@ object SetupSettings {
 
     /** What [prefs] says for one of UI Settings' lists ([key]: "text", "title", "menu", "layout", "tile"). */
     fun uiValue(prefs: WallPrefs, key: String): String = when (key) {
-        "text" -> num(prefs.text); "title" -> num(prefs.title); "menu" -> num(prefs.menu); "layout" -> prefs.layout; else -> num(prefs.tile)
+        "text" -> num(prefs.text); "title" -> num(prefs.title); "menu" -> num(prefs.menu); "layout" -> prefs.layout; "under" -> prefs.under; else -> num(prefs.tile)
     }
 
     /** The page's prefs as JSON ([json]: as it last handed them, or none) with [name] now [value], for the native screens to draw to. */

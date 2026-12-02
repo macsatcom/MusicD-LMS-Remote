@@ -1502,6 +1502,20 @@
           </div>
         </div>
 
+        <!-- What the line under every album tile says (tile-line.js; Mallard's Appearance; owner, 2 Dec, item 77). -->
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label">Under album tiles <button class="settings-info-btn" data-info="What the line under each album's title says on every album grid: its artist, the artist and the year, or the artist, the year and the sample rate. Saved on this device." aria-label="Info">ⓘ</button></span>
+            <div class="settings-select-wrap">
+              <select id="tile-line-select" class="settings-select" aria-label="Under album tiles">
+                <option value="artist">Artist</option>
+                <option value="year">Artist · Year</option>
+                <option value="quality">Artist · Year · Quality</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         <!-- The share card's review on or off (lib/sharecardprefs.js; share-card-prefs.js; Mallard's Appearance; owner, 2 Dec: moved here when Artwork & metadata went). -->
         <div class="settings-block">
           <div class="settings-row">
@@ -1783,6 +1797,7 @@
   <script src="/play-watch.js"></script>
   <script src="/moved.js"></script>
   <script src="/source-badge.js"></script>
+  <script src="/tile-line.js"></script>
   <script src="/screen-keep.js"></script>
   <script src="/app.js"></script>
   <script src="/share-sheet.js"></script>

@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added: Settings → Appearance → Under album tiles — the line under every album's title says the artist (as before),
+  the artist and the year, or the artist, the year and the sample rate; on every album grid, in both apps, saved on the
+  device. Mallard in Lyrion 1.5.13 (item 77).
 - Fixed: plugin settings pages (Audioscrobbler, Listen Later, Listening History, Fresh Releases, Additional Browse
   Modes…) look as they did with the Docker server again — the width of the phone, no dark bands, no Lyrion banner on
   top: Lyrion's own skin sheets are kept out, as the server's proxy kept them out. Mallard in Lyrion 1.5.12 (item 93).

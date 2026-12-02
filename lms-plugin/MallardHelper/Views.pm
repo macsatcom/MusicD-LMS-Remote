@@ -195,6 +195,7 @@ sub albumOut {
 	my $o = { offset => 0 + $r->{offset}, title => $r->{title} // '', subtitle => $r->{subtitle} // '', image_key => $r->{image_key} || undef,
 		source => $r->{source} || undef, qobuz_id => Plugins::MallardHelper::Search::qobuzIdFromExtid($r->{extid}),
 		merge_id => $r->{mergeId} || undef, part_count => $r->{partCount} ? 0 + $r->{partCount} : undef };
+	$o->{year} = 0 + $r->{year} if $r->{year};   # "Under album tiles" (item 77)
 	if ($r->{quality}) { $o->{quality} = $r->{quality}; $o->{hires} = \1 if $r->{hires} }
 	$o->{versions} = 0 + $r->{versionCount} if ($r->{versionCount} // 0) > 1;
 	return $o;

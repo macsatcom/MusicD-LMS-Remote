@@ -1070,7 +1070,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
 76. **[4] An artist's albums in a chosen order** (selectable, or by date). Newest first (the default), Oldest first or A–Z
     (`/api/artist-albums?sort=`; web artist-sort.js, Mallard ArtistSort + the Discography tab's list), kept on the
     device: *on dev (testing).*
-77. **[5] The year under album tiles**, as an option — and further optional fields on album grids.
+77. **[5] The year under album tiles**, as an option — and further optional fields on album grids. Settings → Appearance → Under album tiles, in both apps:
+    Artist (as before), Artist · Year, or Artist · Year · Quality — each only what is known, kept on the device and
+    repainting the tiles on screen at once. Tiles carry their year (albumOut and search, server and plugin). Web
+    `tile-line.js`, Mallard core `TileLine` (one table: lib/tileline.test.js, TileLineTest): *on dev (testing).*
 78. **[6] Every genre of an album** (owner's question: one genre or several? Lyrion keeps several per track, split on
     ";" — Roon's Style, as Picard writes it; Mallard used one): the Shelf and the Library's Focus see them all, and the
     album page shows the main genre beside the total time. Each album now carries every genre of its tracks
