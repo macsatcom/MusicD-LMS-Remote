@@ -10,6 +10,8 @@ package Plugins::MallardHelper::ById;
 #       -> count, albums_loop [{ id, title, version, artist, year, image, hires, bits, rate, explicit, url }]
 #   mallard album service: id:
 #       -> id, title, version, artist, year, image, url, count, tracks_loop [{ id, title, duration, tracknum, disc, url }]
+#   mallard cover service: id:
+#       -> image (the album's cover address; none: no account, no such album, or no answer) — item 124
 #   mallard library service: id: [set:1|0]
 #       -> in_library 0|1, changed 0|1, confirmed 0|1 (TIDAL's own read-back may lag its change)
 #   <player> mallard play service: id: cmd:play|add|insert [start:<track>]
@@ -35,6 +37,7 @@ sub init {
 	Slim::Control::Request::addDispatch(['mallard', 'search'],  [0, 1, 1, \&_search]);
 	Slim::Control::Request::addDispatch(['mallard', 'album'],   [0, 1, 1, \&_album]);
 	Slim::Control::Request::addDispatch(['mallard', 'library'], [0, 1, 1, \&_library]);
+	Slim::Control::Request::addDispatch(['mallard', 'cover'],   [0, 1, 1, \&_cover]);
 	Slim::Control::Request::addDispatch(['mallard', 'play'],    [1, 0, 1, \&_play]);
 }
 
@@ -213,6 +216,40 @@ sub _album {
 		1;
 	};
 	if (!$ok && $@) { $log->warn("album: $@"); $done->(undef, "$service failed") }
+}
+
+# ---- an album's cover, for the plugin's own screens (Listen Later's albums saved with none, item 124; MppLater llCoversMore)
+# [cb]->(address) once, or [cb]->(undef): no account, no such album, or no answer in time. The server asks `mallard album`.
+sub cover {
+	my ($service, $id, $client, $cb) = @_;
+	my $answered = 0;
+	my $done = sub { return if $answered++; $cb->(shift) };
+	Slim::Utils::Timers::setTimer(undef, time() + WAIT, sub { $done->(undef) });
+	my ($api) = _api($service, $client);
+	return $done->(undef) unless $api && length($id // '');
+	my $ok = eval {
+		if ($service eq 'qobuz') {
+			return $done->(undef) unless $api->can('getAlbum');
+			$api->getAlbum(sub { my $al = shift; $done->(ref $al eq 'HASH' ? _qobuzAlbum($al)->{image} || undef : undef) }, $id);
+		}
+		else {
+			return $done->(undef) unless $api->can('album');
+			_tidalSignedIn($api, sub {
+				$api->album(sub { my $al = shift; $done->(ref $al eq 'HASH' && $al->{id} ? _tidalAlbum($al)->{image} || undef : undef) }, $id);
+			}, sub { $done->(undef) });
+		}
+		1;
+	};
+	if (!$ok && $@) { $log->warn("cover: $@") if $log; $done->(undef) }
+}
+
+sub _cover {
+	my $request = shift;
+	my $done = _once($request);
+	cover($request->getParam('service') || '', $request->getParam('id') // '', $request->client, sub {
+		my $url = shift;
+		$done->(sub { $_[0]->addResult('image', $url // '') });
+	});
 }
 
 # ---- in the service's library (Qobuz's favourite albums, TIDAL's collection) -----------------------------------------

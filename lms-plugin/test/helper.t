@@ -88,7 +88,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.5.47' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.5.48' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -204,6 +204,24 @@ ok('an album by id: its playable tracks with the plugin\'s own urls',
 $main::tidalAlbum = { id => 77, title => 'Tungl' }; $main::tidalTracks = [];
 $r = $ask->('album', service => 'tidal', id => '77');
 ok('TIDAL\'s album with no tracks is an error (its plugin answers [] for a failure too)', $r->{results}{error} && !defined $r->{results}{count});
+
+{   # item 124: an album's cover by its id, for Listen Later's albums saved with none (MppLater llCoversMore)
+	my @got;
+	my @was = ($MockQobuzAPI::qAlbum, $main::tidalAlbum);
+	$MockQobuzAPI::qAlbum = { id => 'q1', title => 'Mezzanine', image => { large => 'https://static.qobuz.example/q1.jpg' } };
+	Plugins::MallardHelper::ById::cover('qobuz', 'q1', undef, sub { push @got, shift });
+	$main::tidalAlbum = { id => 77, title => 'Tungl', cover => 'abc' };
+	Plugins::MallardHelper::ById::cover('tidal', '77', undef, sub { push @got, shift });
+	$MockQobuzAPI::qAlbum = undef;
+	Plugins::MallardHelper::ById::cover('qobuz', 'gone', undef, sub { push @got, shift // 'none' });
+	Plugins::MallardHelper::ById::cover('deezer', '1', undef, sub { push @got, shift // 'none' });
+	ok('a cover by album id: Qobuz\'s, TIDAL\'s, none for a missing album or another service, each answered once',
+		"@got" eq 'https://static.qobuz.example/q1.jpg https://resources.tidal.example/77.jpg none none');
+	$MockQobuzAPI::qAlbum = { id => 'q1', image => { large => 'https://static.qobuz.example/q1.jpg' } };
+	my $r = $ask->('cover', service => 'qobuz', id => 'q1');
+	ok('…and as `mallard cover`, its image, answered once', $r->{results}{image} eq 'https://static.qobuz.example/q1.jpg' && $r->{done} == 1);
+	($MockQobuzAPI::qAlbum, $main::tidalAlbum) = @was;
+}
 
 $MockQobuzAPI::qFav = 0; @MockQobuzAPI::qAsked = ();
 $r = $ask->('library', service => 'qobuz', id => 'q1', set => 1);

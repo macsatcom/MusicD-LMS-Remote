@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Listen Later and Home's Listen Later row: albums saved before covers were added (item 110) now show their
+  cover too, looked up on Qobuz or TIDAL by the album's id (plugin 1.5.48).
 - Changed - Now playing in the album page's type: the track's name in the serif, the artist in brass, still a link (both
   apps). The artist is brass in every album view, the three columns and the Shelf's too, and the share card's title is
   in the serif with the artist in brass (plugin 1.5.47).

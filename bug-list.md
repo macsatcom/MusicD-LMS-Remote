@@ -1357,3 +1357,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
     The share card's title is drawn in Young Serif (a "weight" of SERIF in the one layout, sharecard-layout.js =
     ShareCard.kt CardLayout), the artist line Manrope 600 in brass #d4b06a (Palette.ACCENT_TEXT); share-sheet.js loads
     the serif before it draws. lib/sharecard.test.js / ShareCardTest.kt and lib/tablet.test.js hold it.
+124. **Listen Later's covers, for albums saved before item 110** (owner, 2 Dec, screenshots of the Listen Later grid and
+    Home's row, every tile blank but one: "Was item 110 to fix listen later not showing album art? Still don't"). Item
+    110 made Listen Later send each album's artwork, but an album saved before it is stored with no picture, and the
+    plugin gives it its own section icon, which the apps leave out. Such a row still carries its service's album id
+    (extid qobuz:album:<id> / tidal:album:<id> / wimp:album:<id>): asAlbum (lib/listenlater.js = MppLater.pm llAsAlbum)
+    marks it `mpp_cover`, and after the folder is read the engine's `more` step asks Mallard helper for that album's
+    cover — the server with `mallard cover` (lib/listenlatercovers.js, lmshelper.cover), the plugin with ById::cover
+    (MppLater llCoversMore, plugin 1.5.48) — as the player's account. At most 2.5 s for all, a slower one kept for the
+    next visit; a cover found is kept for good, a miss 6 hours. Home's row reads the same folder, so it gets them too.
+    lib/listenlatercovers.test.js, lib/plugin-parity-apps.test.js and helper.t hold it.

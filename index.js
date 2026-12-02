@@ -3057,7 +3057,7 @@ let appsEngine = null, appsFor = null;
 function apps() {
   if (!state.lms) return null;
   if (appsFor !== state.lms) {
-    appsEngine = makeApps({ request: (pid, words) => state.lms.request(pid, words), log: log.child("apps"), ...require("./lib/mpphooks").mppHooks({ records: () => index.records, findRecordByName: findAlbumByName }) });   // the MPP's per-plugin hooks
+    appsEngine = makeApps({ request: (pid, words) => state.lms.request(pid, words), log: log.child("apps"), ...require("./lib/mpphooks").mppHooks({ records: () => index.records, findRecordByName: findAlbumByName, cover: (sv, id) => require("./lib/lmshelper").shared().cover(sv, id, (state.players[0] && state.players[0].id) || "") }) });   // the MPP's per-plugin hooks
     appsFor = state.lms;
   }
   return appsEngine;

@@ -10,6 +10,7 @@ use strict;
 use utf8;
 use Encode ();
 use MIME::Base64 ();
+use Time::HiRes ();
 use Plugins::MallardHelper::Albums;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::Search;
@@ -32,6 +33,39 @@ sub _isItems { my $act = shift; $act && ref $act->{cmd} eq 'ARRAY' && $act->{cmd
 sub _section { my $n = Plugins::MallardHelper::JS::num(shift); defined $n && $n == int($n) && $n >= 0 ? $n : -1 }
 
 # --- Listen Later ---
+
+# Covers for saved albums that came with none (item 124; lib/listenlatercovers.js coversMore): each `mpp_cover` row's
+# album asked of its service (ById::cover) after the folder is read — the engine's `more` step. At most 2.5 s for all;
+# a lookup still running goes on, kept for the next visit. A cover found is kept for good, a miss 6 hours.
+use constant COVER_WAIT => 2.5;
+use constant COVER_MISS => 6 * 3600;
+my (%COVER, %COVER_FLYING);
+sub llCoversMore {
+	my ($r, $peek, $cb, $client) = @_;
+	my @todo = grep { ref $_ eq 'HASH' && ref $_->{mpp_cover} eq 'HASH' } @{ ref $r eq 'HASH' && ref $r->{item_loop} eq 'ARRAY' ? $r->{item_loop} : [] };
+	return $cb->($r) unless @todo;
+	my ($left, $done) = (0 + @todo, 0);
+	my $finish = sub { return if $done++; $cb->($r) };
+	my $one = sub { $finish->() if --$left <= 0 };
+	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + COVER_WAIT, sub { $finish->() });
+	for my $it (@todo) {
+		my $c = delete $it->{mpp_cover};
+		my ($service, $id) = (_s($c->{service}), _s($c->{id}));
+		my $k = "$service:$id";
+		my $hit = $COVER{$k};
+		if ($hit && ($hit->[1] || time() - $hit->[0] < COVER_MISS)) { $it->{image} = $hit->[1] if $hit->[1]; $one->(); next }
+		my $got = sub { my $url = shift; $it->{image} = $url if $url; $one->() };
+		if ($COVER_FLYING{$k}) { push @{ $COVER_FLYING{$k} }, $got; next }
+		$COVER_FLYING{$k} = [$got];
+		Plugins::MallardHelper::ById::cover($service, $id, $client, sub {
+			my $u = shift;
+			my $url = defined $u && !ref $u && $u =~ m{^https?://}i ? $u : undef;
+			%COVER = () if keys %COVER > 2000;
+			$COVER{$k} = [ time(), $url ];
+			$_->($url) for @{ delete $COVER_FLYING{$k} || [] };
+		});
+	}
+}
 
 # "Artist – Album (Year)": the artist, and the title with its year off and on (a title of its own can end in a year).
 sub rowNames {
@@ -73,6 +107,10 @@ sub llAsAlbum {
 	my $out = { %$it };
 	if ($n) { $out->{mpp_title} = $n->{titles}[0]; $out->{mpp_subtitle} = $n->{artist} }
 	$out = _bare($out) if _pic($it) =~ $LL_ICON;
+	# no picture (saved before item 110 sent one): its cover is looked for by its album id (item 124, llCoversMore)
+	my ($svc, $id) = _s($it->{extid} // '') =~ /^(qobuz|tidal|wimp):album:([A-Za-z0-9_.-]+)\z/;
+	$out->{mpp_cover} = { service => ($svc eq 'wimp' ? 'tidal' : $svc), id => $id }
+		if defined $svc && !grep { _t($out->{$_}) } qw(image icon icon-id);
 	return $out;
 }
 

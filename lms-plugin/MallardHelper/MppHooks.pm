@@ -23,9 +23,12 @@ sub hooks {
 
 sub reshape {
 	my ($tag, $act, $start, $count) = @_;
-	return Plugins::MallardHelper::MppLater::folders($tag, $act) || Plugins::MallardHelper::MppLater::lists($tag, $act, $start, $count)
+	return _withCovers(Plugins::MallardHelper::MppLater::folders($tag, $act)) || Plugins::MallardHelper::MppLater::lists($tag, $act, $start, $count)
 		|| Plugins::MallardHelper::MppReviews::pfPages($tag, $act, $start, $count) || _withMore(Plugins::MallardHelper::MppReviews::lbfPages($tag, $act, $start, $count));
 }
+
+# Listen Later's folders look for the covers of albums saved with none (item 124; lib/mpphooks.js withCovers).
+sub _withCovers { my $h = shift; return undef unless $h; return { %$h, more => \&Plugins::MallardHelper::MppLater::llCoversMore } }
 
 # LBF's pages look for Created for You's playlist covers after they are read (item 75; lib/mpphooks.js withMore).
 sub _withMore { my $h = shift; return undef unless $h; return { %$h, more => \&Plugins::MallardHelper::MppReviews::lbfMore };

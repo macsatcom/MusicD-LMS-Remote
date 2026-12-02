@@ -154,7 +154,7 @@ sub run {
 				return $done->(undef) unless $g && Plugins::MallardHelper::Apps::isBrowse($g) && Plugins::MallardHelper::Apps::allowedCommand($g->{cmd}, \%appTags);
 				Plugins::MallardHelper::Ask::ask(_client($pid), Plugins::MallardHelper::Apps::commandWords($g, 0, $n), sub { $done->(shift) });
 			};
-			$hook->{more}->($r, $peek, $finish);
+			$hook->{more}->($r, $peek, $finish, _client($pid));   # the player: its account (Listen Later's covers, item 124)
 		});
 	};
 	return $go->() if %appTags;
