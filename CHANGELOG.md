@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Mallard's opening animation is slower (4.5 s): the Lyrion logo shows whole and holds so the word can be
+  read, then runs into the duck. At the end the duck's near half is wiped away softly onto the Mallard waveform, with
+  no cross-faded bars, and the whole thing fades out over the app.
 - Fixed - Listen Later and Home's Listen Later row: albums saved before covers were added (item 110) now show their
   cover too, looked up on Qobuz or TIDAL by the album's id (plugin 1.5.48).
 - Changed - Now playing in the album page's type: the track's name in the serif, the artist in brass, still a link (both

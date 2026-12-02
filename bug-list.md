@@ -1367,3 +1367,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
     (MppLater llCoversMore, plugin 1.5.48) — as the player's account. At most 2.5 s for all, a slower one kept for the
     next visit; a cover found is kept for good, a miss 6 hours. Home's row reads the same folder, so it gets them too.
     lib/listenlatercovers.test.js, lib/plugin-parity-apps.test.js and helper.t hold it.
+125. **The opening animation slower, the word Lyrion readable, a smoother end** (owner, 2 Dec, a screen recording of
+    0.7.0-t594's: "Make the animation a little slower so the word Lyrion can be read. Make the animations smoother towards
+    the end and morph it better"). The 2.5 s animation drew Lyrion's logo at the mark's bar height, wider than the
+    screen, so the word only ever slid past (about 0.4 s); at the end Lyrion's bars and the mark's cross-faded in
+    different places and the duck's near half faded through them (ghosting), and the overlay was then taken away at
+    once. Now 4.5 s: the logo comes up whole at 80% of the screen's width and holds still 1.2 s; it grows to the mark's
+    size as the duck slides in and the word runs into the head; Lyrion's bars dim beside the whole duck; the near half is
+    wiped away left to right with a soft edge that uncovers the mark's waveform behind it (never two sets of bars at
+    once); the line grows from its middle, the tile and the name come up, and the whole fades out over the app. Every
+    movement eases in and out with no jolt. The timeline is core's SplashPlan (SplashPlanTest: the word whole and still
+    over a second on phones and tablets, nothing jumps, never two sets of bars, ends exactly on the mark); Splash.kt only
+    draws it.
