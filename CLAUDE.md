@@ -594,6 +594,12 @@ tags, no automatic releases, no cluttered history.
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
 
+- **Lyrion's settings pages in the apps** (item 93): Lyrion's OWN /slimserver.css, /skin.css and /mobile.css never reach
+  them — the server's proxy never passed them (404) and lms-embed.css is made without them; with Material, skin.css →
+  mods.css makes a page wider than the phone, banded and boxed. Mallard's viewer answers them empty
+  (`shouldInterceptRequest`, core `LmsEmbed.blocked`), the web's frames remove their links (`lms-embed-fix.js`, the same
+  `SHEETS` rule, LmsEmbedTest); a /plugins/ page drops Lyrion's banner (`mallard-plugin-page`).
+
 - **Installing plugins** (`lib/lmsplugins.js`, routes in `lib/lms-settings-routes.js`): LMS has NO command for
   install/update/remove, so the server drives LMS's own `settings/server/plugins.html` (verified against
   `Slim/Web/Settings/Server/Plugins.pm` + `plugins_main.html`): GET and parse it, POST `saveSettings=1`, `rand`,

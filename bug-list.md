@@ -1126,3 +1126,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
     from 1. A merged set's disc is its part's place (the server's and the plugin's albumDetail); a track whose disc isn't
     said is on the one before it. Web `album-discs.js`, Mallard core `AlbumDiscs` (one table, lib/albumdiscs.test.js and
     AlbumDiscsTest). Three columns (no tabs) still list every track: *on dev (testing).*
+93. **Plugin settings pages still don't look as they did with Docker** (owner, 2 Dec, five screenshots: Audioscrobbler,
+    Additional Browse Modes, ListenBrainz Fresh Releases, Listening History, Listen Later — text off the right edge, a
+    dark band behind every setting, Save with the page showing past it, Lyrion's chooser at the top). Item 89 put back
+    Docker's CSS, but the cause was elsewhere: the server's proxy never passed on Lyrion's own /slimserver.css,
+    /skin.css and /mobile.css (404), and our look was made without them; straight from Lyrion they load, and with the
+    Material skin skin.css brings mods.css (a block wider than the phone, dark bands, a scroll box, every font forced).
+    Mallard's viewer now answers those three empty before the first layout (core LmsEmbed.blocked), the web app's frames
+    take their links out (lms-embed-fix.js, the same rule), and a plugin's page loses Lyrion's "Server Settings" banner
+    and chooser (Lyrion's own settings keep it). Seen on a real Lyrion 9.2 with Material in the sandbox: *on dev (testing).*

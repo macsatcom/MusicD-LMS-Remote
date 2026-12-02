@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed: plugin settings pages (Audioscrobbler, Listen Later, Listening History, Fresh Releases, Additional Browse
+  Modes…) look as they did with the Docker server again — the width of the phone, no dark bands, no Lyrion banner on
+  top: Lyrion's own skin sheets are kept out, as the server's proxy kept them out. Mallard in Lyrion 1.5.12 (item 93).
 - Added: a Discs tab on the album page of a set of discs — Disc 1, Disc 2… each with its own tracks, numbered from 1;
   Tracks still lists them all. A set Mallard merged by itself counts each part as a disc. Mallard in Lyrion 1.5.11
   (item 91).

@@ -107,6 +107,13 @@ internal fun LmsPage(path: String?, title: String, client: () -> ServerClient?, 
                         return true
                     }
                     override fun onPageStarted(view: WebView, u: String?, favicon: Bitmap?) { loading = true }
+                    // Lyrion's own three sheets answered empty, before the page's first layout, as the server's proxy left
+                    // them out (core LmsEmbed.blocked): with Material's skin.css a page is wider than the phone and banded.
+                    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
+                        val u = request.url
+                        if (base.isEmpty() || !u.toString().startsWith(base) || !com.musicd.mallard.client.LmsEmbed.blocked(u.path)) return null
+                        return android.webkit.WebResourceResponse("text/css", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+                    }
                     override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: android.webkit.WebResourceResponse) {
                         if (request.isForMainFrame && response.statusCode == 403) { away = true; loading = false }
                     }
