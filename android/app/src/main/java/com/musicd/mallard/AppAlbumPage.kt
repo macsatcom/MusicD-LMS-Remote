@@ -89,7 +89,7 @@ internal object AppAlbumOpen {
 @Composable
 internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit,
                           load: (suspend (ServerClient) -> AppMenu)? = null, extra: (@Composable () -> Unit)? = null,
-                          libraryRef: Map<String, String>? = com.musicd.mallard.client.ServiceLibraryRef.app(row)) {
+                          libraryRef: Map<String, String>? = com.musicd.mallard.client.ServiceLibraryRef.app(row), onArtist: ((String) -> Unit)? = null) {
     var tracks by remember(row.go) { mutableStateOf<AppMenu?>(null) }
     var failed by remember(row.go) { mutableStateOf<String?>(null) }
     LaunchedEffect(row.go, zone) {
@@ -155,7 +155,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         Row(Modifier.fillMaxSize().padding(horizontal = cols.edge.dp), horizontalArrangement = Arrangement.spacedBy(cols.gap.dp)) {
             LazyColumn(Modifier.width(cols.left.dp).fillMaxHeight(), contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
                 item { Sleeve(cover, cols.left.dp, 3.dp, row.covers, client) }
-                item { Head(row, centred = false) }
+                item { Head(row, centred = false, onArtist) }
                 item { Buttons(row, onAct, onMore, heart, svcWords, onService, later) }
                 extra?.let { e -> item { e() } }
             }
@@ -177,7 +177,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         val held = rememberHeldTabs(listState, topPx)
         LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = listState, contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
             item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Sleeve(cover, sleeve, 10.dp, row.covers, client) } }
-            item { Head(row, centred = true) }
+            item { Head(row, centred = true, onArtist) }
             item { Buttons(row, onAct, onMore, heart, svcWords, onService, later) }
             extra?.let { e -> item { e() } }
             // Tracks | About, held at the top as the page scrolls, as the library album page's (AlbumScreen)
@@ -211,13 +211,15 @@ private fun Sleeve(cover: ImageBitmap?, size: Dp, round: Dp, covers: List<String
 
 /** Its year, its title in Young Serif, its artist: centred on a phone, at the column's left in the three columns. */
 @Composable
-private fun Head(row: AppRow, centred: Boolean) {
+private fun Head(row: AppRow, centred: Boolean, onArtist: ((String) -> Unit)? = null) {
     val align = if (centred) TextAlign.Center else TextAlign.Start
     Column(Modifier.fillMaxWidth()) {
         row.year?.let { Text(it.toString(), Modifier.fillMaxWidth().padding(top = 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 19.sp, textAlign = align) }
         Text(row.title, Modifier.fillMaxWidth().padding(top = if (row.year == null) 18.dp else 10.dp), fontFamily = youngSerif, fontSize = 30.sp, lineHeight = 34.sp,
             color = paletteColor(Palette.MODAL_TEXT), maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = align)
-        row.subtitle?.let { Text(it, Modifier.fillMaxWidth().padding(top = 6.dp), color = if (centred) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+        // the artist line opens Mallard's artist page for its first artist (item 102: in place of the plugin's "Artist: …" row)
+        val lead = row.aboutArtist?.replace(Regex("\\s*\\(\\d{4}\\)\\s*$"), "")?.let { com.musicd.mallard.client.Artists.lead(it) }?.takeIf { it.isNotEmpty() }
+        row.subtitle?.let { Text(it, Modifier.fillMaxWidth().then(if (onArtist != null && lead != null) Modifier.clickable { onArtist(lead) } else Modifier).padding(top = 6.dp), color = if (centred) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 17.sp, fontWeight = if (centred) FontWeight.W600 else FontWeight.W400, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = align) }
     }
 }
@@ -231,12 +233,12 @@ private fun Buttons(row: AppRow, onAct: (String?, String?) -> Unit, onMore: (Str
         heart()
         BrassPill("Play Now", Modifier.weight(1f)) { onAct(row.play ?: row.add, "Playing") }
         if (row.add != null) BrassPill("Queue", Modifier.weight(1f)) { onAct(row.add, "Added to the queue") }
-        if (row.insert != null || row.more != null || serviceWords != null || later != null) Box {
+        if (row.insert != null || (row.more != null && !row.streamingAlbum) || serviceWords != null || later != null) Box {
             Box(Modifier.size(40.dp, 42.dp).clip(RoundedCornerShape(999.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(999.dp)).clickable { open = true },
                 contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.np_more), contentDescription = "More actions", tint = paletteColor(Palette.MODAL_TEXT), modifier = Modifier.size(22.dp))
             }
-            RowMenu(row.copy(play = null, add = null), open, { open = false }, onAct, onMore, serviceWords, onService, later)
+            RowMenu(row.copy(play = null, add = null, more = if (row.streamingAlbum) null else row.more), open, { open = false }, onAct, onMore, serviceWords, onService, later)
         }
     }
 }

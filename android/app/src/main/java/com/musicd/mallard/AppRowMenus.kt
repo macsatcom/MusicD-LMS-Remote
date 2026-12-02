@@ -49,7 +49,7 @@ internal fun AppRow.hasMenu() = play != null || add != null || insert != null ||
 internal fun AppAlbumTile(row: AppRow, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, onTap: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit,
                           later: ((String) -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
-    val menu = row.hasMenu() || later != null
+    val menu = (if (row.streamingAlbum) row.copy(more = null) else row).hasMenu() || later != null
     Box {
         AlbumTile(AlbumSummary(row.albumOffset ?: -1L, row.title, row.subtitle.orEmpty(), row.imageKey, null, null, null, null), prefs, coverPx, client,
             onLongPress = { if (menu) open = true }, onOpen = { if (row.tap != null) onTap() else if (menu) open = true })
@@ -57,6 +57,6 @@ internal fun AppAlbumTile(row: AppRow, prefs: WallPrefs, coverPx: Int, client: (
             .clickable { open = true }, contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.np_more), contentDescription = "More", tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp))
         }
-        RowMenu(row, open, { open = false }, onAct, onMore, later = later)
+        RowMenu(if (row.streamingAlbum) row.copy(more = null) else row, open, { open = false }, onAct, onMore, later = later)
     }
 }

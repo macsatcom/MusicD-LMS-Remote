@@ -44,4 +44,13 @@ class AppSearchTest {
         assertEquals(listOf("Everything", "Albums"), h.folders.map { it.title })
         assertEquals(false, AppSearchHit.parse(JSONObject("""{"tag":"q","name":"Q","menu":{"rows":[{"kind":"node","title":"X","go":"x"}]},"artists":{"title":null,"go":null,"rows":[{"kind":"node","title":"A","go":"a"}]}}"""))!!.empty)
     }
+
+    @Test fun `a Qobuz or TIDAL album offers no plugin More, any other plugin's album does (item 102)`() {
+        val base = AppRow("playable", "Album", "Artist", null, null, go = "g", more = "m", albumPage = true)
+        assertEquals(true, base.copy(service = "qobuz").streamingAlbum)
+        assertEquals(true, base.copy(url = "tidal://album:1").streamingAlbum)
+        assertEquals(true, base.copy(url = "WIMP://album:1").streamingAlbum)
+        assertEquals(false, base.streamingAlbum)
+        assertEquals(false, base.copy(service = "qobuz", albumPage = false).streamingAlbum)
+    }
 }

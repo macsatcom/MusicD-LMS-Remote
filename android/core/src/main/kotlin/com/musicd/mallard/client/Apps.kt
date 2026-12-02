@@ -68,6 +68,9 @@ data class AppRow(
         playlist), and then no About. The web's app-album.js aboutArtist is the same rule. */
     val aboutArtist: String? get() = if (covers.size > 1) null   // a playlist with its albums' covers: its second line isn't an artist
         else subtitle?.substringBefore(" \u00b7 ")?.trim()?.takeIf { it.isNotEmpty() }
+    /** A Qobuz or TIDAL album (owner, 2 Dec, item 102): its plugin's own More (album info, a second Add to favourites, the artist)
+     *  isn't offered — Mallard's ⊕ and its artist link do the same. The web's apps-browser.js streamingAlbum is the same rule. */
+    val streamingAlbum: Boolean get() = albumPage && (service == "qobuz" || service == "tidal" || Regex("^(tidal|wimp|qobuz)://", RegexOption.IGNORE_CASE).containsMatchIn(url.orEmpty()))
     /** What a tap does: "album" (Mallard's own album page), "play", "open", "search", "choose", "link", or nothing. */
     val tap: String? get() = if (albumOffset != null) "album" else if (albumPage && go != null) "album-page" else when (kind) {
         "node" -> "open"

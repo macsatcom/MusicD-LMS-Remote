@@ -286,13 +286,15 @@
     return t;
   }
 
+  /** A Qobuz or TIDAL album: its plugin's own More (album info, a second Add to favourites) isn't offered (item 102; Mallard's AppRow.streamingAlbum). @param {any} r */
+  const streamingAlbum = (r) => !!r.album_page && (r.service === "qobuz" || r.service === "tidal" || /^(tidal|wimp|qobuz):\/\//i.test(String(r.url || "")));
   /** A row's menu: Play now, Play next, Add to queue, the plugin's own More. @param {any} r */
   function menuItems(r) {
     const items = [];
     if (r.play) items.push({ label: "Play now", act: () => act(r.play, "Playing") });
     if (r.insert) items.push({ label: "Play next", act: () => act(r.insert, "Playing next") });
     if (r.add) items.push({ label: "Add to queue", act: () => act(r.add, "Added to the queue") });
-    if (r.more) items.push({ label: "More…", act: () => push(r.title, r.more) });
+    if (r.more && !streamingAlbum(r)) items.push({ label: "More…", act: () => push(r.title, r.more) });
     return r.album_page && window.__laterForApp ? items.concat(window.__laterForApp(r)) : items;   // an album the library hasn't: Listen Later (item 100)
   }
 

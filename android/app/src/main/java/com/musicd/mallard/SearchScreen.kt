@@ -331,7 +331,7 @@ internal fun SearchScreen(prefs: WallPrefs, zoneId: String, client: () -> Server
                 }
             }
         }
-        if (open != null) { AppAlbumPage(open, zone, client, onAct = ::act, onMore = { t -> onPage("app-page", open.title + "\n" + t) }); WallBack { albumRow = null } }
+        if (open != null) { AppAlbumPage(open, zone, client, onAct = ::act, onMore = { t -> onPage("app-page", open.title + "\n" + t) }, onArtist = { n -> onPage("artist", n) }); WallBack { albumRow = null } }
         // the count, and the apps still asked, under the field (item 99: a service's answer can take seconds)
         val searching = SearchKept.asking.toList().takeIf { it.isNotEmpty() && q.isNotEmpty() }?.let { "Searching " + it.joinToString(", ") + "…" }
         if (open == null) FieldBar(Modifier.onSizeChanged { with(density) { barTop = it.height.toDp() + 15.dp } }, SearchKept.typed, listOfNotNull(SearchKept.status.ifEmpty { null }, searching).joinToString(" · "), onTyped = { SearchKept.typed = it }, onTyping = { typing = it }, onSearch = { keyboard?.hide() },
