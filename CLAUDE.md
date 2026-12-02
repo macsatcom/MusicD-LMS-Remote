@@ -89,7 +89,7 @@ tags, no automatic releases, no cluttered history.
   gates`: file length, `@ts-check` + `tsc`, ESLint) and the whole suite. The
   pre-commit hook (`.githooks/`, enabled by the SessionStart hook in
   `.claude/settings.json`) runs the gates; CI (`ci.yml`) runs all of it on
-  every push and PR, and the release and the `:dev` image wait for it. Never
+  every push and PR, and the release waits for it. Never
   `--no-verify`, never a hook or workflow edit that skips a gate. First run in
   a fresh checkout: `npm install && npm run tools`.
 - **Baselines only shrink.** A file in `tools/quality/allowance.json`, or
