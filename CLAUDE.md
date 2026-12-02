@@ -1489,6 +1489,9 @@ tags, no automatic releases, no cluttered history.
   row (--mt-gap 0, still lifted by the base rule's one `bottom`: no inset in that file — lib/safearea.test.js reads it),
   its kicker "ROOM · FORMAT" from `mt-kicker.js` (= core formatWord); the bottom row stays over the album page and Now
   playing (touch-nav.js leaves the page on a tap). The floating pill below is the other palettes' and the desktop's.
+  Walls there: #album-count is written again as #wall-head (wall-head.js, a 24 serif heading at the page's head), the
+  Library's controls are fixed pills at the top right (top = --topbar-h − 52, level with the 40 disc) and the bottom
+  row's Search opens the Library's name filter. A screen with its own heading row (#content-count, #labels-bar) hides it.
 - THE TRANSPORT IS A FLOATING PILL (v1.0.84). LIFT OR PAD, NEVER BOTH: its
   `bottom` carries `env(safe-area-inset-bottom)`, which moves the whole pill
   clear of the home indicator; the old full-bleed bar padded instead, and doing

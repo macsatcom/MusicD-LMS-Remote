@@ -1119,8 +1119,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     mini transport is a solid docked bar where the web page floats a pill; the app's Library Focus and Sort are pills
     at the top right where the web page has text on the left.
     Part 1 (2 Dec): the docked mini player with its kicker, the bottom row kept on the album page and Now playing,
-    Now playing's spacing (`public/touch-layout.css`, `mt-kicker.js`). Next: Library pills + serif headings (walls,
-    artist), Home spacing, Search field, side menu.
+    Now playing's spacing (`public/touch-layout.css`, `mt-kicker.js`). Part 2: Library pills + name filter, serif
+    headings on walls and the artist page (`wall-head.js`), Home spacing, Search field size, side menu close. Next:
+    Search as its own screen, the artist page's hero (portrait, Play/Shuffle, tabs), Rescan's Lyrion sub-line.
 87. **Settings → Artwork & metadata is obsolete** (owner, 2 Dec, two screenshots: the FanArt.tv key "Couldn't save: Not
     kept in Lyrion"): the Discogs and FanArt.tv keys went with the server (Mallard in Lyrion doesn't use them), so the
     page is gone from both apps; Review on the share card moved to Appearance, and Mallard's Appearance lost its

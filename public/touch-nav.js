@@ -61,6 +61,14 @@
   window.__openSearch = openSearch;   // a plugin's own Search row opens this one search (apps-browser.js, item 55)
   on("tnav-search", (e) => {
     e.stopPropagation();   // the page closes its search on a tap outside it: this one opens it
+    // On the Library in the Mallard theme the glass opens the Library's own name filter across the top, as Mallard's
+    // does (touch-layout.css; its magnifier in the controls row is out of sight there).
+    if (shown(lib) && root.dataset.palette === "hifi") {
+      const wrap = lib.querySelector(".lib-filter-wrap"), input = lib.querySelector(".lib-filter-input");
+      if (wrap && wrap.classList.contains("is-open")) { if (input instanceof HTMLElement) input.focus(); }
+      else { const btn = lib.querySelector(".lib-filter-btn"); if (btn instanceof HTMLElement) btn.click(); }
+      return;
+    }
     if (root.classList.contains("tn-search")) { const f = field(); if (f) f.focus(); } else openSearch();
   });
   const clearBtn = byId("search-clear");

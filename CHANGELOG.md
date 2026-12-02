@@ -7,6 +7,11 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed: the web page on a phone or a tablet, in the Mallard theme, draws every wall as Mallard does — the screen's
+  name as a large serif heading at the top of the page ("Library · 1,234 albums", an artist's "3 albums · Name"), the
+  bar keeping only its back button; the Library's Focus and Sort are brass pills at the top right, and the bottom row's
+  Search there opens the "Starts with…" filter across the top. Home's rows sit closer, as Mallard's; the side menu has
+  no close button and the search field is Mallard's size. Mallard in Lyrion 1.5.19 (item 86, part 2).
 - Changed: the web page on a phone or a tablet, in the Mallard theme, draws the mini player as Mallard does — a solid
   bar docked on the bottom row, the meter along its top, a bigger cover and buttons, and the room and the format above
   the title ("KITCHEN · FLAC 24/96"). The bottom row stays on an album's page and on Now playing, as in Mallard (a tap

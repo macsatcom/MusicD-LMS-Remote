@@ -14,6 +14,12 @@
  * is root-level (z 69) and the album page lives inside .app, so the page keeps room for the row (and the mini player)
  * at its foot. The open side menu still puts the row away (body.menu-open, CLAUDE.md: no z-index can put the menu over it).
  *
+ * EVERY WALL WEARS MALLARD'S HEADING (WallGrid.kt WallHead): the top bar's words (#album-count) as a 24 serif heading at the
+ * head of the page (wall-head.js), not in the bar, which keeps only its disc and loses its rule. THE LIBRARY'S FOCUS AND
+ * SORT are brass pills at the top right, level with the disc (LibrarySheets.kt LibraryPills): "Focus" (its count
+ * inverted), "Sort ⌄"; the bottom row's Search there opens the name filter across the top (touch-nav.js), Mallard's
+ * NameFilter. Focus stays the first control and Sort the second (anything that picks them by place).
+ *
  * NO TOP INSET anywhere in this file: the modal family must never carry one (lib/safearea.test.js reads this file too).
  */
 @media (hover: none), (pointer: coarse) {
@@ -46,6 +52,76 @@
   [data-palette="hifi"] .mt-title { font-size: 17px; line-height: 23.2px; }
   [data-palette="hifi"] .mt-artist { font-size: 14px; line-height: 19.1px; }
 
+  /* The heading over a wall, and the bar without its words or its rule. */
+  html[data-palette="hifi"]:not(.tn-home) .wall-head:not(:empty) {
+    display: block; margin: 0 0 14px; color: var(--text);
+    font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 28.8px; letter-spacing: .01em;
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-palette="hifi"] .topbar #album-count { display: none; }
+  /* A screen with a heading row of its own keeps that one (an artist's page, the labels' bar). */
+  html[data-palette="hifi"] #content-count:not(.hidden) ~ #wall-head,
+  html[data-palette="hifi"] #labels-bar:not(.hidden) ~ #wall-head { display: none; }
+  /* An artist's page says its count in its own row (#content-count): the same heading. */
+  html[data-palette="hifi"] .content-count { padding: 0 0 14px; }
+  html[data-palette="hifi"] .content-count .count-text {
+    color: var(--text); font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 28.8px;
+    letter-spacing: .01em; font-variant-numeric: tabular-nums;
+  }
+  html[data-palette="hifi"] .topbar { border-bottom-color: transparent; }
+  [data-palette="hifi"] .album-grid { gap: 12px 8px; }
+
+  /* The Library's pills, level with the bar's 40 disc (the bar is 12 + its row + 12; the disc sits 52 above its foot). */
+  html[data-palette="hifi"] .library-controls {
+    position: fixed; z-index: 21; top: calc(var(--topbar-h) - 52px); right: 14px;
+    height: 40px; margin: 0; padding: 0; border: 0; gap: 8px; justify-content: flex-end;
+  }
+  html[data-palette="hifi"] .library-controls .lib-ctl-focus,
+  html[data-palette="hifi"] .library-controls .lib-ctl-sort {
+    height: 32px; min-height: 32px; padding: 0 11px; gap: 5px; border-radius: 999px;
+    background: var(--accent); color: var(--on-accent); font-size: 12.5px; font-weight: 600;
+  }
+  html[data-palette="hifi"] .library-controls .lib-ctl-focus .lib-ctl-text { color: var(--on-accent); }
+  html[data-palette="hifi"] .library-controls .lib-ctl-chevron,
+  html[data-palette="hifi"] .library-controls .lib-ctl-sort .lib-ctl-text,
+  html[data-palette="hifi"] .library-controls .lib-ctl-arrow { display: none; }
+  html[data-palette="hifi"] .library-controls .lib-ctl-sort::before { content: "Sort"; }
+  html[data-palette="hifi"] .library-controls .lib-ctl-caret { color: var(--on-accent); font-size: 13px; }
+  html[data-palette="hifi"] .library-controls .lib-ctl-badge {
+    min-width: 16px; height: 16px; line-height: 16px; padding: 0 5px;
+    background: var(--on-accent); color: var(--accent); font-size: 10.5px;
+  }
+  /* The name filter (Mallard's NameFilter): out of sight until the bottom row's Search opens it, then a 40 pill field
+     from the disc's right to the edge, the pills put away; its button the 28 clear disc at the end. */
+  html[data-palette="hifi"] .library-controls .lib-filter-wrap { display: none; }
+  html[data-palette="hifi"] .library-controls.is-filtering { left: 64px; }
+  html[data-palette="hifi"] .library-controls.is-filtering > .lib-ctl-focus,
+  html[data-palette="hifi"] .library-controls.is-filtering > .lib-ctl-sort { display: none; }
+  html[data-palette="hifi"] .library-controls .lib-filter-wrap.is-open {
+    display: flex; flex: 1 1 auto; position: relative; height: 40px; margin: 0;
+  }
+  html[data-palette="hifi"] .library-controls .lib-filter-wrap.is-open .lib-filter-input {
+    flex: 1 1 auto; width: auto; height: 40px; box-sizing: border-box; padding: 0 44px 0 16px; border-radius: 999px;
+    background: var(--bg-elev); border: 1px solid var(--border); font-size: 15px;
+  }
+  html[data-palette="hifi"] .library-controls .lib-filter-wrap.is-open .lib-filter-btn {
+    order: 2; position: absolute; right: 6px; top: 6px; width: 28px; height: 28px; min-height: 28px; padding: 0;
+    justify-content: center; border-radius: 50%; background: var(--accent); color: var(--on-accent);
+  }
+  html[data-palette="hifi"] .library-controls .lib-filter-wrap.is-open .lib-filter-btn svg { display: none; }
+  html[data-palette="hifi"] .library-controls .lib-filter-wrap.is-open .lib-filter-btn::before { content: "\2715"; font-size: 13px; }
+
+  /* Home's rows as HomeScreen.kt spaces them: a heading, 14, the tiles, 20 to the next heading. */
+  [data-palette="hifi"] .home-section { margin-bottom: 20px; }
+  [data-palette="hifi"] .home-carousel { padding-bottom: 0; }
+  [data-palette="hifi"] .home-today { margin-bottom: 20px; }
+
+  /* The side menu has no close button in Mallard (MenuDrawer.kt): the scrim and the row's Menu close it. */
+  [data-palette="hifi"] .menu-head .icon-btn[data-menu-close] { display: none; }
+  /* The search field as Mallard's FieldBar: 40 high on the raised ground, a 28 clear disc. */
+  [data-palette="hifi"] .search-box { height: 40px; box-sizing: border-box; padding: 0 6px 0 14px; background: var(--bg-elev); }
+  [data-palette="hifi"] .search-clear { width: 28px; height: 28px; }
+
   /* The page's foot keeps room for the bar and the row (Mallard's grids: 164). */
   [data-palette="hifi"] main { padding-bottom: calc(164px + env(safe-area-inset-bottom)); }
   /* An album's page: its foot clear of the bar and the row (Mallard's AlbumScreen: 176). */
@@ -60,3 +136,4 @@
     padding-bottom: calc(var(--tnav-h) + 14px + env(safe-area-inset-bottom));
   }
 }
+.wall-head { display: none; }
