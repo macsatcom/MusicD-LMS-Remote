@@ -43,12 +43,10 @@ tags, no automatic releases, no cluttered history.
   version on `main` is invisible to every install until it is marked — if the
   workflow fails, fix it and re-run it.
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
-  publishes the server image `:dev` + `:<test version>` (`server-dev.yml`;
-  `tools/test-version.js` gives e.g. `1.0.87-t3`) and Mallard's
-  `mallard-test.apk` on the rolling `mallard-test` PRE-release (`mallard.yml`,
-  `0.4.0-tN`). Neither is ever "latest". A `:dev` server knows it is one
-  (`APP_CHANNEL=dev`, `lib/build.js`) and its updater says "pull :dev again"
-  instead of offering a release.
+  publishes Mallard's `mallard-test.apk` on the rolling `mallard-test`
+  PRE-release (`mallard.yml`, `0.7.0-tN`) and, when the plugin changed, the
+  plugin at its own version on `mallard-helper-test` (`helper-test.yml`).
+  Neither is ever "latest". No Docker image is built any more (owner, 2 Dec).
 
 ## 3. Commits and pull requests
 
@@ -67,9 +65,9 @@ tags, no automatic releases, no cluttered history.
    goes in CHANGELOG.md under `## Unreleased`.
 3. The owner updates from `dev`. After every merge, tell them how, with both
    links:
-   - server: `docker pull ghcr.io/meltface-80/musicd-lms-remote:dev`, then
-     recreate the container (`docker compose up -d`, or `docker rm -f` and the
-     same `docker run` with `:dev`), and say which test version it is;
+   - the plugin (when it changed): Lyrion's test repository
+     https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml,
+     and which version it is;
    - Mallard: https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-test/mallard-test.apk
      (page: https://github.com/meltface-80/MusicD-LMS-Remote/releases/tag/mallard-test).
    Check that both workflows actually published before saying so.
