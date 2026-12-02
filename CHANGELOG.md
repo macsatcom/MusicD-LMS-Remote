@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added: sort the Library by Release date — the day each album came out, found on MusicBrainz in the background (by
+  the album's MusicBrainz id; an album without one sorts by its year); the album page and the share card say the day.
+  Mallard in Lyrion 1.5.15 (item 85).
 - Added: a Channels group in the Library's Focus (Mono, Stereo, 5.1…), from each album's first track as its format is;
   the Shelf's Formats tiles tell multichannel albums apart. Mallard in Lyrion 1.5.14 (item 84).
 - Added: Settings → Appearance → Under album tiles — the line under every album's title says the artist (as before),

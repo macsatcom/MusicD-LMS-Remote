@@ -118,6 +118,7 @@ sub _finish {
 		Plugins::MallardHelper::Rows::stampFacts($ix->{records}, $facts);
 		my ($versions) = Plugins::MallardHelper::Store::doc('album-versions');
 		Plugins::MallardHelper::Layers::applyVersions($ix, $versions || {});
+		Plugins::MallardHelper::ReleaseDates::stampFromStore($ix->{records});   # the day each came out, as found (item 85)
 		$ix;
 	};
 	if ($built) { $built->{builtAt} = int(Time::HiRes::time() * 1000); $index = $built; $sig = $want; $log->info('mallard index: ' . (0 + @{ $built->{records} }) . ' albums') if $log }
@@ -129,7 +130,8 @@ sub _finish {
 	my @w = splice @waiters;
 	$_->($index) for @w;
 	Plugins::MallardHelper::ArtStore::sweep($index->{records}) if $index && $built;   # covers for albums with none, in the background
-	Plugins::MallardHelper::LabelScan::start() if $index && $built;   # labels for albums with none (only while Labels is on and no server finds them)
+	Plugins::MallardHelper::LabelScan::start() if $index && $built;
+	Plugins::MallardHelper::ReleaseDates::start($index->{records}) if $index && $built;   # release dates not asked yet (item 85)   # labels for albums with none (only while Labels is on and no server finds them)
 }
 
 1;

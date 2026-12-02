@@ -90,6 +90,7 @@ data class LibraryView(
             Sort("artist", "Artist", "asc", "A → Z", "Z → A"),
             Sort("genre", "Genre", "asc", "A → Z", "Z → A"),
             Sort("year", "Release year", "desc", "Oldest first", "Newest first", "undated albums last"),
+            Sort("released", "Release date", "desc", "Oldest first", "Newest first", "the day it came out, from MusicBrainz (else its year); undated albums last"),   // item 85
             Sort("added", "Date added", "desc", "Oldest first", "Newest first", "when LMS first added the album's tracks"),
             Sort("plays", "Most played", "desc", "Least played first", "Most played first", "from about 13 months of plays this server has seen"),
             Sort("lastplayed", "Last played", "desc", "Longest ago first", "Most recent first", "from about 13 months of plays this server has seen"),

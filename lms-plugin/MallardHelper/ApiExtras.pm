@@ -86,7 +86,7 @@ sub _route {
 				description => ($review ? $review->{text} : undef), descriptionSource => ($review ? $review->{attribution} : undef),
 				year => $year, label => $label, url => ($pf ? $pf->{url} : undef), source => ($pf ? 'Pitchfork' : undef),
 				score => ($pf ? $pf->{score} : undef), isBestNewMusic => ($pf ? $pf->{isBestNewMusic} : \0) } : undef;
-			$done->(200, { year => $year, album => $album, artist => undef, card => { review => Plugins::MallardHelper::ApiSettings::_review() } });
+			$done->(200, { year => $year, release_date => ($rec && $rec->{released}) || undef, album => $album, artist => undef, card => { review => Plugins::MallardHelper::ApiSettings::_review() } });
 		};
 		Plugins::MallardHelper::Pitchfork::lookup($title, $artist, sub { $got{pf} = shift; $both->() });
 		_deadline(15, sub { albumReview({ albumId => ($rec ? $rec->{id} : undef), title => $title, artist => $artist }, shift) }, sub { $got{review} = shift; $both->() });

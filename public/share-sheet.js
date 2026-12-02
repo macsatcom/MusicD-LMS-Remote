@@ -53,7 +53,8 @@
   function cardFields(j) {
     const f = { releaseRaw: "", review: "", reviewSource: "", score: null, bestNewMusic: false };
     const a = j && j.album;
-    if (j && j.year != null) f.releaseRaw = String(j.year);
+    if (j && j.release_date) f.releaseRaw = String(j.release_date);   // the day it came out (item 85), else its year
+    else if (j && j.year != null) f.releaseRaw = String(j.year);
     else if (a && a.year != null) f.releaseRaw = String(a.year);
     if (a && a.score != null) f.score = a.score;
     if (a && a.isBestNewMusic) f.bestNewMusic = true;

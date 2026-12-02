@@ -13,11 +13,12 @@ use POSIX qw(floor);
 use Plugins::MallardHelper::Fold;
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Albums;
+use Plugins::MallardHelper::ReleaseDates;
 
 # JavaScript's localeCompare (ICU's root order: punctuation and spaces count, then digits, then letters, case after).
 sub localeCmp { Plugins::MallardHelper::Fold::cmpLocale($_[0] // '', $_[1] // '') }
 
-my %SORTS = map { $_ => 1 } qw(album artist year genre added plays lastplayed random);
+my %SORTS = map { $_ => 1 } qw(album artist year released genre added plays lastplayed random);   # released: item 85
 my @ADDED = ([7, 'Week'], [30, 'Month'], [90, '3 months'], [365, 'Year']);
 my %SRC = (local => 'Local files', qobuz => 'Qobuz', tidal => 'TIDAL');
 use constant MONTH_MS => 30 * 24 * 60 * 60 * 1000;
@@ -127,6 +128,7 @@ sub libraryView {
 		artist => sub { $_[0]{sortArtist} cmp $_[1]{sortArtist} || $byTitle->(@_) },
 		genre => sub { localeCmp(lc($_[0]{genre} // ''), lc($_[1]{genre} // '')) || $byTitle->(@_) },
 		year => sub { ($_[0]{year} <=> $_[1]{year}) || $byTitle->(@_) },
+		released => sub { (Plugins::MallardHelper::ReleaseDates::sortKey($_[0]) cmp Plugins::MallardHelper::ReleaseDates::sortKey($_[1])) || $byTitle->(@_) },
 		added => sub { ($_[0]{addedAt} <=> $_[1]{addedAt}) || $byTitle->(@_) },
 		plays => sub { (($statOf->($_[0])->{count} || 0) <=> ($statOf->($_[1])->{count} || 0)) || $byTitle->(@_) },
 		lastplayed => sub { (($statOf->($_[0])->{lastTs} || 0) <=> ($statOf->($_[1])->{lastTs} || 0)) || $byTitle->(@_) },
@@ -138,11 +140,12 @@ sub libraryView {
 	if ($sort eq 'random') { my %k = map { ($_ => seededRank($_->{nTitle} . $_->{nArtist}, $seed)) } @list; $cmp = sub { $k{ $_[0] } <=> $k{ $_[1] } } }
 	if ($sort eq 'genre') { my %k = map { ($_ => Plugins::MallardHelper::Fold::localeKey(lc($_->{genre} // ''))) } @list; $cmp = sub { $k{ $_[0] } cmp $k{ $_[1] } || $byTitle->(@_) } }
 	my @out;
-	if ($sort eq 'year' || $sort eq 'added') {
+	if ($sort eq 'year' || $sort eq 'added' || $sort eq 'released') {
 		my $key = $sort eq 'year' ? 'year' : 'addedAt';
-		my @known = sort { $cmp->($a, $b) } grep { defined $_->{$key} } @list;
+		my $has = $sort eq 'released' ? sub { defined Plugins::MallardHelper::ReleaseDates::sortKey($_[0]) } : sub { defined $_[0]{$key} };
+		my @known = sort { $cmp->($a, $b) } grep { $has->($_) } @list;
 		@known = reverse @known if $desc;
-		@out = (@known, sort { $byTitle->($a, $b) } grep { !defined $_->{$key} } @list);
+		@out = (@known, sort { $byTitle->($a, $b) } grep { !$has->($_) } @list);
 	} else {
 		@out = sort { $cmp->($a, $b) } @list;
 		@out = reverse @out if $desc;

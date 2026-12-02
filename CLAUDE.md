@@ -1832,6 +1832,12 @@ tags, no automatic releases, no cluttered history.
   the added-times cache marks `withChannels`, so an older one re-sweeps. Every FACET_IDS list (lib/liveplaylists.js,
   LivePlaylists.pm, app.js LIB_FACET_IDS, Mallard LibraryView) must be kept in step or a saved playlist silently drops
   the new rules.
+- RELEASE DATES (item 85; `lib/releasedates.js` = `ReleaseDates.pm`): asked of MusicBrainz by the album's RELEASE id
+  (LMS tag M), one album at a time through the ONE gate (never all queued: the gate is shared with screens); the release
+  group's first-release-date, else the release's own date; kept by release id for good ("" = none; a failure is not kept,
+  five in a row end a pass) in data/cache/release-dates.json (server) or the plugin-only store doc `release-dates` (the
+  plugin looks only while no server mirrors). Records carry `released`; the "released" sort orders by `sortKey` (the date,
+  else the year, else held out); albumDetail `released`, extras `release_date`.
 - SMART PICKS (v1.0.63) is six albums a day by artists NOT in the library:
   five "adjacent" from the neighbourhood it lives in, one "stretch" from a
   genre it barely touches. `lib/smartpickalgo.js` holds the CHOOSING as pure

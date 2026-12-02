@@ -1099,7 +1099,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
     tiles now say Multichannel (and a stereo DSD album "DSD64 2CH", Mandarin's words): *on dev (testing).*
 85. **[16] Sort by release date, the exact date** (day/month/year), newest or oldest first. Lyrion keeps a year only, and
     Music & Artist Information has no release date (its album menu is the review and the cover); the date can come from
-    MusicBrainz by the album's release id (Lyrion's tag M), through the one MusicBrainz gate.
+    MusicBrainz by the album's release id (Lyrion's tag M), through the one MusicBrainz gate. Done: each album's date is asked of MusicBrainz by
+    its release id in the background (the server's lib/releasedates.js, the plugin's ReleaseDates.pm, one gate, one album
+    at a time) — the album's FIRST release date (its release group's), else that release's own — and kept for good by
+    release id; the Library sorts by Release date (both apps; an album with no date sorts by its year, with neither last)
+    and the album page says the day (web facts line, Mallard's date line, the share card): *on dev (testing).*
 86. **[17] The web page on phones and tablets matches the app, screen by screen** (desktops later): e.g. the app's
     mini transport is a solid docked bar where the web page floats a pill; the app's Library Focus and Sort are pills
     at the top right where the web page has text on the left.

@@ -538,7 +538,7 @@ async function buildIndex() {
   // whole track table, so it runs in the BACKGROUND and patches records in
   // place — the Library is usable immediately and simply lacks that one sort
   // until it lands. Cached with the index so a restart doesn't repeat it.
-  applyAddedTimes(sig, rows.length);
+  applyAddedTimes(sig, rows.length); require("./lib/releasedates").shared({ dataDir: DATA_DIR, log: log.child("released"), records: () => index.records, changed: () => { index.builtAt = Date.now(); libraryViewCache.clear(); } }).onIndex();   // the day each came out (item 85)
   if (DEBUG) console.log("[index] built", index.records.length, "albums" + (fromCache ? " (from cache)" : ""));
   // Background sweep: fetch + store covers for local albums that still have
   // none. Best-effort, rate-limited (MusicBrainz), mutates records in place so
@@ -2437,7 +2437,7 @@ app.get("/api/album/extras", async (req, res) => {
         isBestNewMusic: pitchfork ? pitchfork.isBestNewMusic : false
       };
     }
-    res.json({ year, album, artist: null, card: shareCardPrefs.card() });
+    res.json({ year, release_date: (rec && rec.released) || null, album, artist: null, card: shareCardPrefs.card() });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

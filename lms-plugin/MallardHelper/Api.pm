@@ -205,7 +205,7 @@ sub _kept {
 	($memoIx, @memo) = ($ix) if !$memoIx || $memoIx != $ix;
 	my %c = %{ $q || {} }; delete $c{offset}; delete $c{count};
 	my (undef, $prev) = Plugins::MallardHelper::Store::view('plays');
-	my $key = join "\x1f", $what, $CANON->encode(\%c), $prev // 0, Plugins::MallardHelper::ApiLabels::signature($ix), int(time() / 3600);
+	my $key = join "\x1f", $what, $CANON->encode(\%c), $prev // 0, Plugins::MallardHelper::ApiLabels::signature($ix), Plugins::MallardHelper::ReleaseDates::signature(), int(time() / 3600);
 	my ($hit) = grep { $_->[0] eq $key } @memo;
 	if ($hit) { @memo = ($hit, grep { $_ != $hit } @memo); return $hit->[1] }
 	my $v = $build->();
