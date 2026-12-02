@@ -7,6 +7,11 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added: Mallard opens with an animation — Lyrion's logo scrolls in from the left and the brass duck from the right,
+  the word runs into the duck's head, and what is left is the Mallard mark — for two and a half seconds while the app
+  finds Lyrion behind it, on opening and on coming back after ten minutes or more away. Settings → Appearance →
+  Opening animation switches it off (item 97).
+- Fixed: the Mallard logo is back on the README and the website (item 96).
 - Added: Bookmarks in the Library, as Roon's — a bookmark button beside Focus and Sort saves the Library's Focus and
   sort under a name and opens it again in one tap; rename or delete it there. In both apps, kept by Mallard in Lyrion
   1.5.23 with your other data (and in backups) (item 82).

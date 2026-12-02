@@ -1183,8 +1183,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
 95. **Now playing said FLAC for a track the phone plays as Opus** (owner, 2 Dec, Metal Church away: "FLAC 16/44.1").
     The plugin's zone answer never passed what the phone plays (the server's quality-routes did): now "Opus 256 kbps ·
     24/48 · from FLAC 16/44.1" — what plays, and the file it is made from.
-96. **The Mallard logo is missing from the README and the website** (owner, 2 Dec): put it back on both.
+96. **The Mallard logo is missing from the README and the website** (owner, 2 Dec): put it back on both. The v1.0.90 rewrite
+    dropped docs/mallard-banner.png (the README's head) and docs/mallard-mark.png (the site's hero logo, every page's
+    header mark and its tab icon): both restored from history, the mark the same file as tools/brand/mallard-mark.png.
 97. **A splash screen for Mallard** (owner, 2 Dec): when the app opens, an animated logo for 2.5 s — Lyrion's waveform
     scrolls in from the left while the brass duck head scrolls in from the right, and they merge into the Mallard mark —
     so the app can reconnect behind it after sleeping, being unused a while, or an app or plugin update. Settings →
-    Appearance can switch it off.
+    Appearance can switch it off. Splash.kt over MainActivity's frame (the app draws and connects beneath it), shown on opening and
+    on coming back after 10 minutes or more away. Owner, 2 Dec, refined: Lyrion's OWN logo (the upload,
+    tools/brand/lyrion-logo.png: waveform and word) scrolls in from the left, the full brass duck from the right; the word
+    merges into the head, the duck's near half fades, leaving half the duck and part of the waveform — the mark. Pieces by
+    `tools/make-icons.py --splash`: splash_lyrion, splash_duck (the mark's half and its mirror — the duck is a face from
+    the front cut down its middle — made solid inside its outline so the word goes INTO the head), splash_wave; it ends on
+    exactly the mark (rendered frame by frame: within 0.6/255).

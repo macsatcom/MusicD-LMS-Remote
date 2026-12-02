@@ -187,6 +187,12 @@ private fun AppearancePane(client: () -> ServerClient?, onBack: () -> Unit, info
                 }
             }
         }
+        var opening by remember { mutableStateOf(Store.splash(context)) }
+        Block {   // the opening animation (item 97): the mark made while the app finds Lyrion
+            SetupRow("Opening animation", Modifier, Modifier.clickable { info("The Mallard mark being made — Lyrion's waveform and the brass duck meeting — for two and a half seconds when the app opens, and when it comes back after ten minutes or more away, while it finds Lyrion behind it.") }) {
+                Toggle(opening, Modifier.clickable { opening = !opening; Store.setSplash(context, opening) })
+            }
+        }
         SetupNote("Saved on this phone only.", Modifier.padding(bottom = 12.dp))
         SettingsDivider()
         Block {   // the share card's review on or off (bug-list item 35; the page's share-card-prefs.js), here since Artwork & metadata went (owner, 2 Dec)

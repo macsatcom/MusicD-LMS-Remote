@@ -1,5 +1,7 @@
 # Mallard, for Lyrion Music Server
 
+<p align="center"><img width="640" alt="Mallard, for Lyrion Music Server" src="docs/mallard-banner.png" /></p>
+
 **A different face for Lyrion Music Server, with more it can do — on your phone, your browser and your wall.**
 
 [Website & docs](https://meltface-80.github.io/MusicD-LMS-Remote/) ·

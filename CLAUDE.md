@@ -1994,6 +1994,10 @@ tags, no automatic releases, no cluttered history.
   (the adaptive foreground is the mark at 72/108 on `icon_background`, the same dark ground; every full icon draws
   the mark at 88% so a launcher's mask never cuts the headphone cup), the side menu's
   badge, and the share card's corner tile (`duck-tile.png` / `duck_tile.png`, a brass-rimmed rounded square). Never hand-resize: run the generator so every size frames the mark identically.
+  THE OPENING ANIMATION (item 97, Mallard `Splash.kt`, switch Store.splash in Settings → Appearance) is cut from the same
+  mark by `tools/make-icons.py --splash` (splash_wave, splash_duck: the full duck is the mark's half and its mirror —
+  engraving from column 229, the brass line at 225-226, solid inside its outline; splash_lyrion from the owner's Lyrion
+  logo, tools/brand/lyrion-logo.png); change the mark, run both.
 - Endpoints that fetch a USER-SUPPLIED URL server-side (album-edit `art_url`,
   label-logo `url`) must pass it through `assertPublicUrl()` (`lib/urlguard.js`)
   first — it rejects loopback/private/link-local/ULA targets (SSRF guard). It

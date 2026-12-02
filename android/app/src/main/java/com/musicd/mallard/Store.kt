@@ -24,6 +24,9 @@ object Store {
     /** Music on device's folder (LocalMusic, item 47): the document tree chosen, its read permission kept. */
     fun localFolder(context: Context): String? = prefs(context).getString("local_folder", null)
     fun setLocalFolder(context: Context, uri: String?) { prefs(context).edit().putString("local_folder", uri).apply() }
+    /** The opening animation (Splash.kt, item 97): on unless switched off in Settings → Appearance. */
+    fun splash(context: Context): Boolean = prefs(context).getBoolean("splash", true)
+    fun setSplash(context: Context, on: Boolean) { prefs(context).edit().putBoolean("splash", on).apply() }
     fun navShelf(context: Context): Boolean = prefs(context).getBoolean("nav_shelf", false)
     fun setNavShelf(context: Context, on: Boolean) { prefs(context).edit().putBoolean("nav_shelf", on).apply() }
     fun setShelf(context: Context, key: String, value: String) { prefs(context).edit().putString("shelf_$key", value).apply() }
