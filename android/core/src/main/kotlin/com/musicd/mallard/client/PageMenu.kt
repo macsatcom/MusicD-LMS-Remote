@@ -1,0 +1,47 @@
+package com.musicd.mallard.client
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/*
+ * An album grid's ⋯, ALWAYS there (owner, 3 Dec, bug-list item 155, Roon's way: every page has its ⋯ and Tags in it).
+ * On the Library, a genre or random wall, Not played, a label and an artist's page it acts on the whole page: Play all,
+ * Add all to queue, Tags… (every album here), Select albums. The Library's page is its VIEW, not the albums loaded so
+ * far: Tags… names the view and the server tags every album it shows; Play and Queue are left out there.
+ * The page's public/page-menu.js decides the same (lib/pagemenu.test.js and PageMenuTest hold one table).
+ */
+
+/** What a page's ⋯ offers: [count] albums, either [offsets] (the albums shown) or [view] (a Library view), [rows] ids. */
+data class Page(val count: Int, val offsets: List<Long>?, val view: JSONObject?, val rows: List<String>)
+
+object PageMenu {
+    val LABELS = mapOf("play" to "Play all", "queue" to "Add all to queue", "tags" to "Tags…", "select" to "Select albums")
+    private val ONE = setOf("sort", "dir", "seed", "played", "prefix")
+
+    /** A Library view's query string → the view the server reads: sort, way, seed, listening and name filter one value
+     *  each, every facet a list (the page's viewOf). */
+    fun viewOf(query: String?): JSONObject {
+        val v = JSONObject()
+        for (part in (query ?: "").split('&')) {
+            if (part.isEmpty()) continue
+            val i = part.indexOf('=')
+            val k = dec(if (i < 0) part else part.substring(0, i))
+            val x = if (i < 0) "" else dec(part.substring(i + 1))
+            if (k in ONE) v.put(k, x) else v.put(k, (v.optJSONArray(k) ?: JSONArray()).put(x))
+        }
+        return v
+    }
+    private fun dec(s: String) = java.net.URLDecoder.decode(s, "UTF-8")
+
+    /** [libTotal]/[libQuery] the Library's while it is the page, else null; [offsets] the albums the grid shows (the
+     *  server's: a phone's own, negative, are left out), each once. Null: no menu. */
+    fun of(libTotal: Int?, libQuery: String?, offsets: List<Long>): Page? {
+        if (libTotal != null) return Page(libTotal, null, viewOf(libQuery), if (libTotal > 0) listOf("tags", "select") else emptyList())
+        val list = offsets.filter { it >= 0 }.distinct()
+        if (list.isEmpty()) return null
+        return Page(list.size, list, null, listOf("play", "queue", "tags", "select"))
+    }
+
+    /** The menu's heading: how many albums the page holds. */
+    fun heading(n: Int): String = Tags.albums(n) + " on this page"
+}

@@ -1562,6 +1562,22 @@ archives of 8 MB — was already in place on both the server and the plugin):
     web Focus sheet's footer shares a phone's width three ways and `.action-btn` is one centred line that clips, so the
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
+157. **Roon's file tags: ROONALBUMTAG and ROONTRACKTAG** (owner, 3 Dec: "any track that contains a ROONTRACKTAG or
+    ROONALBUMTAG file tag will automatically be tagged inside of Mallard at the album or track level"). The Mallard
+    Plugin reads both from the files (Lyrion keeps no such tags; read only, never written back), several values split
+    by ";", and the album or track wears them as Mallard tags, following the files on each scan.
+156. **Tags on tracks and artists** (owner, 3 Dec: "following the principles of Roon for Tags"). Roon tags albums,
+    artists and tracks; a tag's page shows each. Mallard tags albums only: artists (their page's ⋯) and tracks (an album's
+    track rows and a selection of them) to follow, and a tag's page with Albums, Artists and Tracks.
+155. **The ⋯ always there on every album grid** (owner, 3 Dec, with three screenshots of the Mallard App's Rock wall:
+    "Add a overflow menu to artist pages, genre pages etc and put Tags in it. The only way currently to view the overflow
+    menu on library, genre grids etc is entering multi select mode. Show the overflow menu at all times"). The Library,
+    a genre, decade or random wall, Not played, a label and an artist's page carry a ⋯ top right while nothing is
+    chosen: Play all, Add all to queue, Tags… (every album on the page) and Select albums; choosing albums still brings
+    the selection's own ⋯. On the Library the page is its VIEW, not the albums loaded so far: Tags… tags every album the
+    Focus shows (POST /api/tags/set { view }, server and plugin), and Play / Queue are left out (a whole library is not a
+    queue). Web page-menu.js, Mallard PageMenuButton.kt over core PageMenu (lib/pagemenu.test.js and PageMenuTest hold
+    one table).
 154. **Tags and bookmarks in Lyrion** (owner, 3 Dec: "Tags and bookmarks are currently only for Mallard. Anyway these can
     some how sync back to LMS on the sync schedule"; chosen: as Lyrion's library views, on change and after scans). The
     Mallard Plugin keeps one of Lyrion's own library views per tag ("Tag: jazz": every track of its albums, every copy,

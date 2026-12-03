@@ -256,6 +256,9 @@ button { font-family: inherit; align-items: normal; }
 }
 /* Refresh sits at the far right of the top bar. */
 #topbar-refresh { margin-left: auto; }
+#page-menu-btn { margin-left: auto; }
+#topbar-refresh:not(.hidden) + #page-menu-btn { margin-left: 8px; }
+.page-menu-head { padding: 10px 14px 6px; font-size: 12.5px; color: var(--text-dim); }
 
 /* Album multi-select: a contextual row that REPLACES .topbar-row rather than
    stacking under it, so entering select mode never shifts the grid. Every

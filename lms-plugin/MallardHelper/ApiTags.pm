@@ -3,7 +3,7 @@ package Plugins::MallardHelper::ApiTags;
 # MALLARD'S OWN TAGS, SERVED BY LYRION (bug-list item 83), in the server's shapes (lib/tag-routes.js):
 #   GET  /mallard/api/tags                  { tags: [{ name, count }] }
 #   GET  /mallard/api/tags/album?offset=N   { tags: [names], all: [{ name, count }] }
-#   POST /mallard/api/tags/set              { offsets, add, remove } → { ok, count, tags }
+#   POST /mallard/api/tags/set              { offsets | view, add, remove } → { ok, count, tags } (view: a Library view's query)
 #   POST /mallard/api/tags/rename           { from, to } → { ok, tags }
 #   POST /mallard/api/tags/delete           { name } → { ok, tags }
 # Kept in the store's "tags" ({ albums: [...] }, as the server's data/tags.json); changes refused while a server mirrors
@@ -65,12 +65,15 @@ sub _save {
 sub _set {
 	my ($q, $done) = @_;
 	my $offsets = ref $q->{offsets} eq 'ARRAY' ? $q->{offsets} : defined $q->{offset} ? [ $q->{offset} ] : [];
-	return $done->(400, { error => 'offsets required' }) unless @$offsets;
+	my $view = ref $q->{view} eq 'HASH' ? $q->{view} : undef;   # every album a Library view shows (an album grid's ⋯, item 155)
+	return $done->(400, { error => 'offsets required' }) unless @$offsets || $view;
 	return $done->(400, { error => 'add or remove required' })
 		unless @{ Plugins::MallardHelper::Tags::nameList($q->{add}) } || @{ Plugins::MallardHelper::Tags::nameList($q->{remove}) };
 	return if _busy($done);
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
+		$offsets = [ map { $_->{offset} } @{ Plugins::MallardHelper::Views::libraryView($ix, $view, Plugins::MallardHelper::Api::_plays(), time() * 1000,
+			\&Plugins::MallardHelper::ApiLabels::labelName, tagsFor()) || [] } ] if $view;
 		my (@items, %seen);
 		for my $o (@$offsets) {
 			my $rec = _main($ix, $o) or next;

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.AlbumSummary
+import com.musicd.mallard.client.PageMenu
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.Facets
 import com.musicd.mallard.client.LibraryClient
@@ -149,8 +150,7 @@ internal fun LibraryScreen(viewQuery: String, prefs: WallPrefs, zoneId: String, 
     }
     fun pick(i: Int) { val a = wall.albums[i]; picks = if (picks.any { it.offset == a.offset }) picks.filter { it.offset != a.offset } else picks + a }
     fun open(i: Int) { if (selecting) { pick(i); return }; val a = wall.albums[i]; onAlbum(a.offset, zone, NavList(wall.albums.map { NavItem(it.offset, it.title) }, i)) }
-    fun act(what: String) {
-        val chosen = picks
+    fun act(what: String, chosen: List<AlbumSummary> = picks) {
         when (what) {
             "clear" -> { selecting = false; picks = emptyList() }
             else -> {
@@ -171,9 +171,15 @@ internal fun LibraryScreen(viewQuery: String, prefs: WallPrefs, zoneId: String, 
         }
         WallBack(onBack)
         // Top right: the ⋯ while albums are picked; the filter's field while filtering; else Focus and Sort.
-        if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, ::act, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks)
+        // …and the page's ⋯ after them, always (item 155): Tags… for every album the view shows, Select albums.
+        if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, { act(it) }, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks)
         else if (filtering) FilterField(typed, { typed = it }, onClear = { if (typed.isEmpty()) { filtering = false; change(view.copy(prefix = "")) } else typed = "" })
-        else LibraryPills(view.focusCount, onFocus = { focusOpen = true }, onSort = { sortOpen = true }, onBookmarks = { onPage("bookmarks", null) })
+        else {
+            val page = if (wall.loaded) PageMenu.of(wall.total, view.query(), emptyList()) else null
+            LibraryPills(view.focusCount, onFocus = { focusOpen = true }, onSort = { sortOpen = true }, onBookmarks = { onPage("bookmarks", null) }) {
+                PageMenuButton(page, { id -> pageRow(id, page, emptyList(), { _, _ -> }) { selecting = true } })
+            }
+        }
         Column(Modifier.align(Alignment.BottomCenter)) {
             MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
             if (selecting && picks.isEmpty()) SelectBar(onCancel = { selecting = false })

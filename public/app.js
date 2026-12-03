@@ -1086,7 +1086,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   let libView = { sort: "album", dir: "asc", seed: 1, played: "any", prefix: "", ...emptyFacets() };
   let libraryWallActive = false;
   let libFacets = null;
-  const libWall = { seq: 0, offset: 0, loading: false, done: false, total: 0 };
+  const libWall = { seq: 0, offset: 0, loading: false, done: false, total: 0 }; window.__libWallNow = () => (libraryWallActive ? { total: libWall.total, query: libViewQuery() } : null);   // page-menu.js (item 155)
 
   (function loadLibView() {
     try {
@@ -2276,7 +2276,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     if (albumOptionsMenu) buildAlbumOptionsMenu(albumOptionsMenu);
   }
 
-  window.__exitAlbumSelectMode = exitAlbumSelectMode;
+  window.__exitAlbumSelectMode = exitAlbumSelectMode; window.__enterAlbumSelectMode = enterAlbumSelectMode;   // + page-menu.js's Select albums (item 155)
 
   function handleAlbumTileSelect(btn, a) {
     // Match on offset — the tile identity the batch endpoints use. Tiles with
@@ -7736,7 +7736,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   }
 
   window.__showArtistAlbums = showArtistAlbums;
-  window.__exitArtistView   = exitArtistView;
+  window.__exitArtistView   = exitArtistView; window.__inArtistView = () => artistViewActive;   // page-menu.js: an artist page over the Library is the artist's (item 155)
 })();
 
 /* ------------------------------------------------------------------ */

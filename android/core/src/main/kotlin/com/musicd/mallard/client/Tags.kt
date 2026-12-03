@@ -21,7 +21,7 @@ object Tags {
     const val NAME_MAX = 40
     const val NEW = "New tag"
     const val EMPTY_ALBUM = "No tags yet. Type one above to tag this album — your tags become a group in the Library's Focus."
-    const val EMPTY_SELECTION = "No tags yet. Type one above to tag every album you chose."
+    const val EMPTY_SELECTION = "No tags yet. Type one above to tag every album here."
     const val EMPTY_LIST = "No tags yet. Tag an album from its ⋯ menu, or several at once from a selection's menu."
 
     /** How many albums, as the page says it: "1 album", "1,234 albums". */
@@ -49,9 +49,14 @@ object Tags {
         return AlbumTags(if (m == null) emptyList() else (0 until m.length()).map { m.optString(it) }.filter { it.isNotEmpty() }, parseList(j.optJSONArray("all")))
     }
 
-    /** What Set sends: [add] put on and [remove] taken off every album of [offsets]. */
-    fun body(offsets: List<Long>, add: List<String>, remove: List<String>): JSONObject =
-        JSONObject().put("offsets", JSONArray(offsets)).put("add", JSONArray(add)).put("remove", JSONArray(remove))
+    /** What Set sends: [add] put on and [remove] taken off every album of [offsets], or of the Library [view] (every
+     *  album it shows, loaded or not: an album grid's ⋯, item 155). */
+    fun body(offsets: List<Long>, add: List<String>, remove: List<String>, view: JSONObject? = null): JSONObject =
+        (if (view != null) JSONObject().put("view", view) else JSONObject().put("offsets", JSONArray(offsets))).put("add", JSONArray(add)).put("remove", JSONArray(remove))
+
+    /** Whose albums a sheet tags: the ones chosen, or a whole page's. */
+    fun forChosen(n: Int) = "For the " + albums(n) + " you chose"
+    fun forPage(n: Int) = "For all " + albums(n) + " on this page"
 
     /** The Library on one tag, in album order. */
     fun view(name: String): LibraryView = LibraryView(facets = mapOf("tag" to listOf(name)))
@@ -59,6 +64,6 @@ object Tags {
 
 fun ServerClient.tags(): List<Tag> = Tags.parseList(getJson("/api/tags", 30_000).optJSONArray("tags"))
 fun ServerClient.albumTags(offset: Long): AlbumTags = Tags.parseAlbum(getJson("/api/tags/album?offset=$offset", 30_000))
-fun ServerClient.setTags(offsets: List<Long>, add: List<String>, remove: List<String>): JSONObject = post("/api/tags/set", Tags.body(offsets, add, remove), 30_000)
+fun ServerClient.setTags(offsets: List<Long>, add: List<String>, remove: List<String>, view: JSONObject? = null): JSONObject = post("/api/tags/set", Tags.body(offsets, add, remove, view), 30_000)
 fun ServerClient.renameTag(from: String, to: String): JSONObject = post("/api/tags/rename", JSONObject().put("from", from).put("to", to), 30_000)
 fun ServerClient.deleteTag(name: String): JSONObject = post("/api/tags/delete", JSONObject().put("name", name), 30_000)

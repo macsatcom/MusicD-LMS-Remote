@@ -293,7 +293,7 @@ private fun SortRows(sorts: List<LibraryView.Sort>, sort: String, dir: String, d
  * "Sort ⌄"; each a tap to its sheet.
  */
 @Composable
-internal fun BoxScope.LibraryPills(focus: Int, onFocus: () -> Unit, onSort: () -> Unit, onBookmarks: () -> Unit = {}) {
+internal fun BoxScope.LibraryPills(focus: Int, onFocus: () -> Unit, onSort: () -> Unit, onBookmarks: () -> Unit = {}, trailing: @Composable () -> Unit = {}) {
     val pill = Modifier.height(32.dp).clip(RoundedCornerShape(999.dp)).background(MaterialTheme.colorScheme.primary)
     Row(Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.parity("library.focus", if (focus == 0) Contract.label("library.focus") else Contract.label("library.focus", if (focus == 1) 1 else 2, focus.toString())).then(pill)
@@ -311,5 +311,6 @@ internal fun BoxScope.LibraryPills(focus: Int, onFocus: () -> Unit, onSort: () -
         androidx.compose.foundation.layout.Box(Modifier.parity("library.bookmarks").then(pill).size(32.dp).clickable(onClick = onBookmarks), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.lib_bookmark), contentDescription = "Bookmarks", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
         }
+        trailing()   // the page's ⋯ (item 155)
     }
 }

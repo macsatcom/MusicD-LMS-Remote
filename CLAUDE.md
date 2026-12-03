@@ -617,6 +617,9 @@ tags, no automatic releases, no cluttered history.
   `TagsSheet.kt` (`TagsAsk`, hosted once in NativeShell), core `Tags.kt` (TagsTest = lib/tagsui.test.js). THE LIST OF TAGS AND THE
   BOOKMARKS ARE SCREENS (item 153): web `marks-screen.js` (the album grid via app.js's `__enterFullWall`), Mallard
   `MarksScreens.kt` (CollectionRoute BOOKMARKS/TAGS); each row's 2 × 2 is its view's first four albums (core `Marks.path`, one table).
+  EVERY ALBUM GRID'S ⋯ (item 155): always there while nothing is chosen — web `page-menu.js` (the top bar's
+  `#page-menu-btn`), Mallard `PageMenuButton.kt` over core `PageMenu` (one table) — Play all, Add all to queue, Tags…, Select;
+  on the Library its VIEW is the page (`/api/tags/set { view }`, no Play/Queue). An artist page over the Library is the artist's.
   IN LYRION (item 154, `LyrionViews.pm`): each tag and each FOCUSED bookmark is one of Lyrion's own library views (VirtualLibraries,
   not persisted; ids `mallard-tag:<lc name>` / `mallard-bookmark:<id>`), one way, looked at every minute (tags/bookmarks revision,
   index builtAt, day), never while Lyrion scans, all rebuilt after a scan or a restart (stale rows). A view's SQL holds only numbers.

@@ -4,7 +4,9 @@ import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.musicd.mallard.client.AlbumSummary
+import com.musicd.mallard.client.PageMenu
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.LibraryClient
 import com.musicd.mallard.client.LocalView
@@ -93,8 +96,7 @@ internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zon
         val items = shown.filter { it.offset >= 0 }
         onAlbum(a.offset, zone, NavList(items.map { NavItem(it.offset, it.title) }, items.indexOfFirst { it.offset == a.offset }))
     }
-    fun act(what: String) {
-        val chosen = picks
+    fun act(what: String, chosen: List<AlbumSummary> = picks) {
         when (what) {
             "clear" -> { selecting = false; picks = emptyList() }
             else -> {
@@ -124,11 +126,16 @@ internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zon
         }
         WallBack(onBack)
         // Top right: the ⋯ while albums are picked; Focus and Sort on the phone's wall; the random wall's (and a genre's) reshuffle otherwise (the bar's button).
-        if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, ::act, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks)
+        // …and the page's ⋯ beside it, always (item 155): the wall's albums played, queued, tagged or chosen.
+        if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, { act(it) }, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks)
         else if (kind == "phone") LibraryPills(local.focusCount, onFocus = { focusOpen = true }, onSort = { sortOpen = true })
-        else if (kind == "random" || kind == "genre") FilledIconButton(onClick = { wall.loaded = false; load(refresh = true) }, enabled = wall.loaded, colors = barDisc(),
-            modifier = Modifier.parity("wall.reshuffle", Contract.label("wall.reshuffle")).align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp).size(40.dp)) {
-            Icon(painterResource(R.drawable.tn_reshuffle), contentDescription = null, modifier = Modifier.size(20.dp))
+        else Row(Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (kind == "random" || kind == "genre") FilledIconButton(onClick = { wall.loaded = false; load(refresh = true) }, enabled = wall.loaded, colors = barDisc(),
+                modifier = Modifier.parity("wall.reshuffle", Contract.label("wall.reshuffle")).size(40.dp)) {
+                Icon(painterResource(R.drawable.tn_reshuffle), contentDescription = null, modifier = Modifier.size(20.dp))
+            }
+            val page = if (own || !wall.loaded) null else PageMenu.of(null, null, shown.map { it.offset })
+            PageMenuButton(page, { id -> pageRow(id, page, shown, { w, l -> act(w, l) }) { selecting = true } })
         }
         Column(Modifier.align(Alignment.BottomCenter)) {
             MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)

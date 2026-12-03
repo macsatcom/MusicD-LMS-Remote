@@ -42,16 +42,21 @@ import kotlinx.coroutines.withContext
  * Mallard's own tags on albums (owner, 2 Dec, bug-list item 83; the page's public/tags.js), two sheets over whichever
  * screen asked (NativeShell hosts [TagsOver] once):
  *  - an album's (its ⋯ → Tags…): its tags ticked, every other tag to tick, "+ New tag…"; each tick saved at once;
- *  - a selection's (its menu → Tags…): each tag with Add / Remove for every album chosen, "+ New tag…".
+ *  - a selection's (its menu → Tags…): each tag with Add / Remove for every album chosen, "+ New tag…";
+ *  - a page's (an album grid's ⋯ with nothing chosen, item 155; PageMenu): the same for every album on it — on the
+ *    Library, every album its view shows, loaded or not (the server reads the view).
  * The list of every tag is a screen of its own (the side menu's Tags; MarksScreens.kt, item 153).
  * The server keeps them (/api/tags); core Tags says what the page says.
  */
 internal object TagsAsk {
-    /** [kind] "album" (its ⋯) or "selection"; [offsets] the albums asked about; [title]/[artist] the album's. */
-    class Ask(val kind: String, val offsets: List<Long>, val title: String = "", val artist: String = "")
+    /** [kind] "album" (its ⋯), "selection" or "page"; [offsets] the albums asked about, or a Library [view] ([count] albums);
+     *  [title]/[artist] the album's. */
+    class Ask(val kind: String, val offsets: List<Long>, val title: String = "", val artist: String = "",
+              val view: org.json.JSONObject? = null, val count: Int = offsets.size)
     val ask = mutableStateOf<Ask?>(null)
     fun album(offset: Long, title: String, artist: String) { ask.value = Ask("album", listOf(offset), title, artist) }
     fun selection(offsets: List<Long>) { if (offsets.isNotEmpty()) ask.value = Ask("selection", offsets) }
+    fun page(p: com.musicd.mallard.client.Page) { if (p.view != null || !p.offsets.isNullOrEmpty()) ask.value = Ask("page", p.offsets ?: emptyList(), view = p.view, count = p.count) }
 }
 
 /** The sheet. */
@@ -61,7 +66,7 @@ internal fun TagsOver(client: () -> ServerClient?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val one = a.kind == "album"
-    val many = a.kind == "selection"
+    val many = a.kind == "selection" || a.kind == "page"
     var mine by remember(a) { mutableStateOf<Set<String>>(emptySet()) }
     var all by remember(a) { mutableStateOf<List<Tag>?>(null) }
     var failed by remember(a) { mutableStateOf<String?>(null) }
@@ -76,14 +81,15 @@ internal fun TagsOver(client: () -> ServerClient?) {
         }.fold({ (m, l) -> mine = m.map { it.lowercase() }.toSet(); all = Tags.keep(seen, l); failed = null },
             { failed = Failure.said(it, "no answer") })
     }
-    fun write(said: String?, call: (ServerClient) -> Any) {
+    fun change(add: List<String>, remove: List<String>, name: String) {
         val c = client() ?: return
         scope.launch {
-            withContext(Dispatchers.IO) { runCatching { call(c) } }.fold({ said?.let { setupToast(context, it) }; asks++ }, { setupToast(context, Failure.said(it, "Couldn't reach the server")) })
+            // How many the server tagged (a page's view is counted there): what it says.
+            withContext(Dispatchers.IO) { runCatching { c.setTags(a.offsets, add, remove, a.view) } }.fold({ j ->
+                if (many) setupToast(context, (if (add.isNotEmpty()) "Tagged " else "Untagged ") + Tags.albums(j.optInt("count", a.count)) + " “$name”"); asks++
+            }, { setupToast(context, Failure.said(it, "Couldn't reach the server")) })
         }
     }
-    fun change(add: List<String>, remove: List<String>, name: String) =
-        write(if (many) (if (add.isNotEmpty()) "Tagged " else "Untagged ") + Tags.albums(a.offsets.size) + " “$name”" else null) { it.setTags(a.offsets, add, remove) }
     SheetPanel(onClose = ::close, head = {
         SheetTitle(Tags.TITLE, Modifier)
         SheetClose(Modifier.clip(CircleShape).clickable(onClick = ::close))
@@ -92,7 +98,7 @@ internal fun TagsOver(client: () -> ServerClient?) {
             Text(a.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.W600)
             if (a.artist.isNotEmpty()) Text(a.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp, lineHeight = 17.sp)
         }
-        if (many) Text("For the " + Tags.albums(a.offsets.size) + " you chose", Modifier.padding(start = 4.dp, bottom = 10.dp), color = paletteColor(Palette.TEXT_DIM), fontSize = 13.sp, lineHeight = 18.sp)
+        if (many) Text(if (a.kind == "page") Tags.forPage(a.count) else Tags.forChosen(a.offsets.size), Modifier.padding(start = 4.dp, bottom = 10.dp), color = paletteColor(Palette.TEXT_DIM), fontSize = 13.sp, lineHeight = 18.sp)
         if (one || many) {
             Text("+  " + Tags.NEW + "…", Modifier.fillMaxWidth().clickable { naming = true }.padding(horizontal = 4.dp, vertical = 12.dp),
                 color = MaterialTheme.colorScheme.secondary, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.W600)

@@ -91,15 +91,22 @@
 
   // ---- a selection: its Options menu ----------------------------------------------------------------------------------
   function selectionSheet(chosen) {
-    if (!window.__openLibSheet || !chosen.length) return;
     const offsets = chosen.map((a) => a.offset).filter((o) => Number.isInteger(o));
+    if (offsets.length) setSheet({ offsets }, "For the " + albums(offsets.length) + " you chose");
+  }
+  /** A whole page's albums (item 155, an album grid's ⋯ with nothing chosen): [p] { offsets } or { view } (a Library
+   *  view's query: every album it shows, loaded or not), [p.count] how many. */
+  window.__tagsForPage = (p) => { if (p && (p.view || (p.offsets && p.offsets.length))) setSheet(p.view ? { view: p.view } : { offsets: p.offsets }, "For all " + albums(p.count) + " on this page"); };
+  /** The sheet that tags or untags [target] ({ offsets } or { view }), headed [words]. */
+  function setSheet(target, words) {
+    if (!window.__openLibSheet) return;
     window.__openLibSheet("Tags", (body) => {
       const list = el("div", "bm-list");
-      body.append(el("p", "tg-for", "For the " + albums(offsets.length) + " you chose"), newField((n) => change([n], [], n)), list);
+      body.append(el("p", "tg-for", words), newField((n) => change([n], [], n)), list);
       const seen = [];
       async function change(add, remove, name) {
         try {
-          const j = await post("/api/tags/set", { offsets, add, remove });
+          const j = await post("/api/tags/set", Object.assign({ add, remove }, target));
           toast((add.length ? "Tagged " : "Untagged ") + albums(j.count) + " “" + name + "”");
         } catch (e) { toast(e.message, "error"); }
         draw();
@@ -108,7 +115,7 @@
         let all;
         try { all = keep(seen, (await get("/api/tags")).tags || []); } catch (e) { list.textContent = "Couldn't read the tags: " + e.message; return; }
         list.textContent = "";
-        if (!all.length) { list.appendChild(el("p", "bm-empty", "No tags yet. Type one above to tag every album you chose.")); return; }
+        if (!all.length) { list.appendChild(el("p", "bm-empty", "No tags yet. Type one above to tag every album here.")); return; }
         for (const t of all) {
           const row = el("div", "bm-row");
           const words = el("div", "bm-open"); words.append(el("span", "bm-name", t.name), el("span", "bm-sub", albums(t.count)));
