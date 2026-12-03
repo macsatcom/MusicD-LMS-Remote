@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Your tags and bookmarks are in Lyrion too, as its own library views ("Tag: jazz", "Bookmark: …"): Material, Lyrion's web page and Squeezebox players can switch to one and see only those albums. They follow changes made in Mallard within a minute and after every scan; a bookmark keeps its Focus, not its sort (plugin 1.6.21).
 - Changed - Bookmarks and Tags are screens of their own, as the album screens are, each row with a small cover of its first four albums at the left; Rename and Delete stay beside each (plugin 1.6.20).
 - Fixed - On the web, a screen opened from the Library (such as Bookmarks or Smart Picks) no longer keeps the Library's Focus and Sort row at its top.
 - Changed - Away from home, the Mallard App plays your music as its own queue: skip, pause, seek, shuffle and repeat work at once, even with no signal, and what you played is counted in Lyrion when the signal is back. The queue is kept for next time.

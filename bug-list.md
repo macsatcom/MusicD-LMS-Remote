@@ -1562,6 +1562,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
     web Focus sheet's footer shares a phone's width three ways and `.action-btn` is one centred line that clips, so the
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
+154. **Tags and bookmarks in Lyrion** (owner, 3 Dec: "Tags and bookmarks are currently only for Mallard. Anyway these can
+    some how sync back to LMS on the sync schedule"; chosen: as Lyrion's library views, on change and after scans). The
+    Mallard Plugin keeps one of Lyrion's own library views per tag ("Tag: jazz": every track of its albums, every copy,
+    every disc of a merged set) and per bookmark with a Focus ("Bookmark: …": what the Focus matches; a view has no
+    order, so the sort is not carried; a bookmark with no Focus is the whole library and is left out). Material, Lyrion's
+    web page and Squeezebox players can switch to one; Artists, Albums and Genres then show only those albums. One way,
+    Mallard → Lyrion: looked at every minute (a tag or bookmark changed, the library re-indexed, a new day), never while
+    Lyrion scans, every view filled again after a scan (LyrionViews.pm; lms-plugin/test/lyrionviews.t).
 153. **Bookmarks and Tags as screens, with covers** (owner, 3 Dec, with screenshots of both sheets in the Mallard App: "Show
     them like album grid screens. Retain the layout in principle. Add a small album art cover … based on the first four
     albums … placed on the far left of each"). Both are screens of their own now, as Playlists and the album walls are

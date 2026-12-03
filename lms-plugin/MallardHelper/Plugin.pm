@@ -50,10 +50,11 @@ use Plugins::MallardHelper::SmartBuild;
 use Plugins::MallardHelper::Plays;
 use Plugins::MallardHelper::Radio;
 use Plugins::MallardHelper::LyrionPlays;
+use Plugins::MallardHelper::LyrionViews;
 use Plugins::MallardHelper::OnlineRescan;
 use Plugins::MallardHelper::Later;
 
-use constant VERSION => '1.6.20';
+use constant VERSION => '1.6.21';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -96,6 +97,7 @@ sub initPlugin {
 	Plugins::MallardHelper::Radio::init($log);
 	Plugins::MallardHelper::OnlineRescan::init($log);   # Lyrion's online library kept up (item 147)
 	Plugins::MallardHelper::LyrionPlays::init($log);    # the phone's plays in Lyrion's play counts (item 149)
+	Plugins::MallardHelper::LyrionViews::init($log);    # tags and bookmarks as Lyrion's library views (item 154)
 	Plugins::MallardHelper::ApiApps::init($log);
 	Plugins::MallardHelper::Later::init($log);   # Listen Later built in, unless the original plugin is there (item 130)
 	Plugins::MallardHelper::ApiListenLater::init($log);

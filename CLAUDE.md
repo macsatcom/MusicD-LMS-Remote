@@ -617,6 +617,9 @@ tags, no automatic releases, no cluttered history.
   `TagsSheet.kt` (`TagsAsk`, hosted once in NativeShell), core `Tags.kt` (TagsTest = lib/tagsui.test.js). THE LIST OF TAGS AND THE
   BOOKMARKS ARE SCREENS (item 153): web `marks-screen.js` (the album grid via app.js's `__enterFullWall`), Mallard
   `MarksScreens.kt` (CollectionRoute BOOKMARKS/TAGS); each row's 2 × 2 is its view's first four albums (core `Marks.path`, one table).
+  IN LYRION (item 154, `LyrionViews.pm`): each tag and each FOCUSED bookmark is one of Lyrion's own library views (VirtualLibraries,
+  not persisted; ids `mallard-tag:<lc name>` / `mallard-bookmark:<id>`), one way, looked at every minute (tags/bookmarks revision,
+  index builtAt, day), never while Lyrion scans, all rebuilt after a scan or a restart (stale rows). A view's SQL holds only numbers.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
