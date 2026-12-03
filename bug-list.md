@@ -1410,3 +1410,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
     actions, so a saved list carries over. LaterCovers.pm fills what the original left empty: a library album's Lyrion
     cover, a Qobuz/TIDAL album's cover by its id, and for one saved by names only the service's album with that title
     and artist (never another year), whose id it also saves (latercovers.t). Plugin 1.6.3.
+131. **Classical albums: works and their movements** (owner, 3 Dec: "If genre classical and has movements and parts it
+    needs to show them correctly. Mandarin and Rouen do this… I think LMS does as well"). In work: Mandarin's works
+    (Works.cs: by WORK tags, else by titles "Work: I. Movement" with neighbours) on the album page of both apps; Lyrion
+    9 gives a track's work (tag b) but never its movement. Rouen has none.
+132. **Years in the Library's Focus** (owner, 3 Dec: "Focus on library has decades but not years. Shelf has years. Add
+    years to library focus"). A Year group under Decade, every year listed newest first (never cut to the 40 most common
+    as other groups are), a year chosen or left out as any chip; saved views and Dynamic Playlists keep it
+    (lib/libraryview.js = Views.pm, liveplaylists FACET_IDS + keepYear, app.js, Mallard LibraryView). lib/focusyears.test.js
+    runs the server and the plugin. Plugin 1.6.4.

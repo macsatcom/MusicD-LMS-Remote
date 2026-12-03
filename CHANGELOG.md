@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - The Library's Focus has single years under Decade, in both apps (plugin 1.6.4).
 - Changed - Listen Later is built into the Mallard Plugin. Remove the Listen Later plugin in Lyrion and restart: the
   saved list, its settings and Material's Listen Later actions carry over. The built-in copy finds a cover for every
   saved album that has none, and the Qobuz or TIDAL album for one saved by name only (plugin 1.6.3).

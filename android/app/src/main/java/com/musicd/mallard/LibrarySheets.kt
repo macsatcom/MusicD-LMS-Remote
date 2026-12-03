@@ -123,7 +123,7 @@ private val COVERAGE_NOTE = mapOf(
     "format" to "Read from your own files.",
     "added" to "Date added is when the files arrived in your music folder, as LMS records it: the earliest time any of its tracks was added to the library."
 )
-private val COVERAGE_OF = mapOf("rate" to "format", "bits" to "format", "chan" to "format")
+private val COVERAGE_OF = mapOf("year" to "decade", "rate" to "format", "bits" to "format", "chan" to "format")
 
 /**
  * The Focus sheet over [view] with [facets] (null until they come); each change [onChange]; [onShow] closes with the view
