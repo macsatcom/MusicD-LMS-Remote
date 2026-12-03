@@ -1496,3 +1496,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
 141. **No release date on Now playing or the share card for a streamed Qobuz album** (owner, 3 Dec). album/extras took
     the date only from a library album. When the library has no album of that name it now asks Qobuz by name
     (ApiStreamingAlbum::byNames, the album page's own lookup and cache, 8 s at most). TIDAL by name is not done.
+
+142. **Away from home: the plugin as This phone's music server, step 1 of 3** (owner, 3 Dec: with mobile data off, skip
+    stopped working; with it back, the old track played on for about 15 s after a skip. "Once it has tracks cached …
+    it must act like a normal music app"). Away, the phone will own its queue, as Mandarin's phone does, and the plugin
+    serves it. Nothing but the phone controls This phone away (Lyrion doesn't list it there), so no command channel is
+    needed. Step 1, the plugin (ApiPhoneList.pm, PhoneLists.pm): POST /phone/list turns a play request into the
+    phone's track list by id, leaving Lyrion's queue alone, and makes each Qobuz/TIDAL track fetchable; POST
+    /phone/keep keeps the phone's own next tracks made; POST /phone/plays takes its plays (live or sent later) into
+    the log once each. Each item carries the ReplayGain facts Lyrion would use, and the answer the levelling the
+    phone's player is set to. Not yet: plays from plugin menus (Apps) away. Step 2 is the Mallard App (item 143),
+    step 3 the hand-over home and away and removing the relay (item 144).

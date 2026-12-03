@@ -7,6 +7,11 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Away from home, the Mallard Plugin can now act as This phone's music server: it turns what you play (an
+  album, chosen tracks, a playlist, a Qobuz or TIDAL album, a Smart Pick) into a track list for the phone, without
+  touching Lyrion's queue, keeps the phone's next tracks ready, and takes the phone's plays into the play log. The
+  Mallard App starts using it in its next update, so the phone holds its own queue and can skip with no signal
+  (plugin 1.6.13).
 - Fixed - Now playing and the share card show the release date of a streamed Qobuz album that isn't in your
   library (plugin 1.6.12).
 - Fixed - An album's Versions show − for a Qobuz or TIDAL version as soon as you add it, not only after Lyrion imports
