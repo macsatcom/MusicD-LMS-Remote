@@ -1242,6 +1242,17 @@
             <svg class="settings-nav-caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
 
+          <button class="settings-nav-item" type="button" data-pane="backup">
+            <span class="settings-nav-ico" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 a9,9,0,1,1,-9,9 M3,4 L3,9 L8,9 M12,7 L12,12 L15,14"/></svg>
+            </span>
+            <span class="settings-nav-txt">
+              <span class="settings-nav-title">Backup &amp; restore</span>
+              <span class="settings-nav-desc">Back up, schedule &amp; restore</span>
+            </span>
+            <svg class="settings-nav-caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
           <button class="settings-nav-item" type="button" data-pane="system">
             <span class="settings-nav-ico" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21,12 a9,9,0,1,1,-2.64,-6.36 M21,3 L21,9 L15,9"/></svg>
@@ -1658,6 +1669,41 @@
         </div>
       </div>
 
+      <!-- Backup & restore -->
+      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="backup">
+        <div class="settings-pane-head">
+          <button class="settings-back" type="button" data-settings-back aria-label="Back to settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <h2>Backup &amp; restore</h2>
+        </div>
+
+        <!-- Backup and restore (settings-backup.js, lib/backup.js; Mallard's Settings → Backup & restore): bug-list item 41; its own page under Appearance, item 158. -->
+        <div class="settings-block" id="backup-block">
+          <div class="settings-row">
+            <span class="settings-label">Backup <button class="settings-info-btn" data-info="Everything Mallard keeps of its own: its settings, favourites, album edits and merges, Dynamic Playlists, label choices, play history, Smart Picks and rescued covers. One file each, kept with Lyrion's own settings (its prefs folder, under plugin/mallard-backups); ten are kept, the oldest dropped. Restore puts one back, keeping a copy of how things were just before; nothing restarts. A backup can be downloaded to keep on your phone or computer and brought back with Restore from a file. There is no passphrase: keep the file somewhere safe." aria-label="Info">ⓘ</button></span>
+            <button class="settings-update-btn" id="backup-now" type="button">Back up now</button>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">Back up on a schedule</span>
+            <label class="switch">
+              <input type="checkbox" id="backup-sched" aria-label="Back up on a schedule">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="settings-row" id="backup-when">
+            <span class="settings-label">At</span>
+            <select id="backup-hour" aria-label="Back up at"></select>
+          </div>
+          <div class="backup-days" id="backup-days" role="group" aria-label="On these days"></div>
+          <div id="backup-list" class="backup-list"></div>
+          <div class="settings-row">
+            <span class="settings-label">Restore from a file</span>
+            <label class="settings-update-btn">Choose a file<input type="file" id="backup-file" accept=".json,application/json" hidden></label>
+          </div>
+        </div>
+      </div>
+
       <!-- System -->
       <div class="settings-view settings-pane hidden" data-view="pane" data-pane="system">
         <div class="settings-pane-head">
@@ -1702,31 +1748,6 @@
           <div class="settings-row"><span class="settings-label">Older logs</span><button type="button" class="settings-update-btn" id="diag-older-toggle">Show</button></div><div id="diag-older"></div>
         </div>
 
-        <!-- Backup and restore (settings-backup.js, lib/backup.js; Mallard's Settings → System): bug-list item 41. -->
-        <div class="settings-divider"></div>
-        <div class="settings-block" id="backup-block">
-          <div class="settings-row">
-            <span class="settings-label">Backup <button class="settings-info-btn" data-info="Everything Mallard keeps of its own: its settings, favourites, album edits and merges, Dynamic Playlists, label choices, play history, Smart Picks and rescued covers. One file each, kept with Lyrion's own settings (its prefs folder, under plugin/mallard-backups); ten are kept, the oldest dropped. Restore puts one back, keeping a copy of how things were just before; nothing restarts. A backup can be downloaded to keep on your phone or computer and brought back with Restore from a file. There is no passphrase: keep the file somewhere safe." aria-label="Info">ⓘ</button></span>
-            <button class="settings-update-btn" id="backup-now" type="button">Back up now</button>
-          </div>
-          <div class="settings-row">
-            <span class="settings-label">Back up on a schedule</span>
-            <label class="switch">
-              <input type="checkbox" id="backup-sched" aria-label="Back up on a schedule">
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>
-          </div>
-          <div class="settings-row" id="backup-when">
-            <span class="settings-label">At</span>
-            <select id="backup-hour" aria-label="Back up at"></select>
-          </div>
-          <div class="backup-days" id="backup-days" role="group" aria-label="On these days"></div>
-          <div id="backup-list" class="backup-list"></div>
-          <div class="settings-row">
-            <span class="settings-label">Restore from a file</span>
-            <label class="settings-update-btn">Choose a file<input type="file" id="backup-file" accept=".json,application/json" hidden></label>
-          </div>
-        </div>
       </div>
     </div>
   </div>

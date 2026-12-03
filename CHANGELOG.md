@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Backup & restore is a Settings page of its own, under Appearance, in both apps; System keeps updates and the diagnostic log (plugin 1.6.23).
 - Added - Every album screen has its ⋯ at all times, not only while choosing albums: the Library, genre, decade and random walls, Not played, a label and an artist's page. It plays or queues every album there, tags them all (Tags…) or starts choosing; on the Library, Tags… tags every album the Focus shows, loaded or not (plugin 1.6.22).
 - Added - Your tags and bookmarks are in Lyrion too, as its own library views ("Tag: jazz", "Bookmark: …"): Material, Lyrion's web page and Squeezebox players can switch to one and see only those albums. They follow changes made in Mallard within a minute and after every scan; a bookmark keeps its Focus, not its sort (plugin 1.6.21).
 - Changed - Bookmarks and Tags are screens of their own, as the album screens are, each row with a small cover of its first four albums at the left; Rename and Delete stay beside each (plugin 1.6.20).

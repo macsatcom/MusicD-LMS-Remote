@@ -13,7 +13,7 @@ class SettingsTest {
     }
 
     @Test fun `the sections in the server page's order`() {
-        assertEquals(listOf("playback", "labels", "homescreen", "smartpicks", "lms", "away", "display", "appearance", "system"),
+        assertEquals(listOf("playback", "labels", "homescreen", "smartpicks", "lms", "away", "display", "appearance", "backup", "system"),
             SettingsLists.HOME.map { it.pane })
         // Playback and Player settings are one page, Audio Devices, as Mandarin's (owner request).
         assertEquals("Audio Devices", SettingsLists.HOME.first().title)

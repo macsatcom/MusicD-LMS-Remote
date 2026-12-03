@@ -1562,6 +1562,20 @@ archives of 8 MB — was already in place on both the server and the plugin):
     web Focus sheet's footer shares a phone's width three ways and `.action-btn` is one centred line that clips, so the
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
+161. **An Artists button in the bottom bar** (owner, 3 Dec: "add an artist button to the bottom bar between library and
+    search and if shelf is enabled it would be between library and shelf … the artist button will open up all artists").
+    Both apps: Artists after Library (before the Shelf while it is on, else before Search), opening every artist.
+160. **One way to rescan** (owner, 3 Dec, with a screenshot of Settings → LMS server: "Why are there duplicate scan/import
+    buttons/functions … keep the main one … which is the drop-down menu"). LMS server's Rescan with its choices stays;
+    the others that do the same go.
+159. **Streaming albums of a plugin that is gone** (owner, 3 Dec: "I have uninstalled the tidal plugin but it's still
+    shows a number of albums synced. If Mallard detects no tidal plugin it needs to give an option to clear entries").
+    Settings → LMS server still said "98 TIDAL albums in your library" with TIDAL's plugin removed.
+158. **Backup & restore, a Settings page of its own** (owner, 3 Dec: "Move backup and restore out of system and put into
+    its own settings page … placed under appearance"). Both apps: Settings → Backup & restore, between Appearance and
+    System, holds what System's Backup section held (Back up now, the schedule, the kept backups, Restore from a file);
+    System keeps updates and the diagnostic log. Web settings-backup.js loads as that page opens; Mallard BackupPane
+    (SettingsBackup.kt), core SettingsLists.HOME (SettingsTest).
 157. **Roon's file tags: ROONALBUMTAG and ROONTRACKTAG** (owner, 3 Dec: "any track that contains a ROONTRACKTAG or
     ROONALBUMTAG file tag will automatically be tagged inside of Mallard at the album or track level"). The Mallard
     Plugin reads both from the files (Lyrion keeps no such tags; read only, never written back), several values split

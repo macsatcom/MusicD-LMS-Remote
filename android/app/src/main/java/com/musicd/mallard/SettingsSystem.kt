@@ -36,9 +36,7 @@ internal fun SystemPane(client: () -> ServerClient?, onBack: () -> Unit, info: (
         Block { MoveRow(client) }   // the move to Lyrion (Step 80; SettingsMove.kt), while this phone uses the server
         Block { AppUpdateRow() }
         SettingsDivider()
-        Block { DiagnosticsBlock(client, info) }   // the diagnostic log (SettingsDiag.kt)
-        SettingsDivider()
-        Block { BackupBlock(client, info) }   // backup and restore (SettingsBackup.kt, item 41)
+        Block { DiagnosticsBlock(client, info) }   // the diagnostic log (SettingsDiag.kt); backup has its own page (item 158)
     }
 }
 

@@ -23,6 +23,7 @@ object SettingsLists {
         SettingsRow("away", "Away from home", "Tailscale built in: your music anywhere"),
         SettingsRow("display", "Wall display", "Always-on screen, video & the Shelf"),
         SettingsRow("appearance", "Appearance", "Text, grids, tiles & the share card"),
+        SettingsRow("backup", "Backup & restore", "Back up, schedule & restore"),
         SettingsRow("system", "System", "Lyrion's address, updates & version"))
 
     const val REPO = "https://github.com/meltface-80/MusicD-LMS-Remote"

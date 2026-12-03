@@ -49,6 +49,7 @@ internal fun SettingsPane(pane: String, client: () -> ServerClient?, onBack: () 
             "display" -> DisplayPane(client, onBack, showInfo)
             "away" -> AwayPane(client, onBack, showInfo)   // SettingsAway.kt
             "appearance" -> AppearancePane(client, onBack, showInfo)
+            "backup" -> BackupPane(client, onBack, showInfo)   // SettingsBackup.kt (item 158)
             else -> SystemPane(client, onBack, showInfo)   // "system"; the server's address is here too (owner: Mallard's own pane folded in)
         }
         info?.let { InfoTip(it, Modifier) }
