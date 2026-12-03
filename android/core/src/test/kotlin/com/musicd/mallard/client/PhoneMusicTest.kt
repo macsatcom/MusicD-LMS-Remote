@@ -29,6 +29,7 @@ class PhoneMusicTest {
         assertEquals(listOf("One", "Two"), a.tracks.map { it.title })
         assertEquals("You · 1:30", a.tracks[1].subtitle)
         assertEquals(listOf("Me"), a.artists)
+        assertEquals(listOf("play_next"), a.actions.map { it.kind })   // ⋯'s Play next, as the server's page (item 171)
     }
 
     @Test fun theBadgeSaysTheDepthOfALosslessFileAndTheFormatOfALossyOne() {

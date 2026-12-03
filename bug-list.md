@@ -1563,6 +1563,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+171. **Music on Phone looks as the server's albums do** (owner, 3 Dec: "local music on the phone is to be playable through
+    the app. An option to select where the music is stored in the phone. Albums will/must show like albums do from the
+    server. Not negotiable … Both settings are to be located on one screen in settings 'Downloads & Local'"). Music on
+    device (item 47) played and had its folder, but its albums opened a page of their own (Play Now, Shuffle, Queue, the
+    tracks). Now the album page itself draws them (AlbumScreen's `phone`, AlbumPhoneSource.kt): the same head, Play Now,
+    Queue and ⋯ (Play next, Go to the artist), Tracks, Discs and About tabs, the three columns on a tablet, Share; played on
+    this phone's own player as before. Shuffle takes the heart's place (the phone keeps no favourites); Versions, Edit, tags
+    and selecting stay the server's albums'. The row and its wall are "Music on Phone" (still shown only once the folder
+    has music, kept apart from the library, moved and switched in Home Screen as any row), and the folder is chosen in a
+    new Settings → Downloads & Local (downloads to come above it, item 172).
+
 170. **The diagnostic log says what Lyrion and its machine were doing** (owner, 3 Dec: "in case of users saying they have
     issues and point a finger to Mallard"). It told what Mallard asked and how long each request took, but nothing of
     Lyrion's load. Plugin 1.6.35 (`Perf.pm`): every five-minute snapshot now adds Lyrion's memory (and peak) and CPU since

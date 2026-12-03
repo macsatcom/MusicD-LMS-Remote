@@ -83,51 +83,61 @@ import org.json.JSONObject
  * Its buttons play in [zoneId], or the room chosen since on the mini player's Play on ([onRoom]). A track is the album's
  * offset and its place in the list — MusicD LMS never hands out track ids — so a page whose offset has moved on (the
  * library was re-indexed) says so and is closed by Back rather than playing the wrong album.
+ *
+ * [phone]: one of the phone's own albums instead (item 171, AlbumPhoneSource.kt), drawn the same, played on this phone.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -> ServerClient?, list: NavList?, onStepTo: (Long, String, NavList) -> Unit,
                          onBack: () -> Unit, onPage: (String, String?) -> Unit,
                          onNowPlaying: (String) -> Unit, onRoom: (String) -> Unit, onNav: (String) -> Unit, onAlbum: (Long, String) -> Unit,
-                         chrome: Boolean = true) {
+                         chrome: Boolean = true, phone: String? = null) {
+    val page: Any = phone ?: offset   // what the page's state is kept for
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var zone by remember(offset) { mutableStateOf(zoneId) }
-    var tab by remember(offset) { mutableStateOf("tracks") }
-    var discChosen by remember(offset) { mutableStateOf(0) }   // the Discs tab's disc (item 91): 0 = its first
+    var zone by remember(page) { mutableStateOf(zoneId) }
+    var tab by remember(page) { mutableStateOf("tracks") }
+    var discChosen by remember(page) { mutableStateOf(0) }   // the Discs tab's disc (item 91): 0 = its first
     // Versions (item 33; AlbumVersions.kt): read when first shown, the Versions tab or three columns
-    var versions by remember(offset) { mutableStateOf<List<com.musicd.mallard.client.AlbumVersion>?>(null) }
-    var versionsFailed by remember(offset) { mutableStateOf<String?>(null) }
-    val wantVersions = tab == "versions" || albumWide()
-    LaunchedEffect(offset, wantVersions) {
+    var versions by remember(page) { mutableStateOf<List<com.musicd.mallard.client.AlbumVersion>?>(null) }
+    var versionsFailed by remember(page) { mutableStateOf<String?>(null) }
+    val wantVersions = phone == null && (tab == "versions" || albumWide())
+    LaunchedEffect(page, wantVersions) {
         if (!wantVersions || versions != null) return@LaunchedEffect
         val c = client() ?: return@LaunchedEffect
         versionsFailed = null
         withContext(Dispatchers.IO) { runCatching { c.albumVersions(offset, zone) } }.fold({ versions = it }, { versionsFailed = Failure.said(it, "the server didn't answer") })
     }
     // As it was last drawn, at once (AlbumKept, item 56), and asked again behind
-    val kept = remember(offset) { AlbumKept.kept.get(offset) }
-    var album by remember(offset) { mutableStateOf<Album?>(kept?.album) }
-    var extras by remember(offset) { mutableStateOf<AlbumExtras?>(kept?.extras) }
-    var more by remember(offset) { mutableStateOf<AlbumMore?>(kept?.more) }
-    var picks by remember(offset) { mutableStateOf<List<Int>?>(null) }   // selecting tracks: their places, in order of picking
-    var failed by remember(offset) { mutableStateOf<String?>(null) }
-    var favourite by remember(offset) { mutableStateOf(kept?.favourite ?: false) }
-    var service by remember(offset) { mutableStateOf<com.musicd.mallard.client.ServiceLibrary?>(kept?.service) }   // its service's library (bug-list item 30)
+    val kept = remember(page) { if (phone == null) AlbumKept.kept.get(offset) else null }
+    var album by remember(page) { mutableStateOf<Album?>(kept?.album ?: phone?.let(PhonePages::album)) }
+    var extras by remember(page) { mutableStateOf<AlbumExtras?>(kept?.extras) }
+    var more by remember(page) { mutableStateOf<AlbumMore?>(kept?.more) }
+    var picks by remember(page) { mutableStateOf<List<Int>?>(null) }   // selecting tracks: their places, in order of picking
+    var failed by remember(page) { mutableStateOf<String?>(null) }
+    var favourite by remember(page) { mutableStateOf(kept?.favourite ?: false) }
+    var service by remember(page) { mutableStateOf<com.musicd.mallard.client.ServiceLibrary?>(kept?.service) }   // its service's library (bug-list item 30)
     // What it shows when left (the heart may have changed), kept for the next time, its time as it was
-    androidx.compose.runtime.DisposableEffect(offset) { onDispose { album?.let { a -> AlbumKept.kept.update(offset, AlbumKept.Page(a, favourite, extras, more, service)) { AlbumKept.Page(a, favourite, extras, more, service) } } } }
-    var sharing by remember(offset) { mutableStateOf(false) }   // its Share card open
-    var editing by remember(offset) { mutableStateOf(false) }   // the editor open (AlbumEditSheet.kt)
-    var loads by remember(offset) { mutableIntStateOf(0) }
+    androidx.compose.runtime.DisposableEffect(page) { onDispose { if (phone == null) album?.let { a -> AlbumKept.kept.update(offset, AlbumKept.Page(a, favourite, extras, more, service)) { AlbumKept.Page(a, favourite, extras, more, service) } } } }
+    var sharing by remember(page) { mutableStateOf(false) }   // its Share card open
+    var editing by remember(page) { mutableStateOf(false) }   // the editor open (AlbumEditSheet.kt)
+    var loads by remember(page) { mutableIntStateOf(0) }
     // Not reached, or the server's own trouble: asked again at once when it answers again, else in a while.
-    var again by remember(offset) { mutableStateOf(false) }
+    var again by remember(page) { mutableStateOf(false) }
     val room = followRoom(zone, client)
     BackHandler(onBack = onBack)
 
     AskAgain(again) { loads++ }
-    LaunchedEffect(offset, loads) {
+    LaunchedEffect(page, loads) {
+        if (phone != null) { album = PhonePages.album(phone); if (album == null) failed = PhonePages.GONE }   // read from the phone
         val c = client() ?: return@LaunchedEffect
         val lib = LibraryClient { c.getJson(it) }
+        if (phone != null) {   // its About, as any album's: asked of the server by its title and artist
+            val a = album ?: return@LaunchedEffect
+            withContext(Dispatchers.IO) { runCatching { lib.albumExtras(a.album.title, a.album.subtitle) }.getOrNull() }?.let { extras = it }
+            withContext(Dispatchers.IO) { runCatching { loadMore(lib, a) }.getOrNull() }?.let { more = it }
+            return@LaunchedEffect
+        }
         val got = withContext(Dispatchers.IO) { runCatching { lib.album(offset) } }
             .onSuccess { album = it; LibraryWall.coverIs(offset, it.album.imageKey) }
             .onFailure { if (it is ServerClient.ServerException && it.stale) { album = null; AlbumKept.kept.clear() }   // what was kept is another album now
@@ -152,7 +162,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     // To the room: what came of it said; nothing when [said] is empty (Play Now: the mini player shows what plays),
     // unless it failed. One at a time, the buttons dimmed till it is answered.
-    var starting by remember(offset) { mutableStateOf(false) }
+    var starting by remember(page) { mutableStateOf(false) }
     fun play(said: String, block: (ServerClient) -> JSONObject?) {
         val c = client() ?: return
         if (zone.isEmpty()) { toast("Pick a player first"); return }
@@ -165,9 +175,18 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             } finally { starting = false }
         }
     }
+    // The album or one of its tracks played: on this phone's own player for a phone album, else in the room.
+    fun playAlbum(kind: String, said: String) {
+        if (phone == null) { play(said) { it.playAlbum(offset, zone, kind) }; return }
+        if (PhoneStreamService.playPhone(context, phone, -1, kind) && said.isNotEmpty()) toast("$said → This phone")
+    }
+    fun playTrack(i: Int, kind: String, said: String, title: String) {
+        if (phone == null) { play("$said: $title") { it.playTrack(offset, i, zone, kind) }; return }
+        if (PhoneStreamService.playPhone(context, phone, i, kind) && said.isNotEmpty()) toast("$said: $title → This phone")
+    }
     // Listen Later (its LMS plugin): the menu offers its two lists while LMS has it, asked once a page.
     var listenLater by remember { mutableStateOf(com.musicd.mallard.client.ListenLater.installed) }
-    LaunchedEffect(Unit) { client()?.let { c -> withContext(Dispatchers.IO) { runCatching { c.listenLaterInstalled() } }.onSuccess { listenLater = it } } }
+    LaunchedEffect(Unit) { if (phone == null) client()?.let { c -> withContext(Dispatchers.IO) { runCatching { c.listenLaterInstalled() } }.onSuccess { listenLater = it } } }
     // One tile per album (item 64): this copy made its album's main version, the one the Library shows
     fun makeMain() {
         val c = client() ?: return
@@ -222,13 +241,14 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 item { Column {
                     // The heart, Play Now and Queue in brass, and ⋯, 42 tall.
                     Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AlbumHeartButton(service?.service, service?.inLibrary, favourite, onLike = { setFavourite(a, !favourite) }, onAdd = { setService(true) })
+                        if (phone != null) PhoneShuffleButton { playAlbum(com.musicd.mallard.client.PhoneShuffle.KIND, "Shuffled") }
+                        else AlbumHeartButton(service?.service, service?.inLibrary, favourite, onLike = { setFavourite(a, !favourite) }, onAdd = { setService(true) })
                         val pill = ButtonDefaults.buttonColors(containerColor = brass, contentColor = MaterialTheme.colorScheme.onPrimary)
-                        Button(onClick = { play("") { it.playAlbum(offset, zone, "play_now") } }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
+                        Button(onClick = { playAlbum("play_now", "") }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.parity("album.play-now", Contract.label("album.play-now")).weight(1f).height(42.dp)) { Text(Contract.label("album.play-now"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                        Button(onClick = { play("Queued") { it.playAlbum(offset, zone, "queue") } }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
+                        Button(onClick = { playAlbum("queue", "Queued") }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.parity("album.queue", Contract.label("album.queue")).weight(1f).height(42.dp)) { Text(Contract.label("album.queue"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                        MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
+                        MoreMenu(a, onPlay = { kind, said -> playAlbum(kind, said) }, onPage = onPage,
                             onListenLater = if (listenLater) { list -> addLater(list) } else null, service = service, onService = { setService(service?.inLibrary != true) }, onMakeMain = { makeMain() })
                     }
                     TagPills(tagPills, Modifier.padding(top = 2.dp, bottom = 24.dp)) { onPage("tag", it) }   // its tags (item 165)
@@ -237,13 +257,17 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             fun LazyListScope.trackItems(a: Album, head: Boolean = true, only: List<Int>? = null) {
                 // The track playing, found by its title on this album (MusicD LMS says no track id for what plays).
                 val v = room.view
-                val playingId = if (v != null && v.album == a.album.title) a.tracks.indexOfFirst { it.title == v.title }.takeIf { it >= 0 }?.toLong() else null
-                val onPick = { i: Int -> val p = picks; picks = if (p == null) listOf(i) else if (i in p) (p - i).ifEmpty { null } else p + i }
-                val onPlay = { i: Int, kind: String, said: String -> if (kind == "tags") { if (offset >= 0) TagsAsk.track(offset, i, a.tracks[i].title, a.album.title) } else play("$said: ${a.tracks[i].title}") { it.playTrack(offset, i, zone, kind) } }
+                // a phone album's: what the phone's own player plays of it (LocalNow)
+                val local = phone != null && LocalNow.active.value && LocalNow.key.value == phone
+                val playingId = if (phone != null) (if (local) a.tracks.indexOfFirst { it.title == LocalNow.title.value }.takeIf { it >= 0 }?.let { a.tracks[it].id } else null)
+                    else if (v != null && v.album == a.album.title) a.tracks.indexOfFirst { it.title == v.title }.takeIf { it >= 0 }?.toLong() else null
+                val isPlaying = if (phone != null) local && LocalNow.playing.value else room.view?.playing == true
+                val onPick = { i: Int -> if (phone == null) { val p = picks; picks = if (p == null) listOf(i) else if (i in p) (p - i).ifEmpty { null } else p + i } }
+                val onPlay = { i: Int, kind: String, said: String -> if (kind == "tags") { if (offset >= 0) TagsAsk.track(offset, i, a.tracks[i].title, a.album.title) } else playTrack(i, kind, said, a.tracks[i].title) }
                 // a classical album: its works (item 131), each played whole in the album's order
                 val works = AlbumWorks.lines(a)
-                if (works != null) albumWorks(a, works, playingId, room.view?.playing == true, picks, onPick, onPlay, { ts, kind, said -> play(said) { it.playTracks(offset, ts, zone, kind) } }, head, only)
-                else albumTracks(a, playingId, room.view?.playing == true, picks, onPick, onPlay, head, only)
+                if (works != null) albumWorks(a, works, playingId, isPlaying, picks, onPick, onPlay, { ts, kind, said -> play(said) { it.playTracks(offset, ts, zone, kind) } }, head, only)
+                else albumTracks(a, playingId, isPlaying, picks, onPick, onPlay, head, only, canTag = phone == null)
             }
             val a = album
             // The foot keeps room for the mini player and the row; the head starts below the corner discs.
@@ -260,10 +284,11 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                     LazyColumn(Modifier.width(cols.left.dp).fillMaxHeight(), contentPadding = pad) {
                         item { WideHead(a, cover, extras, onPage, badges = { SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart)) }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
                         item { Column {
-                            WideButtons(favourite, !starting, listenLater, onPlayNow = { play("") { it.playAlbum(offset, zone, "play_now") } },
-                                onQueue = { play("Queued") { it.playAlbum(offset, zone, "queue") } }, onLater = { addLater(it) }, onLike = { setFavourite(a, !favourite) },
-                                serviceAdd = service?.takeIf { it.inLibrary == false }?.let { "Add to ${it.name} library" }, onServiceAdd = { setService(true) }) { trigger ->
-                                MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
+                            WideButtons(favourite, !starting, listenLater && phone == null, onPlayNow = { playAlbum("play_now", "") },
+                                onQueue = { playAlbum("queue", "Queued") }, onLater = { addLater(it) }, onLike = { setFavourite(a, !favourite) },
+                                serviceAdd = service?.takeIf { it.inLibrary == false }?.let { "Add to ${it.name} library" }, onServiceAdd = { setService(true) },
+                                shuffle = if (phone != null) { { playAlbum(com.musicd.mallard.client.PhoneShuffle.KIND, "Shuffled") } } else null) { trigger ->
+                                MoreMenu(a, onPlay = { kind, said -> playAlbum(kind, said) }, onPage = onPage,
                                     onListenLater = if (listenLater) { list -> addLater(list) } else null, trigger = trigger, service = service, onService = { setService(service?.inLibrary != true) }, onMakeMain = { makeMain() })
                             }
                             TagPills(tagPills, Modifier.padding(top = 20.dp, bottom = 4.dp)) { onPage("tag", it) }   // its tags (item 165)
@@ -308,7 +333,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             }
             Row(Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Edit, left of Share, as the page's .modal-chrome has them (the pencil, #modal-edit-btn).
-                if (album != null && picks == null) FilledIconButton(onClick = { editing = true }, colors = disc, modifier = Modifier.size(40.dp)) {
+                if (album != null && picks == null && phone == null) FilledIconButton(onClick = { editing = true }, colors = disc, modifier = Modifier.size(40.dp)) {
                     Icon(painterResource(R.drawable.np_edit), contentDescription = "Edit album", modifier = Modifier.size(18.dp))
                 }
                 // Share at the corner, as the page's .modal-chrome has it: the album's Share card.

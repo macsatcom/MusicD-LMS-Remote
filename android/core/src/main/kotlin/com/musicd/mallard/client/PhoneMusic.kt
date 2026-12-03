@@ -33,7 +33,9 @@ object PhoneMusic {
         val album = JSONObject().put("offset", -1).put("title", a.title).put("subtitle", a.artist)
             .put("image_key", if (a.hasArt) "phone-${a.key}" else JSONObject.NULL).put("source", "local")
             .put("year", a.year ?: JSONObject.NULL).put("quality", quality(a) ?: JSONObject.NULL).put("hires", hires(a))
-        return Album.parse(JSONObject().put("album", album).put("tracks", tracks).put("artists", JSONArray().put(a.artist)))
+        // ⋯'s Play next, as the server's album answer offers it (item 171: the page the same as the server's)
+        val actions = JSONArray().put(JSONObject().put("kind", "play_next").put("title", "Play next"))
+        return Album.parse(JSONObject().put("album", album).put("tracks", tracks).put("artists", JSONArray().put(a.artist)).put("actions", actions))
     }
 
     /** The tile's badge: "24/96" for a lossless file whose depth and rate are known, the format for a lossy one. */
@@ -54,7 +56,7 @@ object PhoneMusic {
     }
 }
 
-/** The phone's own folder of music (the app's LocalMusic), as Settings → Playback → Music on device shows it. */
+/** The phone's own folder of music (the app's LocalMusic), as Settings → Downloads & Local shows it. */
 data class LocalFolder(val name: String, val albums: Int, val tracks: Int, val scanning: Boolean, val scannedAt: Long, val available: Boolean, val error: String?) {
     companion object {
         /** What is said of the folder under its name ([at]: a moment, milliseconds, as the phone writes it). */
@@ -63,7 +65,7 @@ data class LocalFolder(val name: String, val albums: Int, val tracks: Int, val s
             !l.available -> "Not reachable right now — its card may be out"
             else -> "${l.albums} album" + (if (l.albums == 1) "" else "s") + " · ${l.tracks} track" + (if (l.tracks == 1) "" else "s") + " · read " + (if (l.scannedAt > 0) at(l.scannedAt) else "never")
         }
-        const val INFO = "Music already on this phone (a Qobuz purchase, say) in a folder of your choosing. Mallard reads its tags and covers, shows it on Home as “Music on device”, and plays it here, on this phone (through the USB DAC too). The folder is read again by itself when it changes, when the app comes back, and every few minutes. Forget stops Mallard reading it; nothing in it is touched, and the server never sees it."
+        const val INFO = "Music already on this phone (a Qobuz purchase, say) in a folder of your choosing. Mallard reads its tags and covers, shows it on Home as “Music on Phone”, its albums as the server's are shown,, and plays it here, on this phone (through the USB DAC too). The folder is read again by itself when it changes, when the app comes back, and every few minutes. Forget stops Mallard reading it; nothing in it is touched, and the server never sees it."
         const val NONE_NOTE = "Music already on the phone, in a folder you choose."
         const val FORGET_QUESTION = "Forget this folder? Mallard stops reading it. Nothing in it is deleted."
     }

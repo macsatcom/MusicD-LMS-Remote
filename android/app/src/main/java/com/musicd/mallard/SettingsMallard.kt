@@ -42,6 +42,7 @@ internal fun SettingsPane(pane: String, client: () -> ServerClient?, onBack: () 
     Box(Modifier.fillMaxSize()) {
         when (pane) {
             "playback" -> AudioDevicesPane(client, onBack, showInfo)   // SettingsAudio.kt: Audio Devices, as Mandarin's
+            "downloads" -> DownloadsLocalPane(onBack, showInfo)   // SettingsDownloads.kt (item 171)
             "labels" -> LabelsPane(client, onBack, showInfo)
             "homescreen" -> HomeScreenPane(client, onBack)
             "smartpicks" -> PicksPane(client, onBack, showInfo)

@@ -16,6 +16,7 @@ object SettingsLists {
     /** The Settings list, in the server page's order, then Mallard's own (the server it talks to). */
     val HOME = listOf(
         SettingsRow("playback", "Audio Devices", "Every player: power, radio & Lyrion's settings"),
+        SettingsRow("downloads", "Downloads & Local", "Albums kept on this phone"),
         SettingsRow("labels", "Labels", "Record labels on Home and in search"),
         SettingsRow("homescreen", "Home Screen", "Which rows show, and in what order"),
         SettingsRow("smartpicks", "Smart Picks", "Daily discoveries & schedule"),

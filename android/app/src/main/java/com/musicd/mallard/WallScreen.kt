@@ -109,11 +109,11 @@ internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zon
     // The heading: the genre's name, Music on device with its count (as the page's renderLocalWall), or the wall's own.
     val title = when (kind) {
         "genre" -> filter?.title ?: "Random albums"
-        "phone" -> if (!wall.loaded) "Music on device" else "Music on device · " + java.text.NumberFormat.getIntegerInstance().format(shown.size) + (if (local.focusCount > 0) " matching" else "") + (if (shown.size == 1) " album" else " albums")
+        "phone" -> if (!wall.loaded) "Music on Phone" else "Music on Phone · " + java.text.NumberFormat.getIntegerInstance().format(shown.size) + (if (local.focusCount > 0) " matching" else "") + (if (shown.size == 1) " album" else " albums")
         else -> Walls.title(kind)
     }
     val banner = if (kind == "phone" && wall.loaded) when {
-        wall.albums.isEmpty() -> "Nothing on this phone yet — choose a folder in Settings → Audio Devices → Music on device." to false
+        wall.albums.isEmpty() -> "Nothing on this phone yet — choose a folder in Settings → Downloads & Local." to false
         shown.isEmpty() -> "Nothing matches this focus — try clearing a filter." to false
         else -> null
     } else wall.banner
@@ -207,7 +207,7 @@ internal object Walls {
 
     /** The wall's heading, as the page's. */
     fun title(kind: String): String = when (kind) {
-        "phone" -> "Music on device"; "favourites" -> "Favourites"; "history" -> "Recently played"; "unplayed" -> "Not played in 6 months"
+        "phone" -> "Music on Phone"; "favourites" -> "Favourites"; "history" -> "Recently played"; "unplayed" -> "Not played in 6 months"
         "lotw" -> "Label of the week" + (HomeKept.lotwLabel?.let { ": $it" } ?: ""); else -> "Random albums"
     }
 }

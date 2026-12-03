@@ -178,7 +178,12 @@ internal class ShareState(private val title: String, private val artist: String,
         try {
             withContext(Dispatchers.IO) {
                 val fields = async { runCatching { lib.shareCard(title, artist) }.getOrNull() }
-                val cover = async { imageKey?.let { k -> runCatching { c.bytes(c.imageUrl(k, 800)).let { BitmapFactory.decodeByteArray(it, 0, it.size) } }.getOrNull() } }
+                // a phone album's cover is the phone's own file (item 171), any other the server's
+                val cover = async {
+                    val own = PhonePages.cover(context, imageKey)
+                    if (own != null) runCatching { BitmapFactory.decodeFile(own.path) }.getOrNull()
+                    else imageKey?.takeUnless { it.startsWith("phone-") }?.let { k -> runCatching { c.bytes(c.imageUrl(k, 800)).let { BitmapFactory.decodeByteArray(it, 0, it.size) } }.getOrNull() }
+                }
                 val logo = runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.duck_tile) }.getOrNull()
                 paint(painter, CardFields.NONE, cover.await(), logo)
                 val later = fields.await() ?: return@withContext

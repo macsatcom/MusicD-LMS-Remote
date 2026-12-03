@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Mallard app: an album of Music on Phone (the phone's own folder) opens the same album page as the server's, and its folder is chosen in the new Settings → Downloads & Local.
 - Added - The diagnostic log says what Lyrion and its machine were doing: memory, CPU, timer delays, load, other plugins and how long Mallard's own jobs took (plugin 1.6.35).
 - Changed - Mallard app test builds are 0.7.3-tN, above the v0.7.2 release.
 
