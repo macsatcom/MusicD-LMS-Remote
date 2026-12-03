@@ -29,7 +29,7 @@ internal object HomeAway {
     }
 
     /**
-     * Home again while the phone's own list plays: the room kept for home takes it over at the same track and place, through
+     * Home again while the phone's own list plays: the room kept for home is given it at the same track, not playing, through
      * the home address (else [fallback], the way the phone came). True when the room has it; the phone is stopped after.
      */
     fun arrive(c: Context, fallback: ServerClient?): Boolean {

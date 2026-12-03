@@ -1562,6 +1562,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
     web Focus sheet's footer shares a phone's width three ways and `.action-btn` is one centred line that clips, so the
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
+166. **Coming home started the music in the room** (owner, 3 Dec: "I got home and found music started playing immediately
+    to my default zone … transfer the queue but do not start playing it"). Item 144's hand-over loaded the phone's list with
+    `playlist loadtracks`, which plays, then sought to the phone's place. Now ApiPhoneHand.pm `_give` uses Lyrion's load
+    without play: `power 1 1` (on, not resuming), `playlist clear`, `playlist addtracks`, `playlist jump <i> '' 1` (noplay:
+    a stopped player only takes the track as its next), the index found in the shuffled order when the room shuffles. Lyrion
+    can't hold a place in a track it isn't playing, so Play starts that track from its top. phonehand.t; the sandbox's
+    Lyrion: the room on, three tracks, index 1, stopped, nothing streamed until Play (plugin 1.6.33).
+
 165. **Tags as pills on album and artist pages** (owner, 3 Dec, with screenshots: "In a roon style put the tag title for
     tags on albums that are included in that tag in a pill shape with a brass outline opaque inner and the word name of
     the tag in brass writing as well. Place it centered under the play now and Queue buttons leaving space above it and

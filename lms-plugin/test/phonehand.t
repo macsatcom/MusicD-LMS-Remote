@@ -23,6 +23,7 @@ package Slim::Utils::Prefs; sub preferences { my $ns = shift; bless { ns => $ns 
 package Prefs; sub get { my ($s, $k) = @_; exists $prefs{"$s->{ns}:$k"} ? $prefs{"$s->{ns}:$k"} : $s->{ns} eq 'server' ? $D : undef }
 package Slim::Control::Request; sub subscribe {}
 package Slim::Utils::Timers; sub setTimer { push @timers, [ @_[2, 3] ] }
+package Slim::Player::Playlist; our @SHUF; sub shuffle { @SHUF ? 1 : 0 } sub shuffleList { [@SHUF] }
 package Slim::Schema; my %F = (11 => 'file:///m/1.flac', 12 => 'file:///m/2.flac', 31 => 'http://radio.example/s');
 	sub find { my (undef, undef, $id) = @_; $F{$id} ? bless({ url => $F{$id} }, 'T') : undef }
 package T; sub url { $_[0]{url} } sub replay_gain { undef } sub replay_peak { undef } sub album { undef }
@@ -84,14 +85,22 @@ ok('no such room: 404', $code == 404);
 ok('home to a room playing something now: left to it (someone at home is listening)', $code == 409 && ${ $a->{playing} } && !@ran);
 $status{mode} = 'pause';
 ($code, $a) = $post->('phone/give', { device_id => 'phone-1', room => 'aa:bb:cc:dd:ee:01', ids => ['11', '31', 'qobuz-777', 'tidal-8', '12'], index => 2, ms => 30_000 });
-my ($load) = grep { $_->[1] eq 'loadtracks' } @ran;
+my ($add) = grep { $_->[1] eq 'addtracks' } @ran;
 ok('home: the list on the room, a radio track left out, the stream by the address seen, a TIDAL one as TIDAL names it',
-	$code == 200 && $load && "@{ $load->[3] }" eq 'file:///m/1.flac qobuz://777.flac tidal://8.flc file:///m/2.flac' && $load->[5] == 1);
-ok('switched on first, then at the phone\'s place in the track', $ran[0][0] eq 'power' && @timers == 1 && do { $timers[0][0]->(); "@{ $asked[-1] }" eq 'time 30.0' });
+	$code == 200 && $add && "@{ $add->[3] }" eq 'file:///m/1.flac qobuz://777.flac tidal://8.flc file:///m/2.flac' && $a->{start} == 1);
+ok('home: the list is put in place, never started (item 166): switched on without resuming, the old list cleared, at the phone\'s track, not playing',
+	join('|', map { join(' ', map { ref $_ ? 'LIST' : $_ // '' } @$_) } @ran) eq 'power 1 1|playlist clear|playlist addtracks listRef LIST|playlist jump 1  1'
+	&& !grep({ $_->[1] =~ /^(?:loadtracks|playtracks|play)$/ || $_->[0] eq 'play' } @ran) && !@timers);
+@ran = (); $room->{power} = 1; @Slim::Player::Playlist::SHUF = (2, 0, 3, 1);
+($code) = $post->('phone/give', { device_id => 'phone-1', room => 'aa:bb:cc:dd:ee:01', ids => ['11', '31', 'qobuz-777', 'tidal-8', '12'], index => 2 });
+ok('a room that shuffles: the jump finds the phone\'s track in Lyrion\'s shuffled order; already on, not switched on again',
+	$code == 200 && $ran[0][1] eq 'clear' && "@{ $ran[-1] }[1,2]" eq 'jump 3' && $ran[-1][4] == 1);
+@Slim::Player::Playlist::SHUF = ();
 @ran = (); @timers = ();
 $prefs{'plugin.qobuz:preferredFormat'} = 5;
 ($code, $a) = $post->('phone/give', { device_id => 'phone-1', room => 'aa:bb:cc:dd:ee:01', ids => ['qobuz-55'], index => 0, ms => 500 });
-ok('a stream never seen: named in the format Qobuz is set to; a start near the top not sought', $code == 200 && $ran[-1][3][0] eq 'qobuz://55.mp3' && !@timers);
+my ($add2) = grep { $_->[1] eq 'addtracks' } @ran;
+ok('a stream never seen: named in the format Qobuz is set to', $code == 200 && $add2->[3][0] eq 'qobuz://55.mp3' && !@timers);
 @ran = ();
 ($code) = $post->('phone/give', { device_id => 'phone-1', room => 'aa:bb:cc:dd:ee:01', ids => ['11', '31'], index => 1 });
 ok('the playing track Lyrion can\'t name: 409, the room untouched', $code == 409 && !@ran);

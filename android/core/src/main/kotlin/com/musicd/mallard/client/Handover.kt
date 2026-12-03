@@ -7,8 +7,9 @@ import org.json.JSONObject
  * THE LIST GOES WITH THE PHONE, HOME AND AWAY (owner, 3 Dec, bug-list item 144; the plugin's ApiPhoneHand.pm). Leaving
  * home while the room kept for home plays, the phone takes that room's queue ([TAKE]) and plays on from the same track and
  * place on its own list (item 143), and once it holds it the room is paused ([TAKEN]). Coming home while its own list
- * plays, the room takes the list over at that track and place ([GIVE]) and the phone stops — unless the room plays
- * something else by then (someone at home is listening: it is left to it). The room is never this phone's own player.
+ * plays, the room is given the list at that track, NOT playing ([GIVE]; item 166: nobody at home is played to unasked),
+ * and the phone stops — unless the room plays something else by then (someone at home is listening: it is left to it).
+ * The room is never this phone's own player.
  */
 object Handover {
     const val TAKE = "/api/phone/take"
