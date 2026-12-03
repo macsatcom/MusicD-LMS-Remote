@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.Artist
 import com.musicd.mallard.client.ArtistAct
+import com.musicd.mallard.client.ArtistPager
 import com.musicd.mallard.client.ArtistsWall
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.ArtistPage
@@ -91,8 +93,8 @@ internal fun ArtistsScreen(prefs: WallPrefs, zoneId: String, client: () -> Serve
     var find by remember { mutableStateOf("") }
     var artists by remember { mutableStateOf<List<Artist>>(emptyList()) }
     var total by remember { mutableStateOf<Int?>(null) }
+    var answered by remember { mutableStateOf(false) }   // this order or find has said how many (the kept count is the last one's)
     var failed by remember { mutableStateOf<String?>(null) }
-    var asked by remember { mutableStateOf(0) }
     val grid = rememberLazyGridState()
     var selecting by remember { mutableStateOf(false) }
     var chosen by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -100,21 +102,27 @@ internal fun ArtistsScreen(prefs: WallPrefs, zoneId: String, client: () -> Serve
     fun endSelect() { selecting = false; chosen = emptySet() }
     fun toggle(name: String) { chosen = if (name in chosen) chosen - name else chosen + name }
     BackHandler { if (selecting) endSelect() else if (finding) { finding = false; find = "" } else onBack() }
-    // A new order or find starts the wall again from its top.
-    LaunchedEffect(sort, find) { artists = emptyList(); total = null; asked = 0; grid.scrollToItem(0) }
     // The next page, when the grid nears its end (and the first at once).
     val near by remember { derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= artists.size - cols * 3 } }
     // Failed, asked again when the server answers again or in a while.
     var asks by remember { mutableStateOf(0) }
     AskAgain(failed != null) { asks++ }
-    LaunchedEffect(sort, find, near, artists.size, asks) {
-        val t = total
-        if (!near || (t != null && !ArtistsWall.more(artists.size, t)) || asked > artists.size) return@LaunchedEffect
-        val c = client() ?: return@LaunchedEffect
-        asked = artists.size + 1
-        val got = withContext(Dispatchers.IO) { runCatching { ArtistPage.parse(c.getJson(ArtistsWall.path(sort, artists.size, find, seed))) } }
-        got.onSuccess { p -> artists = artists + p.artists; total = p.total; failed = null }
-            .onFailure { failed = "Couldn't load artists: " + com.musicd.mallard.client.Failure.said(it, "no answer"); asked = 0 }
+    // ONE effect per order or find (item 169): it starts the wall again from its top, then reads a page whenever the grid
+    // nears its end. Two effects keyed on the order used to race: clearing the wall cancelled the new order's first ask
+    // and nothing let it go, so every other Sort tap showed nothing (core ArtistPager holds the rule).
+    val pager = remember { ArtistPager() }
+    LaunchedEffect(sort, find) {
+        pager.restart(); artists = emptyList(); answered = false; total = pager.shown; failed = null   // the count kept: the ⋯ stays, Sort stays put
+        grid.scrollToItem(0)
+        snapshotFlow { Triple(near, asks, artists.size) }.collect { (n, _, _) ->
+            val ask = pager.next(n) ?: return@collect
+            try {
+                val c = client() ?: return@collect
+                val got = withContext(Dispatchers.IO) { runCatching { ArtistPage.parse(c.getJson(ArtistsWall.path(sort, ask.offset, find, seed))) } }
+                got.onSuccess { p -> if (pager.got(ask, p.artists.size, p.total)) { artists = artists + p.artists; total = pager.shown; answered = true; failed = null } }
+                    .onFailure { failed = "Couldn't load artists: " + com.musicd.mallard.client.Failure.said(it, "no answer") }
+            } finally { pager.done(ask) }
+        }
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -130,7 +138,7 @@ internal fun ArtistsScreen(prefs: WallPrefs, zoneId: String, client: () -> Serve
                     onLongClick = { if (!selecting) selecting = true; toggle(a.name) },
                     onClick = { if (selecting) toggle(a.name) else onArtist(ArtistAct.of(a.name, a.artistId)) }), a, prefs, client, selected = a.name in chosen)
             }
-            if (find.isNotBlank() && total == 0) item("none", span = { GridItemSpan(maxLineSpan) }) {
+            if (find.isNotBlank() && answered && total == 0) item("none", span = { GridItemSpan(maxLineSpan) }) {
                 Text(ArtistsWall.none(find), Modifier.parity("artists.none").fillMaxWidth().padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
             }
