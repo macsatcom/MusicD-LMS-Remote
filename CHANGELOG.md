@@ -5,9 +5,9 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
-## Unreleased
+## Mallard v0.7.2
 
-- Fixed - App: every Sort tap on Artists shows that order, and the Sort and ⋯ buttons stay put while it loads.
+- Fixed - Artist screen rendering and sort order glitch.
 
 ## v1.6.34
 
