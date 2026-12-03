@@ -13,24 +13,23 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## v1.6.0
 
-Mallard in Lyrion **v1.6.0** and the Mallard App **v0.7.0**. Update Mallard in Lyrion from Settings → System (or
-Lyrion's plugin list), and the app from its update banner on Home.
+Mallard in Lyrion **v1.6.0**
+
+Mallard App **v0.7.0**
+
+Update Mallard in Lyrion from Settings → System (or Lyrion's plugin list), and the app from its update banner on Home.
 
 ### What's new
 
-- **Plays on with no signal**: away from home, when Lyrion can't be reached, the phone plays on through the tracks it
-  has cached, in Lyrion's order; back in touch, Lyrion carries on from where the phone is.
-- **Listen Later and Wish List for any Qobuz or TIDAL album**: Add to Listen Later / Wish List in ⋯ on an album you
-  don't have, from Search or its album page.
+- **Plays on with no signal**: away from home, when Lyrion can't be reached, the phone plays on through the tracks it has cached, in Lyrion's order; back in touch, Lyrion carries on from where the phone is.
+- **Listen Later and Wish List for any Qobuz or TIDAL album**: Add to Listen Later / Wish List in ⋯ on an album you don't have, from Search or its album page.
 - **Home's Listen Later and Wish List rows** show saved albums that aren't in the library too, with their covers.
+- **Mallard animation**: made smoother and can be disabled in Settings → Appearance.
 
 ### What's changed
 
-- Search: each service's artists come first, then its albums, and results come sooner. A Qobuz or TIDAL artist opens
-  Mallard's artist page.
-- Versions: one artist's albums with the same name are one album whatever is in brackets; MusicBrainz's release group
-  decides first where your files carry one. More copies join their album: formats, instrumentals, Japanese pressings,
-  titles with no Latin letters. Disc sets join up to disc 240, however the disc is written.
+- Search: each service's artists come first, then its albums, and results come sooner. A Qobuz or TIDAL artist opens Mallard's artist page.
+- Versions: one artist's albums with the same name are one album whatever is in brackets; MusicBrainz's release group decides first where your files carry one. More copies join their album: formats, instrumentals, Japanese pressings, titles with no Latin letters. Disc sets join up to disc 240, however the disc is written.
 - Now playing in the album page's type: the title in the serif, the artist in brass and a little bigger.
 - Share card: title in the serif, artist in brass, long titles break at their phrases.
 - Smart Picks: Queue on every card; two by two on a tablet or desktop.
@@ -42,9 +41,8 @@ Lyrion's plugin list), and the app from its update banner on Home.
 - Away from home, a moment without signal no longer stops the music; the play button follows the phone's own player.
 - ⊕ on a Qobuz album found by search adds it.
 - A Qobuz album's details sit under About, not among its tracks.
-- The diagnostic log downloads again.
 - Web search no longer waits for Pitchfork.
-- iPad: the three-column album view scrolls to its end, names no longer push the page sideways, Random albums is a grid.
+- iPad: the three-column album view scrolls to its end, names no longer push the page sideways, Random albums is a grid (need to change grid count)
 - Mallard could stop as it opened.
 
 ## Mallard v0.7.0
