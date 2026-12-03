@@ -141,7 +141,7 @@ sub recentAlbums {
 	return \@out;
 }
 
-# Home's "Recently played": the last 30 days' albums still in the library, each its main version, at most [count].
+# Home's "Recently played": the last 30 days' albums still in the library, each its main version and each once, at most [count].
 sub history {
 	my ($index, $rows, $count, $now) = @_;
 	my @out;
@@ -149,7 +149,7 @@ sub history {
 		last if @out >= $count;
 		my $hit = findRecordByName($index, $r->{title}, $r->{artist});
 		my $rec = $hit && defined $hit->{versionOf} ? $index->{byOffset}{ $hit->{versionOf} } : $hit;
-		push @out, $rec if $rec;
+		push @out, $rec if $rec && !grep { $_ == $rec } @out;   # two copies played are one album (item 129)
 	}
 	return \@out;
 }

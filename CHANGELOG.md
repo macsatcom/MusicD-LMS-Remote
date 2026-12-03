@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Mallard App no longer stops when Recently played names an album twice; Recently played lists each album
+  once, even when two copies of it were played (plugin 1.6.2).
 - Changed - Mallard App's Now playing puts a title's trailing "(…)" on its own line, smaller and dimmer, as
   the web page does.
 - Changed - Settings → System and the update offers name the two parts "Mallard Plugin" (was Mallard in Lyrion) and

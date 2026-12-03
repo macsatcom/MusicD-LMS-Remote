@@ -1395,3 +1395,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
     Mallard App now splits a title as the page's setNpTrack does (core NowTitle, the same regex): the title on one line,
     its trailing "(…)" under it in the serif at 17 in 1.25, dim, 3 below (the page's .np-track-sub); still two lines
     tall, so the cover never resizes. NowTitleTest and lib/nowtitle.test.js run one table against both copies.
+129. **Mallard App stops on Recently played** (owner, 3 Dec, 0.7.1-t609, a crash log: "Key "10276" was already used",
+    scrolling to the bottom of Recently played, every time). The list named one album twice: two copies of it played (or
+    two parts of a set) each became its main album. Recently played (lib/browse.js history = Browse.pm, plugin 1.6.2) now
+    lists each album once, at its newest play's place (lib/recentlyplayed.test.js; lib/plugin-parity.test.js holds the
+    Perl to it). And Mallard App's
+    grids and Home rows no longer stop on a repeat whatever the list says: core GridKeys gives a repeat a key of its own
+    (WallGrid, HomeTiles Carousel; GridKeysTest).
