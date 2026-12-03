@@ -71,24 +71,35 @@ internal class GridExtra(val before: Int, val title: String, val count: Int, val
 /** The page's room for the bar above (its 64 and main's 14) and for the mini player and the row below (main's padding-bottom). */
 internal val WALL_PADDING = PaddingValues(start = 14.dp, top = 78.dp, end = 14.dp, bottom = 164.dp)
 
-/** How many columns the screen has at [prefs], and how wide a cover to ask for (the page's tileImgSize: the tile in device pixels to the next 100, within 200 and 500). */
+/** How many columns the screen has at [prefs] ([random]: the Random albums wall's, core randomCols and randomCover), and how wide a cover to ask for (the page's tileImgSize: the tile in device pixels to the next 100, within 200 and 500). */
 @Composable
-internal fun wallColumns(prefs: WallPrefs): Pair<Int, Int> {
+internal fun wallColumns(prefs: WallPrefs, random: Boolean = false): Pair<Int, Int> {
     val conf = LocalConfiguration.current
-    val cols = prefs.cols(conf.screenWidthDp, conf.screenHeightDp)
+    val cols = if (random) prefs.randomCols(conf.screenWidthDp, conf.screenHeightDp) else prefs.cols(conf.screenWidthDp, conf.screenHeightDp)
     val density = LocalDensity.current.density
-    val coverPx = (ceil((conf.screenWidthDp - 28 - 8 * (cols - 1)) / cols.toFloat() * min(2f, density) / 100f) * 100).toInt().coerceIn(200, 500)
+    val tile = (if (random) prefs.randomCover(conf.screenWidthDp, conf.screenHeightDp)?.toFloat() else null) ?: ((conf.screenWidthDp - 28 - 8 * (cols - 1)) / cols.toFloat())
+    val coverPx = (ceil(tile * min(2f, density) / 100f) * 100).toInt().coerceIn(200, 500)
     return cols to coverPx
 }
 
-/** How many albums a wall of random albums asks for (the page's computeAlbumCount): a phone three screens' worth; a tablet or a desktop a screenful of rows. */
+/**
+ * The Random albums wall's padding: on a tablet its columns are the one cover size both ways round (core randomCover,
+ * item 133), the room either side shared out so the wall sits in the middle; elsewhere [WALL_PADDING].
+ */
+@Composable
+internal fun randomPadding(prefs: WallPrefs): PaddingValues {
+    val conf = LocalConfiguration.current
+    val cover = prefs.randomCover(conf.screenWidthDp, conf.screenHeightDp) ?: return WALL_PADDING
+    val cols = prefs.randomCols(conf.screenWidthDp, conf.screenHeightDp)
+    val side = maxOf(14, (conf.screenWidthDp - cols * cover - (cols - 1) * 8) / 2)
+    return PaddingValues(start = side.dp, top = 78.dp, end = side.dp, bottom = 164.dp)
+}
+
+/** How many albums a wall of random albums asks for (the page's computeAlbumCount; core [WallPrefs.randomCount]). */
 @Composable
 internal fun randomWallCount(prefs: WallPrefs): Int {
     val conf = LocalConfiguration.current
-    val w = conf.screenWidthDp; val h = conf.screenHeightDp
-    if (min(w, h) < 768) return 24
-    val cols = prefs.cols(w, h)
-    return if (w >= 1200) cols * 5 else cols * (if (w > h) 3 else 4)
+    return prefs.randomCount(conf.screenWidthDp, conf.screenHeightDp)
 }
 
 /**
@@ -100,11 +111,11 @@ internal fun randomWallCount(prefs: WallPrefs): Int {
 @Composable
 internal fun AlbumGrid(blocks: List<GridBlock>, prefs: WallPrefs, cols: Int, coverPx: Int, client: () -> ServerClient?, loaded: Boolean, selected: Set<Long>,
                        grid: LazyGridState, list: LazyListState, onOpen: (Int) -> Unit, onLongPress: (Int) -> Unit, dl: (AlbumSummary) -> String? = { null },
-                       foot: (@Composable () -> Unit)? = null, extra: GridExtra? = null, head: @Composable () -> Unit) {
+                       foot: (@Composable () -> Unit)? = null, extra: GridExtra? = null, pad: PaddingValues = WALL_PADDING, head: @Composable () -> Unit) {
     // Each album's place among all of them, for the list an album page steps through; its key unique even when a list
     // names an album twice (item 129: two of the same key stop the app). Read INSIDE the lazy lambda, once, from copies:
     // it runs again by itself when a live list changes, and keys made outside it met the new list (owner, 3 Dec, item 134).
-    if (prefs.list) LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = WALL_PADDING) {
+    if (prefs.list) LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = pad) {
         val f = com.musicd.mallard.client.GridKeys.freeze(blocks.map { it.albums }) { it.offset }
         // A column: a lazy item lays its children over each other, and an artist's picture lay over the heading (item 135).
         item { Column(Modifier.fillMaxWidth()) { head() } }
@@ -119,7 +130,7 @@ internal fun AlbumGrid(blocks: List<GridBlock>, prefs: WallPrefs, cols: Int, cov
         // What follows all the albums: an artist's similar artists and albums (item 140).
         else if (foot != null) item { Column(Modifier.fillMaxWidth()) { foot() } }
     }
-    else LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize(), state = grid, contentPadding = WALL_PADDING,
+    else LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize(), state = grid, contentPadding = pad,
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val f = com.musicd.mallard.client.GridKeys.freeze(blocks.map { it.albums }) { it.offset }
         item(span = { GridItemSpan(maxLineSpan) }) { Column(Modifier.fillMaxWidth()) { head() } }

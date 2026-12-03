@@ -69,7 +69,8 @@ internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zon
     var sortOpen by remember { mutableStateOf(false) }
     // The app's own walls: their albums aren't the server's to play as a batch, so nothing is selected on them.
     val own = kind == "phone" || kind == "downloads"
-    val (cols, coverPx) = wallColumns(prefs)
+    val random = kind == "random" || kind == "genre"   // a tablet's 7 × 4 sideways, 5 across upright, one cover size (item 133)
+    val (cols, coverPx) = wallColumns(prefs, random)
     val randomCount = randomWallCount(prefs)
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     BackHandler { when { focusOpen -> focusOpen = false; sortOpen -> sortOpen = false; selecting -> { selecting = false; picks = emptyList() }; else -> onBack() } }
@@ -117,7 +118,8 @@ internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zon
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         AlbumGrid(listOf(GridBlock(null, shown)), prefs, cols, coverPx, client, wall.loaded, picks.map { it.offset }.toSet(), grid, list,
-            onOpen = ::open, onLongPress = { i -> if (!own && !selecting) { selecting = true; pick(i) } }, dl = { null }) {
+            onOpen = ::open, onLongPress = { i -> if (!own && !selecting) { selecting = true; pick(i) } }, dl = { null },
+            pad = if (random) randomPadding(prefs) else WALL_PADDING) {
             WallHead(title, prefs, banner)
         }
         WallBack(onBack)

@@ -1425,6 +1425,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
     as other groups are), a year chosen or left out as any chip; saved views and Dynamic Playlists keep it
     (lib/libraryview.js = Views.pm, liveplaylists FACET_IDS + keepYear, app.js, Mallard LibraryView). lib/focusyears.test.js
     runs the server and the plugin. Plugin 1.6.4.
+133. **Random albums on a tablet** (owner, 3 Dec: "Random album grid on a tablet should show 5 columns, 3 rows"; then,
+    after the first cut: "Tablet landscape, without the album tiled being too small, 7 columns 4 rows. Tablet portrait,
+    maintain same album tile size as above but 5 columns, 5 rows as long as the bottom rows album details stay on
+    screen, otherwise 4 rows"). In dev: on a touch tablet the web wall (public/wall-tablet.js, hooked from app.js's
+    applyWallGridSizing, computeAlbumCount, the resize watch and loadRandom) is seven by four sideways (28 albums) and
+    five across upright, 25 when a fifth row's names end above the player, else 20. ONE cover size both ways round: the
+    smaller of a seventh of the long side and a fifth of the short (main's widest padding, 44, in both), so the covers
+    keep their size as the tablet turns and are never shrunk to fit rows: an iPad in Safari sideways shows three rows
+    and scrolls to the fourth. A desktop with a mouse keeps 9 × 5, a phone its fitted three columns. Mallard: core
+    WallPrefs randomCols / randomCover / randomCount (600 dp and up, unless the grid is fixed at 3 or 2), the grid
+    centred so each column is that cover (WallGrid randomPadding). lib/tablet.test.js, WallTest. Plugin 1.6.7.
 134. **Mallard App stops on an album grid** (owner, 3 Dec, 0.7.1-t625, Android 16, a crash log: "All crashed again",
     IndexOutOfBoundsException "Index 0 out of bounds for length 0" in WallGrid's AlbumGrid). In dev: item 129's keys were
     made once, in composition, from the albums as they were then; a lazy grid runs its item lambda again by itself when a

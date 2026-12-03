@@ -51,7 +51,7 @@ use Plugins::MallardHelper::Plays;
 use Plugins::MallardHelper::Radio;
 use Plugins::MallardHelper::Later;
 
-use constant VERSION => '1.6.6';
+use constant VERSION => '1.6.7';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({

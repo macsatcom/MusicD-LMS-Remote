@@ -867,6 +867,15 @@ main { padding-top: calc(var(--topbar-h) + 14px); }
   row-gap: 10px;
 }
 
+/* A tablet's Random albums wall: seven columns sideways, five upright, one cover size both ways round
+   (wall-tablet.js, item 133). */
+.album-grid.tablet-fit {
+  grid-template-columns: repeat(var(--tablet-cols, 5), var(--tablet-art, minmax(0, 1fr)));
+  justify-content: center;
+  column-gap: 14px;
+  row-gap: 16px;
+}
+
 /* Skeleton */
 .album.skeleton .album-art-wrap {
   background: linear-gradient(110deg,

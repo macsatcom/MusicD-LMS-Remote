@@ -179,8 +179,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // ----- Sizing -----
   // Returns a fixed album count that exactly fills the responsive grid:
   //   Phone portrait   → 3 cols × measured rows (min 3×3 = 9, capped at 96)
-  //   Tablet portrait  → 5×4  = 20
-  //   Tablet landscape → 7×3  = 21
+  //   Tablet           → 7×4 sideways, 5×5 or 5×4 upright (wall-tablet.js, item 133)
+  //   Tablet portrait  → 5×4  = 20 without a touch screen; landscape 7×3 = 21
   //   Desktop          → 9×5  = 45
 
   // Measure the phone wall: return { rows, art } — the largest square art size
@@ -220,7 +220,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // Remove the phone-fit wall sizing (used when the labels browser takes over
   // the shared grid, so label tiles use their own default layout).
   function clearWallGridSizing() {
-    grid.classList.remove("phone-fit");
+    grid.classList.remove("phone-fit", "tablet-fit");
     grid.style.removeProperty("--phone-art");
   }
 
@@ -229,13 +229,13 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // layout. Returns the album count for the wall, or null off-phone.
   function applyWallGridSizing() {
     if (Math.min(window.innerWidth, window.innerHeight) >= 768 || Math.min(screen.width, screen.height) >= 600) {   // a tablet's screen, though its browser leaves less (item 116)
-      grid.classList.remove("phone-fit");
+      grid.classList.remove("phone-fit"); if (window.__tabletWall) window.__tabletWall.fit(grid);   // a tablet's wall: 7 × 4 sideways, 5 × 5 or 4 upright (item 133)
       grid.style.removeProperty("--phone-art");
       return null;
     }
     const m = measurePhoneWall();
     grid.style.setProperty("--phone-art", m.art + "px");
-    grid.classList.add("phone-fit");
+    grid.classList.remove("tablet-fit"); grid.classList.add("phone-fit");
     return PHONE_WALL.COLS * m.rows;
   }
 
@@ -252,7 +252,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     }
 
     // Desktop (width ≥ 1200 px)
-    if (w >= 1200) return 45;       // 9×5
+    if (window.__tabletWall && window.__tabletWall.is()) return window.__tabletWall.count(); if (w >= 1200) return 45;       // a tablet 7×4 / 5×5|4 (item 133); a desktop 9×5
 
     // Tablet (768–1199 px)
     return isLandscape ? 21 : 20;   // 7×3 or 5×4
@@ -270,7 +270,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       if (labelsActive || unplayedWallActive) return;
       if (homeView && !homeView.classList.contains("hidden")) return;
       if (window.__searchActive && window.__searchActive()) return;
-      if (Math.min(window.innerWidth, window.innerHeight) >= 768 || Math.min(screen.width, screen.height) >= 600) return;
+      if (Math.min(window.innerWidth, window.innerHeight) >= 768 || Math.min(screen.width, screen.height) >= 600) { if (window.__tabletWall && grid.classList.contains("tablet-fit")) window.__tabletWall.fit(grid); return; }   // a tablet's wall: its covers re-fitted
       const next = computeAlbumCount();
       if (next !== albumCount) loadRandom();   // rows changed → refetch to fill exactly
       else applyWallGridSizing();              // same rows → rescale art in place
@@ -2472,7 +2472,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       }
       const j = await r.json();
       renderAlbums(j.albums || []);
-      updateCountReadout(j.filtered ? j.total : null);
+      updateCountReadout(j.filtered ? j.total : null); if (window.__tabletWall && grid.classList.contains("tablet-fit")) window.__tabletWall.fit(grid);   // laid out: fit again (item 133)
     } catch (e) {
       setBanner(`Couldn't load albums: ${e.message}`, true);
       grid.innerHTML = "";
