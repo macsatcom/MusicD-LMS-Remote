@@ -7,7 +7,7 @@
 [Website & docs](https://meltface-80.github.io/MusicD-LMS-Remote/) ·
 [Install](https://meltface-80.github.io/MusicD-LMS-Remote/install.html) ·
 [Downloads](https://meltface-80.github.io/MusicD-LMS-Remote/downloads.html) ·
-[What's new in v1.6.0](https://meltface-80.github.io/MusicD-LMS-Remote/whats-new.html)
+[What's new in v1.6.33](https://meltface-80.github.io/MusicD-LMS-Remote/whats-new.html)
 
 <a href="https://buymeacoffee.com/musicd_projects"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
 
@@ -46,7 +46,7 @@ Lyrion 9 or later, on any system it runs on: Linux (PC, Raspberry Pi and other A
    [the Mallard App](https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-latest/mallard.apk)
    (a 64-bit phone, Android 8.0 or later), which finds Lyrion on your Wi-Fi by itself.
 
-Lyrion offers each new version in its plugin list, and Settings → System → Mallard in Lyrion updates it in one tap.
+Lyrion offers each new version in its plugin list, and Settings → System → Mallard Plugin updates it in one tap.
 The Mallard App offers its own updates.
 
 ### Moving from the Mallard server (Docker)
@@ -75,7 +75,8 @@ has every step.
 - **Now playing** — the track's own quality in every room ("FLAC 24/96", "Opus 256 kbps · 24/48 · from FLAC 16/44.1" on the phone away),
   and the volume levelling applied when it is on.
 - **This phone** — each phone a Lyrion player of its own: Mallard fetches each track (your file, or Qobuz's or TIDAL's),
-  makes it Opus or keeps it bit-perfect, sends it to the phone and keeps the next ones ready.
+  makes it Opus or keeps it bit-perfect, sends it to the phone and keeps the next ones ready. Leaving home, the phone
+  plays on from the room's track; coming home, the room gets the phone's list, ready to play.
 - **Audio Devices** — every Lyrion player, its power, name and Lyrion's settings for it (and random album radio,
   hidden while Lyrion's Don't Stop The Music is on).
 - **Plugins** — every Lyrion plugin's menus in the app (the side menu's Apps), Listen Later,
@@ -83,7 +84,10 @@ has every step.
   updating and removing plugins. Listen Later is built into the Mallard Plugin, with a cover for every saved album.
 - **Your Qobuz and TIDAL albums** beside your own files, through Lyrion's Online Music Library, and added to or removed
   from each service's library on the album page.
-- **Playlists, favourites, tags, bookmarks, share cards**, and five themes.
+- **Tags**, as Roon has them — on albums, artists and tracks, read from your files' Roon tags too, shown as pills on
+  album and artist pages, and in Lyrion as its own library views.
+- **Artists** — every artist in your library from the bottom bar, sorted, found, tagged and chosen.
+- **Playlists, favourites, bookmarks, share cards**, and five themes.
 - **Backup and restore** of everything Mallard keeps, by hand or on a schedule.
 - **A diagnostic log**, off unless you switch it on: Mallard's, the Android app's and Lyrion's own logs in one file,
   without your passwords, keys or addresses.

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="mallard-mark.png">
-<title>What's new in v1.6.0 · Mallard</title>
-<meta name="description" content="Mallard v1.6.0 and the Mallard App v0.7.0: plays on with no signal, Listen Later for any album and more.">
+<title>What's new in v1.6.33 · Mallard</title>
+<meta name="description" content="Mallard plugin v1.6.33 and Mallard app v0.7.1: tags as Roon has them, Artists, the music goes with the phone and more.">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -20,43 +20,48 @@
 </header>
 
 <main class="wrap page">
-<h1>What's new in v1.6.0</h1>
-  <p class="lead">Mallard in Lyrion v1.6.0 and the Mallard App v0.7.0. Update Mallard in Lyrion from Settings → System
-     (or Lyrion's plugin list), and the app from its update banner on Home.</p>
+<h1>What's new in v1.6.33</h1>
+  <p class="lead">Mallard plugin v1.6.33 and Mallard app v0.7.1. Update the plugin from Settings → System (or
+     Lyrion's plugin list), and the app from its update banner on Home.</p>
   <h2>What's new</h2>
   <ul class="plain">
-    <li><b>Plays on with no signal</b>: away from home, when Lyrion can't be reached, the phone plays on through the
-        tracks it has cached, in Lyrion's order; back in touch, Lyrion carries on from where the phone is.</li>
-    <li><b>Listen Later and Wish List for any Qobuz or TIDAL album</b>: Add to Listen Later / Wish List in ⋯ on an album
-        you don't have, from Search or its album page.</li>
-    <li><b>Home's Listen Later and Wish List rows</b> show saved albums that aren't in the library too, with their
-        covers.</li>
+    <li><b>Tags, as Roon has them</b>: tag albums, artists and tracks. Each tag has its own page (Albums, Artists, Tracks) and shows as a brass pill on album and artist pages.</li>
+    <li><b>Tags from your music files</b>: ROONALBUMTAG, ROONTRACKTAG, STYLE, MOOD, GROUPING and TAGS become tags. Nothing is written to your files.</li>
+    <li><b>Tags and bookmarks in Lyrion</b>: each one is a Lyrion library view, so Material and Squeezebox players can use it too.</li>
+    <li><b>Artists in the bottom bar</b>: every artist in your library, sorted A–Z, Z–A, by number of albums or at random, with find, ⋯ and select.</li>
+    <li><b>The music goes with the phone</b>: when you leave home, the phone plays on from the room's track and place. When you come home, the room gets the phone's list, ready to play.</li>
+    <li><b>⋯ on every album screen</b>: play, queue or tag everything shown, or select albums.</li>
+    <li><b>Classical works</b>: an album page sets out works and movements, for library and Qobuz albums.</li>
+    <li><b>Types and single years</b> in the Library's Focus.</li>
+    <li><b>Listen Later built in</b>: remove the Listen Later plugin and restart Lyrion. Your list carries over, and saved albums get covers.</li>
+    <li><b>Qobuz and TIDAL changes reach Lyrion's library</b> within minutes. Lyrion also checks for new favourites 3 times a day.</li>
   </ul>
   <h2>What's changed</h2>
   <ul class="plain">
-    <li>Search: each service's artists come first, then its albums, and results come sooner. A Qobuz or TIDAL artist
-        opens Mallard's artist page.</li>
-    <li>Versions: one artist's albums with the same name are one album whatever is in brackets; MusicBrainz's release
-        group decides first where your files carry one. More copies join their album: formats, instrumentals, Japanese
-        pressings, titles with no Latin letters. Disc sets join up to disc 240, however the disc is written.</li>
-    <li>Now playing in the album page's type: the title in the serif, the artist in brass and a little bigger.</li>
-    <li>Share card: title in the serif, artist in brass, long titles break at their phrases.</li>
-    <li>Smart Picks: Queue on every card; two by two on a tablet or desktop.</li>
-    <li>The opening animation is slower and smoother: Lyrion's name can be read before it turns into the duck.</li>
+    <li>Away from home, the app plays its own queue. Skip, pause, seek, shuffle and repeat work at once, even with no signal, and plays count in Lyrion.</li>
+    <li>A Qobuz or TIDAL album page shows what a library album page shows: release date, format, length, genre and Versions.</li>
+    <li>Bookmarks and Tags are full screens, each row with the covers of its first four albums.</li>
+    <li>Backup &amp; restore has its own Settings page, under Appearance.</li>
+    <li>Rescan library is back in the side menu, just above Settings. Lyrion scans first, then Mallard's library is rebuilt.</li>
+    <li>Settings → LMS server offers to clear the albums of a removed Qobuz or TIDAL plugin.</li>
+    <li>Random albums on a tablet fill the screen.</li>
+    <li>Settings → System names the two parts "Mallard Plugin" and "Mallard App".</li>
   </ul>
   <h2>What's fixed</h2>
   <ul class="plain">
-    <li>Listen Later covers, for new saves and old ones.</li>
-    <li>Away from home, a moment without signal no longer stops the music; the play button follows the phone's own
-        player.</li>
-    <li>⊕ on a Qobuz album found by search adds it.</li>
-    <li>A Qobuz album's details sit under About, not among its tracks.</li>
-    <li>The diagnostic log downloads again.</li>
-    <li>Web search no longer waits for Pitchfork.</li>
-    <li>iPad: the three-column album view scrolls to its end, names no longer push the page sideways, Random albums is a
-        grid.</li>
-    <li>Mallard could stop as it opened.</li>
+    <li>"Clear library and rescan everything" now clears Lyrion's library before scanning.</li>
+    <li>Versions show − as soon as a Qobuz or TIDAL album is added, and an added Smart Pick stays Added.</li>
+    <li>Now playing and the share card show a streamed Qobuz album's release date.</li>
+    <li>Tapping a streamed album's name on Now playing finds it, even for an artist with many albums.</li>
+    <li>Listen Later finds covers for Hi-Res, [E] and remastered titles.</li>
+    <li>App: an album grid or Recently played no longer stops the app; Play next keeps chosen tracks in order; album tabs and Focus counts show in full.</li>
+    <li>Web: the Library's Focus row no longer stays on other screens, and the Focus sheet's Save button shows its whole label.</li>
+    <li>The update offer shows each note in full.</li>
   </ul>
+
+  <h2>v1.6.0</h2>
+  <p>With the Mallard App v0.7.0: the phone <b>plays on with no signal</b>, <b>Listen Later and Wish List</b> for any
+     Qobuz or TIDAL album, versions joined whatever is in brackets, and a smoother opening animation.</p>
 
   <h2>v1.5.26</h2>
   <p>With the Mallard App v0.6.0: <b>tags</b>, <b>bookmarks</b>, <b>sort by release date</b>, a <b>Discs tab</b>, disc
