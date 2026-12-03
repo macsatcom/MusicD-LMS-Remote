@@ -1507,3 +1507,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
     the log once each. Each item carries the ReplayGain facts Lyrion would use, and the answer the levelling the
     phone's player is set to. Not yet: plays from plugin menus (Apps) away. Step 2 is the Mallard App (item 143),
     step 3 the hand-over home and away and removing the relay (item 144).
+145. **A classical Qobuz album shows works on one disc and not another** (owner, 3 Dec, Mozart: The Complete Wind
+    Concertos added to Qobuz from Mallard: "better… Oddly this test album didn't show much change to disc 1, but did
+    disc 3"). Lyrion keeps a WORK only where the Qobuz plugin imported one (only for a track with a composer); disc 1's
+    tracks are titled "I. Allegro", so nothing named their work. Qobuz's app groups by each track's own `work`. Now the
+    album page of a library album imported from Qobuz (one Lyrion album, classical or with some works, a track lacking
+    one) reads the album from Qobuz (`mallard album` now carries `work`) and gives each such track Qobuz's work, by disc
+    and track number, else by title; kept 6 h, 4 s at most, the page as Lyrion has it when Qobuz doesn't answer.
+    QobuzWorks.pm, lms-plugin/test/qobuzworks.t.

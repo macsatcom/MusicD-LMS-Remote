@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - A classical album added from Qobuz sets out every disc as works and movements, as Qobuz's app does: the work a track's title leaves out is taken from Qobuz (plugin 1.6.14).
 - Added - Away from home, the Mallard Plugin can now act as This phone's music server: it turns what you play (an
   album, chosen tracks, a playlist, a Qobuz or TIDAL album, a Smart Pick) into a track list for the phone, without
   touching Lyrion's queue, keeps the phone's next tracks ready, and takes the phone's plays into the play log. The

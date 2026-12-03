@@ -10,7 +10,7 @@ package Plugins::MallardHelper::ById;
 #       -> count, albums_loop [{ id, title, version, artist, year, image, hires, bits, rate, explicit, url }]
 #   mallard album service: id:
 #       -> id, title, version, artist, year, image, url, released, genre, bits, rate, hires, lossless, duration (item 137),
-#          count, tracks_loop [{ id, title, duration, tracknum, disc, url }]
+#          count, tracks_loop [{ id, title, duration, tracknum, disc, url, work }] (work: Qobuz's, item 145)
 #   mallard cover service: id:
 #       -> image (the album's cover address; none: no account, no such album, or no answer) — item 124
 #   mallard library service: id: [set:1|0]
@@ -186,7 +186,7 @@ sub _read {
 			return $done->(undef, 'Qobuz has no such album to play') unless ref $al eq 'HASH';
 			my $items = ref $al->{tracks} eq 'HASH' ? ($al->{tracks}->{items} || []) : [];
 			my @tracks = map { { id => "$_->{id}", title => $_->{title} // '', duration => $_->{duration} // '', tracknum => $_->{track_number} // '',
-				disc => $_->{media_number} // '', url => Plugins::Qobuz::API::Common->getUrl($client, $_) } }
+				disc => $_->{media_number} // '', work => $_->{work} // '', url => Plugins::Qobuz::API::Common->getUrl($client, $_) } }
 				grep { ref $_ eq 'HASH' && $_->{id} && ($_->{streamable} // 1) } @$items;
 			$then->({ %{ _qobuzAlbum($al) }, title => $al->{title} // '' }, \@tracks);
 		}, $id);
@@ -225,7 +225,7 @@ sub _album {
 				my $r = shift;
 				$r->addResult($_, $al->{$_} // '') for qw(id title version artist year image hires url released genre bits rate lossless duration);
 				my $i = 0;
-				for my $t (@$tracks) { $r->addResultLoop('tracks_loop', $i, $_, $t->{$_} // '') for qw(id title duration tracknum disc url); $i++ }
+				for my $t (@$tracks) { $r->addResultLoop('tracks_loop', $i, $_, $t->{$_} // '') for qw(id title duration tracknum disc url work); $i++ }
 				$r->addResult('count', $i);
 			});
 		}, $done);

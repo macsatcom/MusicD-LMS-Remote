@@ -48,6 +48,7 @@ use Plugins::MallardHelper::ApiUpdate;
 use Plugins::MallardHelper::QobuzDebug;
 use Plugins::MallardHelper::ApiPhone;
 use Plugins::MallardHelper::ApiPhoneList;
+use Plugins::MallardHelper::QobuzWorks;
 use Plugins::MallardHelper::ApiTailscale;
 use Plugins::MallardHelper::Listener;
 use Plugins::MallardHelper::Labels;
@@ -247,7 +248,9 @@ sub _album {
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
 		my $rec = $ix->{byOffset}{$offset} or return $done->(404, { error => 'Unknown album offset' });
-		$done->(200, Plugins::MallardHelper::Album::albumDetail($rec, Plugins::MallardHelper::Album::tracksFor($rec), Plugins::MallardHelper::Album::versions($ix, $rec)));
+		my $tracks = Plugins::MallardHelper::Album::tracksFor($rec);
+		# a classical Qobuz import: the works Lyrion lacks, from Qobuz (item 145)
+		Plugins::MallardHelper::QobuzWorks::tracks($rec, $tracks, sub { $done->(200, Plugins::MallardHelper::Album::albumDetail($rec, $tracks, Plugins::MallardHelper::Album::versions($ix, $rec))) });
 	});
 }
 
