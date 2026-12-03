@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Tags show on album and artist pages as Roon shows them: each tag an album or artist wears is a brass-outlined pill, centred under Play Now / Queue (or Play / Shuffle); a tap opens the tag's page. In both apps (plugin 1.6.32).
 - Added - The Artists screen sorts Z–A after A–Z and Least albums after Most albums, and has its ⋯: Tags… for every artist shown (or found), and Select artists. A long press chooses artists, a tap adds or removes one, and their ⋯ tags them all at once, in both apps (plugin 1.6.31).
 - Added - Rescan library is back in the side menu, under the line just above Settings, in both apps. Lyrion scans first, then Mallard's library is built again from it; you are told when both are done (plugin 1.6.30).
 - Added - Away from home, the music goes with the phone: leaving home while your room plays, the phone plays on from the same track and place, and the room pauses; coming home while the phone plays its own list, the room takes it over at the same place and the phone stops. A room playing something else when you get home is left to it (plugin 1.6.29).

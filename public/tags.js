@@ -35,6 +35,7 @@
     const r = await fetch(path, { cache: "no-store" });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+    if (window.__tagPillsRefresh) window.__tagPillsRefresh();   // the page's tag pills (item 165)
     return j;
   }
   async function post(path, body) {

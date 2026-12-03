@@ -158,6 +158,7 @@
       art.appendChild(m);
     }
     setTab("tracks");
+    if (w.__tagPillsAlbum) w.__tagPillsAlbum(other ? null : album);   // its tags under Play Now / Queue (item 165)
     $("album-facts").textContent = "";
     $("album-about-head").textContent = "";
     $("album-app-facts").textContent = "";   // a plugin album's facts (app-album.js, item 113)

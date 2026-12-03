@@ -100,6 +100,12 @@ object Tags {
             (0 until tr.length()).mapNotNull { i -> tr.optJSONObject(i)?.let { TagTrack(it.optLong("offset"), it.optInt("index"), it.optString("title"), it.optString("artist"), it.optString("album"), key(it), it.optDouble("length", 0.0)) } },
             j.optInt("missing"))
     }
+    /** The pills an album or an artist wears (item 165; the page's tag-pills.js pillsOf): [mine] then [file], each once
+     *  whatever its case, blanks left out. */
+    fun pillsOf(mine: List<String>, file: List<String>): List<String> {
+        val seen = HashSet<String>()
+        return (mine + file).map { it.trim() }.filter { it.isNotEmpty() && seen.add(it.lowercase()) }
+    }
     /** What Set sends for an artist, or for tracks of one album by their places. */
     fun bodyArtist(name: String, add: List<String>, remove: List<String>): JSONObject =
         JSONObject().put("artists", JSONArray().put(name)).put("add", JSONArray(add)).put("remove", JSONArray(remove))

@@ -1562,6 +1562,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
     web Focus sheet's footer shares a phone's width three ways and `.action-btn` is one centred line that clips, so the
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
+165. **Tags as pills on album and artist pages** (owner, 3 Dec, with screenshots: "In a roon style put the tag title for
+    tags on albums that are included in that tag in a pill shape with a brass outline opaque inner and the word name of
+    the tag in brass writing as well. Place it centered under the play now and Queue buttons leaving space above it and
+    below it for the tracks. Show a render first"; render approved: "if one album is covered by two or more tags show them
+    as well"; "Do the same for artist pages, same format under the play and shuffle buttons"). Every tag an album or an
+    artist wears (the owner's and its files', each once) as a pill centred under Play Now / Queue (the three columns: under
+    the buttons) and under an artist's Play / Shuffle; a tap opens the tag's page; no tags, no row; read again when the
+    tags sheet changes them. Web `tag-pills.js` (+ tags.css, called from album-page.js and artist-page.js; tags.js
+    refreshes it), Mallard `TagPills.kt` + core `Tags.pillsOf` (lib/tagpills.test.js = TagsTest).
 163. **Artists wall: ⋯ with Tags…, choosing artists, Z–A and Least albums** (owner, 3 Dec, with a screenshot of Mallard's
     Artists wall: "Add overflow menu for tags and add multi-select support / Add Z-A after A-Z / Add Least Albums after
     Most Albums"). Sort now goes A–Z, Z–A, Most albums, Least albums, Random (server lib/artists.js = Artists.pm `za`,

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.AlbumSummary
 import com.musicd.mallard.client.PageMenu
 import com.musicd.mallard.client.ArtistAct
+import com.musicd.mallard.client.artistTags
 import com.musicd.mallard.client.Retry
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.ArtistSort
@@ -64,6 +65,7 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
     var zone by remember { mutableStateOf(zoneId) }
     val room = followRoom(zone, client)
     val name = ArtistAct.parse(asked).first   // one act of a name others share, its own page (item 330)
+    val tagPills = rememberTagPills(name.ifBlank { null }, client) { it.artistTags(name) }
     val key = ArtistPages.key(asked)
     val kept = remember(asked) { ArtistPages.kept.get(key) }
     var albums by remember(asked) { mutableStateOf(kept?.albums) }
@@ -212,6 +214,7 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
             WallHead(if (a == null) name else "$n album" + (if (n == 1) "" else "s") + " · $name" + (a.note?.let { " ($it)" } ?: ""), prefs, failed?.let { "Error: $it" to true })
             ArtistHero(about, bio, client, onPlay = if (playable.isNotEmpty()) ::playArtist else null, onGenre = { onPage("genre", it) },
                 kept = kept?.portrait, onPortrait = { p -> keep { it.copy(portrait = p) } })
+            TagPills(tagPills, Modifier.padding(top = 2.dp, bottom = 16.dp)) { onPage("tag", it) }   // their tags under Play / Shuffle (item 165)
             ArtistTabRow(tab) { tab = it }
             if (tab == "discography") androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
                 SelectBox(choiceWords(ArtistSort.CHOICES, order), ArtistSort.CHOICES, Modifier, Modifier.clickable {

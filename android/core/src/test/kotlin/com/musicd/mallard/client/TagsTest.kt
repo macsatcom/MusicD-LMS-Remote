@@ -67,4 +67,11 @@ class TagsTest {
         assertEquals(emptyList<String>(), Tags.parseTrack(org.json.JSONObject("""{"tracks":[]}"""), 4).mine)
         assertEquals("For the 3 tracks you chose", Tags.forTracks(3)); assertEquals("For the track you chose", Tags.forTracks(1))
     }
+
+    @Test fun pillsAreEveryTagOnce() {
+        // The same table as lib/tagpills.test.js (item 165): the owner's then the files', each once whatever its case.
+        assertEquals(listOf("Late night", "Shoegaze", "Dream Pop"), Tags.pillsOf(listOf("Late night", "Shoegaze"), listOf("shoegaze", "Dream Pop")))
+        assertEquals(listOf("Rock", "Prog"), Tags.pillsOf(listOf("Rock", " Prog ", ""), emptyList()))
+        assertEquals(emptyList<String>(), Tags.pillsOf(emptyList(), emptyList()))
+    }
 }

@@ -50,6 +50,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.musicd.mallard.client.albumTags
 import com.musicd.mallard.client.serviceLibrary
 import com.musicd.mallard.client.setServiceLibrary
 import com.musicd.mallard.client.Album
@@ -206,6 +207,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
     val brass = MaterialTheme.colorScheme.primary
     val disc = IconButtonDefaults.filledIconButtonColors(containerColor = brass, contentColor = MaterialTheme.colorScheme.onPrimary,
         disabledContainerColor = brass, disabledContentColor = MaterialTheme.colorScheme.onPrimary)
+    val tagPills = rememberTagPills(offset.takeIf { it >= 0 }, client) { it.albumTags(offset) }
     Surface(Modifier.fillMaxSize(), color = bg) {
         Box(Modifier.fillMaxSize()) {
             // The cover's colours washing the top of the page: blurred once, small, faint, fading out downwards.
@@ -217,7 +219,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 }
             }
             fun LazyListScope.actionItem(a: Album) {
-                item {
+                item { Column {
                     // The heart, Play Now and Queue in brass, and ⋯, 42 tall.
                     Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AlbumHeartButton(service?.service, service?.inLibrary, favourite, onLike = { setFavourite(a, !favourite) }, onAdd = { setService(true) })
@@ -229,7 +231,8 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
                             onListenLater = if (listenLater) { list -> addLater(list) } else null, service = service, onService = { setService(service?.inLibrary != true) }, onMakeMain = { makeMain() })
                     }
-                }
+                    TagPills(tagPills, Modifier.padding(top = 2.dp, bottom = 24.dp)) { onPage("tag", it) }   // its tags (item 165)
+                } }
             }
             fun LazyListScope.trackItems(a: Album, head: Boolean = true, only: List<Int>? = null) {
                 // The track playing, found by its title on this album (MusicD LMS says no track id for what plays).
@@ -256,14 +259,15 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 Row(Modifier.fillMaxSize().padding(horizontal = cols.edge.dp), horizontalArrangement = Arrangement.spacedBy(cols.gap.dp)) {
                     LazyColumn(Modifier.width(cols.left.dp).fillMaxHeight(), contentPadding = pad) {
                         item { WideHead(a, cover, extras, onPage, badges = { SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart)) }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
-                        item {
+                        item { Column {
                             WideButtons(favourite, !starting, listenLater, onPlayNow = { play("") { it.playAlbum(offset, zone, "play_now") } },
                                 onQueue = { play("Queued") { it.playAlbum(offset, zone, "queue") } }, onLater = { addLater(it) }, onLike = { setFavourite(a, !favourite) },
                                 serviceAdd = service?.takeIf { it.inLibrary == false }?.let { "Add to ${it.name} library" }, onServiceAdd = { setService(true) }) { trigger ->
                                 MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
                                     onListenLater = if (listenLater) { list -> addLater(list) } else null, trigger = trigger, service = service, onService = { setService(service?.inLibrary != true) }, onMakeMain = { makeMain() })
                             }
-                        }
+                            TagPills(tagPills, Modifier.padding(top = 20.dp, bottom = 4.dp)) { onPage("tag", it) }   // its tags (item 165)
+                        } }
                         aboutHead(a, extras, onPage)
                         albumAbout(null, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl)
                         albumVersions(versions, versionsFailed, client, onAlbum = { id -> onAlbum(id, zone) }, onPage = onPage)   // under More, as the page's
