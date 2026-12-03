@@ -1563,6 +1563,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+169. **Artists: every other Sort tap showed nothing** (owner, 3 Dec, with a log: "Tap it again to show Z-A and nothing
+    shows and overflow menu disappears … Random shows all … A-Z then shows nothing"). Mallard's Artists screen ran two
+    effects keyed on the order: one cleared the wall, and clearing changed the other's key, which cancelled the new
+    order's first ask; its "being asked" was never let go, so no page was asked again (no total, so no ⋯ either). From an
+    empty wall the clearing changed nothing, so the next tap worked: every other one. Now one effect per order clears and
+    reads pages, and core `ArtistPager` lets each ask go however it ends, by generation (ArtistPagerTest). The web wall
+    already kept a sequence per order (checked: 120 artists after each of seven taps).
+
 168. **Moving the music to another room stopped it** (owner, 3 Dec, issue #473: "I do get the option to move the queue but
     it's not moving to the new zone"). Lyrion's `sync` is the ASKING player's group taking the other in: the move asked
     from the new room, so the playing room was stopped and given the new room's empty list. Now as the Material skin's own
