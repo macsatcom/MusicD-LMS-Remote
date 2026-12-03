@@ -193,8 +193,16 @@ sub _transfer {
 	return $done->(200, { ok => \1, noop => \1 }) if $from eq $to;
 	my $toClient = _client($to) or return $done->(404, { error => 'No such player' });
 	my $fromClient = _client($from) or return $done->(404, { error => 'No such player' });
-	_ask($toClient, ['sync', $from]);   # the new room joins the one playing…
-	_ask($fromClient, ['sync', '-']);   # …which then leaves: the music carries on in the new room
+	# As the Material skin's "Transfer queue" (move): Lyrion's sync is the ASKING player's group taking the other in
+	# (Commands.pm syncCommand). Asked by the new room, the playing room was stopped and given the new room's empty list
+	# (item 168). So the new room is switched on (one that is off joins but never plays), the playing room takes it in (it
+	# joins at the same track and place) and leaves, its own queue cleared: the music has moved.
+	my $playing = $fromClient->isPlaying ? 1 : 0;
+	_ask($toClient, ['power', 1]) unless $toClient->power;
+	_ask($fromClient, ['sync', $to]);
+	_ask($fromClient, ['sync', '-']);
+	_ask($fromClient, ['playlist', 'clear']);
+	_ask($toClient, ['play']) if $playing;   # a no-op when it plays already
 	$done->(200, { ok => \1 });
 }
 

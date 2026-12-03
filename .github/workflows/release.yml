@@ -77,7 +77,8 @@ jobs:
               gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Mallard plugin $TAG" --latest
               echo "Release $TAG marked Latest."
             else
-              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Mallard plugin $TAG"
+              # --latest=false said outright: an edit without it lets GitHub mark the release Latest (v1.6.33, 3 Dec).
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Mallard plugin $TAG" --latest=false
               echo "Release $TAG already exists — title set, nothing else to do."
             fi
             exit 0
