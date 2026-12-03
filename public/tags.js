@@ -141,6 +141,11 @@
   /** A whole page's albums (item 155, an album grid's ⋯ with nothing chosen): [p] { offsets } or { view } (a Library
    *  view's query: every album it shows, loaded or not), [p.count] how many. */
   window.__tagsForPage = (p) => { if (p && (p.view || (p.offsets && p.offsets.length))) setSheet(p.view ? { view: p.view } : { offsets: p.offsets }, "For all " + albums(p.count) + " on this page"); };
+  /** Several artists at once (item 163, the Artists wall's ⋯ and its chosen artists' Options): [names], headed [words]. */
+  window.__tagsForArtists = (names, words) => {
+    const list = (names || []).filter((n) => typeof n === "string" && n);
+    if (list.length) setSheet({ artists: list }, words, (n) => (n === 1 ? "1 artist" : Number(n || 0).toLocaleString("en-GB") + " artists"));
+  };
   /** The sheet that tags or untags [target] ({ offsets }, { view } or { tracks }), headed [words]; [said] words a count. */
   function setSheet(target, words, said) {
     const many = said || albums;

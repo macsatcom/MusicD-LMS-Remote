@@ -9,7 +9,7 @@ use strict;
 use Plugins::MallardHelper::Search;
 use Plugins::MallardHelper::Views;
 
-my %SORT = map { ($_ => 1) } qw(az albums random);
+my %SORT = map { ($_ => 1) } qw(az za albums fewest random);
 use constant PAGE => 120;
 use constant MOST => 500;
 
@@ -38,6 +38,8 @@ sub artistsPage {
 	my $sort = defined $ask->{sort} && $SORT{ '' . $ask->{sort} } ? '' . $ask->{sort} : 'az';
 	$_->{sk} = Plugins::MallardHelper::Search::sortKey($_->{name}) for @list;
 	if ($sort eq 'albums') { @list = sort { $b->{count} <=> $a->{count} || $a->{sk} cmp $b->{sk} || $a->{id} cmp $b->{id} } @list }
+	elsif ($sort eq 'fewest') { @list = sort { $a->{count} <=> $b->{count} || $a->{sk} cmp $b->{sk} || $a->{id} cmp $b->{id} } @list }
+	elsif ($sort eq 'za') { @list = sort { $b->{sk} cmp $a->{sk} || $b->{id} cmp $a->{id} } @list }
 	elsif ($sort eq 'random') {
 		my $seed = _int($ask->{seed}) || 1;
 		$_->{rank} = Plugins::MallardHelper::Views::seededRank($_->{id}, $seed) for @list;

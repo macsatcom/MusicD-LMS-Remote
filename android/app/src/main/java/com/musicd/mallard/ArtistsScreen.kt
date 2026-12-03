@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -34,12 +35,14 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +64,7 @@ import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
 import com.musicd.mallard.client.WallPrefs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -68,8 +72,11 @@ import kotlinx.coroutines.withContext
  * kept); every act an album of the library's is credited to, as a round picture (their own once the server has found
  * one, else their first album's cover) with their name and how many albums, in the album wall's own columns and sizes
  * (Settings → UI Settings). Read a page at a time as the grid nears its end; the row's Search finds an artist by part
- * of the name (the server's find, so the whole library). A tap opens the artist's page ([onArtist]).
+ * of the name (the server's find, so the whole library). A tap opens the artist's page ([onArtist]). Item 163: Z–A and
+ * least albums too; the ⋯ beside Sort (Tags… for every artist shown, Select artists) and a long press chooses artists
+ * (ArtistsSelect.kt: Tags… for the ones chosen).
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun ArtistsScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerClient?, onBack: () -> Unit, onArtist: (String) -> Unit,
                            onNowPlaying: (String) -> Unit, onRoom: (String) -> Unit, onNav: (String) -> Unit, onPage: (String, String?) -> Unit) {
@@ -87,7 +94,12 @@ internal fun ArtistsScreen(prefs: WallPrefs, zoneId: String, client: () -> Serve
     var failed by remember { mutableStateOf<String?>(null) }
     var asked by remember { mutableStateOf(0) }
     val grid = rememberLazyGridState()
-    BackHandler { if (finding) { finding = false; find = "" } else onBack() }
+    var selecting by remember { mutableStateOf(false) }
+    var chosen by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val scope = rememberCoroutineScope()
+    fun endSelect() { selecting = false; chosen = emptySet() }
+    fun toggle(name: String) { chosen = if (name in chosen) chosen - name else chosen + name }
+    BackHandler { if (selecting) endSelect() else if (finding) { finding = false; find = "" } else onBack() }
     // A new order or find starts the wall again from its top.
     LaunchedEffect(sort, find) { artists = emptyList(); total = null; asked = 0; grid.scrollToItem(0) }
     // The next page, when the grid nears its end (and the first at once).
@@ -114,7 +126,9 @@ internal fun ArtistsScreen(prefs: WallPrefs, zoneId: String, client: () -> Serve
             }
             items(artists.size, key = { "a" + it + artists[it].name }) { i ->
                 val a = artists[i]
-                ArtistTile(Modifier.parity("artists.artist", Contract.label("artists.artist", 0, a.name)).clickable { onArtist(ArtistAct.of(a.name, a.artistId)) }, a, prefs, client)
+                ArtistTile(Modifier.parity("artists.artist", Contract.label("artists.artist", 0, a.name)).combinedClickable(
+                    onLongClick = { if (!selecting) selecting = true; toggle(a.name) },
+                    onClick = { if (selecting) toggle(a.name) else onArtist(ArtistAct.of(a.name, a.artistId)) }), a, prefs, client, selected = a.name in chosen)
             }
             if (find.isNotBlank() && total == 0) item("none", span = { GridItemSpan(maxLineSpan) }) {
                 Text(ArtistsWall.none(find), Modifier.parity("artists.none").fillMaxWidth().padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -123,24 +137,54 @@ internal fun ArtistsScreen(prefs: WallPrefs, zoneId: String, client: () -> Serve
         }
         WallBack(onBack)
         if (finding) ArtistFind(find, onFind = { find = it }, onClear = { if (find.isNotEmpty()) find = "" else finding = false })
-        else ArtistsSort(sort) { sort = ArtistsWall.nextSort(sort); saved.edit().putString("sort", sort).apply() }
+        else if (chosen.isNotEmpty()) ArtistSelectMenu(chosen.size, { what ->
+            when (what) {
+                "tags" -> TagsAsk.artists(chosen.toList(), ArtistsWall.forChosen(chosen.size))
+                "all" -> chosen = chosen + artists.map { it.name }
+                else -> endSelect()
+            }
+        }, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp))
+        else Row(Modifier.align(Alignment.TopEnd), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ArtistsSort(sort) { sort = ArtistsWall.nextSort(sort); saved.edit().putString("sort", sort).apply() }
+            val page = ArtistsWall.page(total, selecting)
+            PageMenuButton(page, { id ->
+                if (id == "artistsSelect") selecting = true
+                else if (id == "artistsTags") client()?.let { c ->
+                    val f = find
+                    scope.launch {
+                        withContext(Dispatchers.IO) { runCatching { allArtists(c, f) } }
+                            .onSuccess { names -> TagsAsk.artists(names, ArtistsWall.forAll(names.size, f.isNotBlank())) }
+                            .onFailure { setupToast(context, "Couldn't read the artists: " + com.musicd.mallard.client.Failure.said(it, "no answer")) }
+                    }
+                }
+            }, Modifier.padding(top = 12.dp, end = 14.dp))
+        }
         Column(Modifier.align(Alignment.BottomCenter)) {
             MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
-            TouchNav("artists", onTap = { what -> if (what == "search") finding = true else onNav(what) })
+            if (selecting && chosen.isEmpty()) SelectBar(onCancel = ::endSelect, hint = ArtistsWall.selected(0))
+            else TouchNav("artists", onTap = { what -> if (what == "search") finding = true else onNav(what) })
         }
     }
 }
 
 /** An act's tile: their picture in a circle (their own, else their first album's cover), their name, how many albums. */
 @Composable
-internal fun ArtistTile(modifier: Modifier, a: Artist, prefs: WallPrefs, client: () -> ServerClient?) {
+internal fun ArtistTile(modifier: Modifier, a: Artist, prefs: WallPrefs, client: () -> ServerClient?, selected: Boolean = false) {
     val title = (12 * prefs.text).sp; val titleLine = (15 * prefs.text).sp
     val sub = (10.5 * prefs.text).sp; val subLine = (13.65 * prefs.text).sp
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.parity("artists.artist-art").fillMaxWidth().aspectRatio(1f).clip(CircleShape).background(paletteColor(Palette.BG_ELEV_2))) {
-            val art = rememberTileCover(ArtistsWall.art(a), 300, client)
-            if (art != null) Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            else Text(a.name.take(1).uppercase(), Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 28.sp, fontWeight = FontWeight.W600)
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            Box(Modifier.parity("artists.artist-art").fillMaxSize().clip(CircleShape).background(paletteColor(Palette.BG_ELEV_2))
+                .then(if (selected) Modifier.border(2.5.dp, Color.White.copy(alpha = 0.35f), CircleShape) else Modifier)) {
+                val art = rememberTileCover(ArtistsWall.art(a), 300, client)
+                if (art != null) Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                else Text(a.name.take(1).uppercase(), Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 28.sp, fontWeight = FontWeight.W600)
+            }
+            // Chosen (item 163): the tick in a white disc, inside the circle's top right (the page's .is-selected ::after).
+            if (selected) Box(Modifier.parity("artists.artist-picked").align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).size(22.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.75f)),
+                contentAlignment = Alignment.Center) {
+                Text("✓", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
+            }
         }
         Text(a.name, Modifier.parity("artists.artist-name").padding(top = 10.dp).lineBox(title, titleLine), color = MaterialTheme.colorScheme.onSurface,
             fontSize = title, lineHeight = titleLine, fontWeight = FontWeight.W600, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
@@ -149,10 +193,10 @@ internal fun ArtistTile(modifier: Modifier, a: Artist, prefs: WallPrefs, client:
     }
 }
 
-/** Sort, top right: the brass pill with the order it is in; a tap goes to the next (.artists-sort-btn). */
+/** Sort, top right beside the ⋯: the brass pill with the order it is in; a tap goes to the next (.artists-sort-btn). */
 @Composable
-private fun BoxScope.ArtistsSort(sort: String, onTap: () -> Unit) {
-    Box(Modifier.parity("artists.sort", Contract.label("artists.sort", ArtistsWall.SORTS.indexOf(sort).coerceAtLeast(0))).align(Alignment.TopEnd).padding(top = 12.dp, end = 14.dp)
+private fun ArtistsSort(sort: String, onTap: () -> Unit) {
+    Box(Modifier.parity("artists.sort", Contract.label("artists.sort", ArtistsWall.SORTS.indexOf(sort).coerceAtLeast(0))).padding(top = 12.dp)
         .height(40.dp).defaultMinSize(minWidth = 44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable(onClick = onTap).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center) {
         Text(ArtistsWall.sortWord(sort), color = MaterialTheme.colorScheme.onPrimary, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W700, letterSpacing = 0.02.em)

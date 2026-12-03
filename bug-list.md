@@ -1562,6 +1562,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
     web Focus sheet's footer shares a phone's width three ways and `.action-btn` is one centred line that clips, so the
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
+163. **Artists wall: ⋯ with Tags…, choosing artists, Z–A and Least albums** (owner, 3 Dec, with a screenshot of Mallard's
+    Artists wall: "Add overflow menu for tags and add multi-select support / Add Z-A after A-Z / Add Least Albums after
+    Most Albums"). Sort now goes A–Z, Z–A, Most albums, Least albums, Random (server lib/artists.js = Artists.pm `za`,
+    `fewest`). The wall's ⋯ (beside Sort in Mallard, the top bar's in the web) says how many artists it shows and offers
+    Tags… (every artist shown, or every one a find found, read 500 at a time) and Select artists. A long press chooses an
+    artist (a tick on the picture); a tap then chooses or lets go; the chosen ones' ⋯ offers Tags…, Select all shown and
+    Clear selection. The tags sheet tags or untags them all at once (POST /api/tags/set { artists: [names] }; lib/tags.js
+    setOn and Tags.pm look a row up by key once, so a thousand artists is one pass). Web `artists-wall.js`, `page-menu.js`,
+    `tags.js` `__tagsForArtists`; Mallard `ArtistsScreen.kt`, `ArtistsSelect.kt`, core `ArtistsWall` (ArtistsWallTest),
+    PageMenu's noun (lib/pagemenu.test.js = PageMenuTest).
 162. **Rescan library back in the side menu** (owner, 3 Dec, with a screenshot of Mallard's menu: "My mistake, but add
     Rescan back to the side menu. Add just above settings but below the divider. Confirm this scan does LMS first and then
     Mallard"). Item 160 took it out. It is back in both apps, under the line, just above Settings: Lyrion's everyday scan

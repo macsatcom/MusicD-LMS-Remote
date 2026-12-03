@@ -4701,6 +4701,7 @@ body.show-quality .album-quality.hidden { display: none; }
 
 /* Every artist (artists-wall.js, item 161): round pictures in the album grid, the find field and Sort across its top. */
 .album.artist-tile .album-art-wrap.is-round { border-radius: 50%; overflow: hidden; }
+.album.artist-tile.is-selected .album-art-wrap.is-round::after { top: 13%; right: 13%; }   /* the chosen tick inside the round (item 163) */
 .album-art-wrap.is-round .artist-tile-letter {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   font-size: 28px; font-weight: 600; color: var(--text-dim);

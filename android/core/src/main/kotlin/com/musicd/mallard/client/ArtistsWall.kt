@@ -4,19 +4,20 @@ import java.net.URLEncoder
 
 /**
  * The Artists wall (bug list item 130): every act an album of the library's is credited to, as a grid of round
- * pictures with their names, read a page at a time from /api/artists. Its order (A to Z, most albums first, or at
- * random), found by part of a name, and each act's picture: their own once the server has found one (item 129),
- * else their first album's cover.
+ * pictures with their names, read a page at a time from /api/artists. Its order (A to Z, Z to A, most albums first,
+ * fewest first, or at random; item 163 added Z–A and Least albums), found by part of a name, and each act's picture:
+ * their own once the server has found one (item 129), else their first album's cover. Its ⋯ and its chosen artists
+ * (item 163, the page's artists-wall.js): Tags… for every artist shown or for the ones chosen.
  */
 object ArtistsWall {
     /** As many as a page of the wall reads. */
     const val PAGE = 120
 
     /** The orders, as /api/artists names them, in the order the Sort button goes round them. */
-    val SORTS = listOf("az", "albums", "random")
+    val SORTS = listOf("az", "za", "albums", "fewest", "random")
 
     /** What the Sort button says of an order. */
-    fun sortWord(sort: String): String = when (sort) { "albums" -> "Most albums"; "random" -> "Random"; else -> "A–Z" }
+    fun sortWord(sort: String): String = when (sort) { "za" -> "Z–A"; "albums" -> "Most albums"; "fewest" -> "Least albums"; "random" -> "Random"; else -> "A–Z" }
 
     /** The order after [sort], the Sort button tapped. */
     fun nextSort(sort: String): String = SORTS[(SORTS.indexOf(sort).coerceAtLeast(0) + 1) % SORTS.size]
@@ -40,6 +41,28 @@ object ArtistsWall {
 
     /** Whether more can be read after [have] of [total]. */
     fun more(have: Int, total: Int): Boolean = have < total
+
+    /** The wall's ⋯ (item 163): [total] artists shown, offered while nothing is being chosen; null: no menu. */
+    fun page(total: Int?, selecting: Boolean): Page? =
+        if (selecting || total == null) null else Page(total, null, null, if (total > 0) listOf("artistsTags", "artistsSelect") else emptyList(), noun = "artist")
+
+    /** As many as one read of every artist shown takes (Tags… for the whole wall). */
+    const val ALL = 500
+
+    /** A read of every artist shown, from [offset], found by [find]: A to Z, the order doesn't matter to a tag. */
+    fun allPath(offset: Int, find: String = ""): String = path("az", offset, find).replace("&limit=$PAGE", "&limit=$ALL")
+
+    /** "1 artist", "1,234 artists". */
+    fun say(n: Int): String = if (n == 1) "1 artist" else String.format(java.util.Locale.UK, "%,d", n) + " artists"
+
+    /** The tags sheet's words for the whole wall, or for what a find found. */
+    fun forAll(n: Int, found: Boolean): String = "For all " + say(n) + (if (found) " found" else " on this page")
+
+    /** …and for the ones chosen. */
+    fun forChosen(n: Int): String = "For the " + say(n) + " you chose"
+
+    /** The selection's line: how many chosen, or how to choose. */
+    fun selected(n: Int): String = if (n > 0) say(n) + " selected" else "Tap artists to select"
 }
 
 /**

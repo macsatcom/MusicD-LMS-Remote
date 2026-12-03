@@ -83,13 +83,16 @@ sub setOn {
 	my $out = _copy($rows);
 	my @adds = map { _spelled($all || $rows, $_) } @{ nameList($add) };
 	my %offs = map { _fold($_) => 1 } @{ nameList($remove) };
+	my %at;   # by key, the first of each: a whole wall of artists at once (item 163)
+	for my $r (@$out) { $at{ $r->{key} } = $r unless exists $at{ $r->{key} } }
 	for my $it (@{ $items || [] }) {
 		next unless ref $it eq 'HASH' && defined $it->{key} && !ref $it->{key} && length $it->{key};
-		my ($r) = grep { $_->{key} eq $it->{key} } @$out;
+		my $r = $at{ $it->{key} };
 		unless ($r) {
 			$r = { key => '' . $it->{key}, tags => [] };
 			$r->{$_} = '' . ($it->{$_} || '') for @$fields;
 			push @$out, $r;
+			$at{ $r->{key} } = $r;
 		}
 		$r->{tags} = [ grep { !$offs{ _fold($_) } } @{ $r->{tags} } ];
 		for my $n (@adds) { push @{ $r->{tags} }, $n if !_has($r->{tags}, $n) && @{ $r->{tags} } < PER_ALBUM }

@@ -50,11 +50,11 @@ import com.musicd.mallard.client.ServerClient
 
 /** The bar along the foot while selecting with nothing picked yet: the hint, and ✕ to stop. */
 @Composable
-internal fun SelectBar(onCancel: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SelectBar(onCancel: () -> Unit, modifier: Modifier = Modifier, hint: String = "Tap albums to select") {
     Box(modifier.fillMaxWidth()) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.align(Alignment.TopCenter))
         Row(Modifier.fillMaxWidth().background(paletteColor(Palette.BG_ELEV_2)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Tap albums to select", Modifier.parity("library.select-hint wall.select-hint artist.select-hint").weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(hint, Modifier.parity("library.select-hint wall.select-hint artist.select-hint").weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
             Box(Modifier.parity("library.select-cancel wall.select-cancel artist.select-cancel", Contract.label("library.select-cancel")).size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)
                 .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape).clickable(onClick = onCancel), contentAlignment = Alignment.Center) {
                 Text("✕", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp, lineHeight = 22.sp)

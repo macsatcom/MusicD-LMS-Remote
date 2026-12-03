@@ -18,10 +18,34 @@ class ArtistsWallTest {
         assertEquals("/api/artists?sort=az&offset=0&limit=120", ArtistsWall.path("plays", -5))
     }
 
-    @Test fun `Sort goes round the three orders and says each`() {
-        assertEquals(listOf("albums", "random", "az"), listOf("az", "albums", "random").map(ArtistsWall::nextSort))
-        assertEquals("albums", ArtistsWall.nextSort("nonsense"))
-        assertEquals(listOf("A–Z", "Most albums", "Random"), ArtistsWall.SORTS.map(ArtistsWall::sortWord))
+    @Test fun `Sort goes round the five orders and says each`() {
+        // Z–A after A–Z, Least albums after Most albums (item 163).
+        assertEquals(listOf("za", "albums", "fewest", "random", "az"), listOf("az", "za", "albums", "fewest", "random").map(ArtistsWall::nextSort))
+        assertEquals("za", ArtistsWall.nextSort("nonsense"))
+        assertEquals(listOf("A–Z", "Z–A", "Most albums", "Least albums", "Random"), ArtistsWall.SORTS.map(ArtistsWall::sortWord))
+        assertEquals("/api/artists?sort=fewest&offset=0&limit=120", ArtistsWall.path("fewest", 0))
+        assertEquals("/api/artists?sort=za&offset=120&limit=120", ArtistsWall.path("za", 120))
+    }
+
+    @Test fun `the wall's menu, its chosen artists and their tags`() {
+        // The ⋯ (item 163): Tags… for every artist shown, Select artists; none while choosing or before the first page.
+        val p = ArtistsWall.page(1006, false)!!
+        assertEquals(listOf("artistsTags", "artistsSelect"), p.rows)
+        assertEquals("1,006 artists on this page", PageMenu.heading(p.count, p.noun))
+        assertEquals("1 artist on this page", PageMenu.heading(1, "artist"))
+        assertEquals(listOf("Tags…", "Select artists"), p.rows.map { PageMenu.LABELS[it] })
+        assertEquals(emptyList<String>(), ArtistsWall.page(0, false)!!.rows)
+        assertNull(ArtistsWall.page(1006, true))
+        assertNull(ArtistsWall.page(null, false))
+        assertEquals("/api/artists?sort=az&offset=500&limit=500&q=radio", ArtistsWall.allPath(500, "radio"))
+        assertEquals("For all 1,006 artists on this page", ArtistsWall.forAll(1006, false))
+        assertEquals("For all 1 artist found", ArtistsWall.forAll(1, true))
+        assertEquals("For the 3 artists you chose", ArtistsWall.forChosen(3))
+        assertEquals(listOf("Tap artists to select", "1 artist selected", "3 artists selected"), listOf(0, 1, 3).map(ArtistsWall::selected))
+        val b = Tags.bodyArtists(listOf("Low", "Yes"), listOf("Late night"), emptyList())
+        assertEquals("""["Low","Yes"]""", b.getJSONArray("artists").toString())
+        assertEquals("""["Late night"]""", b.getJSONArray("add").toString())
+        assertEquals(0, b.getJSONArray("remove").length())
     }
 
     @Test fun `their own picture once found, else their first album's cover`() {

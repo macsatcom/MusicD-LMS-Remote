@@ -39,7 +39,7 @@ internal fun PageMenuButton(page: Page?, onRow: (String) -> Unit, modifier: Modi
             Icon(painterResource(R.drawable.np_more), contentDescription = null, modifier = Modifier.size(20.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            Text(PageMenu.heading(page.count), Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+            Text(PageMenu.heading(page.count, page.noun), Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
                 color = paletteColor(Palette.TEXT_FAINT), fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 0.08.em)
             for (id in page.rows) DropdownMenuItem(text = { Text(PageMenu.LABELS[id] ?: id, fontSize = 15.sp) }, onClick = { open = false; onRow(id) },
                 modifier = Modifier.parity("page.$id"))

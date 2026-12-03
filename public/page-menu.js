@@ -8,6 +8,7 @@
  * for the selection's own row and menu (app.js), which act on the chosen ones.
  * The Library's page is its VIEW, not the albums loaded so far: Tags… names the view and the server tags every album it
  * shows (POST /api/tags/set { view }); Play and Queue are left out there (a whole library is not a queue).
+ * The Artists wall's ⋯ (item 163, artists-wall.js `__artistsPage`): Tags… for every artist shown, Select artists.
  * Mallard draws the same (core PageMenu.kt; lib/pagemenu.test.js and PageMenuTest hold one table).
  * A file of its own: app.js only shrinks.
  */
@@ -40,9 +41,10 @@
     return page;
   }
 
-  const LABELS = { play: "Play all", queue: "Add all to queue", tags: "Tags…", artist: "Tag this artist…", select: "Select albums" };
-  /** The menu's heading: how many albums the page holds. */
-  const heading = (n) => (n === 1 ? "1 album" : Number(n || 0).toLocaleString("en-GB") + " albums") + " on this page";
+  const LABELS = { play: "Play all", queue: "Add all to queue", tags: "Tags…", artist: "Tag this artist…", select: "Select albums",
+    artistsTags: "Tags…", artistsSelect: "Select artists" };
+  /** The menu's heading: how many albums (or [noun]s: the Artists wall's "artist") the page holds. */
+  const heading = (n, noun = "album") => (n === 1 ? "1 " + noun : Number(n || 0).toLocaleString("en-GB") + " " + noun + "s") + " on this page";
   window.__pageMenu = { viewOf, pageOf, heading, LABELS };
   if (typeof document === "undefined" || !document.body) return;
 
@@ -58,6 +60,8 @@
   function visible(e) { return !!e && !e.classList.contains("hidden") && e.getClientRects().length > 0; }
   function current() {
     if (!visible(grid) || (home && visible(home))) return null;
+    const wall = window.__artistsPage && window.__artistsPage();   // the Artists wall's own (item 163)
+    if (wall) return wall;
     // An artist's page opened from the Library sits over it: the page is then the artist's albums.
     const artist = window.__inArtistView && window.__inArtistView();
     const count = document.getElementById("content-count");
@@ -85,6 +89,7 @@
   refresh();
 
   function run(id, p) {
+    if (p.artists) return window.__artistsAct && window.__artistsAct(id);
     const items = (p.offsets || []).map((offset) => ({ offset }));
     if (id === "play" && window.__albumAction) return window.__albumAction(items, "play_now");
     if (id === "queue" && window.__albumAction) return window.__albumAction(items, "queue");
@@ -99,7 +104,7 @@
       menu.textContent = "";
       const head = document.createElement("div");
       head.className = "page-menu-head";
-      head.textContent = heading(p.count);
+      head.textContent = heading(p.count, p.noun);
       menu.appendChild(head);
       for (const id of p.rows) {
         const b = document.createElement("button");

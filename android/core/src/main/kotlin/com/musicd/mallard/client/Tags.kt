@@ -103,6 +103,9 @@ object Tags {
     /** What Set sends for an artist, or for tracks of one album by their places. */
     fun bodyArtist(name: String, add: List<String>, remove: List<String>): JSONObject =
         JSONObject().put("artists", JSONArray().put(name)).put("add", JSONArray(add)).put("remove", JSONArray(remove))
+    /** …or for several artists at once (item 163, the Artists wall). */
+    fun bodyArtists(names: List<String>, add: List<String>, remove: List<String>): JSONObject =
+        JSONObject().put("artists", JSONArray(names)).put("add", JSONArray(add)).put("remove", JSONArray(remove))
     fun bodyTracks(offset: Long, places: List<Int>, add: List<String>, remove: List<String>): JSONObject =
         JSONObject().put("tracks", JSONArray(places.map { JSONObject().put("offset", offset).put("index", it) })).put("add", JSONArray(add)).put("remove", JSONArray(remove))
     /** The tag's tracks played from [from] (POST /api/tags/play). */
@@ -138,6 +141,7 @@ fun ServerClient.deleteTag(name: String): JSONObject = post("/api/tags/delete", 
 fun ServerClient.artistTags(name: String): AlbumTags = Tags.parseArtist(getJson("/api/tags/artist?name=" + java.net.URLEncoder.encode(name, "UTF-8").replace("+", "%20"), 30_000))
 fun ServerClient.trackTags(offset: Long, index: Int): AlbumTags = Tags.parseTrack(getJson("/api/tags/tracks?offset=$offset", 30_000), index)
 fun ServerClient.setArtistTags(name: String, add: List<String>, remove: List<String>): JSONObject = post("/api/tags/set", Tags.bodyArtist(name, add, remove), 30_000)
+fun ServerClient.setArtistsTags(names: List<String>, add: List<String>, remove: List<String>): JSONObject = post("/api/tags/set", Tags.bodyArtists(names, add, remove), 30_000)
 fun ServerClient.setTrackTags(offset: Long, places: List<Int>, add: List<String>, remove: List<String>): JSONObject = post("/api/tags/set", Tags.bodyTracks(offset, places, add, remove), 30_000)
 fun ServerClient.tagPage(name: String): TagPage = Tags.parsePage(getJson(Tags.pagePath(name), 30_000))
 fun ServerClient.playTag(name: String, from: Int, kind: String, zone: String): JSONObject = post("/api/tags/play", Tags.bodyPlay(name, from, kind, zone), 30_000)
