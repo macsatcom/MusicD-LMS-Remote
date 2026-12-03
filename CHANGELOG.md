@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Mallard App's album tabs show in full across the page; Versions' count is no longer cut off and scrolled.
 - Changed - Random albums on a tablet: seven columns by four rows sideways; upright five columns at the same cover size,
   five rows when the fifth row's names fit on screen, else four; in both apps (plugin 1.6.7).
 - Fixed - Listen Later found no cover for an album saved with Qobuz's " (Hi-Res)" or TIDAL's " [E]" in its title, or

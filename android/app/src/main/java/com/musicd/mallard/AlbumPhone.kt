@@ -1,11 +1,9 @@
 package com.musicd.mallard
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -139,8 +137,8 @@ internal fun CentredCover(cover: ImageBitmap?, a: Album, width: Dp, badges: @Com
 }
 
 /** The tabs in their place in the page, under Play Now and Queue; HeldTabs holds them at the top as it scrolls (item 375). */
-internal fun LazyListScope.phoneTabs(tab: String, versions: Int, scroll: ScrollState, discs: Boolean = false, onTab: (String) -> Unit) {
-    item(key = TABS_KEY) { AlbumTabRow(tab, versions, scroll, discs, onTab) }
+internal fun LazyListScope.phoneTabs(tab: String, versions: Int, discs: Boolean = false, onTab: (String) -> Unit) {
+    item(key = TABS_KEY) { AlbumTabRow(tab, versions, discs, onTab) }
 }
 
 private const val TABS_KEY = "album.tabs"
@@ -177,21 +175,21 @@ internal fun Modifier.clipUnderTabs(line: State<Int?>): Modifier = drawWithConte
 /** The tabs held just under the corner buttons' room ([top]), over the line the page is cut off at: the same row as in
     its place, scrolled sideways as it is, there only while held (the line below that room). */
 @Composable
-internal fun HeldTabs(line: State<Int?>, topPx: Int, top: androidx.compose.ui.unit.Dp, tab: String, versions: Int, scroll: ScrollState, discs: Boolean = false, onTab: (String) -> Unit) {
+internal fun HeldTabs(line: State<Int?>, topPx: Int, top: androidx.compose.ui.unit.Dp, tab: String, versions: Int, discs: Boolean = false, onTab: (String) -> Unit) {
     val l = line.value ?: return
     if (l <= topPx) return
-    Box(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = top)) { AlbumTabRow(tab, versions, scroll, discs, onTab) }
+    Box(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = top)) { AlbumTabRow(tab, versions, discs, onTab) }
 }
 
 /** The tabs' row: its words tracked out, the one open in the text's colour over a brass bar; Versions with how many.
-    Centred, with room at each side for Back at the corner (item 373), never a bar behind them; across the row a step
-    sideways where a narrow phone hasn't room for them all. */
+    Spread across the page's whole width, every tab in full, never scrolled sideways (owner, 3 Dec, item 136: Versions'
+    count was cut off at the right and slid into view; the row kept room at each side for Back, which it sits below). */
 @Composable
-internal fun AlbumTabRow(tab: String, versions: Int, scroll: ScrollState, discs: Boolean = false, onTab: (String) -> Unit) {
+internal fun AlbumTabRow(tab: String, versions: Int, discs: Boolean = false, onTab: (String) -> Unit) {
     val faint = paletteColor(Palette.TEXT_FAINT)
     val brass = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 44.dp).horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             ALBUM_TABS.forEachIndexed { i, t ->
                 // MusicD LMS has no credits to list: Tracks, About and Versions (item 33; its count once known)
                 if (t == "credits" || (t == "discs" && !discs)) return@forEachIndexed
@@ -200,7 +198,7 @@ internal fun AlbumTabRow(tab: String, versions: Int, scroll: ScrollState, discs:
                 Column(Modifier.parity("album.tab", Contract.label("album.tab", i)).width(IntrinsicSize.Max).clickable { onTab(t) }.padding(top = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(Contract.label("album.tab", i).uppercase(), color = if (on) paletteColor(Palette.MODAL_TEXT) else faint, fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+                            fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, maxLines = 1, softWrap = false)
                         if (t == "versions" && versions > 1) Text("$versions", Modifier.clip(RoundedCornerShape(999.dp)).background(paletteColor(Palette.ACCENT_SOFT)).padding(horizontal = 7.dp, vertical = 1.dp),
                             color = brass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }

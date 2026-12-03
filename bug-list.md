@@ -1449,3 +1449,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     on it against the service's plain title, and the row's year against Qobuz's streaming year only. In dev: titles
     compared through Albums::bareTitle on both sides, and the year may be either of that release's own (streamed or
     first out); another year is still another record. latercovers.t. Plugin 1.6.6.
+136. **Mallard App: the album page's tabs cut off** (owner, 3 Dec, a screenshot of Pocket Full Of Kryptonite
+    (Anniversary Edition): "Tab bar should not be restricted. Version number partially cut off but is scrollable to the
+    left. Allow it to show in full, no boards, no scrolling wanted"). The row kept 44 dp at each side for Back (which it
+    sits below, held or not) and scrolled sideways when Tracks, Discs, About and Versions with its count didn't fit the
+    rest. In dev: AlbumTabRow spreads its tabs across the page's whole width (SpaceEvenly), each on one line, never
+    scrolled. lib/tablet.test.js holds it.

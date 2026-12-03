@@ -275,7 +275,6 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             // A phone held upright: the head, then the tabs, held at the top as the page scrolls, and the one open.
             else BoxWithConstraints(Modifier.fillMaxSize()) {
                 val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-                val tabsScroll = androidx.compose.foundation.rememberScrollState()
                 val topPx = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.roundToPx() }   // pad's top: the corner buttons' room
                 val held = rememberHeldTabs(listState, topPx)
                 val discList = AlbumDiscs.list(a.tracks.map { it.disc })   // a set's discs: the Discs tab (item 91)
@@ -286,7 +285,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart))
                     }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
                     actionItem(a)
-                    phoneTabs(tab, versions?.size ?: 0, tabsScroll, discList.isNotEmpty()) { tab = it }
+                    phoneTabs(tab, versions?.size ?: 0, discList.isNotEmpty()) { tab = it }
                     when (tab) {
                         "versions" -> albumVersions(versions, versionsFailed, client, onAlbum = { id -> onAlbum(id, zone) }, onPage = onPage)
                         "about" -> { aboutHead(a, extras, onPage); albumAbout(extras?.review, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl) }
@@ -297,7 +296,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         else -> trackItems(a, head = false)
                     }
                 }
-                HeldTabs(held, topPx, 64.dp, tab, versions?.size ?: 0, tabsScroll, discList.isNotEmpty()) { tab = it }
+                HeldTabs(held, topPx, 64.dp, tab, versions?.size ?: 0, discList.isNotEmpty()) { tab = it }
             }
             // Back at the corner, over the glow.
             FilledIconButton(onClick = onBack, colors = disc, modifier = Modifier.parity("album.back", Contract.label("album.back")).padding(start = 12.dp, top = 12.dp).size(40.dp).align(Alignment.TopStart)) {
