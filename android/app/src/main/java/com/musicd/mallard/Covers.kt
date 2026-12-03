@@ -51,7 +51,7 @@ internal object Covers {
         get(id)?.let { return it }
         return withContext(Dispatchers.IO) {
             runCatching {
-                val f = LocalMusic.art(context, key.removePrefix("phone-")) ?: return@runCatching null
+                val f = PhonePages.cover(context, key) ?: return@runCatching null   // a download's too ("dl-<id>", item 172)
                 val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeFile(f.path, o)
                 var sample = 1
@@ -63,7 +63,7 @@ internal object Covers {
 
     /** The server's cover [key] at [size]: kept in memory, kept on disk, or fetched (and kept both ways); a phone's own, read from the phone. */
     suspend fun server(context: Context, c: ServerClient, key: String, size: Int): ImageBitmap? {
-        if (key.startsWith("phone-")) return phone(context, key, size)
+        if (PhonePages.own(key)) return phone(context, key, size)
         val id = "$key@$size"
         get(id)?.let { return it }
         withContext(Dispatchers.IO) { runCatching { disk(context, key, size)?.let { decode(it) }?.also { put(id, it) } }.getOrNull() }?.let { return it }
@@ -105,7 +105,7 @@ internal fun rememberTileCover(key: String?, size: Int, client: () -> ServerClie
     var image by remember(key, size) { mutableStateOf(key?.let { Covers.get("$it@$size") }) }
     LaunchedEffect(key, size) {
         if (key == null || image != null) return@LaunchedEffect
-        image = if (key.startsWith("phone-")) Covers.phone(context, key, size) else Covers.server(context, client() ?: return@LaunchedEffect, key, size)
+        image = if (PhonePages.own(key)) Covers.phone(context, key, size) else Covers.server(context, client() ?: return@LaunchedEffect, key, size)
     }
     return image
 }

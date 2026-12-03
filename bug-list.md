@@ -1563,6 +1563,23 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+172. **Download library albums to the phone** (owner, 3 Dec: "download music from the server. Local files only. Never
+    streaming services. Option to download on opus 256kbps at 24bit 48khz. And as the are in original format. Each local
+    album will have a Download option in their overflow menu on the album view page. A 'Download' carousel on the home
+    screen only to appear when an album is downloaded … Downloads will use the same folder as local music. Albums
+    downloaded are to look no different to music on the server"). Mallard app: an album of the library's own files has
+    Download in its ⋯ (Downloading… 3/12 while it comes, Remove download once it is on the phone; never on a Qobuz or
+    TIDAL album, nor on the phone's own). Each track comes from the plugin as the phone's own player takes it
+    (/api/phone/list for its Lyrion id, /api/phone/file for the bytes): the file itself, or Opus 256 kb/s made at 48 kHz
+    from 24-bit float, as chosen in Settings → Downloads & Local (Download as, at the top, above Music on Phone). They go
+    into "Mallard Downloads" in Music on Phone's folder (the folder is now taken with permission to save; one taken
+    before asks to be chosen again), an album a folder with its tracks, cover.jpg and album.json (the server's album page
+    kept whole), each track kept only when it came whole, tried three times; a "data sync" foreground service with its
+    progress in a notification. Home's Downloads row (only once one is on the phone; moved and switched in Home Screen
+    as any row, plugin 1.6.36 knows its id) and its wall open them on the server's album page, played on this phone with
+    no server. Music on Phone leaves "Mallard Downloads" out. Core `Downloads` (DownloadsTest), app `PhoneDownloads`,
+    `DownloadService`, `AlbumDownload.kt`.
+
 171. **Music on Phone looks as the server's albums do** (owner, 3 Dec: "local music on the phone is to be playable through
     the app. An option to select where the music is stored in the phone. Albums will/must show like albums do from the
     server. Not negotiable … Both settings are to be located on one screen in settings 'Downloads & Local'"). Music on

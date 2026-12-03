@@ -19,12 +19,13 @@ class HomeRowsSettingsTest {
     }
 
     @Test fun `each row listed with its name, a setting off saying why it can't be switched`() {
-        val rows = listOf(HomeRow("picks", true, "Smart Picks is off in Settings"), HomeRow("lotw", true, null), HomeRow("downloads", true, null), HomeRow("history", false, null))
-        val listed = HomeRowsSettings.listed(rows, 0)
-        assertEquals("a row this server doesn't know is passed over", "picks,lotw,history", listed.joinToString(",") { it.id })
+        val rows = listOf(HomeRow("picks", true, "Smart Picks is off in Settings"), HomeRow("lotw", true, null), HomeRow("soon", true, null), HomeRow("downloads", false, null), HomeRow("history", false, null))
+        val listed = HomeRowsSettings.listed(rows)
+        assertEquals("a row this phone doesn't know is passed over", "picks,lotw,downloads,history", listed.joinToString(",") { it.id })
         assertEquals(ListedRow("picks", "Smart Picks", "Smart Picks is off in Settings", false), listed[0])
         assertFalse(listed[0].switchable)
         assertEquals(ListedRow("lotw", "Label of the week", null, true), listed[1])
+        assertEquals("Downloads (item 172) is switched as the rest", ListedRow("downloads", "Downloads", null, false), listed[2])
         assertTrue(listed[2].switchable)
     }
 

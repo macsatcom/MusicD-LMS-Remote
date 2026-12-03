@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /** One of Home's rows as Settings → Home Screen lists it: its [name], [why] it can't be switched (none when it can), and its switch [on]. */
 data class ListedRow(val id: String, val name: String, val why: String?, val on: Boolean) {
-    /** Whether its switch can be moved: not while a setting behind it is off, nor Downloaded albums while albums are on the phone. */
+    /** Whether its switch can be moved: not while a setting behind it is off. */
     val switchable: Boolean get() = why == null
 }
 
@@ -16,14 +16,11 @@ data class ListedRow(val id: String, val name: String, val why: String?, val on:
 object HomeRowsSettings {
     /** Each row's name, in MusicD LMS Remote's own order (public/app.js HOME_ROW_TITLES): the server keeps only these ids. */
     val TITLES: Map<String, String> = linkedMapOf(
-        "unplayed" to "Not played in 6 months", "history" to "Recently played", "favourites" to "Favourites", "phone" to "Music on Phone", "picks" to "Smart Picks",
+        "unplayed" to "Not played in 6 months", "history" to "Recently played", "favourites" to "Favourites", "phone" to "Music on Phone", "downloads" to "Downloads", "picks" to "Smart Picks",
         "random" to "Random albums", "library" to "Library", "lotw" to "Label of the week", "genres" to "Browse by genre",
         "later" to "Listen Later", "wishlist" to "Wish List",   // Listen Later's (its LMS plugin), hidden while empty
         "lbforyou" to "ListenBrainz For You",   // ListenBrainz Fresh Releases' For You (its LMS plugin), hidden while empty
         "lbnew" to "New Releases")   // the same plugin's This Week (bug-list item 39), hidden while empty
-
-    /** What Downloaded albums says while albums are on the phone: it stays on until they are removed. */
-    const val HELD = "On while albums are downloaded to this phone"
 
     /**
      * The layout the server keeps, made whole for this phone (the page's loadHomeLayout): every row in the table's order, on,
@@ -36,12 +33,10 @@ object HomeRowsSettings {
         return out
     }
 
-    /** The rows as the list shows them: only those this phone has, Downloaded albums held on while [downloaded] albums are on the phone. */
-    fun listed(rows: List<HomeRow>, downloaded: Int): List<ListedRow> = rows.mapNotNull { r ->
+    /** The rows as the list shows them: only those this phone has (Downloads, item 172, switched and moved as the rest). */
+    fun listed(rows: List<HomeRow>): List<ListedRow> = rows.mapNotNull { r ->
         val name = TITLES[r.id] ?: return@mapNotNull null
-        val held = r.id == "downloads" && downloaded > 0
-        val why = r.unavailable ?: if (held) HELD else null
-        ListedRow(r.id, name, why, held || (r.unavailable == null && r.on))
+        ListedRow(r.id, name, r.unavailable, r.unavailable == null && r.on)
     }
 
     /** The row [id] switched [on]; the rest as they were. */

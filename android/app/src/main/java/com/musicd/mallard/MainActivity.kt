@@ -65,7 +65,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
         Away.watch(this)
         // Music on device (item 47): its index read, its folder watched, Home's row redrawn when it changes
         if (!phoneRowListened) { phoneRowListened = true; LocalMusic.listen { android.os.Handler(android.os.Looper.getMainLooper()).post { HomeKept.loadPhone() } } }
-        Thread { LocalMusic.load(applicationContext); runOnUiThread { HomeKept.loadPhone() } }.start()
+        if (!downloadsListened) { downloadsListened = true; PhoneDownloads.listen { android.os.Handler(android.os.Looper.getMainLooper()).post { HomeKept.loadDownloads() } } }
+        Thread { LocalMusic.load(applicationContext); runOnUiThread { HomeKept.loadPhone() }; PhoneDownloads.load(applicationContext) }.start()   // downloads: item 172
         LocalMusic.watch(this)
     }
 
@@ -169,3 +170,4 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
 /** Music on device's change listener set once for the app's life, not once per activity (item 47). */
 private var phoneRowListened = false
+private var downloadsListened = false   // Downloads' row (item 172) told of changes once a run

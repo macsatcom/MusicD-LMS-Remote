@@ -224,6 +224,10 @@ tags, no automatic releases, no cluttered history.
   relay (PhoneRelay) ignores the player and Lyrion's pause/resume/stop while local, and a FRESH add from Lyrion (asked
   to play to this phone again) ends local mode — Mandarin's rule. Lyrion's player for this phone is paused first.
   Lyrion is never told of these tracks: the mini player (`LocalMini`) and the lock screen's buttons follow LocalNow.
+  DOWNLOADS (owner, item 172): a library album's files (never a service's) fetched by `DownloadService` through the
+  plugin's /api/phone/list + /api/phone/file (original or Opus) into "Mallard Downloads" in that folder (LocalMusic skips
+  it), each album's folder holding album.json (the server's page, read back if the index is lost); `PhoneDownloads`, core
+  `Downloads` (keys "dl:<id>", covers "dl-<id>", tiles from `Downloads.BASE` down); Home row "downloads".
 - **Android Auto** (owner, item 36): `CarService`, a FRAMEWORK MediaBrowserService (no media3-session), its lists core
   `CarShelf` (Random albums, Smart Picks; ids "al:<offset>" / "pk:<n>"), covers sent as bitmaps (the car can't reach the
   server). Its session is NowPlayingService's (`token`), which follows this phone's player while it runs and is held up

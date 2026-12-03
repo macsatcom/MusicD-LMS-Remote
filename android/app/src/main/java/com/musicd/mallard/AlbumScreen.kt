@@ -160,6 +160,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
     val cover = rememberCover(album?.album?.imageKey, 640, client)
     val glow by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, cover) { value = cover?.let { albumGlowOf(it) } }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    val download = rememberDownload(album, phone)   // ⋯'s Download (item 172)
     // To the room: what came of it said; nothing when [said] is empty (Play Now: the mini player shows what plays),
     // unless it failed. One at a time, the buttons dimmed till it is answered.
     var starting by remember(page) { mutableStateOf(false) }
@@ -249,7 +250,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         Button(onClick = { playAlbum("queue", "Queued") }, enabled = !starting, colors = pill, contentPadding = PaddingValues(horizontal = 8.dp),
                             modifier = Modifier.parity("album.queue", Contract.label("album.queue")).weight(1f).height(42.dp)) { Text(Contract.label("album.queue"), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                         MoreMenu(a, onPlay = { kind, said -> playAlbum(kind, said) }, onPage = onPage,
-                            onListenLater = if (listenLater) { list -> addLater(list) } else null, service = service, onService = { setService(service?.inLibrary != true) }, onMakeMain = { makeMain() })
+                            onListenLater = if (listenLater) { list -> addLater(list) } else null, service = service, onService = { setService(service?.inLibrary != true) }, onMakeMain = { makeMain() }, download = download)
                     }
                     TagPills(tagPills, Modifier.padding(top = 2.dp, bottom = 24.dp)) { onPage("tag", it) }   // its tags (item 165)
                 } }
@@ -289,7 +290,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                                 serviceAdd = service?.takeIf { it.inLibrary == false }?.let { "Add to ${it.name} library" }, onServiceAdd = { setService(true) },
                                 shuffle = if (phone != null) { { playAlbum(com.musicd.mallard.client.PhoneShuffle.KIND, "Shuffled") } } else null) { trigger ->
                                 MoreMenu(a, onPlay = { kind, said -> playAlbum(kind, said) }, onPage = onPage,
-                                    onListenLater = if (listenLater) { list -> addLater(list) } else null, trigger = trigger, service = service, onService = { setService(service?.inLibrary != true) }, onMakeMain = { makeMain() })
+                                    onListenLater = if (listenLater) { list -> addLater(list) } else null, trigger = trigger, service = service, onService = { setService(service?.inLibrary != true) }, onMakeMain = { makeMain() }, download = download)
                             }
                             TagPills(tagPills, Modifier.padding(top = 20.dp, bottom = 4.dp)) { onPage("tag", it) }   // its tags (item 165)
                         } }

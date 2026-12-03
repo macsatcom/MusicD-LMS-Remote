@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.musicd.mallard.client.Album
+import com.musicd.mallard.client.Downloads
 import com.musicd.mallard.client.PhoneMusic
 import java.io.File
 
@@ -23,14 +24,29 @@ import java.io.File
  * mode). What only the server's albums have (the heart, Versions, Edit, tags, Listen Later, selecting) isn't offered.
  */
 
-/** Where a phone album's page and cover come from: Music on Phone's folder (LocalMusic), by its key. */
+/**
+ * Where a phone album's page and cover come from: Music on Phone's folder (LocalMusic), by its key, or a download
+ * (PhoneDownloads, item 172: "dl:<id>", its page the server's own, kept when it was downloaded).
+ */
 internal object PhonePages {
     /** The page of phone album [key], as the album page reads one, or null when the phone hasn't it (any more). */
-    fun album(key: String): Album? = LocalMusic.album(key)?.let { PhoneMusic.view(LocalMusic.phone(it)) }
+    fun album(key: String): Album? =
+        if (key.startsWith("dl:")) PhoneDownloads.byId(key.removePrefix("dl:"))?.takeIf { it.whole }?.let { Downloads.view(it) }
+        else LocalMusic.album(key)?.let { PhoneMusic.view(LocalMusic.phone(it)) }
 
-    /** The file of cover [imageKey] ("phone-<key>"), or null when it isn't the phone's. */
-    fun cover(c: Context, imageKey: String?): File? =
-        if (imageKey != null && imageKey.startsWith("phone-")) LocalMusic.art(c, imageKey.removePrefix("phone-")) else null
+    /** Its tracks for the phone's player. */
+    fun mediaItems(c: Context, key: String) = if (key.startsWith("dl:")) PhoneDownloads.mediaItems(c, key.removePrefix("dl:")) else LocalMusic.mediaItems(c, key)
+
+    /** Is cover [imageKey] the phone's own ("phone-<key>", "dl-<id>")? */
+    fun own(imageKey: String?): Boolean = imageKey != null && (imageKey.startsWith("phone-") || imageKey.startsWith("dl-"))
+
+    /** The file of cover [imageKey], or null when it isn't the phone's. */
+    fun cover(c: Context, imageKey: String?): File? = when {
+        imageKey == null -> null
+        imageKey.startsWith("phone-") -> LocalMusic.art(c, imageKey.removePrefix("phone-"))
+        imageKey.startsWith("dl-") -> PhoneDownloads.art(c, imageKey.removePrefix("dl-"))
+        else -> null
+    }
 
     /** What the page says when the album has gone from the phone. */
     const val GONE = "That album isn't on this phone any more."

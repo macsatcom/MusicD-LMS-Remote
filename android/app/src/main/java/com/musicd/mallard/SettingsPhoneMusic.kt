@@ -56,7 +56,9 @@ internal fun PhoneMusicBlock(info: (String) -> Unit) {
     }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            // reading and saving (downloads go into it, item 172); a folder Android lets Mallard only read is still read
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, DownloadFiles.GRANT) }
+                .onFailure { runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
             scope.launch(Dispatchers.IO) { LocalMusic.setFolder(context, uri) }
         }
     }

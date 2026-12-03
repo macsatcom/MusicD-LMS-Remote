@@ -184,6 +184,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                                     "unplayed" -> SectionTitle(Modifier.parity("home.unplayed-title", Contract.label("home.unplayed-title")).clickable { onWall("unplayed", "") }, "Not played in 6 months", true)
                                     "lotw" -> SectionTitle(Modifier.clickable { onWall("lotw", "") }, "Label of the week" + (HomeKept.lotwLabel?.let { ": $it" } ?: ""), true)
                                     "phone" -> SectionTitle(Modifier.clickable { onWall("phone", "") }, "Music on Phone", true)
+                                    "downloads" -> SectionTitle(Modifier.clickable { onWall("downloads", "") }, "Downloads", true)   // item 172
                                     "favourites" -> SectionTitle(Modifier.parity("home.favourites-title", Contract.label("home.favourites-title")).clickable { onWall("favourites", "") }, "Favourites", true)
                                     "history" -> SectionTitle(Modifier.parity("home.history-title", Contract.label("home.history-title")).clickable { onWall("history", "") }, "Recently played", true)
                                     "random" -> SectionTitle(Modifier.parity("home.random-title", Contract.label("home.random-title")).clickable { onWall("random", "") }, "Random albums", true)

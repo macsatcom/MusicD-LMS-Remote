@@ -39,7 +39,7 @@ import com.musicd.mallard.client.Palette
 @Composable
 internal fun MoreMenu(a: Album, onPlay: (String, String) -> Unit, onPage: (String, String?) -> Unit, onListenLater: ((String) -> Unit)? = null,
                       trigger: (@Composable (onOpen: () -> Unit) -> Unit)? = null, service: com.musicd.mallard.client.ServiceLibrary? = null, onService: () -> Unit = {},
-                      onMakeMain: (() -> Unit)? = null) {
+                      onMakeMain: (() -> Unit)? = null, download: Pair<String, () -> Unit>? = null) {
     var open by remember { mutableStateOf(false) }
     val kinds = a.actions.map { it.kind }.toSet()
     Box {
@@ -59,6 +59,8 @@ internal fun MoreMenu(a: Album, onPlay: (String, String) -> Unit, onPage: (Strin
             // Mallard's own tags (item 83; the page's tags.js): its tags ticked, a new one made
             if (a.album.offset >= 0) DropdownMenuItem(text = { Text("Tags…", fontSize = 15.sp, lineHeight = 21.sp) }, contentPadding = PaddingValues(10.dp),
                 onClick = { open = false; TagsAsk.album(a.album.offset, a.album.title, a.album.subtitle) })
+            // kept on this phone (item 172, AlbumDownload.kt): Download, Downloading… 3/12, Remove download
+            download?.let { (words, act) -> DropdownMenuItem(text = { Text(words, fontSize = 15.sp, lineHeight = 21.sp) }, contentPadding = PaddingValues(10.dp), onClick = { open = false; act() }) }
             // Listen Later's two lists (its plugin, while LMS has it: ListenLater in core; the web's listen-later.js)
             if (onListenLater != null && a.album.offset >= 0) for ((list, words) in com.musicd.mallard.client.ListenLater.LISTS)
                 DropdownMenuItem(text = { Text(words, fontSize = 15.sp, lineHeight = 21.sp) }, contentPadding = PaddingValues(10.dp), onClick = { open = false; onListenLater(list) })

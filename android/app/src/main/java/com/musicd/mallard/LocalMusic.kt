@@ -88,15 +88,17 @@ object LocalMusic {
         Store.setLocalFolder(c, uri.toString())
         if (watched != null) observe(c.applicationContext)
         rescan(c)
+        PhoneDownloads.folderChanged(c)   // the downloads in this folder (item 172)
     }
 
     fun forget(c: Context) {
-        folder(c)?.let { u -> runCatching { c.contentResolver.releasePersistableUriPermission(u, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+        folder(c)?.let { u -> for (f in listOf(DownloadFiles.GRANT, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)) if (runCatching { c.contentResolver.releasePersistableUriPermission(u, f) }.isSuccess) break }
         Store.setLocalFolder(c, null)
         if (watched != null) observe(c.applicationContext)
         albums = emptyList(); scannedAt = 0L; lastError = null
         runCatching { indexFile(c).delete() }
         runCatching { artDir(c).listFiles()?.forEach { it.delete() } }
+        PhoneDownloads.forget(c)
         changed()
     }
 
@@ -273,6 +275,7 @@ object LocalMusic {
                 val id = cur.getString(0); val name = cur.getString(1) ?: continue
                 val mime = cur.getString(2) ?: ""; val size = cur.getLong(3); val mtime = cur.getLong(4)
                 if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                    if (depth == 0 && name == com.musicd.mallard.client.Downloads.DIR) continue   // Downloads' own (item 172), shown apart
                     walk(c, tree, id, depth + 1, known, out, covers, retry)
                     continue
                 }

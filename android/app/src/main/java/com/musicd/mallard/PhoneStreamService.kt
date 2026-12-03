@@ -108,7 +108,7 @@ class PhoneStreamService : Service() {
      */
     private fun playLocal(key: String, index: Int, asked: String) {
         val kind = if (asked == "play_next") "add_next" else asked   // a track's menu says play_next
-        val all = LocalMusic.mediaItems(this, key)
+        val all = PhonePages.mediaItems(this, key)   // a download's too ("dl:<id>", item 172)
         if (all.isEmpty()) return
         val picked = if (index in all.indices && kind != "play_now" && kind != PhoneShuffle.KIND) listOf(all[index]) else all
         val items = PhoneShuffle.order(picked, kind)
@@ -123,7 +123,7 @@ class PhoneStreamService : Service() {
         }
         TrackGain.reset()   // the phone's own files carry no levelling of Lyrion's
         LocalNow.begin(p)
-        AppLog.line("PHONE", "music on device: ${items.size} track(s) of ${LocalMusic.album(key)?.title} ($kind)")
+        AppLog.line("PHONE", "music on device: ${items.size} track(s) of ${PhonePages.album(key)?.album?.title} ($kind)")
     }
     private val localSources by lazy { DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(this)) }
     private val localWatch = object : Player.Listener {

@@ -24,6 +24,9 @@ object Store {
     /** Music on device's folder (LocalMusic, item 47): the document tree chosen, its read permission kept. */
     fun localFolder(context: Context): String? = prefs(context).getString("local_folder", null)
     fun setLocalFolder(context: Context, uri: String?) { prefs(context).edit().putString("local_folder", uri).apply() }
+    /** Downloads' format (item 172): "original" (the files as they are) or "opus" (256 kb/s, 24-bit 48 kHz). */
+    fun downloadForm(context: Context): String = prefs(context).getString("download_form", null) ?: com.musicd.mallard.client.Downloads.ORIGINAL
+    fun setDownloadForm(context: Context, form: String) { prefs(context).edit().putString("download_form", form).apply() }
     /** The opening animation (Splash.kt, item 97): on unless switched off in Settings → Appearance. */
     fun splash(context: Context): Boolean = prefs(context).getBoolean("splash", true)
     fun setSplash(context: Context, on: Boolean) { prefs(context).edit().putBoolean("splash", on).apply() }

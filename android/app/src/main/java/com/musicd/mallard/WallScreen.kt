@@ -161,6 +161,10 @@ internal class WallKept(val kind: String, val offline: Boolean = false) {
         if (kind == "phone") {   // Music on device (item 47): the phone's own, read from the phone
             HomeKept.loadPhone(); albums.clear(); albums.addAll(HomeKept.rows["phone"]!!.albums); banner = null; failed = false; loaded = true; return
         }
+        if (kind == "downloads") {   // Downloads (item 172): the albums kept on the phone
+            HomeKept.loadDownloads(); albums.clear(); albums.addAll(HomeKept.rows["downloads"]!!.albums); failed = false; loaded = true
+            banner = if (albums.isEmpty()) com.musicd.mallard.client.Downloads.line(emptyList()) to false else null; return
+        }
         val c = client ?: return
         val lib = LibraryClient { c.getJson(it) }
         val r = withContext(Dispatchers.IO) { runCatching {
@@ -207,7 +211,7 @@ internal object Walls {
 
     /** The wall's heading, as the page's. */
     fun title(kind: String): String = when (kind) {
-        "phone" -> "Music on Phone"; "favourites" -> "Favourites"; "history" -> "Recently played"; "unplayed" -> "Not played in 6 months"
+        "phone" -> "Music on Phone"; "downloads" -> "Downloads"; "favourites" -> "Favourites"; "history" -> "Recently played"; "unplayed" -> "Not played in 6 months"
         "lotw" -> "Label of the week" + (HomeKept.lotwLabel?.let { ": $it" } ?: ""); else -> "Random albums"
     }
 }

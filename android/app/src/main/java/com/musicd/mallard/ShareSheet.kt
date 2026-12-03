@@ -182,7 +182,7 @@ internal class ShareState(private val title: String, private val artist: String,
                 val cover = async {
                     val own = PhonePages.cover(context, imageKey)
                     if (own != null) runCatching { BitmapFactory.decodeFile(own.path) }.getOrNull()
-                    else imageKey?.takeUnless { it.startsWith("phone-") }?.let { k -> runCatching { c.bytes(c.imageUrl(k, 800)).let { BitmapFactory.decodeByteArray(it, 0, it.size) } }.getOrNull() }
+                    else imageKey?.takeUnless { PhonePages.own(it) }?.let { k -> runCatching { c.bytes(c.imageUrl(k, 800)).let { BitmapFactory.decodeByteArray(it, 0, it.size) } }.getOrNull() }
                 }
                 val logo = runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.duck_tile) }.getOrNull()
                 paint(painter, CardFields.NONE, cover.await(), logo)
