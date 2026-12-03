@@ -47,7 +47,9 @@ ok('the time it was asked kept', ($prefs{'plugin.mallardhelper:onlineRescanAt'} 
 # a change made in Mallard: a minute later, several changes one rescan
 @asked = (); @timers = ();
 $R->can('changed')->() for 1 .. 3;
-ok('three changes: one rescan waiting, a minute away', @timers == 1 && $timers[0]{at} - time() > 55 && $timers[0]{at} - time() <= 61 && !@asked);
+# measured with the plugin's own clock: Perl's time() reads a coarse clock that can lag Time::HiRes past a second's edge
+my $in = @timers ? $timers[0]{at} - Time::HiRes::time() : 0;
+ok('three changes: one rescan waiting, a minute away', @timers == 1 && $in > 55 && $in <= 61 && !@asked);
 fire();
 ok('then Lyrion asked once', "@asked" eq 'rescan onlinelibrary');
 

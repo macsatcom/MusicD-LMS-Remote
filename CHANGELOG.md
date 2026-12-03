@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Moving what plays to another room moves it again: the new room plays on from the same track (plugin 1.6.34).
 - Changed - The plugin's GitHub release is titled "Mallard plugin v…" and the app's "Mallard app v…".
 
 ## v1.6.33
