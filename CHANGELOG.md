@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Mallard app: while music on the phone or a download plays, tapping the mini player opens Now playing, not the album again (each tap had added a page, so Back took many taps).
 - Added - Mallard app: download an album of your library to the phone, from its ⋯ → Download, as the original files or Opus 256 kbps (24-bit, 48 kHz), chosen in Settings → Downloads & Local; downloaded albums show on Home as Downloads and play with no server (plugin 1.6.36).
 - Changed - Mallard app: an album of Music on Phone (the phone's own folder) opens the same album page as the server's, and its folder is chosen in the new Settings → Downloads & Local.
 - Added - The diagnostic log says what Lyrion and its machine were doing: memory, CPU, timer delays, load, other plugins and how long Mallard's own jobs took (plugin 1.6.35).

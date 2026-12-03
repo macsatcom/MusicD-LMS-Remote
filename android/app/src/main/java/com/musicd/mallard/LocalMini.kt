@@ -47,11 +47,12 @@ import androidx.compose.runtime.LaunchedEffect
 
 /**
  * The mini player while Music on device plays on this phone (item 47; LocalNow): its cover and words, play/pause and the
- * meter on the phone's own player; a tap opens the album's page. Lyrion's room comes back when it plays to this phone again.
+ * meter on the phone's own player; a tap opens Now playing on this phone's room (LocalPlay, item 173). Lyrion's room comes back when it plays to this phone again.
  */
 @Composable
 internal fun LocalMini(client: () -> ServerClient?, onPage: (String, String?) -> Unit, modifier: Modifier = Modifier) {
     val brass = MaterialTheme.colorScheme.primary
+    val context = LocalContext.current
     val cover = rememberCover(LocalNow.imageKey.value, 120, client)
     var fraction by remember { mutableStateOf(0f) }
     LaunchedEffect(Unit) { while (true) { val d = LocalNow.duration(); fraction = if (d > 0) (LocalNow.position().toFloat() / d).coerceIn(0f, 1f) else 0f; kotlinx.coroutines.delay(500) } }
@@ -63,7 +64,7 @@ internal fun LocalMini(client: () -> ServerClient?, onPage: (String, String?) ->
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = brass, contentColor = MaterialTheme.colorScheme.onPrimary), modifier = Modifier.size(48.dp)) {
                 Icon(painterResource(if (LocalNow.playing.value) R.drawable.np_pause else R.drawable.np_play), contentDescription = null, modifier = Modifier.size(30.dp))
             }
-            Row(Modifier.weight(1f).clickable { LocalNow.key.value?.let { onPage("phone-album", it) } }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.weight(1f).clickable { onPage("now-playing", LocalPlay.room(context)) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
                     cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp)) }
                 }

@@ -119,7 +119,7 @@ class PhoneStreamService : Service() {
         when {
             kind == "queue" && wasLocal -> p.addMediaSources(sources)
             kind == "add_next" && wasLocal -> p.addMediaSources((p.currentMediaItemIndex + 1).coerceAtMost(p.mediaItemCount), sources)
-            else -> { p.setMediaSources(sources, if (kind == "play_now" && index in all.indices) index else 0, 0); p.prepare(); p.play() }
+            else -> { p.setMediaSources(sources, if (kind == "play_now" && index in all.indices) index else 0, 0); p.prepare(); p.play(); LocalPlay.began() }
         }
         TrackGain.reset()   // the phone's own files carry no levelling of Lyrion's
         LocalNow.begin(p)
@@ -172,7 +172,7 @@ class PhoneStreamService : Service() {
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
-            .build().also { player = it; it.addListener(localWatch); OwnList.attach(it, DefaultMediaSourceFactory(cached).setLoadErrorHandlingPolicy(retrying), cached) }
+            .build().also { player = it; it.addListener(localWatch); OwnList.attach(it, DefaultMediaSourceFactory(cached).setLoadErrorHandlingPolicy(retrying), cached); LocalPlay.attach(it, localSources) }
     }
 
     private fun foreground(name: String, local: Boolean = false) {
@@ -226,6 +226,7 @@ class PhoneStreamService : Service() {
         main.removeCallbacksAndMessages(null)
         relay?.stop(); relay = null; relayFor = null
         OwnList.detach()   // the phone's own list kept where it is, for next time
+        LocalPlay.detach()
         LocalNow.end()
         player?.release(); player = null; usbSink = null
         super.onDestroy()

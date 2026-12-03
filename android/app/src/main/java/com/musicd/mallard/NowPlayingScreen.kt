@@ -164,6 +164,8 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                     Text(v.album, Modifier.parity("now-playing.album", Contract.label("now-playing.album", 0, v.album)).padding(top = 3.dp).clickable {
                         // Its album found as the page finds it (item 111): by the playing track, else the library searched by its name.
                         // Not in the library but streamed from Qobuz: its catalogue page, as a Smart Pick opens (item 29).
+                        // the phone's own music (item 173): its own album page
+                        if (LocalPlay.on && zoneId == LocalPlay.room(context)) { LocalNow.key.value?.let { onPage("phone-album", it) }; return@clickable }
                         scope.launch { findNowAlbum(client, zoneId, v.album, v.artist)?.let { onPage("album", it.toString()) }
                             ?: nowStreamed(client, zoneId)?.let { (ar, al) -> openCatalogueAlbum(scope, client, ar, al, { onPage("album", it.toString()) }, onPage) { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() } }
                             ?: Toast.makeText(context, NowAlbum.NOT_INDEXED, Toast.LENGTH_SHORT).show() } },

@@ -119,6 +119,7 @@ internal object OwnList : OwnPlayer {
     override fun state(zoneId: String): JSONObject? {
         val c = ctx() ?: return null
         if (!mine(c, zoneId)) return null
+        if (LocalPlay.on) return onMain { LocalPlay.state(phone(c)) }   // Music on Phone, a download (item 173)
         if (active) return onMain { stateNow(c) }
         if (!Store.awayVia) return null
         val s = savedNow(c) ?: return null
@@ -129,6 +130,7 @@ internal object OwnList : OwnPlayer {
 
     override fun queue(zoneId: String): JSONObject? {
         val c = ctx() ?: return null
+        if (LocalPlay.on && mine(c, zoneId)) return onMain { LocalPlay.queue() }
         if (!active || !mine(c, zoneId)) return null
         return onMain { player?.takeIf { active }?.let { OwnPlay.queue(items(it), it.currentMediaItemIndex) } }
     }
@@ -136,27 +138,34 @@ internal object OwnList : OwnPlayer {
     override fun control(zoneId: String, command: String): Boolean {
         val c = ctx() ?: return false
         if (!mine(c, zoneId)) return false
+        if (LocalPlay.on) return onMain { LocalPlay.control(command) } == true
         if (active) return onMain { if (active) { LocalNow.command(if (command == "playpause") "toggle" else command); true } else false } == true
         // the list kept from last time, played again: the play button on what Now playing shows
         if (command in setOf("play", "playpause", "toggle") && Store.awayVia && savedNow(c) != null && onMain { idle() } == true) return PhoneStreamService.resumeOwn(c, true)
         return false
     }
 
-    override fun seek(zoneId: String, seconds: Double): Boolean = act(zoneId) { p -> p.seekTo((seconds * 1000).toLong()) }
+    override fun seek(zoneId: String, seconds: Double): Boolean = local(zoneId) { LocalPlay.seek(seconds) } ?: act(zoneId) { p -> p.seekTo((seconds * 1000).toLong()) }
 
-    override fun settings(zoneId: String, shuffle: Int?, repeat: Int?): Boolean = act(zoneId) { p ->
+    override fun settings(zoneId: String, shuffle: Int?, repeat: Int?): Boolean = local(zoneId) { LocalPlay.settings(shuffle, repeat) } ?: act(zoneId) { p ->
         repeat?.let { p.repeatMode = repeatMode(it) }
         if (shuffle != null && shuffle != this.shuffle) { this.shuffle = shuffle; reorder(p) }
         gains(); save()
     }
 
-    override fun playFrom(zoneId: String, place: Long): Boolean = act(zoneId) { p ->
+    override fun playFrom(zoneId: String, place: Long): Boolean = local(zoneId) { LocalPlay.playFrom(place) } ?: act(zoneId) { p ->
         if (place in 0 until p.mediaItemCount) { p.seekTo(place.toInt(), 0); LocalNow.command("play") }
     }
 
-    override fun remove(zoneId: String, places: List<Long>): Boolean = act(zoneId) { p ->
+    override fun remove(zoneId: String, places: List<Long>): Boolean = local(zoneId) { LocalPlay.remove(places) } ?: act(zoneId) { p ->
         for (k in places.distinct().sortedDescending()) if (k in 0 until p.mediaItemCount) { byId.remove(p.getMediaItemAt(k.toInt()).mediaId); p.removeMediaItem(k.toInt()) }
         gains(); save(); ahead?.soon()
+    }
+
+    /** The phone's own music's answer (LocalPlay) for this phone's room, or null when it isn't playing. */
+    private fun local(zoneId: String, block: () -> Boolean): Boolean? {
+        val c = ctx() ?: return null
+        return if (LocalPlay.on && mine(c, zoneId)) onMain(block) == true else null
     }
 
     private fun act(zoneId: String, block: (ExoPlayer) -> Unit): Boolean {

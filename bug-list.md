@@ -1563,6 +1563,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+173. **Phone music: the mini player opened the album again, and Back needed many taps** (owner, 3 Dec: "The back < on
+    both local and download is very unresponsive"; "on the downloaded album when it plays and I tap on the mini
+    transport bar it isn't opening the now playing screen"). The log showed one cause: while Music on Phone or a download
+    played, the mini player's tap opened the album's page again, one more on every tap, so Back went through each copy.
+    The tap now opens Now playing on This phone, answered from the phone's own player in the server's shapes (LocalPlay,
+    as OwnList answers the list away): the track, cover, place, queue, play/pause, next, seek, shuffle and repeat. Its
+    album name opens the phone's album page in Now playing's place.
+
 172. **Download library albums to the phone** (owner, 3 Dec: "download music from the server. Local files only. Never
     streaming services. Option to download on opus 256kbps at 24bit 48khz. And as the are in original format. Each local
     album will have a Download option in their overflow menu on the album view page. A 'Download' carousel on the home
