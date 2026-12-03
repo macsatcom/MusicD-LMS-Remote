@@ -9,7 +9,8 @@ package Plugins::MallardHelper::ById;
 #   mallard search service:qobuz|tidal term:<words> [count:<n>]
 #       -> count, albums_loop [{ id, title, version, artist, year, image, hires, bits, rate, explicit, url }]
 #   mallard album service: id:
-#       -> id, title, version, artist, year, image, url, count, tracks_loop [{ id, title, duration, tracknum, disc, url }]
+#       -> id, title, version, artist, year, image, url, released, genre, bits, rate, hires, lossless, duration (item 137),
+#          count, tracks_loop [{ id, title, duration, tracknum, disc, url }]
 #   mallard cover service: id:
 #       -> image (the album's cover address; none: no account, no such album, or no answer) — item 124
 #   mallard library service: id: [set:1|0]
@@ -148,7 +149,8 @@ sub _qobuzAlbum {
 		year => substr($a->{release_date_stream} || $a->{release_date_original} || '', 0, 4), image => $image // '',
 		hires => ($a->{hires_streamable} || $a->{hires}) ? 1 : 0, bits => $a->{maximum_bit_depth} // '', rate => $a->{maximum_sampling_rate} // '',
 		explicit => $a->{parental_warning} ? 1 : 0, url => "qobuz:album:$a->{id}",
-		released => $a->{release_date_original} || $a->{release_date_stream} || '' };   # the day it came out: release dates' second source
+		released => $a->{release_date_original} || $a->{release_date_stream} || '',   # the day it came out: release dates' second source
+		genre => (ref $a->{genre} eq 'HASH' ? $a->{genre}->{name} : undef) // '', duration => $a->{duration} // '', lossless => $a->{maximum_bit_depth} ? 1 : 0 };
 }
 
 sub _tidalAlbum {
@@ -158,7 +160,8 @@ sub _tidalAlbum {
 	my $image = Plugins::TIDAL::API->can('getImageUrl') ? eval { Plugins::TIDAL::API->getImageUrl({ %$a }, 0, 'album') } : undef;
 	return { id => "$a->{id}", title => $a->{title} // '', version => $a->{version} // '', artist => _artistOf($a),
 		year => substr($a->{releaseDate} || '', 0, 4), image => $image // '', hires => (grep { /HIRES/ } @$tags) ? 1 : 0,
-		bits => '', rate => '', explicit => $a->{explicit} ? 1 : 0, url => "tidal://album:$a->{id}", released => $a->{releaseDate} || '' };
+		bits => '', rate => '', explicit => $a->{explicit} ? 1 : 0, url => "tidal://album:$a->{id}", released => $a->{releaseDate} || '',
+		genre => '', duration => $a->{duration} // '', lossless => ((grep { /LOSSLESS/ } @$tags) || ($a->{audioQuality} // '') =~ /LOSSLESS/) ? 1 : 0 };   # TIDAL names no genre
 }
 
 sub _albumsOut {
@@ -220,7 +223,7 @@ sub _album {
 			my ($al, $tracks) = @_;
 			$done->(sub {
 				my $r = shift;
-				$r->addResult($_, $al->{$_} // '') for qw(id title version artist year image hires url);
+				$r->addResult($_, $al->{$_} // '') for qw(id title version artist year image hires url released genre bits rate lossless duration);
 				my $i = 0;
 				for my $t (@$tracks) { $r->addResultLoop('tracks_loop', $i, $_, $t->{$_} // '') for qw(id title duration tracknum disc url); $i++ }
 				$r->addResult('count', $i);

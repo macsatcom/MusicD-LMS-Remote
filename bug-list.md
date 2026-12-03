@@ -1455,3 +1455,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
     sits below, held or not) and scrolled sideways when Tracks, Discs, About and Versions with its count didn't fit the
     rest. In dev: AlbumTabRow spreads its tabs across the page's whole width (SpaceEvenly), each on one line, never
     scrolled. lib/tablet.test.js holds it.
+
+137. **A Qobuz or TIDAL album's page says less than the library's** (owner, 3 Dec, the same album in two versions: "2nd
+    image … misses information like format etc. Also versions don't show up … shows album name along side artist name on
+    tracks … Mallard is to present a unified library across all albums from all sources. An albums view screen from one
+    version to another should match … All must display release date, format, album time, genre"). The service's page
+    showed only the year; its Versions tab showed the tracks again; every Qobuz track read "Artist - Album". In dev: the
+    plugin's /mallard/api/streaming/album (ApiStreamingAlbum.pm, plugin 1.6.8) answers the release date, the rate, the
+    length, the genre and each track's length from the service's own album (ById `mallard album`), what the service
+    doesn't say (TIDAL's genre) from the library's copy of that record; /mallard/api/album/versions takes the page's
+    names, the page's own copy Viewing and first. Both apps draw them as the library page does (Mallard AppAlbumPage +
+    core StreamingAlbum / AppAlbumFacts.trackLine, lengths; web app-album.js + app-album-rules.js, album-versions.js).
+    streamingalbum.t, StreamingAlbumTest and lib/appalbumrules.test.js hold it.

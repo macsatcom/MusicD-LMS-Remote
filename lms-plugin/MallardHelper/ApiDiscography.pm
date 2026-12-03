@@ -4,6 +4,7 @@ package Plugins::MallardHelper::ApiDiscography;
 # lib/discography.js's makeDiscography and routes —
 #   GET /mallard/api/artist-discography?artist=&zone=   { artist, heading, albums } — the albums the library hasn't
 #   GET /mallard/api/album/versions?offset=&zone=        { versions, complete } (+ looked with debug=1)
+#   GET /mallard/api/album/versions?url=|service=&title=&artist=&year=&zone=   a Qobuz or TIDAL album page's (item 137)
 # through the MPP's engine and each app's own search (AppSearch.pm), no per-service code: the services in their order
 # (Qobuz when it is usable, then TIDAL, Deezer, Spotify as Lyrion lists them). An artist: its search's artist row (by
 # name, on the answer or in one of its first three folders), that artist's page (its albums, or its first four folders
@@ -13,12 +14,15 @@ package Plugins::MallardHelper::ApiDiscography;
 
 use strict;
 use Time::HiRes ();
+use Plugins::MallardHelper::Albums;
+use Plugins::MallardHelper::ApiStreamingAlbum;
 use Plugins::MallardHelper::AppSearch;
 use Plugins::MallardHelper::Discography;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::Layers;
 use Plugins::MallardHelper::Search;
+use Plugins::MallardHelper::StreamingLib;
 use Plugins::MallardHelper::Views;
 
 use constant KEEP => 15 * 60;
@@ -184,14 +188,22 @@ sub _versions {
 	Plugins::MallardHelper::Index::ready(sub {
 		my $ix = shift;
 		my $rec = $ix && defined $o && $o == $o ? $ix->{byOffset}{$o} : undef;
+		# a Qobuz or TIDAL album's page names it instead (item 137): the library's copy of that record, else the record
+		# itself; the version that page shows is the one Viewing
+		my $page = !exists $q->{offset} && length(Plugins::MallardHelper::JS::str(_q($q->{title}) // '')) ? _page($q) : undef;
+		if ($page) {
+			$rec = Plugins::MallardHelper::ApiStreamingAlbum::libraryCopy($ix, $page->{title}, $page->{artist})
+				|| { title => $page->{title}, subtitle => Plugins::MallardHelper::StreamingLib::rowArtist($page->{artist}), year => $page->{year} };
+		}
 		return $done->(404, { error => "That album isn't in the library any more" }) unless $rec;
 		my $artist = Plugins::MallardHelper::JS::str($rec->{subtitle} // '');
 		# the album's grouped copies (item 64), as the server's
-		my $own = Plugins::MallardHelper::Layers::copies($ix, $rec);
+		my $own = defined $rec->{offset} ? Plugins::MallardHelper::Layers::copies($ix, $rec) : [];
 		my $pid = Plugins::MallardHelper::ApiApps::player(_q($q->{zone}));
 		my $answer = sub {
 			my $rows = shift;
 			my $v = Plugins::MallardHelper::Discography::versionsOf($rec, $own, $rows, \&Plugins::MallardHelper::Views::albumOut, sub { $ix->{byOffset}{ $_[0] } });
+			viewing($v->{versions}, $page) if $page;
 			my $debug = _q($q->{debug});
 			$done->(200, { versions => $v->{versions}, complete => \1,
 				(Plugins::MallardHelper::JS::truthy($debug) ? (looked => { player => (length $pid ? $pid : undef), found => $v->{found}, left => $v->{left} }) : ()) });
@@ -199,6 +211,41 @@ sub _versions {
 		return $answer->([]) unless length $pid;
 		editions($artist, $rec->{title}, $pid, $answer);
 	});
+}
+
+# The album page's names: { service, id, title, artist, year }.
+sub _page {
+	my $q = shift;
+	my $url = Plugins::MallardHelper::JS::str(_q($q->{url}) // '');
+	my $service = $url =~ m{^(?:tidal|wimp)://}i ? 'tidal' : $url =~ m{^qobuz://}i || length(Plugins::MallardHelper::JS::str(_q($q->{token}) // '')) ? 'qobuz'
+		: Plugins::MallardHelper::JS::str(_q($q->{service}) // '');   # a Qobuz screen's album is named by its token
+	my $y = Plugins::MallardHelper::JS::num(_q($q->{year}));
+	return { service => $service, id => Plugins::MallardHelper::Discography::albumIdOf($url), title => Plugins::MallardHelper::JS::str(_q($q->{title})),
+		artist => Plugins::MallardHelper::JS::str(_q($q->{artist}) // ''), year => ($y ? 0 + $y : undef) };
+}
+
+# Mark in [versions] the one [page] shows as Viewing, and no other: the service's copy by its id, else by its whole title
+# (and year); else the library's import of it from that service.
+sub viewing {
+	my ($versions, $page) = @_;
+	my $t = Plugins::MallardHelper::Search::normalize(Plugins::MallardHelper::Albums::bareTitle($page->{title})) // '';
+	my $same = sub {
+		my ($src, $title, $year, $url) = @_;
+		return 0 unless $src eq $page->{service};
+		my $id = Plugins::MallardHelper::Discography::albumIdOf($url);
+		return $id eq $page->{id} ? 1 : 0 if length $id && length $page->{id};
+		my $y = Plugins::MallardHelper::JS::num($year);
+		return ((Plugins::MallardHelper::Search::normalize(Plugins::MallardHelper::Albums::bareTitle($title)) // '') eq $t && (!$y || !$page->{year} || $y == $page->{year})) ? 1 : 0;
+	};
+	$_->{current} = \0 for @$versions;
+	my ($hit) = grep { $_->{kind} eq 'service' && $same->(Plugins::MallardHelper::JS::str($_->{source}), $_->{row}{title}, $_->{row}{year}, $_->{row}{url}) } @$versions;
+	($hit) = grep { $_->{kind} eq 'library' && $same->($_->{source}, $_->{album}{title}, $_->{album}{year}, ($_->{album}{qobuz_id} ? "qobuz:album:$_->{album}{qobuz_id}" : undef)) } @$versions unless $hit;
+	$hit->{current} = \1 if $hit;
+	# a copy no search found is still one of them: the page itself, Viewing (it opens nothing, being open)
+	$hit ||= { kind => 'service', source => $page->{service}, current => \1, label => Plugins::MallardHelper::Discography::_label($page->{title}, $page->{year}),
+		row => { title => $page->{title}, subtitle => $page->{artist}, year => $page->{year}, service => $page->{service}, kind => 'playable', album_page => \1 } } if length $page->{service};
+	@$versions = (($hit ? $hit : ()), grep { !$hit || $_ != $hit } @$versions);   # the open one first, as the library's page
+	return $versions;
 }
 
 1;

@@ -26,4 +26,34 @@ object AppAlbumFacts {
         var n = 0
         return rows.map { if (it.kind == "playable") ++n else null }
     }
+
+    /** A name as compared: lower case, its plugin marks (" (Hi-Res)", " [E]") and any "(Year)" off, letters and digits only. */
+    private fun fold(s: String): String = s.lowercase().replace(Regex("\\s*(\\(hi-?res\\)|\\[(e|ai)]|\\((19|20)\\d\\d\\))", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("[^\\p{L}\\p{N}]+"), "")
+
+    /**
+     * The line under a track (owner, 3 Dec, item 137): its artist where it isn't the album's, never the album's own name —
+     * Qobuz writes every track "Artist - Album", and the library page shows neither. The web's app-album.js trackLine is
+     * the same rule.
+     */
+    fun trackLine(t: AppRow, album: AppRow): String? {
+        var s = t.subtitle?.trim().orEmpty()
+        val cut = Regex("\\s+[-\u2013\u2014]\\s+").findAll(s).lastOrNull()
+        if (cut != null && fold(s.substring(cut.range.last + 1)) == fold(album.title)) s = s.substring(0, cut.range.first).trim()
+        if (s.isEmpty() || fold(s) == fold(album.aboutArtist ?: album.subtitle.orEmpty())) return null
+        return s
+    }
+
+    /** Each row's length ("4:05"), from the service's own tracks: by place when both list as many, else by title; null where unknown. */
+    fun lengths(rows: List<AppRow>, tracks: List<StreamingTrack>): List<String?> {
+        val playing = rows.count { it.kind == "playable" }
+        val byTitle = tracks.groupBy { fold(it.title) }.mapValues { it.value.toMutableList() }
+        var n = 0
+        return rows.map { r ->
+            if (r.kind != "playable") return@map null
+            val t = if (playing == tracks.size) tracks[n] else byTitle[fold(r.title)]?.removeFirstOrNull()
+            n++
+            t?.duration?.let { NowPlayingView.clock(it) }
+        }
+    }
 }

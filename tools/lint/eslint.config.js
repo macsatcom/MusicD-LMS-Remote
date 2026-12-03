@@ -27,10 +27,10 @@ const shareCard = {
   files: ["public/sharecard.js", "public/share-sheet.js"],
   languageOptions: { globals: { ShareCardLayout: "readonly", ShareCard: "readonly" } }
 };
-// Page scripts the server (or a Node test) also requires: sharecard-layout.js (lib/sharecard.test.js) and
-// shelf-format.js (lib/shelf-routes.js, the Formats tiles Mallard is sent).
+// Page scripts the server (or a Node test) also requires: sharecard-layout.js (lib/sharecard.test.js),
+// shelf-format.js (lib/shelf-routes.js, the Formats tiles Mallard is sent) and app-album-rules.js (lib/appalbumrules.test.js).
 const shareCardLayout = {
-  files: ["public/sharecard-layout.js", "public/shelf-format.js"],
+  files: ["public/sharecard-layout.js", "public/shelf-format.js", "public/app-album-rules.js"],
   languageOptions: { globals: { module: "readonly" } }
 };
 const rules = {

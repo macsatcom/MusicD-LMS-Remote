@@ -56,7 +56,9 @@ import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.LibraryClient
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.albumVersions
 import com.musicd.mallard.client.serviceLibrary
+import com.musicd.mallard.client.streamingAlbum
 import com.musicd.mallard.client.setServiceLibrary
 import kotlinx.coroutines.launch
 import com.musicd.mallard.client.listenLaterAddAlbum
@@ -89,7 +91,8 @@ internal object AppAlbumOpen {
 @Composable
 internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit,
                           load: (suspend (ServerClient) -> AppMenu)? = null, extra: (@Composable () -> Unit)? = null,
-                          libraryRef: Map<String, String>? = com.musicd.mallard.client.ServiceLibraryRef.app(row), onArtist: ((String) -> Unit)? = null) {
+                          libraryRef: Map<String, String>? = com.musicd.mallard.client.ServiceLibraryRef.app(row), onArtist: ((String) -> Unit)? = null,
+                          onPage: ((String, String?) -> Unit)? = null) {
     var tracks by remember(row.go) { mutableStateOf<AppMenu?>(null) }
     var failed by remember(row.go) { mutableStateOf<String?>(null) }
     LaunchedEffect(row.go, zone) {
@@ -108,6 +111,32 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         val artist = about ?: return@LaunchedEffect
         extras = withContext(Dispatchers.IO) { runCatching { LibraryClient { c.getJson(it) }.albumExtras(row.title, artist) }.getOrNull() }
         told = true
+    }
+    // A Qobuz or TIDAL album says what the library page says (owner, 3 Dec, item 137: "All must display release date,
+    // format, album time, genre"): its facts from the plugin (/api/streaming/album), and its Versions — the library's
+    // copies and every service's, this one Viewing — by its names (/api/album/versions); a version's tap opens its page
+    val streaming = libraryRef?.takeIf { row.streamingAlbum || it.containsKey("token") }
+    var known by remember(row.go) { mutableStateOf<com.musicd.mallard.client.StreamingAlbum?>(null) }
+    LaunchedEffect(row.go) {
+        val c = client() ?: return@LaunchedEffect
+        val ref = streaming ?: return@LaunchedEffect
+        known = withContext(Dispatchers.IO) { runCatching { c.streamingAlbum(ref) }.getOrNull() }
+    }
+    val versionsRef = streaming?.takeIf { about != null && onPage != null }
+    var versions by remember(row.go) { mutableStateOf<List<com.musicd.mallard.client.AlbumVersion>?>(null) }
+    var versionsFailed by remember(row.go) { mutableStateOf<String?>(null) }
+    val wantVersions = versionsRef != null && (tab == "versions" || albumWide())
+    LaunchedEffect(row.go, wantVersions) {
+        val c = client() ?: return@LaunchedEffect
+        val ref = versionsRef ?: return@LaunchedEffect
+        if (!wantVersions || versions != null) return@LaunchedEffect
+        versionsFailed = null
+        withContext(Dispatchers.IO) { runCatching { c.albumVersions(ref, row.year ?: known?.year, zone) } }
+            .fold({ versions = it }, { versionsFailed = Failure.said(it, "the server didn't answer") })
+    }
+    val versionLines: LazyListScope.() -> Unit = {
+        albumVersions(if (versionsRef == null) emptyList() else versions, versionsFailed, client, onAlbum = { o -> onPage?.invoke("album-over", o.toString()) },
+            onPage = { k, v -> onPage?.invoke(k, v) })
     }
     // The heart (this app's favourite, by title and artist) and its service's library (bug-list items 29-30: while the
     // service hasn't it, a ⊕ in the heart's place that adds it through LMS; ⋯ Add to / Remove from X library)
@@ -151,15 +180,17 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
     // the tracks, and the plugin's facts about the album ("Genre: …", "Duration: …"), which are About's (item 113)
     val rows = com.musicd.mallard.client.AppAlbumFacts.tracks(tracks?.rows.orEmpty())
     val facts = com.musicd.mallard.client.AppAlbumFacts.facts(tracks?.rows.orEmpty())
+    val lengths = com.musicd.mallard.client.AppAlbumFacts.lengths(rows, known?.tracks.orEmpty())
     val note = failed ?: tracks?.let { if (rows.isEmpty()) it.notice ?: "Nothing here." else null } ?: if (tracks == null) "Loading…" else null
     if (albumWide()) BoxWithConstraints(Modifier.fillMaxSize()) {
         val cols = AlbumWords.columns(maxWidth.value.toInt())
         Row(Modifier.fillMaxSize().padding(horizontal = cols.edge.dp), horizontalArrangement = Arrangement.spacedBy(cols.gap.dp)) {
             LazyColumn(Modifier.width(cols.left.dp).fillMaxHeight(), contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
                 item { Sleeve(cover, cols.left.dp, 3.dp, row.covers, client) }
-                item { Head(row, centred = false, onArtist) }
+                item { Head(row, known, centred = false, onArtist) }
                 item { Buttons(row, onAct, onMore, heart, svcWords, onService, later) }
                 extra?.let { e -> item { e() } }
+                if (versionsRef != null) versionLines()   // under the buttons, as the library page's three columns
             }
             // the middle column, About, as the library's three columns (AlbumWordsColumn); the tracks then at their width
             if (about != null) AlbumWordsColumn(row.title, about, extras?.review, client, ::openUrl, Modifier.weight(1f).fillMaxHeight().padding(top = 64.dp, bottom = 176.dp), facts)
@@ -168,7 +199,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
                     Text("TRACKS", Modifier.padding(bottom = 8.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 11.sp, fontWeight = FontWeight.W600, letterSpacing = 0.16.em)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 }
-                trackLines(rows, row, note, onAct, onMore)
+                trackLines(rows, lengths, row, note, onAct, onMore)
             }
         }
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -178,14 +209,18 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         val held = rememberHeldTabs(listState, topPx)
         LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = listState, contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
             item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Sleeve(cover, sleeve, 10.dp, row.covers, client) } }
-            item { Head(row, centred = true, onArtist) }
+            item { Head(row, known, centred = true, onArtist) }
             item { Buttons(row, onAct, onMore, heart, svcWords, onService, later) }
             extra?.let { e -> item { e() } }
             // Tracks | About, held at the top as the page scrolls, as the library album page's (AlbumScreen)
-            if (about != null) phoneTabs(tab, 0) { tab = it }
-            if (about != null && tab == "about") aboutLines(extras, told, client, ::openUrl, facts) else trackLines(rows, row, note, onAct, onMore)
+            if (about != null) phoneTabs(tab, versions?.size ?: 0) { tab = it }
+            when {
+                about != null && tab == "about" -> aboutLines(extras, told, client, ::openUrl, facts)
+                about != null && tab == "versions" -> versionLines()   // never the tracks again under a Versions tab
+                else -> trackLines(rows, lengths, row, note, onAct, onMore)
+            }
         }
-        if (about != null) HeldTabs(held, topPx, 64.dp, tab, 0) { tab = it }
+        if (about != null) HeldTabs(held, topPx, 64.dp, tab, versions?.size ?: 0) { tab = it }
     }
 }
 
@@ -211,13 +246,16 @@ private fun Sleeve(cover: ImageBitmap?, size: Dp, round: Dp, covers: List<String
     }
 }
 
-/** Its year, its title in Young Serif, its artist: centred on a phone, at the column's left in the three columns. */
+/** Its facts as the library page writes them (the date, the rate, the length, the genre; [known], else its year), its
+ *  title in Young Serif, its artist: centred on a phone, at the column's left in the three columns. */
 @Composable
-private fun Head(row: AppRow, centred: Boolean, onArtist: ((String) -> Unit)? = null) {
+private fun Head(row: AppRow, known: com.musicd.mallard.client.StreamingAlbum?, centred: Boolean, onArtist: ((String) -> Unit)? = null) {
     val align = if (centred) TextAlign.Center else TextAlign.Start
     Column(Modifier.fillMaxWidth()) {
-        row.year?.let { Text(it.toString(), Modifier.fillMaxWidth().padding(top = 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 19.sp, textAlign = align) }
-        Text(row.title, Modifier.fillMaxWidth().padding(top = if (row.year == null) 18.dp else 10.dp), fontFamily = youngSerif, fontSize = 30.sp, lineHeight = 34.sp,
+        val date = known?.date()?.takeIf { it.isNotEmpty() } ?: row.year?.toString().orEmpty()
+        val any = date.isNotEmpty() || known?.quality != null || known?.lengthText.orEmpty().isNotEmpty() || known?.genre != null
+        if (any) FactsRow(date, known?.quality, known?.hires == true, known?.lengthText.orEmpty(), known?.genre, Modifier.fillMaxWidth().padding(top = 18.dp), centred)
+        Text(row.title, Modifier.fillMaxWidth().padding(top = if (!any) 18.dp else 10.dp), fontFamily = youngSerif, fontSize = 30.sp, lineHeight = 34.sp,
             color = paletteColor(Palette.MODAL_TEXT), maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = align)
         // the artist line opens Mallard's artist page for its first artist (item 102: in place of the plugin's "Artist: …" row)
         val lead = row.aboutArtist?.replace(Regex("\\s*\\(\\d{4}\\)\\s*$"), "")?.let { com.musicd.mallard.client.Artists.lead(it) }?.takeIf { it.isNotEmpty() }
@@ -252,8 +290,9 @@ private fun BrassPill(text: String, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
-/** The tracks, as the album page's rows: the number, the title, a line under it where its artist isn't the album's; a tap plays it, ⋯ its menu. */
-private fun LazyListScope.trackLines(rows: List<AppRow>, album: AppRow, note: String?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
+/** The tracks, as the album page's rows: the number, the title, a line under it where its artist isn't the album's (never
+ *  the album's own name: AppAlbumFacts.trackLine), its length ([lengths]); a tap plays it, ⋯ its menu. */
+private fun LazyListScope.trackLines(rows: List<AppRow>, lengths: List<String?>, album: AppRow, note: String?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
     note?.let { item { Text(it, Modifier.padding(vertical = 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
     val numbers = com.musicd.mallard.client.AppAlbumFacts.numbers(rows)   // what plays is numbered, a heading isn't
     itemsIndexed(rows) { i, t ->
@@ -264,8 +303,9 @@ private fun LazyListScope.trackLines(rows: List<AppRow>, album: AppRow, note: St
                 Text(numbers[i]?.toString().orEmpty(), Modifier.width(22.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 20.sp)
                 Column(Modifier.weight(1f)) {
                     Text(t.title, color = paletteColor(Palette.MODAL_TEXT), fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    t.subtitle?.takeIf { it != album.subtitle }?.let { Text(it, Modifier.padding(top = 1.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    com.musicd.mallard.client.AppAlbumFacts.trackLine(t, album)?.let { Text(it, Modifier.padding(top = 1.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
+                lengths.getOrNull(i)?.let { Text(it, color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 20.sp) }
                 // a Qobuz or TIDAL album's tracks: no plugin More (item 104), Play now / Play next / Add to queue stay
                 val shown = if (album.streamingAlbum) t.copy(more = null) else t
                 if (shown.insert != null || shown.add != null || shown.more != null) Box {

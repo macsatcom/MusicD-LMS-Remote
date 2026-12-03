@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - A Qobuz or TIDAL album's page says what a library album's page says: the release date, the format, the
+  length and the genre, each track's length, and its Versions (this one Viewing); a track's line is its artist only
+  where it isn't the album's, never "Artist - Album"; in both apps (plugin 1.6.8).
 - Fixed - Mallard App's album tabs show in full across the page; Versions' count is no longer cut off and scrolled.
 - Changed - Random albums on a tablet: seven columns by four rows sideways; upright five columns at the same cover size,
   five rows when the fifth row's names fit on screen, else four; in both apps (plugin 1.6.7).

@@ -94,7 +94,7 @@ internal fun QobuzScreen(zoneId: String, client: () -> ServerClient?, nav: Colle
     val inner = CollectionNav(onBack = ::back, onNowPlaying = nav.onNowPlaying, onRoom = nav.onRoom, onNav = nav.onNav, onPage = nav.onPage)
     CollectionFrame(zoneId, client, inner) { zone ->
         val a = album
-        if (a != null) { QobuzAlbumPage(a, zone, client); return@CollectionFrame }
+        if (a != null) { QobuzAlbumPage(a, zone, client, nav.onPage); return@CollectionFrame }
         LazyVerticalGrid(GridCells.Adaptive(140.dp), Modifier.fillMaxSize().padding(horizontal = 14.dp), state = grid, contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -131,7 +131,7 @@ internal fun QobuzScreen(zoneId: String, client: () -> ServerClient?, nav: Colle
  * opens the library's own page instead (the tile's onOpen, by the server's album_offset).
  */
 @Composable
-private fun QobuzAlbumPage(a: QobuzItem, zone: String, client: () -> ServerClient?) {
+private fun QobuzAlbumPage(a: QobuzItem, zone: String, client: () -> ServerClient?, onPage: (String, String?) -> Unit) {
     val scope = rememberCoroutineScope()
     val toast = rememberToast()
     val room = followRoom(zone, client)
@@ -144,5 +144,5 @@ private fun QobuzAlbumPage(a: QobuzItem, zone: String, client: () -> ServerClien
         }
     }
     AppAlbumPage(a.asAlbumRow(), zone, client, onAct = ::play, onMore = {}, load = { c -> c.qobuzAlbum(a.token).asMenu(a.title) },
-        libraryRef = com.musicd.mallard.client.ServiceLibraryRef.qobuz(a.token, a.title, a.artist))
+        libraryRef = com.musicd.mallard.client.ServiceLibraryRef.qobuz(a.token, a.title, a.artist), onPage = onPage)
 }

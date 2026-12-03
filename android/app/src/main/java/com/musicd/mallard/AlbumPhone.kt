@@ -77,22 +77,27 @@ internal val ALBUM_TABS = listOf("tracks", "discs", "credits", "about", "version
 /** The date, the rate (its chip, hi-res in brass), the length and the main genre, centred under the cover. */
 @Composable
 internal fun CentredFacts(a: Album, extras: AlbumExtras?) {
+    FactsRow(extras?.date().orEmpty(), a.album.quality, a.album.hires, albumLength(a.tracks), a.genres.firstOrNull(), Modifier.parity("album.facts").fillMaxWidth().padding(top = 18.dp))
+}
+
+/** The date, the rate's chip (hi-res in brass), the length and the main genre, a dot between: centred, or at the start. A
+ *  Qobuz or TIDAL album's page writes its own the same way (AppAlbumPage, item 137). */
+@Composable
+internal fun FactsRow(date: String, quality: String?, hires: Boolean, length: String, genre: String?, modifier: Modifier, centred: Boolean = true) {
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
-    val date = extras?.date().orEmpty()
-    val length = albumLength(a.tracks)
-    Row(Modifier.parity("album.facts").fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+    Row(modifier, horizontalArrangement = if (centred) Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         val parts = mutableListOf<@Composable () -> Unit>()
         if (date.isNotEmpty()) parts += { Text(date, Modifier.parity("album.date"), color = dim, fontSize = 14.sp, lineHeight = 19.sp) }
-        a.album.quality?.let { q ->
+        quality?.let { q ->
             parts += {
-                val c = if (a.album.hires) MaterialTheme.colorScheme.secondary else dim
-                val edge = if (a.album.hires) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                val c = if (hires) MaterialTheme.colorScheme.secondary else dim
+                val edge = if (hires) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                 Text(q, Modifier.border(1.dp, edge, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 1.dp), color = c, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.W600)
             }
         }
         if (length.isNotEmpty()) parts += { Text(length, color = dim, fontSize = 14.sp, lineHeight = 19.sp) }
-        a.genres.firstOrNull()?.let { g -> parts += { Text(g, Modifier.parity("album.genre.main"), color = dim, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1) } }   // its main genre, beside the time (item 78)
+        genre?.let { g -> parts += { Text(g, Modifier.parity("album.genre.main"), color = dim, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1) } }   // its main genre, beside the time (item 78)
         parts.forEachIndexed { i, part -> if (i > 0) Text("·", color = dim, fontSize = 14.sp); part() }
     }
 }

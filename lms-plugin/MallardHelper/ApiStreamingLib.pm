@@ -116,6 +116,24 @@ sub change {
 	});
 }
 
+# A Qobuz search row has no id: found by this plugin's own Qobuz search (ById.pm; item 102), kept half an hour, put in
+# [a]{id}; then [then]. A row with a token keeps the token's way unless [any] (the album page's facts, item 137).
+sub findId {
+	my ($a, $client, $then, $any) = @_;
+	return $then->() unless $a->{service} eq 'qobuz' && !defined $a->{id} && ($any || !defined $a->{token}) && length $a->{title} && length $a->{artist};
+	my $k = Plugins::MallardHelper::StreamingLib::_norm($a->{title}) . '|' . Plugins::MallardHelper::StreamingLib::_norm($a->{artist});
+	my $kept = $ids{$k};
+	if ($kept && time() - $kept->{at} < 1800) { $a->{id} = $kept->{id}; return $then->() }
+	Plugins::MallardHelper::Ask::ask($client, ['mallard', 'search', 'service:qobuz', 'term:' . Plugins::MallardHelper::StreamingLib::qobuzTerm($a->{title}, $a->{artist}), 'count:20'], sub {
+		my $r = shift;
+		my $id = $r && defined $r->{count} ? Plugins::MallardHelper::StreamingLib::qobuzIdOf($r->{albums_loop} || [], $a->{title}, $a->{artist}) : undef;
+		if (defined $id) { $a->{id} = $id; $ids{$k} = { at => time(), id => $id } }
+		$then->();
+	});
+}
+
+sub player { _player() }
+
 sub _answer {
 	my ($add, $q, $done) = @_;
 	my %q = map { my $v = $q->{$_}; ($_ => ref $v eq 'ARRAY' ? $v->[0] : $v) } keys %{ ref $q eq 'HASH' ? $q : {} };
@@ -127,20 +145,7 @@ sub _answer {
 		my $client = _player() or return $done->(200, { %base, in_library => undef, can_change => \0, error => 'No player connected' });
 		my $fail = sub { my ($status, $err) = @_;
 			$done->($status && $status < 500 ? $status : 503, { %base, error => $status && $status < 500 ? $err : "$base{name} didn\x{2019}t answer", in_library => undef }) };
-		# a Qobuz search row has no id: found by this plugin's own Qobuz search (ById.pm; item 102), kept half an hour
-		my $withId = sub {
-			my $then = shift;
-			return $then->() unless $a->{service} eq 'qobuz' && !defined $a->{id} && !defined $a->{token} && length $a->{title} && length $a->{artist};
-			my $k = Plugins::MallardHelper::StreamingLib::_norm($a->{title}) . '|' . Plugins::MallardHelper::StreamingLib::_norm($a->{artist});
-			my $kept = $ids{$k};
-			if ($kept && time() - $kept->{at} < 1800) { $a->{id} = $kept->{id}; return $then->() }
-			Plugins::MallardHelper::Ask::ask($client, ['mallard', 'search', 'service:qobuz', 'term:' . Plugins::MallardHelper::StreamingLib::qobuzTerm($a->{title}, $a->{artist}), 'count:20'], sub {
-				my $r = shift;
-				my $id = $r && defined $r->{count} ? Plugins::MallardHelper::StreamingLib::qobuzIdOf($r->{albums_loop} || [], $a->{title}, $a->{artist}) : undef;
-				if (defined $id) { $a->{id} = $id; $ids{$k} = { at => time(), id => $id } }
-				$then->();
-			});
-		};
+		my $withId = sub { findId($a, $client, shift) };
 		my $say = sub {
 			inLibrary($a, $client, sub {
 				my ($in, $err) = @_;

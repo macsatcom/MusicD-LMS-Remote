@@ -265,7 +265,7 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
     val more = m != null && rows.size < m.total
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val open = albumRow
-        if (open != null) AppAlbumPage(open, zone, client, onAct = ::act, onMore = { t -> onMenu(t, open.title, "") }, onArtist = { n -> onPage("artist", n) })
+        if (open != null) AppAlbumPage(open, zone, client, onAct = ::act, onMore = { t -> onMenu(t, open.title, "") }, onArtist = { n -> onPage("artist", n) }, onPage = onPage)
         else if (m?.albums == true) {
             // an album grid, the Library's own tiles and columns for the screen (Listen Later's folders, a streaming
             // plugin's albums; the owner: "the same grid layout per screen size")
