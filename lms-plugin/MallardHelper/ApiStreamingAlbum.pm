@@ -108,6 +108,26 @@ sub _answer {
 	});
 }
 
+# A Qobuz album's facts by its names alone, to [cb]: the facts, or undef (owner, 3 Dec, item 141: Now playing's and the
+# share card's release date for a streamed album the library hasn't). Found as the album page's are, kept as they are.
+sub byNames {
+	my ($title, $artist, $cb) = @_;
+	return $cb->(undef) unless length($title // '') && length($artist // '');
+	my $client = Plugins::MallardHelper::ApiStreamingLib::player() or return $cb->(undef);
+	my $a = { service => 'qobuz', title => $title, artist => $artist };
+	Plugins::MallardHelper::ApiStreamingLib::findId($a, $client, sub {
+		return $cb->(undef) unless defined $a->{id};
+		my $k = "qobuz:$a->{id}";
+		return $cb->(facts($a, $kept{$k}{album}, undef)) if $kept{$k} && time() - $kept{$k}{at} < KEEP;
+		Plugins::MallardHelper::Ask::ask($client, ['mallard', 'album', 'service:qobuz', "id:$a->{id}"], sub {
+			my $r = shift;
+			my $al = $r && defined $r->{count} ? $r : undef;
+			$kept{$k} = { at => time(), album => $al } if $al;
+			$cb->($al ? facts($a, $al, undef) : undef);
+		}, 25);
+	}, 1);
+}
+
 # For the parity-free unit test (lms-plugin/test/streamingalbum.t).
 sub _facts { facts(@_) }
 

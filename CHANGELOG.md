@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Now playing and the share card show the release date of a streamed Qobuz album that isn't in your
+  library (plugin 1.6.12).
 - Fixed - An album's Versions show − for a Qobuz or TIDAL version as soon as you add it, not only after Lyrion imports
   it; in both apps (plugin 1.6.11).
 - Fixed - A Smart Pick you add to Qobuz now stays Added when you come back to Smart Picks. An artist or title written

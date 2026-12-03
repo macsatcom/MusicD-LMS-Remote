@@ -1492,3 +1492,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
     in its service only when it was a Lyrion library album, i.e. after Lyrion's Online Music Library import. Now each
     version carries `in_service` from the service itself (ApiStreamingLib::mark: Qobuz's favourites, TIDAL's
     collection, a change made in the last minute first); both apps use it, else the old rule. versionsmark.t.
+
+141. **No release date on Now playing or the share card for a streamed Qobuz album** (owner, 3 Dec). album/extras took
+    the date only from a library album. When the library has no album of that name it now asks Qobuz by name
+    (ApiStreamingAlbum::byNames, the album page's own lookup and cache, 8 s at most). TIDAL by name is not done.

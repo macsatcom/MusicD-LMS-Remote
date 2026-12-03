@@ -67,5 +67,24 @@ $v = Plugins::MallardHelper::ApiDiscography::viewing($list->(), { service => 'ti
 ok('a page no search found is listed itself, Viewing and first, the rest not', @$v == 5 && ${ $v->[0]{current} } && $v->[0]{source} eq 'tidal' && $v->[0]{label} eq 'Deluxe'
 	&& $v->[0]{row}{title} eq 'Something Else (Deluxe)' && !grep { ${ $_->{current} } } @$v[1 .. 4]);
 
+# Now playing's and the share card's date for a streamed album the library hasn't (item 141): Qobuz by its names
+{
+	no warnings 'once';
+	my ($asked, $found) = (0, '0886');
+	*Plugins::MallardHelper::ApiStreamingLib::player = sub { 'client' };
+	*Plugins::MallardHelper::ApiStreamingLib::findId = sub { my ($a, undef, $then) = @_; $a->{id} = $found; $then->() };
+	*Plugins::MallardHelper::Ask::ask = sub { my (undef, $cmd, $cb) = @_; $asked++; $cb->($cmd->[3] eq 'id:0886' ? $qobuz : undef) };
+	my $got;
+	Plugins::MallardHelper::ApiStreamingAlbum::byNames('Pocket Full Of Kryptonite (Hi-Res)', 'Spin Doctors', sub { $got = shift });
+	ok('a streamed album by its names: its release day', $got && $got->{released} eq '1991-08-27' && $got->{year} == 1991);
+	Plugins::MallardHelper::ApiStreamingAlbum::byNames('Pocket Full Of Kryptonite (Hi-Res)', 'Spin Doctors', sub { $got = shift });
+	ok('asked once, then kept', $asked == 1 && $got->{released} eq '1991-08-27');
+	$found = undef;
+	Plugins::MallardHelper::ApiStreamingAlbum::byNames('Nothing Like It', 'Nobody', sub { $got = shift });
+	ok('Qobuz has none of that name: none', !defined $got);
+	Plugins::MallardHelper::ApiStreamingAlbum::byNames('No Artist', '', sub { $got = shift });
+	ok('no artist: not asked', !defined $got && $asked == 1);
+}
+
 print "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);
