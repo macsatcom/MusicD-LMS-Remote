@@ -1569,7 +1569,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
     order's first ask; its "being asked" was never let go, so no page was asked again (no total, so no ⋯ either). From an
     empty wall the clearing changed nothing, so the next tap worked: every other one. Now one effect per order clears and
     reads pages, and core `ArtistPager` lets each ask go however it ends, by generation (ArtistPagerTest). The web wall
-    already kept a sequence per order (checked: 120 artists after each of seven taps).
+    already kept a sequence per order (checked: 120 artists after each of seven taps). Then (owner, 3 Dec, 0.7.2-t739: "each tap of the
+    sort button momentarily makes the button move far right and the overflow button disappears"): a new order cleared the
+    count, and with no count there is no ⋯, so the row shrank to the Sort pill alone at the right edge. The last count
+    is kept (`ArtistPager.shown`) until the new order answers; "No artist matches" waits for the find's own answer.
 
 168. **Moving the music to another room stopped it** (owner, 3 Dec, issue #473: "I do get the option to move the queue but
     it's not moving to the new zone"). Lyrion's `sync` is the ASKING player's group taking the other in: the move asked

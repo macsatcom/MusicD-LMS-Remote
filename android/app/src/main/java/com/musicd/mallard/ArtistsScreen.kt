@@ -93,6 +93,7 @@ internal fun ArtistsScreen(prefs: WallPrefs, zoneId: String, client: () -> Serve
     var find by remember { mutableStateOf("") }
     var artists by remember { mutableStateOf<List<Artist>>(emptyList()) }
     var total by remember { mutableStateOf<Int?>(null) }
+    var answered by remember { mutableStateOf(false) }   // this order or find has said how many (the kept count is the last one's)
     var failed by remember { mutableStateOf<String?>(null) }
     val grid = rememberLazyGridState()
     var selecting by remember { mutableStateOf(false) }
@@ -111,14 +112,14 @@ internal fun ArtistsScreen(prefs: WallPrefs, zoneId: String, client: () -> Serve
     // and nothing let it go, so every other Sort tap showed nothing (core ArtistPager holds the rule).
     val pager = remember { ArtistPager() }
     LaunchedEffect(sort, find) {
-        pager.restart(); artists = emptyList(); total = null; failed = null
+        pager.restart(); artists = emptyList(); answered = false; total = pager.shown; failed = null   // the count kept: the ⋯ stays, Sort stays put
         grid.scrollToItem(0)
         snapshotFlow { Triple(near, asks, artists.size) }.collect { (n, _, _) ->
             val ask = pager.next(n) ?: return@collect
             try {
                 val c = client() ?: return@collect
                 val got = withContext(Dispatchers.IO) { runCatching { ArtistPage.parse(c.getJson(ArtistsWall.path(sort, ask.offset, find, seed))) } }
-                got.onSuccess { p -> if (pager.got(ask, p.artists.size, p.total)) { artists = artists + p.artists; total = p.total; failed = null } }
+                got.onSuccess { p -> if (pager.got(ask, p.artists.size, p.total)) { artists = artists + p.artists; total = pager.shown; answered = true; failed = null } }
                     .onFailure { failed = "Couldn't load artists: " + com.musicd.mallard.client.Failure.said(it, "no answer") }
             } finally { pager.done(ask) }
         }
@@ -137,7 +138,7 @@ internal fun ArtistsScreen(prefs: WallPrefs, zoneId: String, client: () -> Serve
                     onLongClick = { if (!selecting) selecting = true; toggle(a.name) },
                     onClick = { if (selecting) toggle(a.name) else onArtist(ArtistAct.of(a.name, a.artistId)) }), a, prefs, client, selected = a.name in chosen)
             }
-            if (find.isNotBlank() && total == 0) item("none", span = { GridItemSpan(maxLineSpan) }) {
+            if (find.isNotBlank() && answered && total == 0) item("none", span = { GridItemSpan(maxLineSpan) }) {
                 Text(ArtistsWall.none(find), Modifier.parity("artists.none").fillMaxWidth().padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
             }

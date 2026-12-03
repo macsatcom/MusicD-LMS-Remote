@@ -7,7 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
-- Fixed - App: every Sort tap on Artists shows that order; every other tap used to show nothing.
+- Fixed - App: every Sort tap on Artists shows that order, and the Sort and ⋯ buttons stay put while it loads.
 
 ## v1.6.34
 

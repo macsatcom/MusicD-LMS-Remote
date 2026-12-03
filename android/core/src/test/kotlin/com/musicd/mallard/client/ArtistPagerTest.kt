@@ -48,4 +48,15 @@ class ArtistPagerTest {
         assertEquals(120, p.size)
         assertEquals(300, p.total)
     }
+
+    @Test fun `a new order keeps the last count shown until it answers, so the menu stays and Sort doesn't move`() {
+        val p = ArtistPager()
+        assertNull("nothing said yet", p.shown)
+        p.restart(); val a = p.next(true)!!; p.got(a, 120, 300); p.done(a)
+        p.restart()
+        assertEquals("Sort tapped: still 300 shown", 300, p.shown)
+        assertNull("the new order's own count not yet known", p.total)
+        val b = p.next(true)!!; p.got(b, 4, 4); p.done(b)
+        assertEquals("its answer replaces it", 4, p.shown)
+    }
 }

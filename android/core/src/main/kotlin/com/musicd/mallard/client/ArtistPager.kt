@@ -21,6 +21,11 @@ class ArtistPager {
     var total: Int? = null
         private set
 
+    /** How many the heading and the ⋯ say: the last answer's, KEPT through a new order until it answers (owner, 3 Dec:
+     * with none, the ⋯ went and the Sort pill jumped to the right on every tap). Null only before any answer. */
+    var shown: Int? = null
+        private set
+
     /** A new order or find: the wall starts again from its top; an older ask still out no longer counts. */
     fun restart() { gen++; asking = -1; size = 0; total = null }
 
@@ -35,7 +40,7 @@ class ArtistPager {
     /** [a]'s answer: [count] more of [total]. False when it is an older generation's, which is dropped. */
     fun got(a: Ask, count: Int, total: Int): Boolean {
         if (a.gen != gen || a.offset != size) return false
-        size += count; this.total = total
+        size += count; this.total = total; shown = total
         return true
     }
 
