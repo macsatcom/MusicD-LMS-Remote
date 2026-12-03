@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - In the Mallard App, Back from an album that isn't in your library (opened from Smart Picks, Now playing or a search) goes back to that screen, not to Browse Qobuz.
 - Added - Tracks the phone plays away from home count in Lyrion's own play counts and last-played dates, as if a Lyrion player had played them, so Lyrion's library stays complete without Mallard (plugin 1.6.17; the Mallard App sends them from its next away-from-home update).
 - Added - An album added to or removed from Qobuz or TIDAL in Mallard reaches Lyrion's library within minutes: the Mallard Plugin has Lyrion import its online library a minute after the change, and 3 times a day for changes made in the Qobuz or TIDAL apps. Settings → LMS server → Check for new favourites chooses Off, once, 3 or 6 times a day, in both apps (plugin 1.6.16).
 - Fixed - Tapping a streamed Qobuz album's name on Now playing said "Couldn't find that album on Qobuz any more" for an artist with more than 20 albums on Qobuz; the album and artist are now searched together too (plugin 1.6.15).

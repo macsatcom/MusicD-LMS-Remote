@@ -105,3 +105,19 @@ fun ServerClient.qobuzPlay(token: String, zoneId: String, kind: String) {
 /** The album in the account's favourites, or out of them: whether it now is. */
 fun ServerClient.qobuzFavorite(token: String, on: Boolean): Boolean =
     post("/api/qobuz/favorite", JSONObject().put("token", token).put("favorite", on), 60_000).optBoolean("favorite", on)
+
+/**
+ * Back on the Qobuz screen (bug-list item 150): an album page steps back to the level under it, a level to the one above,
+ * and the top leaves the screen. An album handed in by another screen ([alone]: a Smart Pick, Now playing, a search;
+ * QobuzOpen) is that screen's page, so Back from it leaves, back to that screen, never Browse Qobuz under it — as a
+ * pick's plugin album page does (AppsScreen's `alone`).
+ */
+object QobuzBack {
+    enum class Step { CLOSE_ALBUM, UP_A_LEVEL, LEAVE }
+    fun step(albumShown: Boolean, alone: Boolean, depth: Int): Step = when {
+        albumShown && alone && depth <= 1 -> Step.LEAVE
+        albumShown -> Step.CLOSE_ALBUM
+        depth > 1 -> Step.UP_A_LEVEL
+        else -> Step.LEAVE
+    }
+}

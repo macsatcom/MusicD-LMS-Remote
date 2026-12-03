@@ -1542,3 +1542,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
     Qobuz/TIDAL track by its address in Lyrion's tracks (qobuz://<n>.%); never while Lyrion scans (held, counted when the
     scan is over). At home Lyrion's player plays and counts and the phone sends no plays. LyrionPlays.pm,
     lms-plugin/test/lyrionplays.t, phonelist.t. The Mallard App sends its plays (with ids) from away step 2 (item 143).
+150. **Back from an album page another screen opened goes back to that screen** (owner, 3 Dec, with screenshots: Smart
+    Picks → Gin Blossoms' New Miserable Experience (not in the library) → ‹ showed Browse Qobuz: "it should take me back to
+    the previous screen … for any and all albums which may not be in my library regardless of where they came"). Mallard
+    opened such an album (a Smart Pick, Now playing's streamed album, a search's Qobuz album: QobuzOpen) on the Qobuz
+    screen, whose Back only closed the album and left Browse Qobuz showing. Now an album handed in leaves the screen on
+    Back (core QobuzBack, QobuzTest), as a pick found on TIDAL already did (AppsScreen `alone`). The web app opens these
+    as an overlay over the screen they came from, so its Back already went there.
