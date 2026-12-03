@@ -3,6 +3,7 @@ package Plugins::MallardHelper::ApiBrowse;
 # THE LIBRARY'S BROWSE ROUTES, SERVED BY LYRION (bug-list item 70, Step 3), in the server's shapes:
 #   GET /mallard/api/artist-albums?artist=    an artist's albums, primary and featured (Browse.pm + Lyrion's contributors)
 #   GET /mallard/api/library-stats            { albums, building }
+#   GET /mallard/api/artists                  every artist, a page at a time (Artists.pm, item 161)
 #   GET /mallard/api/filters/genres           Lyrion's genres with their album counts, biggest first (kept 5 minutes)
 #   GET /mallard/api/filters/decades          the decades, newest first
 #   GET /mallard/api/filters/tags, /mallard/api/home/genre-groups   the server's empty answers
@@ -17,6 +18,7 @@ package Plugins::MallardHelper::ApiBrowse;
 
 use strict;
 use POSIX ();
+use Plugins::MallardHelper::Artists;
 use Plugins::MallardHelper::Browse;
 use Plugins::MallardHelper::Favourites;
 use Plugins::MallardHelper::Index;
@@ -34,7 +36,7 @@ sub routes {
 		'filters/tags' => sub { $_[1]->(200, { tags => [] }) }, 'home/genre-groups' => sub { $_[1]->(200, { groups => [] }) },
 		'home/unplayed' => \&_unplayed, 'random-albums' => \&_random, 'home/history' => \&_history, 'home/album-of-the-day' => \&_aotd,
 		'album/more' => \&_more, 'albums/merges' => \&_merges, 'search-status' => \&_searchStatus,
-		'favourites' => \&_favourites, 'favourites/keys' => \&_favouriteKeys);
+		'favourites' => \&_favourites, 'favourites/keys' => \&_favouriteKeys, 'artists' => \&_artists);
 }
 
 sub _one { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
@@ -65,6 +67,12 @@ sub _artistAlbums {
 		}
 		$done->(200, Plugins::MallardHelper::Browse::artistAlbums($ix, $artist, \@ids, _one($q->{sort})));   # item 76: the owner's order
 	});
+}
+
+sub _artists {
+	my ($q, $done) = @_;
+	my %ask = map { ($_ => _one($q->{$_})) } qw(sort offset limit seed q);
+	Plugins::MallardHelper::Index::ready(sub { $done->(200, Plugins::MallardHelper::Artists::artistsPage(_shown(shift), \%ask)) });
 }
 
 sub _stats {

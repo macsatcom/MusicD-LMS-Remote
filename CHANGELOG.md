@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Artists in the bottom bar, after Library (before the Shelf when it is on): every artist in your library, as round pictures with how many albums each has, A–Z, most albums or random, with a find box; a tap opens the artist's page (plugin 1.6.26).
 - Added - Settings → LMS server: when Qobuz's or TIDAL's plugin has been removed but its albums are still in Lyrion's library (where they can't play), it says so and offers Clear, which takes them out of Lyrion's library after asking; your own files and the service account aren't touched (plugin 1.6.25).
 - Fixed - "Clear library and rescan everything" really clears Lyrion's library before it scans again; it was the everyday scan under another name. Both apps ask first (plugin 1.6.24).
 - Removed - One way to rescan: the side menu's Rescan library and the Import now button are gone, as they did what Settings → LMS server → Rescan already offers ("Look for new and changed media files" and "Only rescan online music library").

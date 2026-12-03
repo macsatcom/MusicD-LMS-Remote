@@ -2697,7 +2697,7 @@ function labelNameForRecord(r) {
 const tagsStore = require("./lib/tags")({ dataDir: DATA_DIR }); const libView = require("./lib/libraryview").makeLibraryView({ index: () => index, plays: () => playsLog, labelName: labelNameForRecord, tags: (r) => tagsStore.of(makeFavourites.keyFor(r.title, r.subtitle)), tagsRev: tagsStore.rev }); require("./lib/tag-routes").mountTags(app, { tags: tagsStore, index: () => index, ensureIndex, keyFor: makeFavourites.keyFor, view: (q) => libView.libraryView(q) });   // Mallard's own tags (item 83)
 const libraryView = (/** @type {any} */ q) => libView.libraryView(q);
 const libraryViewCache = { clear: () => libView.clear() };
-require("./lib/libraryview").mountLibraryView(app, libView, { connected: () => state.connected, notConnected, ensureIndex, albumOut });
+require("./lib/libraryview").mountLibraryView(app, libView, { connected: () => state.connected, notConnected, ensureIndex, albumOut }); require("./lib/artists").mountArtists(app, { connected: () => state.connected, notConnected, ensureIndex, index: () => index });   // every artist (item 161)
 
 // ---------------------------------------------------------------------------
 // Live Playlists — saved Library views, re-evaluated on every open.

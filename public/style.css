@@ -4650,7 +4650,7 @@ body.show-quality .album-quality.hidden { display: none; }
   .tnav-btn svg { width: 26px; height: 26px; }
   .tnav-btn span { font-size: 11px; font-weight: 600; letter-spacing: .02em; }
   .tnav-btn:active { transform: scale(.94); }
-  .tn-home:not(.tn-search) #tnav-home, .tn-lib #tnav-library, .tn-search #tnav-search { color: var(--accent-text); }
+  .tn-home:not(.tn-search) #tnav-home, .tn-lib #tnav-library, .tn-artists:not(.tn-over) #tnav-artists, .tn-search #tnav-search { color: var(--accent-text); }
   /* Search out of sight until the row's glass opens it (touch-nav.js, tn-search): on Home, with nothing else in the
      bar's row, the row itself goes — the bar is then only the status bar's strip, its height measured as ever. */
   html:not(.tn-search) #topbar-search { display: none; }
@@ -4698,3 +4698,18 @@ body.show-quality .album-quality.hidden { display: none; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: fit-content;
 }
 .np-quality.is-opus { border-color: var(--accent); color: var(--accent-text); }
+
+/* Every artist (artists-wall.js, item 161): round pictures in the album grid, the find field and Sort across its top. */
+.album.artist-tile .album-art-wrap.is-round { border-radius: 50%; overflow: hidden; }
+.album-art-wrap.is-round .artist-tile-letter {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 28px; font-weight: 600; color: var(--text-dim);
+}
+.album-grid:not(.as-list) .artist-tile .album-meta { text-align: center; }
+.artists-tools { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; margin: 2px 0 6px; }
+.artists-find {
+  flex: 1 1 auto; min-width: 0; height: 38px; padding: 0 14px; border-radius: 19px; border: 1px solid var(--border);
+  background: var(--bg-elev); color: var(--text); font: inherit; font-size: 15px;
+}
+.artists-sort { flex: 0 0 auto; }
+.artists-none { grid-column: 1 / -1; padding: 24px 4px; color: var(--text-dim); }

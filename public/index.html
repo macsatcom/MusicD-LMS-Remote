@@ -860,7 +860,7 @@
 
   <!-- Mini transport (now-playing bar) — Roon-style layout -->
   <!-- The row along the foot of the screen on a phone or a tablet (touch-nav.js; Mallard's TouchNav.kt): Menu, Home,
-       Library, Shelf while it is switched on, and Search, evenly across, under the mini player. A desktop (a mouse)
+       Library, Artists (artists-wall.js, item 161), Shelf while it is switched on, and Search, evenly across, under the mini player. A desktop (a mouse)
        never shows it (style.css, "touch layout"). -->
   <nav id="touch-nav" class="touch-nav" aria-label="Main">
     <button id="tnav-menu" class="tnav-btn" type="button" aria-label="Menu">
@@ -874,6 +874,10 @@
     <button id="tnav-library" class="tnav-btn" type="button" aria-label="Library">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="4" x2="5" y2="20"/><line x1="10" y1="4" x2="10" y2="20"/><path d="m14.5 4.6 4.6 14.8"/></svg>
       <span>Library</span>
+    </button>
+    <button id="tnav-artists" class="tnav-btn" type="button" aria-label="Artists">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>
+      <span>Artists</span>
     </button>
     <button id="tnav-shelf" class="tnav-btn feature-off" type="button" aria-label="Shelf">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v13M7.5 5v13M15 5v13M18.5 5v13"/><rect x="9.5" y="4" width="4" height="15" rx=".8"/><path d="M2 21h20"/></svg>
@@ -1852,6 +1856,7 @@
   <script src="/shelf-entry.js"></script>
   <script src="/online-rescan.js"></script>
   <script src="/online-clear.js"></script>
+  <script src="/artists-wall.js"></script>
   <script src="/touch-nav.js"></script>
   <script src="/apps-browser.js"></script>
   <script src="/menu-services.js"></script>

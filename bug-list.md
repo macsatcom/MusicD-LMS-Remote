@@ -1565,6 +1565,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
 161. **An Artists button in the bottom bar** (owner, 3 Dec: "add an artist button to the bottom bar between library and
     search and if shelf is enabled it would be between library and shelf … the artist button will open up all artists").
     Both apps: Artists after Library (before the Shelf while it is on, else before Search), opening every artist.
+    `/api/artists` (lib/artists.js = Artists.pm, ApiBrowse.pm): every act an album is credited to, one credit per album,
+    sorted A–Z / most albums / random (seeded), found by part of a name, paged 120. Web `artists-wall.js` (round tiles in
+    the album grid, find and Sort over it, a tap opens the artist page, Back comes back); Mallard `ArtistsScreen.kt`
+    (ShellRoute.ARTISTS, core ArtistsWall). lib/artists.test.js holds the list, the Perl's agreement and both bars' order.
 160. **One way to rescan** (owner, 3 Dec, with a screenshot of Settings → LMS server: "Why are there duplicate scan/import
     buttons/functions … keep the main one … which is the drop-down menu"). Four controls were two Lyrion commands: the side
     menu's Rescan library = the dropdown's "Look for new and changed media files" (`rescan`), Import now = its "Only rescan

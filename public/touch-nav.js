@@ -45,6 +45,7 @@
     const heading = byId("home-library-title");
     if (heading) heading.click(); else if (window.__showLibraryWall) window.__showLibraryWall();
   });
+  on("tnav-artists", () => { if (window.__showArtists) window.__showArtists(); });   // every artist (artists-wall.js, item 161)
   on("tnav-shelf", () => { location.href = "/shelf"; });
   // Search (owner: "the search bar isn't to show permanently — that's what the magnifying glass is for"): hidden until
   // the row's glass opens it (tn-search) with the cursor in it; its ✕ clears the words, and with none closes it; a tap

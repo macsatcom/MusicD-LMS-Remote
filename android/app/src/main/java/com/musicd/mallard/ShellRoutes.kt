@@ -45,6 +45,17 @@ internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> Se
         ShelfScreen(entry.arguments?.getString(ShellRoute.ZONE).orEmpty(), client, onBack = { nav.popBackStack() },
             onPage = { what, arg -> handOver(nav, what, arg) }, onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } })
     }
+    // Every artist (item 161): the bottom row's Artists; a tap opens the artist's page over it.
+    composable(ShellRoute.ARTISTS, arguments = listOf(navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
+        val zone = entry.arguments?.getString(ShellRoute.ZONE).orEmpty().ifEmpty { NativeShell.zone }
+        ArtistsScreen(WallPrefs.parse(NativeShell.prefs), zone, client,
+            onBack = { nav.popBackStack() },
+            onArtist = { name -> nav.navigate(ShellRoute.artist(name, NativeShell.zone)) },
+            onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
+            onRoom = NativeShell::roomChosen,
+            onNav = { what -> navTap(nav, what) },
+            onPage = { what, arg -> handOver(nav, what, arg) })
+    }
     // The plugins (LMS apps and radio): their list, and any of their menus, each over the screen that opened it.
     composable(ShellRoute.APPS, arguments = listOf(navArgument(ShellRoute.KIND) { type = NavType.StringType; defaultValue = "app" }, navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
         val zone = entry.arguments?.getString(ShellRoute.ZONE).orEmpty().ifEmpty { NativeShell.zone }
@@ -128,6 +139,7 @@ internal fun navTap(nav: NavHostController, what: String) {
         "library" -> overHome(nav, ShellRoute.library(NativeShell.libraryView, NativeShell.prefs.orEmpty(), NativeShell.zone))
         "search" -> { SearchKept.reset(""); overHome(nav, ShellRoute.search("", NativeShell.zone)) }
         "shelf" -> overHome(nav, ShellRoute.shelf(NativeShell.zone))
+        "artists" -> overHome(nav, ShellRoute.artists(NativeShell.zone))
         "menu" -> NativeShell.menuOpen.value = true   // over the screen showing (item 296); an item chosen closes the screens over Home (menuTap)
     }
 }
