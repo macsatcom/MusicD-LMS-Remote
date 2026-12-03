@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - A Smart Pick you add to Qobuz now stays Added when you come back to Smart Picks. An artist or title written
+  with an accent on one side and without it on the other (Emilíana / Emiliana Torrini) is now the same album
+  (plugin 1.6.10).
 - Fixed - A classical Qobuz album's page is set out as works and movements, as a library album's: each work's row
   plays the whole work and names who plays it, its movements under it; the work headings no longer show under About
   and the works' own rows are no longer listed as tracks; in both apps (plugin 1.6.9).

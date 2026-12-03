@@ -1477,3 +1477,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
     name (named where the album has several), who plays its movements on its row — a movement's line drops the
     album's artists, the album and the work. Web app-album-rules.js split/works + app-album.js; Mallard core
     AppAlbumWorks + AppAlbumFacts, app AppAlbumTracks.kt. lib/appalbumworks.test.js and AppAlbumWorksTest hold one table.
+
+139. **A Smart Pick added to Qobuz shows "+ Add" again** (owner, 3 Dec: Emilíana Torrini's "Me and Armini" — added, left
+    Smart Picks, came back, "+ Add" again, while Qobuz's Releases favourites list it). Whether a Qobuz pick is added is
+    its name key against the favourites' keys (QobuzMenu favKey), and the key kept only a-z and 0-9: the pick's
+    "Emilíana" became "emil ana", Qobuz's "Emiliana" "emiliana". Now accents are taken off first (NFKD, marks off), in
+    both copies (lib/qobuzmenu.js, QobuzMenu.pm; lib/plugin-parity-apps.test.js holds them equal).
+    The same log's "Can't use string ("Concertos") as a HASH ref … Qobuz/API/Common.pm line 152" is the Qobuz plugin's
+    own: with favourites over several pages, its _pagingGet can answer twice when a page comes from its cache (`keys`
+    resets the `each` it loops with) and the second answer fails on albums already made ready. The first answer is whole.
