@@ -44,7 +44,7 @@ class ServerClient(
 
     /** What [zoneId] is playing now. The server answers at once; the caller paces the next ask (2 s playing, 6 s not). */
     fun zoneState(zoneId: String): ZoneState {
-        val j = getJson("/api/zone-state?zone=" + enc(zoneId))
+        val j = ThisPhone.own?.state(zoneId) ?: getJson("/api/zone-state?zone=" + enc(zoneId))
         // This phone's own player: its volume is the phone's (ThisPhone), not LMS's (fixed at 100%).
         return ZoneState.parse(ThisPhone.owning(zoneId)?.let { ThisPhone.withLevel(j, it.level(), it.muted()) } ?: j)
     }
@@ -53,6 +53,7 @@ class ServerClient(
 
     /** [command]: play, pause, playpause, stop, previous, next. */
     fun control(zoneId: String, command: String) {
+        if (ThisPhone.own?.control(zoneId, command) == true) { PlaybackChange.after("/api/control"); return }   // away, the phone's own list
         // This phone's own player (item 108): it acts first; Lyrion is told what it did, and not reaching Lyrion (offline,
         // playing on from the phone's cache) is no failure of the tap
         ThisPhone.transport?.invoke(zoneId, command)?.let { said ->
@@ -63,6 +64,7 @@ class ServerClient(
     }
 
     fun seek(zoneId: String, seconds: Double) {
+        if (ThisPhone.own?.seek(zoneId, seconds.coerceAtLeast(0.0)) == true) { PlaybackChange.after("/api/seek"); return }
         post("/api/seek", JSONObject().put("zone_or_output_id", zoneId).put("seconds", seconds.coerceAtLeast(0.0)))
     }
 
@@ -76,6 +78,9 @@ class ServerClient(
         if (shuffleMode != null) b.put("shuffle", shuffleMode) else if (shuffle != null) b.put("shuffle", if (shuffle) 1 else 0)
         if (loop != null) b.put("repeat", when (loop) { "loop" -> 2; "loop_one" -> 1; else -> 0 })
         if (b.length() == 0) return
+        if (ThisPhone.own?.settings(zoneId, if (b.has("shuffle")) b.optInt("shuffle").coerceAtMost(1) else null, if (b.has("repeat")) b.optInt("repeat") else null) == true) {
+            PlaybackChange.after("/api/seek"); return
+        }
         post("/api/lms/player/" + enc(zoneId) + "/mode", b)
     }
 
@@ -121,10 +126,11 @@ class ServerClient(
     // ---- queue -------------------------------------------------------------------------------------------------
 
     /** The room's queue: the track playing and what is still to come. */
-    fun queue(zoneId: String): QueueView = QueueView.parse(getJson("/api/queue?zone=" + enc(zoneId)))
+    fun queue(zoneId: String): QueueView = QueueView.parse(ThisPhone.own?.queue(zoneId) ?: getJson("/api/queue?zone=" + enc(zoneId)))
 
     /** The room plays on from the queue's track [queueItemId] (LMS's own playlist index). */
     fun playFromHere(zoneId: String, queueItemId: Long) {
+        if (ThisPhone.own?.playFrom(zoneId, queueItemId) == true) { PlaybackChange.after("/api/play-from-here"); return }
         post("/api/play-from-here", JSONObject().put("zone_or_output_id", zoneId).put("queue_item_id", queueItemId))
     }
 
@@ -133,6 +139,7 @@ class ServerClient(
      * highest first: that way no index named here has moved by the time it is reached.
      */
     fun queueRemove(zoneId: String, queueItemIds: List<Long>) {
+        if (ThisPhone.own?.remove(zoneId, queueItemIds) == true) { PlaybackChange.after("/api/queue/remove"); return }
         for (id in queueItemIds.distinct().sortedDescending()) {
             post("/api/queue/remove", JSONObject().put("zone_or_output_id", zoneId).put("queue_item_id", id))
         }
@@ -168,6 +175,7 @@ class ServerClient(
     fun playRandom(zoneId: String?): String {
         val name = zoneId?.takeIf { it.isNotEmpty() }?.let { id -> rooms().firstOrNull { it.id == id }?.name }
         val path = "/api/shortcut/play-random" + (name?.let { "?zone=" + enc(it) } ?: "")
+        ThisPhone.own?.play(path, JSONObject())?.let { PlaybackChange.after("/api/play"); return it.optJSONObject("album")?.optString("title", "") ?: "" }
         val j = getJson(path, 20_000)
         return j.optJSONObject("album")?.optString("title", "") ?: ""
     }
@@ -316,8 +324,11 @@ class ServerClient(
     fun getJson(path: String, timeout: Int = timeoutMs): JSONObject = transport.json("GET", path, null, timeout)
 
     /** A POST; one that changes what a room plays tells the screens to ask again at once (PlaybackChange). */
-    fun post(path: String, body: JSONObject, timeout: Int = timeoutMs): JSONObject =
-        transport.json("POST", path, body, timeout).also { PlaybackChange.after(path) }
+    fun post(path: String, body: JSONObject, timeout: Int = timeoutMs): JSONObject {
+        // Away, a play request is the phone's own list (item 143): the plugin says what it means, the phone plays it
+        if (OwnPlay.takes(path)) ThisPhone.own?.play(path, body)?.let { PlaybackChange.after(path); return it }
+        return transport.json("POST", path, body, timeout).also { PlaybackChange.after(path) }
+    }
 
     fun delete(path: String): JSONObject = transport.json("DELETE", path, null, timeoutMs)
 

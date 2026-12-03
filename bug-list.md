@@ -1562,3 +1562,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
     web Focus sheet's footer shares a phone's width three ways and `.action-btn` is one centred line that clips, so the
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
+143. **Away from home: the Mallard App owns its queue, step 2 of 3** (owner, 3 Dec; the plugin's half is item 142). Away,
+    a play request (an album, a track or several, albums chosen on a wall, Random album, a playlist, a Smart Pick, a
+    Qobuz or TIDAL album page) is no longer sent to Lyrion: the app asks the plugin what it means (/phone/list) and plays
+    the tracks on the phone's own player from its cache, as Music on device does (core OwnQueue.kt, app OwnList.kt).
+    Skip, back, pause, seek, shuffle, repeat, Play from here and Remove act on the phone at once, signal or none; Now
+    playing, the mini player, the Queue and the lock screen are answered from the phone's list in the server's shapes.
+    Each track is levelled as Lyrion would (Slim::Player::ReplayGain: track, album, smart, a stream's remote setting,
+    held under the peak; PhoneGain), the next tracks are kept made by the plugin (/phone/keep) and fetched onto the phone
+    (PhoneAhead), each play counts as Lyrion's do (30 s and half the track or 4 minutes) and goes to /phone/plays, kept on
+    the phone until the plugin has it. The list and its place are kept on the phone (phone-queue.json): away again, Now
+    playing shows it and Play takes it up. What the plugin can't list (an app's row, radio) still goes to Lyrion as
+    before. Coming home still stops the phone's own player; step 3 (item 144) hands the list over and removes the relay.
+    core OwnQueueTest.

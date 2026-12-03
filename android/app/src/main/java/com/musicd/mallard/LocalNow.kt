@@ -15,6 +15,12 @@ internal object LocalNow {
     /** Local playback holds the player. */
     @Volatile var on = false; private set
     val active = mutableStateOf(false)
+    /**
+     * What plays is the phone's own list away from home (item 143, OwnList), not Music on device: the screens are answered
+     * from it in the server's shapes, so the ordinary mini player and Now playing show it.
+     */
+    @Volatile var away = false; private set
+    val awayList = mutableStateOf(false)
     val title = mutableStateOf("")
     val artist = mutableStateOf("")
     val album = mutableStateOf("")
@@ -25,10 +31,10 @@ internal object LocalNow {
     @Volatile private var player: ExoPlayer? = null
 
     /** The player takes up local playback. */
-    fun begin(p: ExoPlayer) { player = p; on = true; active.value = true; from(p) }
+    fun begin(p: ExoPlayer, ownList: Boolean = false) { player = p; on = true; away = ownList; active.value = true; awayList.value = ownList; from(p) }
 
     /** Local playback over: Lyrion's (or nothing) has the player again. */
-    fun end() { on = false; active.value = false; playing.value = false }
+    fun end() { on = false; away = false; active.value = false; awayList.value = false; playing.value = false }
 
     /** What the player has now, read again (on the main thread, as the player's own calls are). */
     fun from(p: Player) {
@@ -44,10 +50,12 @@ internal object LocalNow {
     fun command(cmd: String) {
         val p = player ?: return
         if (!on) return
+        // after an error or the list's end the player is taken up again from where it stopped
+        fun go() { if (p.playbackState == Player.STATE_IDLE) p.prepare(); if (p.playbackState == Player.STATE_ENDED) p.seekTo(p.currentMediaItemIndex, 0); p.play() }
         when (cmd) {
-            "play" -> p.play()
-            "pause" -> p.pause()
-            "toggle", "playpause" -> if (p.isPlaying) p.pause() else p.play()
+            "play" -> go()
+            "pause", "stop" -> p.pause()
+            "toggle", "playpause" -> if (p.isPlaying) p.pause() else go()
             "next" -> if (p.hasNextMediaItem()) p.seekToNextMediaItem()
             "previous" -> if (p.currentPosition > 3000 || !p.hasPreviousMediaItem()) p.seekTo(0) else p.seekToPreviousMediaItem()
         }

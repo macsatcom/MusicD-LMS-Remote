@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Away from home, the Mallard App plays your music as its own queue: skip, pause, seek, shuffle and repeat work at once, even with no signal, and what you played is counted in Lyrion when the signal is back. The queue is kept for next time.
 - Added - The Library's Focus has Types, as the Shelf does: Albums, EPs, Singles, Compilations, Live and the rest, chosen or left out, in both apps and in Dynamic Playlists (plugin 1.6.18).
 - Fixed - On a phone, the Focus sheet's "Save as Dynamic Playlist" button shows its whole label, on two lines, instead of being cut at both ends (plugin 1.6.19).
 - Fixed - The Mallard App's Focus sheet shows how many albums a facet covers, and why, again.
