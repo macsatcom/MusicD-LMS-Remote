@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - "Clear library and rescan everything" really clears Lyrion's library before it scans again; it was the everyday scan under another name. Both apps ask first (plugin 1.6.24).
+- Removed - One way to rescan: the side menu's Rescan library and the Import now button are gone, as they did what Settings → LMS server → Rescan already offers ("Look for new and changed media files" and "Only rescan online music library").
 - Changed - Backup & restore is a Settings page of its own, under Appearance, in both apps; System keeps updates and the diagnostic log (plugin 1.6.23).
 - Added - Every album screen has its ⋯ at all times, not only while choosing albums: the Library, genre, decade and random walls, Not played, a label and an artist's page. It plays or queues every album there, tags them all (Tags…) or starts choosing; on the Library, Tags… tags every album the Focus shows, loaded or not (plugin 1.6.22).
 - Added - Your tags and bookmarks are in Lyrion too, as its own library views ("Tag: jazz", "Bookmark: …"): Material, Lyrion's web page and Squeezebox players can switch to one and see only those albums. They follow changes made in Mallard within a minute and after every scan; a bookmark keeps its Focus, not its sort (plugin 1.6.21).

@@ -11,6 +11,7 @@ package Plugins::MallardHelper::ApiPlayers;
 use strict;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Zones;
+use Plugins::MallardHelper::Services;
 
 # index.js PLAYER_SETTING_PREFS: no bass/treble (Lyrion stores defaults for every player; a probe can't tell)
 my @PREFS = qw(transitionType transitionDuration transitionSmart replayGainMode remoteReplayGain digitalVolumeControl powerOnResume fadeInDuration
@@ -102,7 +103,7 @@ sub _prefSet {
 sub _rescan {
 	my ($q, $done) = @_;
 	my $mode = defined $q->{mode} && !ref $q->{mode} && $RESCAN{ $q->{mode} } ? $q->{mode} : undef;
-	_ask(undef, ['rescan', ($mode ? ($mode) : ())]);
+	_ask(undef, Plugins::MallardHelper::Services::rescanCommand($mode));   # full = wipecache (item 160)
 	$done->(200, { ok => \1 });
 }
 

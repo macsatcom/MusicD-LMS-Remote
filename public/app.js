@@ -6688,7 +6688,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   }
 
   // Streaming albums in the library: how many, or why none (worded by the server).
-  const onlineLib = { list: document.getElementById("online-lib-list"), go: document.getElementById("online-lib-import") };
+  const onlineLib = { list: document.getElementById("online-lib-list") };   // its Import now went: the rescan's own choice (item 160)
   async function loadOnlineLib() {
     if (!onlineLib.list) return;
     onlineLib.list.textContent = "";
@@ -6716,17 +6716,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       onlineLib.list.textContent = e.message;
     }
   }
-  if (onlineLib.go) onlineLib.go.addEventListener("click", async () => {
-    onlineLib.go.disabled = true;
-    try {
-      const r = await fetch("/api/lms/rescan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "onlinelibrary" }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
-      if (window.__showToast) window.__showToast("Importing your streaming favourites — they appear here once LMS has them");
-      if (window.__watchLmsScan) window.__watchLmsScan();
-    } catch (e) { if (window.__showToast) window.__showToast("Couldn't start the import: " + e.message, "error"); }
-    finally { onlineLib.go.disabled = false; }
-  });
 
   function closeLmsFrame() {
     if (!lmsPane.overlay) return;
@@ -6785,7 +6774,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const mode = sel ? sel.value : "";
     const label = sel ? sel.options[sel.selectedIndex].text : "Rescan";
     if (mode === "full" &&
-        !confirm("Clear the LMS library and rescan everything? The library is temporarily empty while it rebuilds.")) return;
+        !confirm("Clear Lyrion's library and rescan everything? The library is empty while it is built again, which can take a long time.")) return;
     lmsPane.rescanGo.disabled = true;
     if (lmsPane.rescanStatus) lmsPane.rescanStatus.textContent = "“" + label + "” started…";
     try {
@@ -7822,25 +7811,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
       if (action === "smart-picks") {
         if (window.__showSmartPicks) window.__showSmartPicks();
-        return;
-      }
-      if (action === "rescan") {
-        // Shortcut for the common case only. The destructive "clear and rescan
-        // everything" stays in Settings -> LMS server, where it has its own
-        // confirm — a two-tap path must not be able to wipe the library.
-        (async () => {
-          const go = await window.__confirmDialog(
-            "Scan the LMS library for new and changed music?");
-          if (!go) return;
-          try {
-            const r = await fetch("/api/lms/rescan", {
-              method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
-            });
-            if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || ("HTTP " + r.status)); }
-            window.__showToast("Rescan started — new music appears as it's found.");
-            if (window.__watchLmsScan) window.__watchLmsScan();
-          } catch (e) { window.__showToast("Couldn't start rescan: " + e.message, "error"); }
-        })();
         return;
       }
 

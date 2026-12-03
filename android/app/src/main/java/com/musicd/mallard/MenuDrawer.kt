@@ -1,7 +1,6 @@
 package com.musicd.mallard
 
 import android.content.Context
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -80,8 +79,7 @@ import org.json.JSONObject
 /**
  * The side menu over the native screens, opened by the row's Menu ([NativeShell.menuOpen]) and drawn as Mandarin's
  * drawer: from the left over the screen dimmed, Mallard's mark and name, then MusicD LMS Remote's own list — Home,
- * Random albums, Favourites, Apps and Radio (every LMS plugin), Pitchfork; Rescan library; Settings. A tap beside it closes it. Composed by the shell, whose
- * coroutines it uses, so a rescan's last word comes when the menu has long gone.
+ * Random albums, Favourites, Apps and Radio (every LMS plugin), Pitchfork; Settings. A tap beside it closes it. Composed by the shell.
  */
 @Composable
 internal fun MenuOver(nav: NavHostController, client: () -> ServerClient?) {
@@ -121,7 +119,6 @@ internal object MenuStandIns {
  * updated or restarted: `services()` null, or no apps listed) nothing changes and it is asked again every 3 s.
  */
 internal object MenuKept {
-    val lms = mutableStateOf("")
     val features = mutableStateOf(Features(setOf("shelf")))
     val qobuz = mutableStateOf<String?>(null)
     val tidal = mutableStateOf<String?>(null)
@@ -154,7 +151,6 @@ internal object MenuKept {
             for (attempt in 0 until 20) {
                 kotlinx.coroutines.coroutineScope {
                     if (all && attempt == 0) {
-                        launch { withContext(Dispatchers.IO) { runCatching { c.health().lms }.getOrNull() }?.let { lms.value = it } }
                         launch { withContext(Dispatchers.IO) { runCatching { c.features() }.getOrNull() }?.let { features.value = it; NavShelf.set(it.on("shelf")) } }
                     }
                     // Qobuz and TIDAL, while the server's plugin is there and signed in (the page's /api/services), under their own names
@@ -216,7 +212,6 @@ private fun MenuDrawer(zoom: Double, client: () -> ServerClient?, scope: Corouti
         else { withFrameNanos { }; withFrameNanos { }; slide.animateTo(-1f, tween(SLIDE_OUT_MS, easing = SLIDE)); onGone() }
     }
     // The rows' facts as kept (MenuKept): drawn at once, read again behind only when five minutes old.
-    val lms by MenuKept.lms
     val features by MenuKept.features
     val qobuz by MenuKept.qobuz
     val tidal by MenuKept.tidal
@@ -236,7 +231,7 @@ private fun MenuDrawer(zoom: Double, client: () -> ServerClient?, scope: Corouti
                 Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     Column {
                         MenuHead()
-                        MenuList(lms, features, qobuz, tidal, MenuKept.history.value, onRescan = { onClose(); rescan(context, client, scope) }, onItem = onItem)
+                        MenuList(features, qobuz, tidal, MenuKept.history.value, onItem = onItem)
                     }
                 }
             }
@@ -259,11 +254,11 @@ private fun MenuHead() {
 /**
  * The list, as the web app's menu (public/index.html), in the owner's order (bug-list item 39): the services, Smart Picks,
  * Bookmarks, Tags (owner, 2 Dec), Listening History, Pitchfork, the playlists; then what shows only when needed (Labels while on, Merged albums once an
- * album is), Apps and Radio; Rescan; Settings. Home, Random albums and Favourites are Home's and the bottom bar's; Import
+ * album is), Apps and Radio; Settings (the rescan is Settings → LMS server's, item 160). Home, Random albums and Favourites are Home's and the bottom bar's; Import
  * a playlist is at the Playlists screen's top right; the Shelf is the bottom bar's (item 37).
  */
 @Composable
-private fun MenuList(lms: String, features: Features, qobuz: String?, tidal: String?, history: Boolean, onRescan: () -> Unit, onItem: (String) -> Unit) {
+private fun MenuList(features: Features, qobuz: String?, tidal: String?, history: Boolean, onItem: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (qobuz != null) MenuItem(Modifier.clip(ITEM).clickable { onItem("qobuz") }, R.drawable.mn_qobuz, qobuz)
         if (tidal != null) MenuItem(Modifier.clip(ITEM).clickable { onItem("tidal") }, R.drawable.mn_tidal, tidal)
@@ -279,8 +274,6 @@ private fun MenuList(lms: String, features: Features, qobuz: String?, tidal: Str
         if (features.merged) MenuItem(Modifier.clip(ITEM).clickable { onItem("merges") }, R.drawable.mn_merged, "Merged albums")
         MenuItem(Modifier.clip(ITEM).clickable { onItem("apps") }, R.drawable.mn_apps, "Apps")
         if (MenuKept.radio.value) MenuItem(Modifier.clip(ITEM).clickable { onItem("radio") }, R.drawable.np_device, "Radio")   // while Lyrion lists radio
-        MenuSep()
-        MenuItem(Modifier.parity("menu.rescan", Contract.label("menu.rescan")).clip(ITEM).clickable(onClick = onRescan), R.drawable.mn_rescan, Contract.label("menu.rescan"), lms)
         MenuSep()
         MenuItem(Modifier.parity("menu.settings", Contract.label("menu.settings")).clip(ITEM).clickable { onItem("settings") }, R.drawable.mn_settings, Contract.label("menu.settings"))
     }
@@ -304,20 +297,7 @@ private fun MenuItem(modifier: Modifier, icon: Int, word: String, sub: String = 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(word, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 1)
             }
-            if (sub.isNotEmpty()) Text(sub, Modifier.parity("menu.rescan-sub"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 15.6.sp)
+            if (sub.isNotEmpty()) Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 15.6.sp)
         }
-    }
-}
-
-/**
- * Rescan library: LMS rescans its own library (a "new and changed" scan), and the app's index follows by itself when the
- * scan ends — the server notices LMS's lastScan move. Said as the server's page says it.
- */
-private fun rescan(context: Context, client: () -> ServerClient?, scope: CoroutineScope) {
-    val c = client() ?: return
-    fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
-    scope.launch {
-        val r = withContext(Dispatchers.IO) { runCatching { c.rescan() } }
-        toast(if (r.isSuccess) "Rescan started — the library updates when LMS finishes" else (r.exceptionOrNull()?.message ?: "Rescan failed"))
     }
 }

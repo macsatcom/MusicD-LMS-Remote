@@ -1566,8 +1566,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
     search and if shelf is enabled it would be between library and shelf … the artist button will open up all artists").
     Both apps: Artists after Library (before the Shelf while it is on, else before Search), opening every artist.
 160. **One way to rescan** (owner, 3 Dec, with a screenshot of Settings → LMS server: "Why are there duplicate scan/import
-    buttons/functions … keep the main one … which is the drop-down menu"). LMS server's Rescan with its choices stays;
-    the others that do the same go.
+    buttons/functions … keep the main one … which is the drop-down menu"). Four controls were two Lyrion commands: the side
+    menu's Rescan library = the dropdown's "Look for new and changed media files" (`rescan`), Import now = its "Only rescan
+    online music library" (`rescan onlinelibrary`); both went, in both apps. "Check for new favourites" stays (a schedule,
+    not a button). And "Clear library and rescan everything" sent `rescan full`, which Lyrion runs as a plain rescan: it
+    is `wipecache` now, as Lyrion's own Settings → Basic sends it (lib/onlinelib.js rescanCommand = Services.pm;
+    lib/rescan.test.js), asked first in Mallard too. Seen on the real Lyrion: 3014 tracks scanned as new.
 159. **Streaming albums of a plugin that is gone** (owner, 3 Dec: "I have uninstalled the tidal plugin but it's still
     shows a number of albums synced. If Mallard detects no tidal plugin it needs to give an option to clear entries").
     Settings → LMS server still said "98 TIDAL albums in your library" with TIDAL's plugin removed.

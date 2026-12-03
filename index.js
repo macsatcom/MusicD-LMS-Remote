@@ -2178,7 +2178,7 @@ app.post("/api/lms/player/:id/pref/:name", async (req, res) => {
 // Rescan the LMS library. `mode` (from the pane's dropdown) is whitelisted to
 // LMS's known rescan sub-commands so nothing arbitrary is forwarded to the CLI:
 //   (none)          → ["rescan"]               new & changed files
-//   "full"          → ["rescan","full"]        clear + full rescan
+//   "full"          → ["wipecache"]            clear + full rescan (lib/onlinelib.js rescanCommand, item 160)
 //   "playlists"     → ["rescan","playlists"]   playlists only
 //   "onlinelibrary" → ["rescan","onlinelibrary"] online-library import only
 const RESCAN_MODES = new Set(["full", "playlists", "onlinelibrary"]);

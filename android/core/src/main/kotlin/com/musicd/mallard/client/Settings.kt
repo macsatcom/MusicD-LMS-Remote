@@ -28,9 +28,23 @@ object SettingsLists {
 
     const val REPO = "https://github.com/meltface-80/MusicD-LMS-Remote"
 
-    /** LMS's rescan choices, as the server page offers them (its value, its words). */
+    /** LMS's rescan choices, as the server page offers them (its value, its words): Lyrion's own Settings → Basic list. */
     val RESCAN_MODES = listOf("" to "Look for new and changed media files", "full" to "Clear library and rescan everything",
         "playlists" to "Only rescan playlists", "onlinelibrary" to "Only rescan online music library")
+
+    /** What the one rescan does (item 160: the side menu's and Import now went; index.html says the same). */
+    const val RESCAN_INFO = "Lyrion rescans its library; playback keeps working. Look for new and changed media files is the everyday scan: " +
+        "new and changed files, playlists, and your Qobuz and TIDAL favourites. Clear library and rescan everything empties " +
+        "Lyrion's library first and builds it again from nothing. Only rescan playlists reads the playlists alone. Only rescan " +
+        "online music library fetches your Qobuz and TIDAL favourites alone."
+
+    /** Asked before "Clear library and rescan everything" (index.html asks the same). */
+    const val CLEAR_ASK = "Clear Lyrion's library and rescan everything? The library is empty while it is built again, which can take a long time."
+
+    /** The ⓘ of Streaming albums in your library (index.html's says the same). */
+    const val ONLINE_INFO = "Lyrion's Online Music Library copies the albums you've favourited in Qobuz or TIDAL into your library, where " +
+        "Mallard lists them beside your own files. Albums you only browse in the Qobuz plugin aren't in the library. To fetch " +
+        "your favourites now, rescan with Only rescan online music library."
 
     /**
      * The version at the list's foot, from /api/update/status: "Mallard server v1.0.85", or "Mallard Plugin v1.4.55"

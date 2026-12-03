@@ -40,6 +40,7 @@ internal fun LmsPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Str
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf("…") }
     var mode by remember { mutableStateOf("") }
+    var clearing by remember { mutableStateOf(false) }   // "Clear library and rescan everything" waiting for its yes
     var plugins by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -76,15 +77,18 @@ internal fun LmsPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Str
         SettingsDivider()
         Block {
             val choices = SettingsLists.RESCAN_MODES.map { Choice(it.first, it.second) }
-            SetupRow("Rescan media library", Modifier, Modifier.clickable { info("Rescan the LMS library on the server (playback keeps working while it scans). Choose what to scan, then tap Rescan.") }) {
-                SetupButton("Rescan", false, Modifier.clickable {
-                    val c = client() ?: return@clickable
-                    scope.launch {
-                        val r = withContext(Dispatchers.IO) { runCatching { c.post("/api/lms/rescan", JSONObject().put("mode", mode.ifEmpty { JSONObject.NULL }), 20_000) } }
-                        setupToast(context, r.fold({ "Rescan started — the library updates when LMS finishes" }, { Failure.said(it, "Rescan failed") }))
-                    }
-                })
+            // The one rescan (item 160): Lyrion's own four, as its Settings → Basic offers them; clearing asks first.
+            fun start() {
+                val c = client() ?: return
+                scope.launch {
+                    val r = withContext(Dispatchers.IO) { runCatching { c.post("/api/lms/rescan", JSONObject().put("mode", mode.ifEmpty { JSONObject.NULL }), 20_000) } }
+                    setupToast(context, r.fold({ "Rescan started — the library updates when LMS finishes" }, { Failure.said(it, "Rescan failed") }))
+                }
             }
+            SetupRow("Rescan media library", Modifier, Modifier.clickable { info(SettingsLists.RESCAN_INFO) }) {
+                SetupButton("Rescan", false, Modifier.clickable { if (mode == "full") clearing = true else start() })
+            }
+            if (clearing) ConfirmDialog(SettingsLists.CLEAR_ASK) { yes -> clearing = false; if (yes) start() }
             SelectBox(choiceWords(choices, mode), choices, Modifier, Modifier.padding(top = 8.dp).clickable { pickChoice(context, choices, mode) { mode = it } }, width = 300.dp)
         }
         SettingsDivider()
@@ -94,13 +98,11 @@ internal fun LmsPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Str
 
 /**
  * Streaming albums in the library (LMS's Online Music Library import of Qobuz / TIDAL favourites): how many, or why
- * none, in the server's own words (/api/library/online), so the web app and Mallard say the same; Import now asks LMS
- * to fetch the favourites again.
+ * none, in the server's own words (/api/library/online), so the web app and Mallard say the same. Importing them again
+ * is the rescan's "Only rescan online music library" (item 160: one way to rescan).
  */
 @Composable
 private fun OnlineLibraryBlock(client: () -> ServerClient?, info: (String) -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var lines by remember { mutableStateOf<List<Pair<String, Boolean>>?>(null) }
     LaunchedEffect(Unit) {
         val c = client() ?: return@LaunchedEffect
@@ -111,15 +113,7 @@ private fun OnlineLibraryBlock(client: () -> ServerClient?, info: (String) -> Un
             else (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { it.optString("say") to it.optBoolean("problem") }
     }
     Block {
-        SetupRow("Streaming albums in your library", Modifier, Modifier.clickable { info("LMS's Online Music Library integration copies the albums you've favourited in Qobuz or TIDAL into your library, where Mallard lists them beside your own files. Albums you only browse inside the Qobuz plugin aren't in the library. Import now asks LMS to fetch your favourites again.") }) {
-            SetupButton("Import now", false, Modifier.clickable {
-                val c = client() ?: return@clickable
-                scope.launch {
-                    val r = withContext(Dispatchers.IO) { runCatching { c.post("/api/lms/rescan", JSONObject().put("mode", "onlinelibrary"), 20_000) } }
-                    setupToast(context, r.fold({ "Importing your streaming favourites — they appear in the library once LMS has them" }, { Failure.said(it, "Couldn't start the import") }))
-                }
-            })
-        }
+        SetupRow("Streaming albums in your library", Modifier, Modifier.clickable { info(SettingsLists.ONLINE_INFO) }) {}
         for ((said, problem) in lines.orEmpty()) Text(said, Modifier.padding(top = 6.dp), color = if (problem) paletteColor(Palette.DANGER) else paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
         if (lines == null) SetupNote("…", Modifier)
         OnlineRescanRow(client)

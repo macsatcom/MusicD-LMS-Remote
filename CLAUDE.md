@@ -1816,7 +1816,9 @@ tags, no automatic releases, no cluttered history.
   apps: Qobuz, TIDAL, Smart Picks, Bookmarks, Tags (owner, 2 Dec: each a sheet over any screen), Listening History, Pitchfork, Playlists, Dynamic Playlists; then the rows shown
   ONLY WHEN NEEDED — Labels while its feature is on, Merged albums once an album is merged (`/api/settings/features`
   `merged`, asked as the web menu opens; Mallard's MenuKept, made stale by a merge) — and Apps (Mallard: Apps, Radio);
-  Rescan library (LMS's scan; the server rebuilds its own index when `lastScan` moves); Settings. Home, Random albums and
+  Settings. ONE RESCAN (owner, item 160): Settings → LMS server's, Lyrion's own four choices — the side menu's Rescan library
+  and Import now went; "Clear library and rescan everything" is `wipecache` (`rescan full` is only the everyday scan;
+  lib/onlinelib.js rescanCommand = Services.pm). Home, Random albums and
   Favourites left it (Home's rows and the bottom bar reach them: Home's Favourites row title opens Favourites); Import a
   playlist is the Playlists screen's TOP RIGHT (`#pl-import`; Mallard's PlaylistsScreen). Listening History is its
   plugin's page (stand-in, as Pitchfork's), its row shown only while LMS has the plugin. Local Music is ON HOLD.
