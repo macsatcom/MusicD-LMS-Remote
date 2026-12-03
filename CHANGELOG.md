@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Bookmarks and Tags are screens of their own, as the album screens are, each row with a small cover of its first four albums at the left; Rename and Delete stay beside each (plugin 1.6.20).
+- Fixed - On the web, a screen opened from the Library (such as Bookmarks or Smart Picks) no longer keeps the Library's Focus and Sort row at its top.
 - Changed - Away from home, the Mallard App plays your music as its own queue: skip, pause, seek, shuffle and repeat work at once, even with no signal, and what you played is counted in Lyrion when the signal is back. The queue is kept for next time.
 - Added - The Library's Focus has Types, as the Shelf does: Albums, EPs, Singles, Compilations, Live and the rest, chosen or left out, in both apps and in Dynamic Playlists (plugin 1.6.18).
 - Fixed - On a phone, the Focus sheet's "Save as Dynamic Playlist" button shows its whole label, on two lines, instead of being cut at both ends (plugin 1.6.19).

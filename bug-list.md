@@ -1562,6 +1562,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
     web Focus sheet's footer shares a phone's width three ways and `.action-btn` is one centred line that clips, so the
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
+153. **Bookmarks and Tags as screens, with covers** (owner, 3 Dec, with screenshots of both sheets in the Mallard App: "Show
+    them like album grid screens. Retain the layout in principle. Add a small album art cover … based on the first four
+    albums … placed on the far left of each"). Both are screens of their own now, as Playlists and the album walls are
+    (the serif heading, Back to where they were opened from), their rows as the sheets' were — "Bookmark this view",
+    each bookmark's name and view, each tag's name and count, Rename and Delete — with a 2 × 2 of the first four albums
+    the bookmark or tag opens on, asked of the Library wall itself (web marks-screen.js; Mallard MarksScreens.kt, core
+    Marks; lib/marksscreen.test.js and MarksTest hold one table). The side menu opens both; the Library's bookmark
+    button opens Bookmarks over the Library. An album's and a selection's Tags… stay sheets.
+    Found on the way: any wall opened from the Library (web) kept the Library's Focus and Sort row on screen and its
+    paging live — app.js enterFullWall lowered the Library's flag before calling exitLibraryWall, which only acts while
+    it is up. Swapped.
 143. **Away from home: the Mallard App owns its queue, step 2 of 3** (owner, 3 Dec; the plugin's half is item 142). Away,
     a play request (an album, a track or several, albums chosen on a wall, Random album, a playlist, a Smart Pick, a
     Qobuz or TIDAL album page) is no longer sent to Lyrion: the app asks the plugin what it means (/phone/list) and plays

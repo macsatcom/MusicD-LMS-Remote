@@ -53,7 +53,7 @@ use Plugins::MallardHelper::LyrionPlays;
 use Plugins::MallardHelper::OnlineRescan;
 use Plugins::MallardHelper::Later;
 
-use constant VERSION => '1.6.19';
+use constant VERSION => '1.6.20';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({

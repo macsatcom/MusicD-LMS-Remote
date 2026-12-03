@@ -718,11 +718,11 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // the top. Both wall flags are cleared here; a caller that owns one sets it
   // afterwards. Written once because three copies of it had already started to
   // disagree about which views they cleaned up.
-  function enterFullWall(title) {
+  window.__enterFullWall = (t) => enterFullWall(t); function enterFullWall(title) {   // window: Bookmarks' and Tags' screens (marks-screen.js, item 153)
     unplayedWallActive = false;
-    libraryWallActive = false;
+    exitLibraryWall();   // FIRST: it hides the Library's controls and stops its paging only while its flag is up (item 153)
     smartPicksActive = false;
-    exitLibraryWall();
+    libraryWallActive = false;
     exitAlbumSelectMode();
     if (window.__exitLabels) window.__exitLabels();
     if (window.__exitArtistView) window.__exitArtistView();
@@ -1259,7 +1259,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     else if (!homeView.classList.contains("hidden")) { homeLibraryStale = true; showHome(); }
     else loadRandom();
   };
-  window.__showLibraryWall = showLibraryWall; window.__libViewNow = () => currentLibViewSnapshot(); window.__openLibraryView = (v) => { applyViewToLibView(v); return showLibraryWall(); };   // the Library's bookmarks (bookmarks.js, item 82)
+  window.__showLibraryWall = showLibraryWall; window.__libViewNow = () => currentLibViewSnapshot(); window.__openLibraryView = (v) => { applyViewToLibView(v); return showLibraryWall(); }; window.__libFacetIds = LIB_FACET_IDS;   // the Library's bookmarks (bookmarks.js, item 82)
 
   async function loadLibFacets() {
     try {

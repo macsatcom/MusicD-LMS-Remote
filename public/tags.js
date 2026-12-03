@@ -3,8 +3,9 @@
  *   - an album's ⋯ menu → "Tags…": its tags ticked, every other tag to tick, and a field for a new one; each tick is
  *     saved at once (POST /api/tags/set);
  *   - a selection's Options menu → "Tags…": each tag with Add / Remove for every album chosen, and a new one;
- *   - the side menu's Tags row (under Smart Picks and Bookmarks): each tag and how many albums wear it — a tap opens the
- *     Library on that tag (its Focus group "Tags", so Dynamic Playlists and bookmarks can use it too); Rename, Delete.
+ *   - the side menu's Tags row (under Smart Picks and Bookmarks): the Tags SCREEN (item 153, marks-screen.js), each
+ *     tag with its first four albums' covers and how many albums wear it — a tap opens the Library on that tag (its
+ *     Focus group "Tags", so Dynamic Playlists and bookmarks can use it too); Rename, Delete.
  * The server keeps them (lib/tags.js; the plugin's ApiTags.pm); Mallard draws the same. app.js lends its sheet
  * (__openLibSheet), the Library (__openLibraryView) and the two menu hooks (__albumMenuExtras, __albumSelectExtras).
  * A file of its own: app.js only shrinks.
@@ -124,42 +125,44 @@
   window.__albumSelectExtras = (chosen) => (beforeSelect ? beforeSelect(chosen) : []).concat([{ label: "Tags…", onClick: () => selectionSheet(chosen) }]);
 
   // ---- every tag: the side menu's Tags row -----------------------------------------------------------------------------
-  function listSheet() {
-    if (!window.__openLibSheet) return;
-    window.__openLibSheet("Tags", (body, close) => {
-      const list = el("div", "bm-list");
-      body.appendChild(list);
-      async function draw() {
-        let all;
-        try { all = (await get("/api/tags")).tags || []; } catch (e) { list.textContent = "Couldn't read the tags: " + e.message; return; }
-        list.textContent = "";
-        if (!all.length) { list.appendChild(el("p", "bm-empty", "No tags yet. Tag an album from its ⋯ menu, or several at once from a selection's Options.")); return; }
-        for (const t of all) {
-          const row = el("div", "bm-row");
-          const go = el("button", "bm-open"); go.type = "button";
-          go.append(el("span", "bm-name", t.name), el("span", "bm-sub", albums(t.count)));
-          go.addEventListener("click", () => { close(); if (window.__openLibraryView) window.__openLibraryView({ sort: "album", dir: "asc", tag: [t.name] }); });
-          const ren = el("button", "bm-act", "Rename"); ren.type = "button";
-          ren.addEventListener("click", async () => {
-            const name = clean(window.prompt("Rename the tag “" + t.name + "”", t.name));
-            if (!name || name === t.name) return;
-            try { await post("/api/tags/rename", { from: t.name, to: name }); } catch (e) { toast(e.message, "error"); }
-            draw();
-          });
-          const del = el("button", "bm-act is-del", "Delete"); del.type = "button";
-          del.addEventListener("click", async () => {
-            if (!window.confirm("Delete the tag “" + t.name + "” from " + albums(t.count) + "? The albums stay where they are.")) return;
-            try { await post("/api/tags/delete", { name: t.name }); } catch (e) { toast(e.message, "error"); }
-            draw();
-          });
-          row.append(go, ren, del);
-          list.appendChild(row);
-        }
-      }
-      draw();
-    });
+  /** The Tags SCREEN (item 153: as the album walls are, each tag with its first four albums' covers): a tap opens the
+   *  Library on that tag; Rename (into another tag merges them) and Delete beside it. */
+  let shown = null;   // the list as last drawn: the screen comes back as it was, then is read again (item 56)
+  const tagView = (name) => ({ sort: "album", dir: "asc", tag: [name] });
+  function listScreen() {
+    const M = window.__marks;
+    const page = M && M.screen("Tags");
+    if (!page) return;
+    const list = el("div", "bm-list");
+    page.appendChild(list);
+    function paint(all) {
+      list.textContent = "";
+      if (!all.length) { list.appendChild(el("p", "bm-empty", "No tags yet. Tag an album from its ⋯ menu, or several at once from a selection's Options.")); return; }
+      for (const t of all) list.appendChild(M.row({ name: t.name, sub: albums(t.count), view: tagView(t.name),
+        onOpen: () => { if (window.__openLibraryView) window.__openLibraryView(tagView(t.name)); },
+        onRename: async () => {
+          const name = clean(window.prompt("Rename the tag “" + t.name + "”", t.name));
+          if (!name || name === t.name) return;
+          try { await post("/api/tags/rename", { from: t.name, to: name }); } catch (e) { toast(e.message, "error"); }
+          draw();
+        },
+        onDelete: async () => {
+          if (!window.confirm("Delete the tag “" + t.name + "” from " + albums(t.count) + "? The albums stay where they are.")) return;
+          try { await post("/api/tags/delete", { name: t.name }); } catch (e) { toast(e.message, "error"); }
+          draw();
+        } }));
+    }
+    async function draw() {
+      let all;
+      try { all = (await get("/api/tags")).tags || []; } catch (e) { if (!shown) list.textContent = "Couldn't read the tags: " + e.message; return; }
+      if (!page.isConnected) return;
+      if (shown && JSON.stringify(shown) === JSON.stringify(all) && list.childElementCount) return;
+      shown = all; paint(all);
+    }
+    if (shown) paint(shown);
+    draw();
   }
   const menuRow = document.getElementById("menu-item-tags");   // the side menu's Tags, under Bookmarks (owner)
-  if (menuRow) menuRow.addEventListener("click", listSheet);
-  window.__openTags = listSheet;
+  if (menuRow) menuRow.addEventListener("click", listScreen);
+  window.__openTags = listScreen;
 })();

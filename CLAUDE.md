@@ -614,7 +614,9 @@ tags, no automatic releases, no cluttered history.
   `keyFor(title, artist)`, a copy tagged as its MAIN; the Library's facet `tag` (every FACET_IDS list carries it), its kept
   views keyed by the tags' revision (server `tagsRev`, plugin `ApiTags::revision` in Api.pm `_kept`). Web `tags.js` (album
   ⋯ via `__albumMenuExtras`, a selection via app.js's `__albumSelectExtras`, the side menu's `menu-item-tags`); Mallard
-  `TagsSheet.kt` (`TagsAsk`, hosted once in NativeShell, with the menu's `BookmarksOver`), core `Tags.kt` (TagsTest = lib/tagsui.test.js).
+  `TagsSheet.kt` (`TagsAsk`, hosted once in NativeShell), core `Tags.kt` (TagsTest = lib/tagsui.test.js). THE LIST OF TAGS AND THE
+  BOOKMARKS ARE SCREENS (item 153): web `marks-screen.js` (the album grid via app.js's `__enterFullWall`), Mallard
+  `MarksScreens.kt` (CollectionRoute BOOKMARKS/TAGS); each row's 2 × 2 is its view's first four albums (core `Marks.path`, one table).
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.

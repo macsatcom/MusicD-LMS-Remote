@@ -190,8 +190,8 @@ internal fun menuTap(nav: NavHostController, what: String, context: android.cont
         "pitchfork" -> MenuStandIns.app(AppList.PITCHFORK_REVIEWS)?.let { overHome(nav, ShellRoute.appMenu(it.go, it.name, z)) } ?: overHome(nav, ShellRoute.pitchfork("", z))
         "picks" -> overHome(nav, ShellRoute.picks(z))
         "merges" -> overHome(nav, CollectionRoute.merges(z))
-        "tags" -> TagsAsk.list()
-        "bookmarks" -> TagsAsk.bookmarks.value = true
+        "tags" -> overHome(nav, CollectionRoute.tags(z))             // screens of their own (item 153)
+        "bookmarks" -> overHome(nav, CollectionRoute.bookmarks(z))
         "liveplaylists" -> overHome(nav, CollectionRoute.livePlaylists(z))
         "playlists" -> overHome(nav, CollectionRoute.playlists(z))
         "settings" -> overHome(nav, ShellRoute.settings())
