@@ -1425,3 +1425,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     as other groups are), a year chosen or left out as any chip; saved views and Dynamic Playlists keep it
     (lib/libraryview.js = Views.pm, liveplaylists FACET_IDS + keepYear, app.js, Mallard LibraryView). lib/focusyears.test.js
     runs the server and the plugin. Plugin 1.6.4.
+134. **Mallard App stops on an album grid** (owner, 3 Dec, 0.7.1-t625, Android 16, a crash log: "All crashed again",
+    IndexOutOfBoundsException "Index 0 out of bounds for length 0" in WallGrid's AlbumGrid). In dev: item 129's keys were
+    made once, in composition, from the albums as they were then; a lazy grid runs its item lambda again by itself when a
+    live list it reads changes (the Library hands over its own list), so the albums that had just arrived met the keys of
+    the empty list. AlbumGrid now reads its lists ONCE, inside the lazy lambda, from copies (core GridKeys.freeze: the
+    copies, their keys and each block's first place together). GridKeysTest.

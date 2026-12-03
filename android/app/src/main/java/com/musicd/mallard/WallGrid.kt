@@ -102,18 +102,17 @@ internal fun AlbumGrid(blocks: List<GridBlock>, prefs: WallPrefs, cols: Int, cov
                        grid: LazyGridState, list: LazyListState, onOpen: (Int) -> Unit, onLongPress: (Int) -> Unit, dl: (AlbumSummary) -> String? = { null },
                        foot: (@Composable () -> Unit)? = null, extra: GridExtra? = null, head: @Composable () -> Unit) {
     // Each album's place among all of them, for the list an album page steps through; its key unique even when a list
-    // names an album twice (item 129: two of the same key stop the app).
-    var at = 0
-    val keys = com.musicd.mallard.client.GridKeys.of(blocks.flatMap { b -> b.albums.map { it.offset } })
+    // names an album twice (item 129: two of the same key stop the app). Read INSIDE the lazy lambda, once, from copies:
+    // it runs again by itself when a live list changes, and keys made outside it met the new list (owner, 3 Dec, item 134).
     if (prefs.list) LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = WALL_PADDING) {
+        val f = com.musicd.mallard.client.GridKeys.freeze(blocks.map { it.albums }) { it.offset }
         // A column: a lazy item lays its children over each other, and an artist's picture lay over the heading (item 135).
         item { Column(Modifier.fillMaxWidth()) { head() } }
         for ((n, b) in blocks.withIndex()) {
             if (extra != null && extra.before == n) extraRows(extra, cols)
             if (b.title != null) item { BlockTitle(b.title) }
-            val from = at
-            items(b.albums.size, key = { i -> keys[from + i] }) { i -> val a = b.albums[i]; val p = from + i; AlbumRow(a, prefs, coverPx, client, a.offset in selected, { onLongPress(p) }, dl = dl(a)) { onOpen(p) } }
-            at += b.albums.size
+            val from = f.starts[n]; val albums = f.lists[n]
+            items(albums.size, key = { i -> f.keys[from + i] }) { i -> val a = albums[i]; val p = from + i; AlbumRow(a, prefs, coverPx, client, a.offset in selected, { onLongPress(p) }, dl = dl(a)) { onOpen(p) } }
         }
         if (extra != null && extra.before >= blocks.size) extraRows(extra, cols)
         if (!loaded) items(12) { SkeletonRow() }
@@ -122,13 +121,13 @@ internal fun AlbumGrid(blocks: List<GridBlock>, prefs: WallPrefs, cols: Int, cov
     }
     else LazyVerticalGrid(GridCells.Fixed(cols), Modifier.fillMaxSize(), state = grid, contentPadding = WALL_PADDING,
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val f = com.musicd.mallard.client.GridKeys.freeze(blocks.map { it.albums }) { it.offset }
         item(span = { GridItemSpan(maxLineSpan) }) { Column(Modifier.fillMaxWidth()) { head() } }
         for ((n, b) in blocks.withIndex()) {
             if (extra != null && extra.before == n) extraTiles(extra)
             if (b.title != null) item(span = { GridItemSpan(maxLineSpan) }) { BlockTitle(b.title) }
-            val from = at
-            items(b.albums.size, key = { i -> keys[from + i] }) { i -> val a = b.albums[i]; val p = from + i; AlbumTile(a, prefs, coverPx, client, a.offset in selected, { onLongPress(p) }, dl = dl(a)) { onOpen(p) } }
-            at += b.albums.size
+            val from = f.starts[n]; val albums = f.lists[n]
+            items(albums.size, key = { i -> f.keys[from + i] }) { i -> val a = albums[i]; val p = from + i; AlbumTile(a, prefs, coverPx, client, a.offset in selected, { onLongPress(p) }, dl = dl(a)) { onOpen(p) } }
         }
         if (extra != null && extra.before >= blocks.size) extraTiles(extra)
         if (!loaded) items(cols * 8) { SkeletonTile() }

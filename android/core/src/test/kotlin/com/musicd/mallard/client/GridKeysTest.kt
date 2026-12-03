@@ -22,4 +22,17 @@ class GridKeysTest {
     @Test fun `nothing, nothing`() {
         assertEquals(emptyList<Any>(), GridKeys.of(emptyList()))
     }
+
+    @Test fun `a grid reads its lists once, so a list that changes after can't outrun its keys`() {
+        val live = mutableListOf<Long>()
+        val other = mutableListOf(7L, 10276L)
+        val f = GridKeys.freeze(listOf(live, other)) { it }
+        live.addAll(listOf(1L, 2L, 3L)); other.clear()      // the screen's lists change after the grid read them
+        assertEquals(listOf(emptyList(), listOf(7L, 10276L)), f.lists)
+        assertEquals(listOf<Any>(7L, 10276L), f.keys)
+        assertEquals(listOf(0, 0), f.starts)
+        val g = GridKeys.freeze(listOf(listOf(4L, 4L), listOf(9L, 4L))) { it }
+        assertEquals(listOf<Any>(4L, "4#1", 9L, "4#2"), g.keys)
+        assertEquals(listOf(0, 2), g.starts)
+    }
 }

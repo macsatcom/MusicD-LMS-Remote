@@ -15,4 +15,20 @@ object GridKeys {
             if (n == 0) o else "$o#$n"
         }
     }
+
+    /**
+     * One reading of a grid's lists (owner, 3 Dec: "Index 0 out of bounds for length 0" in AlbumGrid): a screen may hand
+     * the grid a LIVE list, which a lazy grid's item lambda reads again whenever it changes, without a new composition.
+     * Keys built in composition from the list as it was then met the list as it is now. Every list is copied here, and
+     * the keys and each list's first place are made from those copies, so they always agree.
+     */
+    class Frozen<T>(val lists: List<List<T>>, val keys: List<Any>, val starts: List<Int>)
+
+    fun <T> freeze(lists: List<List<T>>, key: (T) -> Any): Frozen<T> {
+        val copies = lists.map { it.toList() }
+        val starts = ArrayList<Int>(copies.size)
+        var at = 0
+        for (l in copies) { starts.add(at); at += l.size }
+        return Frozen(copies, of(copies.flatMap { l -> l.map(key) }), starts)
+    }
 }
