@@ -7,7 +7,7 @@
 [Website & docs](https://meltface-80.github.io/MusicD-LMS-Remote/) ·
 [Install](https://meltface-80.github.io/MusicD-LMS-Remote/install.html) ·
 [Downloads](https://meltface-80.github.io/MusicD-LMS-Remote/downloads.html) ·
-[What's new in v1.6.33](https://meltface-80.github.io/MusicD-LMS-Remote/whats-new.html)
+[What's new in v1.6.34](https://meltface-80.github.io/MusicD-LMS-Remote/whats-new.html)
 
 <a href="https://buymeacoffee.com/musicd_projects"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
 

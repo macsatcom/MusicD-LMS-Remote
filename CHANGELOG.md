@@ -5,10 +5,17 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
-## Unreleased
+## v1.6.34
 
-- Fixed - Moving what plays to another room moves it again: the new room plays on from the same track (plugin 1.6.34).
-- Changed - The plugin's GitHub release is titled "Mallard plugin v…" and the app's "Mallard app v…".
+Mallard plugin **v1.6.34**
+
+Mallard app **v0.7.1** (unchanged)
+
+Update the plugin from Settings → System (or Lyrion's plugin list).
+
+### What's fixed
+
+- Moving what plays to another room works again: the new room plays on from the same track and place, and the old room stops.
 
 ## v1.6.33
 
