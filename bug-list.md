@@ -1562,6 +1562,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
     web Focus sheet's footer shares a phone's width three ways and `.action-btn` is one centred line that clips, so the
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
+144. **Away from home: the list goes with the phone, step 3 of 3, first half** (owner, 3 Dec; items 142 and 143). Leaving
+    home while the room kept for home plays, the phone takes that room's queue and plays on from the same track and place
+    on its own list, and the room is paused once the phone holds it. Coming home while the phone's own list plays, that
+    room takes the list over at the same track and place, and the phone stops. Plugin: ApiPhoneHand.pm (POST /phone/take,
+    /phone/taken, /phone/give), PhoneLists.pm fromQueue/toQueue/streamUrl (phonehand.t). App: core Handover.kt
+    (HandoverTest), HomeAway.kt, called by Away. Guards: only on leaving home (the phone was on the home Wi-Fi in the last
+    10 minutes, never when the app is opened already away); a room playing something else when the phone comes home is
+    left to it (someone at home is listening); This phone as the home room hands nothing over; a radio or an app's stream
+    playing stays in the room. A track Lyrion can't name is left out of the hand-over. Found on the way: coming home after
+    a failed hello left the phone's own list playing. Still to do (item 162): removing the relay.
+
 161. **An Artists button in the bottom bar** (owner, 3 Dec: "add an artist button to the bottom bar between library and
     search and if shelf is enabled it would be between library and shelf … the artist button will open up all artists").
     Both apps: Artists after Library (before the Shelf while it is on, else before Search), opening every artist.

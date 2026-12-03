@@ -13,6 +13,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MediaSource
 import com.musicd.mallard.client.AheadTrack
 import com.musicd.mallard.client.GainMode
+import com.musicd.mallard.client.Handover
 import com.musicd.mallard.client.OwnPlay
 import com.musicd.mallard.client.OwnPlayer
 import com.musicd.mallard.client.PhoneGain
@@ -59,6 +60,8 @@ internal object OwnList : OwnPlayer {
     private var ticks = 0
     @Volatile private var gain = GainMode()
     @Volatile private var pending: Pair<PhoneList, String>? = null
+    /** A room's list taken on going away (item 144): where in it to start, and the room to pause once the phone holds it. */
+    @Volatile private var handed: Pair<Handover.Taken, String>? = null
 
     private class Saved(val items: List<PhoneItem>, val index: Int, val ms: Long, val repeat: Int, val shuffle: Int, val gain: GainMode)
     @Volatile private var saved: Saved? = null
@@ -142,7 +145,7 @@ internal object OwnList : OwnPlayer {
     override fun seek(zoneId: String, seconds: Double): Boolean = act(zoneId) { p -> p.seekTo((seconds * 1000).toLong()) }
 
     override fun settings(zoneId: String, shuffle: Int?, repeat: Int?): Boolean = act(zoneId) { p ->
-        repeat?.let { p.repeatMode = when (it) { 1 -> Player.REPEAT_MODE_ONE; 2 -> Player.REPEAT_MODE_ALL; else -> Player.REPEAT_MODE_OFF } }
+        repeat?.let { p.repeatMode = repeatMode(it) }
         if (shuffle != null && shuffle != this.shuffle) { this.shuffle = shuffle; reorder(p) }
         gains(); save()
     }
@@ -162,6 +165,23 @@ internal object OwnList : OwnPlayer {
         return onMain { val p = player; if (p != null && active) { block(p); RoomPoke.poke(); true } else false } == true
     }
 
+    // ---- home and away (item 144, HomeAway.kt) --------------------------------------------------------------------
+
+    /** A room's list [t] played on this phone, from its track and place; [room] paused once the phone holds it ([begin]). */
+    fun take(c: Context, t: Handover.Taken, room: String): Boolean {
+        handed = t to room
+        pending = t.list to "play_now"
+        if (PhoneStreamService.playOwn(c)) return true
+        pending = null; handed = null
+        return false
+    }
+
+    /** What the phone's own list plays now (its tracks, the one playing, how far in), or null when it isn't playing. */
+    fun playingNow(): Triple<List<PhoneItem>, Int, Long>? = onMain {
+        val p = player
+        if (p != null && active && (p.isPlaying || p.playWhenReady)) Triple(items(p), p.currentMediaItemIndex, p.currentPosition) else null
+    }
+
     // ---- the player's side (main thread) -------------------------------------------------------------------------
 
     /** The list asked for ([play]) on the player: in place of what plays, next, or at the end. */
@@ -170,6 +190,9 @@ internal object OwnList : OwnPlayer {
         val f = sources ?: return
         val (list, kind) = pending ?: return
         pending = null
+        val hand = handed?.takeIf { it.first.list === list }
+        handed = null
+        if (hand != null) shuffle = 0   // in the room's own play order, shuffled already if it was
         val place = OwnPlay.place(kind, active && p.mediaItemCount > 0)
         var items = list.items
         var start = list.start
@@ -181,11 +204,18 @@ internal object OwnList : OwnPlayer {
         pauseLyrion(c)
         val srcs = items.map { f.createMediaSource(mediaItem(c, it)) }
         when (place) {
-            OwnPlay.Place.REPLACE -> { p.setMediaSources(srcs, start, 0); p.prepare(); p.play(); counted = false }
+            OwnPlay.Place.REPLACE -> {
+                p.setMediaSources(srcs, start, hand?.first?.ms ?: 0)
+                hand?.let { p.repeatMode = repeatMode(it.first.repeat) }
+                p.prepare(); p.play(); counted = false
+            }
             OwnPlay.Place.NEXT -> p.addMediaSources((p.currentMediaItemIndex + 1).coerceAtMost(p.mediaItemCount), srcs)
             OwnPlay.Place.END -> p.addMediaSources(srcs)
         }
         started(p)
+        // the phone holds the room's list now: the room paused (item 144)
+        hand?.let { (_, room) -> Store.client(c)?.let { client -> io.execute { runCatching { client.post(Handover.TAKEN, Handover.ask(Store.deviceId(c), room)) }
+            .onSuccess { AppLog.line("AWAY", "the room's list plays on this phone; the room paused") }.onFailure { AppLog.line("AWAY", "the room wasn't paused: ${it.message}") } } } }
     }
 
     /** The list kept from last time on the player, at its place; played at once when [play]. */
@@ -196,7 +226,7 @@ internal object OwnList : OwnPlayer {
         byId.clear(); gain = s.gain; shuffle = s.shuffle; counted = false
         pauseLyrion(c)
         p.setMediaSources(s.items.map { f.createMediaSource(mediaItem(c, it)) }, s.index.coerceIn(0, s.items.size - 1), s.ms.coerceAtLeast(0))
-        p.repeatMode = when (s.repeat) { 1 -> Player.REPEAT_MODE_ONE; 2 -> Player.REPEAT_MODE_ALL; else -> Player.REPEAT_MODE_OFF }
+        p.repeatMode = repeatMode(s.repeat)
         p.prepare()
         if (play) p.play()
         started(p)
@@ -226,6 +256,7 @@ internal object OwnList : OwnPlayer {
     }
 
     private fun items(p: Player): List<PhoneItem> = (0 until p.mediaItemCount).mapNotNull { byId[p.getMediaItemAt(it).mediaId] }
+    private fun repeatMode(r: Int) = when (r) { 1 -> Player.REPEAT_MODE_ONE; 2 -> Player.REPEAT_MODE_ALL; else -> Player.REPEAT_MODE_OFF }
     private fun repeatOf(p: Player) = when (p.repeatMode) { Player.REPEAT_MODE_ONE -> 1; Player.REPEAT_MODE_ALL -> 2; else -> 0 }
     /** Nothing of Lyrion's on the player (the relay holds no tracks). */
     private fun idle(): Boolean = !active && (player?.mediaItemCount ?: 0) == 0

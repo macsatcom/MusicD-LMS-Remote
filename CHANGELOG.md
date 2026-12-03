@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Away from home, the music goes with the phone: leaving home while your room plays, the phone plays on from the same track and place, and the room pauses; coming home while the phone plays its own list, the room takes it over at the same place and the phone stops. A room playing something else when you get home is left to it (plugin 1.6.29).
 - Added - Tags from your music files: the plugin reads ROONALBUMTAG and STYLE (album) and ROONTRACKTAG, MOOD, GROUPING and TAGS (track), plus any field you add, and tags the album or track with each value (several split at ";"). Read only; nothing is written to your files. A tag from a file shows ticked and fixed in Tags…, and follows the file after Lyrion's next scan. Settings → LMS server → Tags from your music files (plugin 1.6.28).
 - Added - Tags on artists and tracks, as Roon has them: an artist's page ⋯ → Tag this artist…, a track's Tags… on the album page, and Tags… for chosen tracks. A tag opens its own page with Albums, Artists and Tracks; a track there plays the tag's tracks from that one, with Play all and Add all to queue (plugin 1.6.27).
 - Added - Artists in the bottom bar, after Library (before the Shelf when it is on): every artist in your library, as round pictures with how many albums each has, A–Z, most albums or random, with a find box; a tap opens the artist's page (plugin 1.6.26).

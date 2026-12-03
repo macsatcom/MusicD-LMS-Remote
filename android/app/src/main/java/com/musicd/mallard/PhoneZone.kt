@@ -96,7 +96,9 @@ internal object PhoneZone {
     }
 
     fun goHome(c: Context, homeClient: com.musicd.mallard.client.ServerClient?) {
-        val p = id ?: return
+        val p = id
+        // the phone's own list stops too, even when Lyrion never started this phone's player (its hello failed)
+        if (p == null) { if (LocalNow.on && LocalNow.away) { PhoneStreamService.stop(c); AppLog.line("AWAY", "home: the phone's own list stopped") }; return }
         id = null
         PhoneStreamService.stop(c)
         NativeShell.awayZone(null)

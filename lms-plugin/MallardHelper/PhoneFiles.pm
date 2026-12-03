@@ -57,6 +57,8 @@ sub streamOf {
 sub isStreamId { (shift // '') =~ /^(?:qobuz|tidal)-\d+$/ ? 1 : 0 }
 # Whether streaming track [id] was seen in a phone's queue (only those can be fetched).
 sub known { my $id = shift // ''; isStreamId($id) && $known{$id} ? 1 : 0 }
+# Its Lyrion address, when seen (item 144: the phone's list handed to a room).
+sub knownUrl { my $id = shift // ''; isStreamId($id) && $known{$id} ? $known{$id}{url} : undef }
 # A row that is a library FILE: its id, else undef (lib/phonefiles.js own).
 sub own {
 	my $row = shift;

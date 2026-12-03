@@ -9,6 +9,9 @@ package Plugins::MallardHelper::PhoneLists;
 #   serviceItems($album, $tracks) a Qobuz/TIDAL album's tracks (ById.pm `mallard album`) as the phone plays them
 #   gainMode($clientPrefs)        the phone's player's levelling ({ mode, local, remote }), Lyrion's player prefs
 #   addPlays($rows, $plays, $now) the play log with the phone's plays added: (new rows, how many were new, the new plays)
+#   fromQueue($rows, $cur, $make) a room's queue as the phone's own list, from the playing track (item 144): (items, start)
+#   toQueue($ids, $index, $urlOf) the phone's own list as Lyrion's addresses for a room (item 144): (urls, start)
+#   streamUrl($id, $known, $ext)  a streaming track's Lyrion address: the one seen, else made from its id
 # An item is { id, title, artist, album, duration, tracknum, disc, image_key, offset, gain }: id a library file's own
 # (numeric) or "qobuz-<n>"/"tidal-<n>" (PhoneFiles.pm streamOf); gain the ReplayGain facts Lyrion would read for it
 # ({ track, track_peak, album, album_peak, remote }), from which the phone works out the dB as Lyrion does
@@ -93,6 +96,46 @@ sub addPlays {
 		push @new, { ts => $ts, id => $p->{id} };
 	}
 	return ($all, $added, \@new);
+}
+
+# THE LIST GOES WITH THE PHONE (owner, 3 Dec, item 144). Going away, the home room's queue becomes the phone's own list:
+# [rows] Lyrion's status rows (each with its 'playlist index'), [cur] the playing place, [make] a row as an item or undef
+# (a radio, an app's stream: nothing the phone can fetch). (items, start), or () when the playing track itself can't be
+# played on the phone — then nothing is handed over.
+sub fromQueue {
+	my ($rows, $cur, $make) = @_;
+	my (@items, $start);
+	for my $r (grep { ref $_ eq 'HASH' } @{ ref $rows eq 'ARRAY' ? $rows : [] }) {
+		my $it = $make->($r);
+		if (defined $r->{'playlist index'} && "$r->{'playlist index'}" eq "$cur") { return () unless $it; $start = 0 + @items }
+		push @items, $it if $it;
+	}
+	return defined $start ? (\@items, $start) : ();
+}
+
+# Coming home, the phone's own list goes to the room: each id as Lyrion's address ([urlOf]: undef for one it can't name),
+# and where track [index] is among those named. (urls, start), or () when the track playing can't be named.
+sub toQueue {
+	my ($ids, $index, $urlOf) = @_;
+	my (@urls, $start);
+	my $k = 0;
+	for my $id (@{ ref $ids eq 'ARRAY' ? $ids : [] }) {
+		my $u = $urlOf->(_s($id));
+		if ($k++ == $index) { return () unless defined $u; $start = 0 + @urls }
+		push @urls, $u if defined $u;
+	}
+	return defined $start ? (\@urls, $start) : ();
+}
+
+# A streaming track's Lyrion address: the one seen in a list ([known]), else made from its id as the service's plugin
+# names its tracks ([ext]: { qobuz => 'flac'|'mp3', tidal => 'flc'|'m4a' }); undef for any other id.
+sub streamUrl {
+	my ($id, $known, $ext) = @_;
+	return $known if defined $known && length $known;
+	$ext = {} unless ref $ext eq 'HASH';
+	return 'qobuz://' . $1 . '.' . ($ext->{qobuz} || 'flac') if ($id // '') =~ /^qobuz-(\d+)$/;
+	return 'tidal://' . $1 . '.' . ($ext->{tidal} || 'flc') if ($id // '') =~ /^tidal-(\d+)$/;
+	return undef;
 }
 
 1;
