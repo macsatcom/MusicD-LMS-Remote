@@ -133,7 +133,7 @@ internal fun ArtistsScreen(prefs: WallPrefs, zoneId: String, client: () -> Serve
 
 /** An act's tile: their picture in a circle (their own, else their first album's cover), their name, how many albums. */
 @Composable
-private fun ArtistTile(modifier: Modifier, a: Artist, prefs: WallPrefs, client: () -> ServerClient?) {
+internal fun ArtistTile(modifier: Modifier, a: Artist, prefs: WallPrefs, client: () -> ServerClient?) {
     val title = (12 * prefs.text).sp; val titleLine = (15 * prefs.text).sp
     val sub = (10.5 * prefs.text).sp; val subLine = (13.65 * prefs.text).sp
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

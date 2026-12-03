@@ -50,7 +50,7 @@ class OwnQueueTest {
     }
 
     @Test fun `which requests the phone takes, and where their tracks go`() {
-        assertTrue(OwnPlay.takes("/api/play")); assertTrue(OwnPlay.takes("/api/shortcut/play-random?zone=This%20phone")); assertTrue(OwnPlay.takes("/api/streaming/play"))
+        assertTrue(OwnPlay.takes("/api/play")); assertTrue(OwnPlay.takes("/api/shortcut/play-random?zone=This%20phone")); assertTrue(OwnPlay.takes("/api/streaming/play")); assertTrue(OwnPlay.takes("/api/tags/play"))
         assertFalse(OwnPlay.takes("/api/qobuz/play")); assertFalse(OwnPlay.takes("/api/apps/act")); assertFalse(OwnPlay.takes("/api/control"))
         assertEquals(OwnPlay.Place.REPLACE, OwnPlay.place("play_now", true))
         assertEquals(OwnPlay.Place.REPLACE, OwnPlay.place("shuffle", true))

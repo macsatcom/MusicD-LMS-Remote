@@ -32,8 +32,12 @@ import com.musicd.mallard.client.ServerClient
 import com.musicd.mallard.client.Tag
 import com.musicd.mallard.client.Tags
 import com.musicd.mallard.client.albumTags
+import com.musicd.mallard.client.artistTags
+import com.musicd.mallard.client.setArtistTags
 import com.musicd.mallard.client.setTags
+import com.musicd.mallard.client.setTrackTags
 import com.musicd.mallard.client.tags
+import com.musicd.mallard.client.trackTags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,18 +48,24 @@ import kotlinx.coroutines.withContext
  *  - an album's (its ⋯ → Tags…): its tags ticked, every other tag to tick, "+ New tag…"; each tick saved at once;
  *  - a selection's (its menu → Tags…): each tag with Add / Remove for every album chosen, "+ New tag…";
  *  - a page's (an album grid's ⋯ with nothing chosen, item 155; PageMenu): the same for every album on it — on the
- *    Library, every album its view shows, loaded or not (the server reads the view).
+ *    Library, every album its view shows, loaded or not (the server reads the view);
+ *  - an artist's (their page's ⋯ → Tag this artist…), a track's (its row's Tags…) and chosen tracks' (their menu → Tags…),
+ *    item 156, Roon's: tags on artists and tracks as well.
  * The list of every tag is a screen of its own (the side menu's Tags; MarksScreens.kt, item 153).
  * The server keeps them (/api/tags); core Tags says what the page says.
  */
 internal object TagsAsk {
-    /** [kind] "album" (its ⋯), "selection" or "page"; [offsets] the albums asked about, or a Library [view] ([count] albums);
-     *  [title]/[artist] the album's. */
+    /** [kind] "album" (its ⋯), "selection", "page", "artist", "track" or "tracks"; [offsets] the albums asked about, or a
+     *  Library [view] ([count] albums); [title]/[artist] the album's (an artist's: the name; a track's: it and its album);
+     *  [places] the tracks' places on the album [offsets] names. */
     class Ask(val kind: String, val offsets: List<Long>, val title: String = "", val artist: String = "",
-              val view: org.json.JSONObject? = null, val count: Int = offsets.size)
+              val view: org.json.JSONObject? = null, val count: Int = offsets.size, val places: List<Int> = emptyList())
     val ask = mutableStateOf<Ask?>(null)
     fun album(offset: Long, title: String, artist: String) { ask.value = Ask("album", listOf(offset), title, artist) }
     fun selection(offsets: List<Long>) { if (offsets.isNotEmpty()) ask.value = Ask("selection", offsets) }
+    fun artist(name: String) { if (name.isNotBlank()) ask.value = Ask("artist", emptyList(), name, "Artist") }
+    fun track(offset: Long, place: Int, title: String, album: String) { ask.value = Ask("track", listOf(offset), title, album, places = listOf(place)) }
+    fun tracks(offset: Long, places: List<Int>) { if (places.isNotEmpty()) ask.value = Ask("tracks", listOf(offset), places = places.sorted(), count = places.size) }
     fun page(p: com.musicd.mallard.client.Page) { if (p.view != null || !p.offsets.isNullOrEmpty()) ask.value = Ask("page", p.offsets ?: emptyList(), view = p.view, count = p.count) }
 }
 
@@ -65,8 +75,8 @@ internal fun TagsOver(client: () -> ServerClient?) {
     val a = TagsAsk.ask.value ?: return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val one = a.kind == "album"
-    val many = a.kind == "selection" || a.kind == "page"
+    val one = a.kind == "album" || a.kind == "artist" || a.kind == "track"
+    val many = a.kind == "selection" || a.kind == "page" || a.kind == "tracks"
     var mine by remember(a) { mutableStateOf<Set<String>>(emptySet()) }
     var all by remember(a) { mutableStateOf<List<Tag>?>(null) }
     var failed by remember(a) { mutableStateOf<String?>(null) }
@@ -77,7 +87,14 @@ internal fun TagsOver(client: () -> ServerClient?) {
     LaunchedEffect(a, asks) {
         val c = client() ?: return@LaunchedEffect
         withContext(Dispatchers.IO) {
-            runCatching { if (one) c.albumTags(a.offsets[0]).let { it.mine to it.all } else emptyList<String>() to c.tags() }
+            runCatching {
+                when (a.kind) {
+                    "album" -> c.albumTags(a.offsets[0]).let { it.mine to it.all }
+                    "artist" -> c.artistTags(a.title).let { it.mine to it.all }
+                    "track" -> c.trackTags(a.offsets[0], a.places[0]).let { it.mine to it.all }
+                    else -> emptyList<String>() to c.tags()
+                }
+            }
         }.fold({ (m, l) -> mine = m.map { it.lowercase() }.toSet(); all = Tags.keep(seen, l); failed = null },
             { failed = Failure.said(it, "no answer") })
     }
@@ -85,8 +102,13 @@ internal fun TagsOver(client: () -> ServerClient?) {
         val c = client() ?: return
         scope.launch {
             // How many the server tagged (a page's view is counted there): what it says.
-            withContext(Dispatchers.IO) { runCatching { c.setTags(a.offsets, add, remove, a.view) } }.fold({ j ->
-                if (many) setupToast(context, (if (add.isNotEmpty()) "Tagged " else "Untagged ") + Tags.albums(j.optInt("count", a.count)) + " “$name”"); asks++
+            withContext(Dispatchers.IO) { runCatching { when (a.kind) {
+                "artist" -> c.setArtistTags(a.title, add, remove)
+                "track", "tracks" -> c.setTrackTags(a.offsets[0], a.places, add, remove)
+                else -> c.setTags(a.offsets, add, remove, a.view)
+            } } }.fold({ j ->
+                val n = j.optInt("count", a.count)
+                if (many) setupToast(context, (if (add.isNotEmpty()) "Tagged " else "Untagged ") + (if (a.kind == "tracks") Tags.tracks(n) else Tags.albums(n)) + " “$name”"); asks++
             }, { setupToast(context, Failure.said(it, "Couldn't reach the server")) })
         }
     }
@@ -98,7 +120,7 @@ internal fun TagsOver(client: () -> ServerClient?) {
             Text(a.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.W600)
             if (a.artist.isNotEmpty()) Text(a.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp, lineHeight = 17.sp)
         }
-        if (many) Text(if (a.kind == "page") Tags.forPage(a.count) else Tags.forChosen(a.offsets.size), Modifier.padding(start = 4.dp, bottom = 10.dp), color = paletteColor(Palette.TEXT_DIM), fontSize = 13.sp, lineHeight = 18.sp)
+        if (many) Text(when (a.kind) { "page" -> Tags.forPage(a.count); "tracks" -> Tags.forTracks(a.places.size); else -> Tags.forChosen(a.offsets.size) }, Modifier.padding(start = 4.dp, bottom = 10.dp), color = paletteColor(Palette.TEXT_DIM), fontSize = 13.sp, lineHeight = 18.sp)
         if (one || many) {
             Text("+  " + Tags.NEW + "…", Modifier.fillMaxWidth().clickable { naming = true }.padding(horizontal = 4.dp, vertical = 12.dp),
                 color = MaterialTheme.colorScheme.secondary, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.W600)
@@ -108,7 +130,7 @@ internal fun TagsOver(client: () -> ServerClient?) {
         when {
             failed != null && got == null -> Text("Couldn't read the tags: $failed", Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             got == null -> {}
-            got.isEmpty() -> Text(if (one) Tags.EMPTY_ALBUM else Tags.EMPTY_SELECTION, Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
+            got.isEmpty() -> Text(when (a.kind) { "album" -> Tags.EMPTY_ALBUM; "artist" -> Tags.EMPTY_ARTIST; "track" -> Tags.EMPTY_TRACK; else -> Tags.EMPTY_SELECTION }, Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
             else -> got.forEach { t ->
                 val on = t.name.lowercase() in mine
@@ -119,7 +141,7 @@ internal fun TagsOver(client: () -> ServerClient?) {
                     Column(Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(t.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.W600)
-                        Text(Tags.albums(t.count), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp, lineHeight = 17.sp)
+                        Text(Tags.counts(t), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp, lineHeight = 17.sp)
                     }
                     if (many) { SmallPill("Add", MaterialTheme.colorScheme.onSurfaceVariant) { change(listOf(t.name), emptyList(), t.name) }; SmallPill("Remove", MaterialTheme.colorScheme.onSurfaceVariant) { change(emptyList(), listOf(t.name), t.name) } }
                 }

@@ -236,7 +236,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 val v = room.view
                 val playingId = if (v != null && v.album == a.album.title) a.tracks.indexOfFirst { it.title == v.title }.takeIf { it >= 0 }?.toLong() else null
                 val onPick = { i: Int -> val p = picks; picks = if (p == null) listOf(i) else if (i in p) (p - i).ifEmpty { null } else p + i }
-                val onPlay = { i: Int, kind: String, said: String -> play("$said: ${a.tracks[i].title}") { it.playTrack(offset, i, zone, kind) } }
+                val onPlay = { i: Int, kind: String, said: String -> if (kind == "tags") { if (offset >= 0) TagsAsk.track(offset, i, a.tracks[i].title, a.album.title) } else play("$said: ${a.tracks[i].title}") { it.playTrack(offset, i, zone, kind) } }
                 // a classical album: its works (item 131), each played whole in the album's order
                 val works = AlbumWorks.lines(a)
                 if (works != null) albumWorks(a, works, playingId, room.view?.playing == true, picks, onPick, onPlay, { ts, kind, said -> play(said) { it.playTracks(offset, ts, zone, kind) } }, head, only)
@@ -317,6 +317,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 val al = album
                 if (p != null && al != null) SelectMenu(p, onAct = { act ->
                     if (act == "clear") picks = null
+                    else if (act == "tags") { if (al.album.offset >= 0) TagsAsk.tracks(al.album.offset, p) }
                     else if (act == "playlist") PlaylistAdd.open(com.musicd.mallard.client.PlaylistAdds.tracks(al.album.offset, p.sorted()), com.musicd.mallard.client.PlaylistAdds.describeTracks(p.size)) { picks = null }
                     else {
                         val c = client()

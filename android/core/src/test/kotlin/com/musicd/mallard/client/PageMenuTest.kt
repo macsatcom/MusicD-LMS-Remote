@@ -27,6 +27,15 @@ class PageMenuTest {
         assertEquals("a view that matches nothing offers nothing", emptyList<String>(), PageMenu.of(0, "genre=Polka", emptyList())!!.rows)
     }
 
+    @Test fun anArtistsPageAddsTagThisArtist() {
+        val p = PageMenu.of(null, null, listOf(4L, 5L), " Low ")!!
+        assertEquals(listOf("play", "queue", "tags", "artist", "select"), p.rows); assertEquals("Low", p.artist); assertEquals(2, p.count)
+        val none = PageMenu.of(null, null, emptyList(), "Low")!!
+        assertEquals(0, none.count); assertEquals(listOf("artist"), none.rows); assertNull(none.offsets)
+        assertEquals("no artist, no row", listOf("play", "queue", "tags", "select"), PageMenu.of(null, null, listOf(1L), "")!!.rows)
+        assertEquals("Tag this artist…", PageMenu.LABELS["artist"])
+    }
+
     @Test fun aViewNamedToTheServer() {
         assertEquals("{}", PageMenu.viewOf("").toString())
         val v = PageMenu.viewOf("prefix=be&seed=42&decade=1990")

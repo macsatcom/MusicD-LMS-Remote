@@ -19,3 +19,22 @@
 .marks-art img { width: 100%; height: 100%; object-fit: cover; display: block; min-width: 0; min-height: 0; }
 .marks-art.is-one img { grid-column: 1 / -1; grid-row: 1 / -1; }
 .marks-row .bm-open { padding-left: 0; }
+
+/* A tag's page (tag-page.js, item 156): Albums | Artists | Tracks as tabs, the albums and artists as the grid's own
+   tiles, the tracks as rows with their cover. Tokens only. */
+.marks-page.tp-page { max-width: none; }
+.tp-tabs { display: flex; gap: 8px; margin: 2px 0 12px; flex-wrap: wrap; }
+.tp-tab { display: inline-flex; gap: 6px; align-items: baseline; padding: 7px 14px; border-radius: 18px; border: 1px solid var(--border);
+  background: none; color: var(--text-dim); font: inherit; font-size: 14px; cursor: pointer; }
+.tp-tab.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.tp-count { font-size: 12px; opacity: .8; }
+.tp-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.tp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px 14px; }
+.tp-tracks { list-style: none; margin: 0; padding: 0; max-width: 760px; }
+.tp-track { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); cursor: pointer; min-width: 0; }
+.tp-art { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 6px; overflow: hidden; background: var(--bg-elev-2); }
+.tp-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tp-words { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tp-title { font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-sub { font-size: 13px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-len { flex: 0 0 auto; font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }

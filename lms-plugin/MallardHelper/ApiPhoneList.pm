@@ -15,6 +15,7 @@ package Plugins::MallardHelper::ApiPhoneList;
 use strict;
 use Time::HiRes ();
 use Plugins::MallardHelper::Album;
+use Plugins::MallardHelper::ApiTags;
 use Plugins::MallardHelper::ApiStreamingLib;
 use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::Index;
@@ -139,6 +140,11 @@ sub _list {
 			my @picked = grep { defined } map { defined $_ ? $tracks->[$_] : undef } @want;
 			return $fail->(409, 'Those tracks are no longer in this album (library changed?)') unless @picked;
 			return $send->(_items(\@picked, $r));
+		}
+		if ($path eq '/api/tags/play') {   # a tag's tracks (item 156), album after album
+			my $pick = Plugins::MallardHelper::ApiTags::picked($ix, $b);
+			return $fail->(409, 'None of those tracks is in the library now') unless @$pick;
+			return $send->([ map { @{ _items([ $_->{_t} ], $_->{_rec}) } } @$pick ]);
 		}
 		if ($path eq '/api/play-multi') {
 			my @items = map { my $r = $rec->($_); $r ? @{ _items(Plugins::MallardHelper::Album::tracksFor($r), $r) } : () } @{ ref $b->{offsets} eq 'ARRAY' ? $b->{offsets} : [] };

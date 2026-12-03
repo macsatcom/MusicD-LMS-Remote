@@ -1598,8 +1598,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
     Plugin reads both from the files (Lyrion keeps no such tags; read only, never written back), several values split
     by ";", and the album or track wears them as Mallard tags, following the files on each scan.
 156. **Tags on tracks and artists** (owner, 3 Dec: "following the principles of Roon for Tags"). Roon tags albums,
-    artists and tracks; a tag's page shows each. Mallard tags albums only: artists (their page's ⋯) and tracks (an album's
-    track rows and a selection of them) to follow, and a tag's page with Albums, Artists and Tracks.
+    artists and tracks; a tag's page shows each. Both apps now tag an ARTIST (their page's ⋯ → Tag this artist…), a TRACK
+    (its row's Tags… on the album page) and CHOSEN TRACKS (their menu → Tags…), and the Tags screen opens a tag's PAGE:
+    Albums | Artists | Tracks (only the kinds it is on), the albums as the wall's tiles with Open in the Library, the
+    artists as round pictures, the tracks as rows with their cover — a tap plays the tag's tracks from that one, Play all
+    and Add all to queue above them. The tags document gains `artists` (keyed by search.artistKey: P!nk is Pink) and
+    `tracks` (album key + the title, a repeat numbered), one spelling across the three kinds; a track keeps its tag across a
+    rescan as an album does. /api/tags/artist, /tracks, /page, POST /play, /set { artists | tracks } (lib/tag-routes.js =
+    ApiTags.pm; away, the phone's own list takes /api/tags/play, ApiPhoneList.pm). Web tags.js + tag-page.js, Mallard
+    TagsSheet.kt + TagPageScreen.kt over core Tags / PageMenu. lib/plugin-parity-tags.test.js holds lib/tags.js = Tags.pm;
+    lib/tags.test.js, lib/tagsui.test.js = TagsTest, lib/pagemenu.test.js = PageMenuTest.
 155. **The ⋯ always there on every album grid** (owner, 3 Dec, with three screenshots of the Mallard App's Rock wall:
     "Add a overflow menu to artist pages, genre pages etc and put Tags in it. The only way currently to view the overflow
     menu on library, genre grids etc is entering multi select mode. Show the overflow menu at all times"). The Library,

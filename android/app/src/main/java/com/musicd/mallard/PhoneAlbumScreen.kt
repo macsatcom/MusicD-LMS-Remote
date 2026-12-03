@@ -119,7 +119,7 @@ internal fun PhoneAlbumScreen(key: String, zoneId: String, client: () -> ServerC
                         // A track tapped plays the album from it; its menu's Play next and Add to queue, that track.
                         val playing = LocalNow.active.value && LocalNow.key.value == key
                         val playingId = if (playing) album.tracks.indexOfFirst { it.title == LocalNow.title.value }.takeIf { it >= 0 }?.let { album.tracks[it].id } else null
-                        albumTracks(album, playingId, playing && LocalNow.playing.value, null, onPick = {}, onPlay = { i, kind, said -> play(i, kind, said) })
+                        albumTracks(album, playingId, playing && LocalNow.playing.value, null, onPick = {}, onPlay = { i, kind, said -> play(i, kind, said) }, canTag = false)
                     }
                 }
             }

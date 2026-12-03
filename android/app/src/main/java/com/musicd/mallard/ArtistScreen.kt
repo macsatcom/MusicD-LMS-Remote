@@ -229,7 +229,7 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
         if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, { act(it) }, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks)
         // The page's ⋯, always (item 155): every album on it played, queued, tagged; Select albums on its Discography.
         else {
-            val page = if (albums == null) null else PageMenu.of(null, null, all.map { it.offset })
+            val page = if (albums == null) PageMenu.of(null, null, emptyList(), name) else PageMenu.of(null, null, all.map { it.offset }, name)
             PageMenuButton(page, { id -> pageRow(id, page, all, { w, l -> act(w, l) }) { tab = "discography"; selecting = true } },
                 Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp))
         }

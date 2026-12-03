@@ -3416,7 +3416,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const row = optionsRowFactory(menu);
     row("Play now", null, n === 0, () => invokeTrackMulti("play_now"));
     row("Add to end of queue", null, n === 0, () => invokeTrackMulti("queue"));
-    row("Add to playlist", null, n === 0, trackActPlaylist);
+    row("Add to playlist", null, n === 0, trackActPlaylist); for (const x of (window.__trackSelectExtras ? window.__trackSelectExtras({ offset: trackSelectOffset, tracks: trackSelected.slice() }) : [])) row(x.label, null, n === 0, x.onClick);   // + tags.js's Tags… (item 156)
     row("Clear selection", null, false, () => exitTrackSelectMode());
   }
   function handleTrackSelect(li, idx) {
@@ -3502,7 +3502,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       return b;
     };
     row.appendChild(mk("Play now", "play_now", true));
-    row.appendChild(mk("Queue", "queue", false));
+    row.appendChild(mk("Queue", "queue", false)); for (const x of (window.__trackActionExtras ? window.__trackActionExtras(currentAlbum, index, track) : [])) row.appendChild(x);   // + tags.js's Tags… (item 156)
     li.appendChild(row);
   }
 

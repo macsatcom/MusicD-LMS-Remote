@@ -10,7 +10,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -63,7 +65,7 @@ private val DISC_PART = Regex("^Disc \\d+$")
  * then a row each on its own hairline, its number, its title, who else is
  * on it and its length; the track playing in the room ([playingId]) wears
  * the page's brass disc, turning while the room plays. A tap opens the
- * row's Play now, Play next and Queue, as the page's track menu has them.
+ * row's Play now, Play next, Queue and Tags… (item 156), as the page's track menu has them.
  * [onPlay] is given the track's index, how it is played and what to say of it.
  * A long press starts selecting ([onPick], with the track); selecting
  * ([picks], the places picked), each row shows its circle, and a tap on the
@@ -71,11 +73,11 @@ private val DISC_PART = Regex("^Disc \\d+$")
  * AlbumWorks.kt's, which draws its movements with [TrackRow] too.
  */
 internal fun LazyListScope.albumTracks(a: Album, playingId: Long?, playing: Boolean, picks: List<Int>?, onPick: (Int) -> Unit, onPlay: (Int, String, String) -> Unit, head: Boolean = true,
-                                       only: List<Int>? = null) {
+                                       only: List<Int>? = null, canTag: Boolean = true) {
     if (head) tracksHead("Tracks")   // under a phone's Tracks tab, which says it, none (item 355)
     // [only]: one disc's tracks (the Discs tab, item 91), by their places in the whole list, numbered from 1 on the disc
-    if (only != null) itemsIndexed(only) { n, i -> TrackRow(i, a.tracks[i], a.tracks[i].title, false, true, playingId, playing, picks, onPick, onPlay, number = n + 1) }
-    else itemsIndexed(a.tracks) { i, t -> TrackRow(i, t, t.title, false, false, playingId, playing, picks, onPick, onPlay) }
+    if (only != null) itemsIndexed(only) { n, i -> TrackRow(i, a.tracks[i], a.tracks[i].title, false, true, playingId, playing, picks, onPick, onPlay, number = n + 1, canTag = canTag) }
+    else itemsIndexed(a.tracks) { i, t -> TrackRow(i, t, t.title, false, false, playingId, playing, picks, onPick, onPlay, canTag = canTag) }
 }
 
 /** The list's head, tracked out over its hairlines: "Tracks", or "Works" for a classical album. */
@@ -97,7 +99,7 @@ internal fun LazyListScope.tracksHead(text: String) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun TrackRow(i: Int, t: Track, title: String, movement: Boolean, noDisc: Boolean, playingId: Long?, playing: Boolean, picks: List<Int>?, onPick: (Int) -> Unit, onPlay: (Int, String, String) -> Unit,
-                      number: Int = i + 1) {
+                      number: Int = i + 1, canTag: Boolean = true) {
     var open by remember(t.id) { mutableStateOf(false) }
     val white = paletteColor(Palette.MODAL_TEXT)
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
@@ -145,7 +147,7 @@ internal fun TrackRow(i: Int, t: Track, title: String, movement: Boolean, noDisc
             val plain = ButtonDefaults.buttonColors(containerColor = paletteColor(Palette.BG_ELEV_2), contentColor = MaterialTheme.colorScheme.onSurface)
             val edge = Modifier.border(1.dp, MaterialTheme.colorScheme.outline, ButtonDefaults.shape)
             val pad = PaddingValues(horizontal = 18.dp, vertical = 9.dp)
-            Row(Modifier.fillMaxWidth().padding(start = 42.dp, end = 8.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 42.dp, end = 8.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { open = false; onPlay(i, "play_now", "Playing") }, colors = primary, contentPadding = pad,
                     modifier = Modifier.parity("album.track-play-now", Contract.label("album.track-play-now")).defaultMinSize(minHeight = 38.dp)) {
                     Text(Contract.label("album.track-play-now"), fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.W600)
@@ -157,6 +159,10 @@ internal fun TrackRow(i: Int, t: Track, title: String, movement: Boolean, noDisc
                 Button(onClick = { open = false; onPlay(i, "queue", "Queued") }, colors = plain, contentPadding = pad,
                     modifier = Modifier.parity("album.track-queue", Contract.label("album.track-queue")).defaultMinSize(minHeight = 38.dp).then(edge)) {
                     Text(Contract.label("album.track-queue"), fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.W600)
+                }
+                // Its tags (item 156, Roon's: tags on tracks too): the album page opens the sheet ([onPlay] with "tags").
+                if (canTag) Button(onClick = { open = false; onPlay(i, "tags", "") }, colors = plain, contentPadding = pad, modifier = Modifier.defaultMinSize(minHeight = 38.dp).then(edge)) {
+                    Text("Tags…", fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.W600)
                 }
             }
         }

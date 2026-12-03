@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Tags on artists and tracks, as Roon has them: an artist's page ⋯ → Tag this artist…, a track's Tags… on the album page, and Tags… for chosen tracks. A tag opens its own page with Albums, Artists and Tracks; a track there plays the tag's tracks from that one, with Play all and Add all to queue (plugin 1.6.27).
 - Added - Artists in the bottom bar, after Library (before the Shelf when it is on): every artist in your library, as round pictures with how many albums each has, A–Z, most albums or random, with a find box; a tap opens the artist's page (plugin 1.6.26).
 - Added - Settings → LMS server: when Qobuz's or TIDAL's plugin has been removed but its albums are still in Lyrion's library (where they can't play), it says so and offers Clear, which takes them out of Lyrion's library after asking; your own files and the service account aren't touched (plugin 1.6.25).
 - Fixed - "Clear library and rescan everything" really clears Lyrion's library before it scans again; it was the everyday scan under another name. Both apps ask first (plugin 1.6.24).

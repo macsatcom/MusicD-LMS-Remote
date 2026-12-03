@@ -170,9 +170,9 @@ internal fun BookmarksScreen(zoneId: String, client: () -> ServerClient?, nav: C
     }
 }
 
-/** Every tag and how many albums wear it; a tap opens the Library on it, Rename (into another tag merges them) and Delete beside. */
+/** Every tag and what wears it; a tap opens the tag's page (item 156), Rename (into another tag merges them) and Delete beside. */
 @Composable
-internal fun TagsScreen(zoneId: String, client: () -> ServerClient?, nav: CollectionNav, onLibrary: (LibraryView) -> Unit) {
+internal fun TagsScreen(zoneId: String, client: () -> ServerClient?, nav: CollectionNav, onTag: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val toast = rememberToast()
     var rows by remember { mutableStateOf(MarksKept.tags) }
@@ -191,7 +191,7 @@ internal fun TagsScreen(zoneId: String, client: () -> ServerClient?, nav: Collec
     CollectionFrame(zoneId, client, nav) {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
             marks(Tags.TITLE, top = null, rows = rows, failed = failed?.let { "Couldn't read the tags: $it" }, empty = Tags.EMPTY_LIST) { t ->
-                MarkRow(Tags.view(t.name), t.name, Tags.albums(t.count), client, "tags.row", onOpen = { onLibrary(Tags.view(t.name)) }, onRename = { renaming = t }, onDelete = { deleting = t })
+                MarkRow(Tags.view(t.name), t.name, Tags.counts(t), client, "tags.row", onOpen = { onTag(t.name) }, onRename = { renaming = t }, onDelete = { deleting = t })
             }
         }
     }
@@ -203,7 +203,7 @@ internal fun TagsScreen(zoneId: String, client: () -> ServerClient?, nav: Collec
         }
     }
     deleting?.let { t ->
-        AlertDialog(onDismissRequest = { deleting = null }, text = { Text("Delete the tag “${t.name}” from ${Tags.albums(t.count)}? The albums stay where they are.") },
+        AlertDialog(onDismissRequest = { deleting = null }, text = { Text("Delete the tag “${t.name}” from ${Tags.counts(t).replace(" · ", ", ")}? They stay where they are.") },
             confirmButton = { TextButton(onClick = { deleting = null; write { it.deleteTag(t.name) } }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } })
     }

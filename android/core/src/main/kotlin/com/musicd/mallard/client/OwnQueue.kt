@@ -112,7 +112,7 @@ object OwnPlay {
     /** The play requests the plugin turns into the phone's list (ApiPhoneList.pm _list); anything else still goes to Lyrion. */
     private val PATHS = setOf(
         "/api/play", "/api/play-track", "/api/play-tracks", "/api/play-multi", "/api/play-unheard", "/api/shortcut/play-random",
-        "/api/playlist/play", "/api/playlist/play-track", "/api/smart-picks/play", "/api/streaming/play",
+        "/api/playlist/play", "/api/playlist/play-track", "/api/smart-picks/play", "/api/streaming/play", "/api/tags/play",
     )
 
     fun takes(path: String): Boolean = path.substringBefore('?') in PATHS

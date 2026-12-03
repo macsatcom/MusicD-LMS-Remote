@@ -17,9 +17,18 @@
 
   /** How many albums, said as Mallard says it (core Tags.albums). */
   function albums(n) { return n === 1 ? "1 album" : (n || 0).toLocaleString("en-GB") + " albums"; }
+  /** What a tag is on (item 156; core Tags.counts): "3 albums · 1 artist · 5 tracks", the kinds it is on only. */
+  function counts(t) {
+    const say = (n, one) => (n === 1 ? "1 " + one : Number(n).toLocaleString("en-GB") + " " + one + "s");
+    const out = [];
+    if (t && t.count) out.push(say(t.count, "album"));
+    if (t && t.artists) out.push(say(t.artists, "artist"));
+    if (t && t.tracks) out.push(say(t.tracks, "track"));
+    return out.length ? out.join(" · ") : "Nothing yet";
+  }
   /** A typed name as the server keeps it (lib/tags.js clean). */
   function clean(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, NAME_MAX).trim(); }
-  window.__tags = { albums, clean, keep };
+  window.__tags = { albums, counts, clean, keep };
   if (typeof document === "undefined" || !document.body) return;
 
   async function get(path) {
@@ -38,7 +47,7 @@
    *  album must not take the row away before it can be ticked again. [seen] is the sheet's own list. */
   function keep(seen, all) {
     const out = all.slice();
-    for (const n of seen) if (!out.some((t) => t.name.toLowerCase() === n.toLowerCase())) out.push({ name: n, count: 0 });
+    for (const n of seen) if (!out.some((t) => t.name.toLowerCase() === n.toLowerCase())) out.push({ name: n, count: 0, artists: 0, tracks: 0 });
     for (const t of out) if (!seen.some((n) => n.toLowerCase() === t.name.toLowerCase())) seen.push(t.name);
     return out.sort((a, b) => (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : a.name.toLowerCase() > b.name.toLowerCase() ? 1 : 0));
   }
@@ -54,30 +63,31 @@
     return row;
   }
 
-  // ---- one album: its ⋯ menu ------------------------------------------------------------------------------------------
-  function albumSheet(album) {
+  // ---- one album, one artist or one track: each tag ticked or not ------------------------------------------------------
+  /** The sheet for one thing: [head] and [sub] name it, [read]() answers { mine, all }, [change](add, remove) saves. */
+  function tickSheet(head, sub, read, change, empty) {
     if (!window.__openLibSheet) return;
     window.__openLibSheet("Tags", (body) => {
-      const head = el("p", "tg-for", album.title || ""); if (album.subtitle) head.appendChild(el("span", "bm-sub", album.subtitle));
+      const top = el("p", "tg-for", head || ""); if (sub) top.appendChild(el("span", "bm-sub", sub));
       const list = el("div", "bm-list");
-      body.append(head, newField((n) => change([n], [])), list);
-      let mine = [], all = [];
+      body.append(top, newField((n) => go([n], [])), list);
       const seen = [];
-      async function change(add, remove) {
-        try { await post("/api/tags/set", { offsets: [album.offset], add, remove }); } catch (e) { toast(e.message, "error"); }
+      async function go(add, remove) {
+        try { await change(add, remove); } catch (e) { toast(e.message, "error"); }
         draw();
       }
       async function draw() {
-        try { const j = await get("/api/tags/album?offset=" + encodeURIComponent(album.offset)); mine = j.tags || []; all = keep(seen, j.all || []); }
+        let mine, all;
+        try { const j = await read(); mine = j.mine || []; all = keep(seen, j.all || []); }
         catch (e) { list.textContent = "Couldn't read the tags: " + e.message; return; }
         list.textContent = "";
-        if (!all.length) { list.appendChild(el("p", "bm-empty", "No tags yet. Type one above to tag this album — your tags become a group in the Library's Focus.")); return; }
+        if (!all.length) { list.appendChild(el("p", "bm-empty", empty)); return; }
         const on = new Set(mine.map((t) => t.toLowerCase()));
         for (const t of all) {
           const row = el("label", "tg-check");
           const box = el("input"); box.type = "checkbox"; box.checked = on.has(t.name.toLowerCase());
-          box.addEventListener("change", () => change(box.checked ? [t.name] : [], box.checked ? [] : [t.name]));
-          const words = el("span", "tg-words"); words.append(el("span", "bm-name", t.name), el("span", "bm-sub", albums(t.count)));
+          box.addEventListener("change", () => go(box.checked ? [t.name] : [], box.checked ? [] : [t.name]));
+          const words = el("span", "tg-words"); words.append(el("span", "bm-name", t.name), el("span", "bm-sub", counts(t)));
           row.append(box, words);
           list.appendChild(row);
         }
@@ -85,9 +95,41 @@
       draw();
     });
   }
+  function albumSheet(album) {
+    tickSheet(album.title, album.subtitle,
+      async () => { const j = await get("/api/tags/album?offset=" + encodeURIComponent(album.offset)); return { mine: j.tags, all: j.all }; },
+      (add, remove) => post("/api/tags/set", { offsets: [album.offset], add, remove }),
+      "No tags yet. Type one above to tag this album — your tags become a group in the Library's Focus.");
+  }
+  /** An artist's tags (item 156): their page's ⋯ → Tag this artist…. */
+  function artistSheet(name) {
+    tickSheet(name, "Artist",
+      async () => { const j = await get("/api/tags/artist?name=" + encodeURIComponent(name)); return { mine: j.tags, all: j.all }; },
+      (add, remove) => post("/api/tags/set", { artists: [name], add, remove }),
+      "No tags yet. Type one above to tag this artist.");
+  }
+  /** One track's tags (item 156): its row's Tags… on the album page. [index] is its place on the album. */
+  function trackSheet(album, index, title) {
+    tickSheet(title, album.title,
+      async () => { const j = await get("/api/tags/tracks?offset=" + encodeURIComponent(album.offset)); return { mine: (j.tracks || [])[index] || [], all: j.all }; },
+      (add, remove) => post("/api/tags/set", { tracks: [{ offset: album.offset, index }], add, remove }),
+      "No tags yet. Type one above to tag this track.");
+  }
+  window.__tagsForArtist = (name) => { if (name) artistSheet(name); };
   const beforeMenu = window.__albumMenuExtras;
   window.__albumMenuExtras = (album) => (beforeMenu ? beforeMenu(album) : []).concat(album && Number.isInteger(album.offset)
     ? [{ label: "Tags…", onClick: () => albumSheet(album) }] : []);
+  /** A track row's open actions gain Tags… (app.js toggleTrackActions): a library album's tracks only. */
+  window.__trackActionExtras = (album, index, track) => {
+    if (!album || !Number.isInteger(album.offset) || !Number.isInteger(index)) return [];
+    const b = el("button", "action-btn t-act", "Tags…"); b.type = "button";
+    b.addEventListener("click", (e) => { e.stopPropagation(); trackSheet(album, index, (track && track.title) || ""); });
+    return [b];
+  };
+  /** The chosen tracks' Options menu gains Tags… (app.js buildTrackOptionsMenu). */
+  window.__trackSelectExtras = (sel) => (sel && Number.isInteger(sel.offset) && sel.tracks && sel.tracks.length
+    ? [{ label: "Tags…", onClick: () => setSheet({ tracks: sel.tracks.map((index) => ({ offset: sel.offset, index })) },
+      "For the " + (sel.tracks.length === 1 ? "track" : sel.tracks.length + " tracks") + " you chose", (n) => (n === 1 ? "1 track" : n + " tracks")) }] : []);
 
   // ---- a selection: its Options menu ----------------------------------------------------------------------------------
   function selectionSheet(chosen) {
@@ -97,8 +139,9 @@
   /** A whole page's albums (item 155, an album grid's ⋯ with nothing chosen): [p] { offsets } or { view } (a Library
    *  view's query: every album it shows, loaded or not), [p.count] how many. */
   window.__tagsForPage = (p) => { if (p && (p.view || (p.offsets && p.offsets.length))) setSheet(p.view ? { view: p.view } : { offsets: p.offsets }, "For all " + albums(p.count) + " on this page"); };
-  /** The sheet that tags or untags [target] ({ offsets } or { view }), headed [words]. */
-  function setSheet(target, words) {
+  /** The sheet that tags or untags [target] ({ offsets }, { view } or { tracks }), headed [words]; [said] words a count. */
+  function setSheet(target, words, said) {
+    const many = said || albums;
     if (!window.__openLibSheet) return;
     window.__openLibSheet("Tags", (body) => {
       const list = el("div", "bm-list");
@@ -107,7 +150,7 @@
       async function change(add, remove, name) {
         try {
           const j = await post("/api/tags/set", Object.assign({ add, remove }, target));
-          toast((add.length ? "Tagged " : "Untagged ") + albums(j.count) + " “" + name + "”");
+          toast((add.length ? "Tagged " : "Untagged ") + many(j.count) + " “" + name + "”");
         } catch (e) { toast(e.message, "error"); }
         draw();
       }
@@ -115,10 +158,10 @@
         let all;
         try { all = keep(seen, (await get("/api/tags")).tags || []); } catch (e) { list.textContent = "Couldn't read the tags: " + e.message; return; }
         list.textContent = "";
-        if (!all.length) { list.appendChild(el("p", "bm-empty", "No tags yet. Type one above to tag every album here.")); return; }
+        if (!all.length) { list.appendChild(el("p", "bm-empty", "No tags yet. Type one above to tag them all.")); return; }
         for (const t of all) {
           const row = el("div", "bm-row");
-          const words = el("div", "bm-open"); words.append(el("span", "bm-name", t.name), el("span", "bm-sub", albums(t.count)));
+          const words = el("div", "bm-open"); words.append(el("span", "bm-name", t.name), el("span", "bm-sub", counts(t)));
           const add = el("button", "bm-act", "Add"); add.type = "button"; add.addEventListener("click", () => change([t.name], [], t.name));
           const off = el("button", "bm-act", "Remove"); off.type = "button"; off.addEventListener("click", () => change([], [t.name], t.name));
           row.append(words, add, off);
@@ -144,9 +187,9 @@
     page.appendChild(list);
     function paint(all) {
       list.textContent = "";
-      if (!all.length) { list.appendChild(el("p", "bm-empty", "No tags yet. Tag an album from its ⋯ menu, or several at once from a selection's Options.")); return; }
-      for (const t of all) list.appendChild(M.row({ name: t.name, sub: albums(t.count), view: tagView(t.name),
-        onOpen: () => { if (window.__openLibraryView) window.__openLibraryView(tagView(t.name)); },
+      if (!all.length) { list.appendChild(el("p", "bm-empty", "No tags yet. Tag an album, an artist or a track from its ⋯ menu or its Tags…, or several at once from a selection's Options.")); return; }
+      for (const t of all) list.appendChild(M.row({ name: t.name, sub: counts(t), view: tagView(t.name),
+        onOpen: () => { if (window.__openTagPage) window.__openTagPage(t.name, listScreen); else if (window.__openLibraryView) window.__openLibraryView(tagView(t.name)); },
         onRename: async () => {
           const name = clean(window.prompt("Rename the tag “" + t.name + "”", t.name));
           if (!name || name === t.name) return;
@@ -154,7 +197,7 @@
           draw();
         },
         onDelete: async () => {
-          if (!window.confirm("Delete the tag “" + t.name + "” from " + albums(t.count) + "? The albums stay where they are.")) return;
+          if (!window.confirm("Delete the tag “" + t.name + "” from " + counts(t).replace(/ · /g, ", ") + "? They stay where they are.")) return;
           try { await post("/api/tags/delete", { name: t.name }); } catch (e) { toast(e.message, "error"); }
           draw();
         } }));

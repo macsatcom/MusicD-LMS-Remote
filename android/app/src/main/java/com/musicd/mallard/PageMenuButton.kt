@@ -54,6 +54,7 @@ internal fun pageRow(id: String, page: Page?, albums: List<AlbumSummary>, act: (
         "play" -> act("play_now", albums.filter { it.offset >= 0 })
         "queue" -> act("queue", albums.filter { it.offset >= 0 })
         "tags" -> page?.let { TagsAsk.page(it) }
+        "artist" -> page?.artist?.let { TagsAsk.artist(it) }
         "select" -> select()
     }
 }
