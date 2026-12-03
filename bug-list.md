@@ -1549,3 +1549,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
     screen, whose Back only closed the album and left Browse Qobuz showing. Now an album handed in leaves the screen on
     Back (core QobuzBack, QobuzTest), as a pick found on TIDAL already did (AppsScreen `alone`). The web app opens these
     as an overlay over the screen they came from, so its Back already went there.
+151. **Types in the Library's Focus, as the Shelf has them** (owner, 3 Dec, with a screenshot of the Shelf's Types tab:
+    "Another minor inconsistency between the shelf focus options and library focus options. Types. Add this to library
+    focus"). A `type` facet in both copies of the facet table (lib/libraryview.js, Views.pm), after Record label as the
+    Shelf's tabs run: the kinds of release (album, EP, single, compilation, live, soundtrack, remix, other) in the Shelf's
+    order and words (lib/albumkinds.js KINDS; the plugin's copy moved from Shelf.pm into Albums.pm so Views.pm can use
+    it); an album counted under each kind it is (a live compilation is both), one Lyrion gives no type in none. In every
+    FACET_IDS list (liveplaylists.js, LivePlaylists.pm, app.js, Mallard LibraryView), so a Dynamic Playlist keeps the rule;
+    a coverage note in both apps. Mallard's Focus notes had never shown: it read a `coverage` object neither side sends —
+    now each facet's own `covered`. lib/focustypes.test.js, plugin-parity cases, core FocusFacetsTest.

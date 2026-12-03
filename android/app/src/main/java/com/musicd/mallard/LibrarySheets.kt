@@ -121,6 +121,7 @@ private val COVERAGE_NOTE = mapOf(
     "decade" to "Release years come from your file tags (ORIGINALDATE, then DATE) and from MusicBrainz. Undated albums aren't in any decade.",
     "genre" to "Genres are read from your files' GENRE tags. An album with no genre tag won't appear here.",
     "format" to "Read from your own files.",
+    "type" to "The kind of release is Lyrion's release type (from the album's tags, Lyrion 8.4 or later) and its compilation flag; an album with neither has none.",
     "added" to "Date added is when the files arrived in your music folder, as LMS records it: the earliest time any of its tracks was added to the library."
 )
 private val COVERAGE_OF = mapOf("year" to "decade", "rate" to "format", "bits" to "format", "chan" to "format")

@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - The Library's Focus has Types, as the Shelf does: Albums, EPs, Singles, Compilations, Live and the rest, chosen or left out, in both apps and in Dynamic Playlists (plugin 1.6.18).
+- Fixed - The Mallard App's Focus sheet shows how many albums a facet covers, and why, again.
 - Fixed - In the Mallard App, Back from an album that isn't in your library (opened from Smart Picks, Now playing or a search) goes back to that screen, not to Browse Qobuz.
 - Added - Tracks the phone plays away from home count in Lyrion's own play counts and last-played dates, as if a Lyrion player had played them, so Lyrion's library stays complete without Mallard (plugin 1.6.17; the Mallard App sends them from its next away-from-home update).
 - Added - An album added to or removed from Qobuz or TIDAL in Mallard reaches Lyrion's library within minutes: the Mallard Plugin has Lyrion import its online library a minute after the change, and 3 times a day for changes made in the Qobuz or TIDAL apps. Settings → LMS server → Check for new favourites chooses Off, once, 3 or 6 times a day, in both apps (plugin 1.6.16).

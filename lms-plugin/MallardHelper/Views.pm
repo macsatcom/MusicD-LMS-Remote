@@ -59,6 +59,9 @@ sub facetDefs {
 		{ id => 'year', label => 'Year', values => sub { my $y = _num($_[0]{year}); defined $y && $y >= 1000 ? [ '' . floor($y) ] : [] },
 			sort => 'numeric-desc', all => 1 },   # every year (item 132)
 		{ id => 'label', label => 'Record label', values => sub { my $n = $labelName ? $labelName->($_[0]) : undef; $n ? ["$n"] : [] }, sort => 'count' },
+		{ id => 'type', label => 'Types', values => sub { ref $_[0]{kinds} eq 'ARRAY' ? [ map { "$_" } @{ $_[0]{kinds} } ] : [] },   # as the Shelf's Types (item 151)
+			order => [ map { $_->{id} } @Plugins::MallardHelper::Albums::KINDS ],
+			labels => sub { my ($k) = grep { $_->{id} eq $_[0] } @Plugins::MallardHelper::Albums::KINDS; $k ? $k->{many} : $_[0] } },
 		{ id => 'format', label => 'Format', values => sub { $_[0]{fmtType} ? ["$_[0]{fmtType}"] : [] }, sort => 'count',
 			labels => sub { my $l = Plugins::MallardHelper::Albums::albumQualityLabel({ type => $_[0] }); $l } },
 		{ id => 'rate', label => 'Sample rate', values => sub { $_[0]{fmtRate} ? ['' . $_[0]{fmtRate}] : [] }, sort => 'numeric-desc',

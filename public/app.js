@@ -1061,7 +1061,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // natively), so they are rewritten rather than copied.
   const COVERAGE_NOTE = {
     decade: "The year comes from the album's own tags, so an untagged album is in no decade.", year: "The year comes from the album's own tags, so an untagged album has none.",
-    label:  "Labels are collected during the label scan, which runs in the background and fills in over time.",
+    label:  "Labels are collected during the label scan, which runs in the background and fills in over time.", type: "The kind of release is Lyrion's release type (from the album's tags, Lyrion 8.4 or later) and its compilation flag; an album with neither has none.",
     format: "Read from the first track of each album during the background library sweep. " +
             "An album the sweep hasn't reached yet, or that LMS reports no format for, has none.",
     rate:   "Read from the first track of each album during the background library sweep.",
@@ -1077,7 +1077,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // active-filter count; the sheet renders in the order the server sends.
   // "chan": the album's channel count (its first track's, LMS tag H; item 84),
   // shown as Mono / Stereo / 5.1.
-  const LIB_FACET_IDS = ["genre", "tag", "source", "decade", "year", "label", "format",
+  const LIB_FACET_IDS = ["genre", "tag", "source", "decade", "year", "label", "type", "format",
                          "rate", "bits", "chan", "letter", "added"];
   const emptyFacets = () => { const o = {}; for (const id of LIB_FACET_IDS) o[id] = []; return o; };
   // `prefix` is deliberately NOT in the persisted view: a filter you set to
