@@ -1486,3 +1486,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     The same log's "Can't use string ("Concertos") as a HASH ref … Qobuz/API/Common.pm line 152" is the Qobuz plugin's
     own: with favourites over several pages, its _pagingGet can answer twice when a page comes from its cache (`keys`
     resets the `each` it loops with) and the second answer fails on albums already made ready. The first answer is whole.
+
+140. **Versions show "+" for a version already added to Qobuz** (owner, 3 Dec, Emerson, Lake & Palmer: three versions
+    added from Versions, the album page's ⋯ said "Remove from Qobuz library", Versions still "+"). A version counted as
+    in its service only when it was a Lyrion library album, i.e. after Lyrion's Online Music Library import. Now each
+    version carries `in_service` from the service itself (ApiStreamingLib::mark: Qobuz's favourites, TIDAL's
+    collection, a change made in the last minute first); both apps use it, else the old rule. versionsmark.t.

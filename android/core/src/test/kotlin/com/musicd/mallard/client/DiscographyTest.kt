@@ -45,4 +45,14 @@ class DiscographyTest {
         assertFalse("another copy: ⋯ offers Make this the main version", page.mainVersion)
         assertTrue("a server that doesn't say: the main", Album.parse(JSONObject("""{"album":{"offset":1,"title":"X","subtitle":"Y"},"tracks":[]}""")).mainVersion)
     }
+
+    @Test fun `a version says whether its service has it, as the plugin read it now (item 140)`() {
+        val v = AlbumVersion.list(JSONObject("""{"versions":[
+            {"kind":"service","source":"qobuz","label":"Deluxe","row":{"title":"ELP (Deluxe)","subtitle":"ELP (1970)","service":"qobuz","kind":"playable","album_page":true},"in_service":true},
+            {"kind":"service","source":"qobuz","label":"Remaster","row":{"title":"ELP (Remaster)","subtitle":"ELP (1970)","service":"qobuz","kind":"playable","album_page":true},"in_service":false},
+            {"kind":"service","source":"tidal","label":"1970 release","row":{"title":"ELP","subtitle":"ELP","service":"tidal","url":"tidal://album:7","kind":"playable","album_page":true}}]}"""))
+        assertTrue("added to Qobuz here, not yet in Lyrion's library: in it", v[0].inService)
+        assertFalse("not in Qobuz's favourites: +", v[1].inService)
+        assertFalse("the plugin couldn't say: a service's version, +", v[2].inService)
+    }
 }

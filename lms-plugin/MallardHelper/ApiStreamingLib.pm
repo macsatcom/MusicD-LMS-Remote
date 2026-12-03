@@ -10,6 +10,7 @@ package Plugins::MallardHelper::ApiStreamingLib;
 
 use strict;
 use Plugins::MallardHelper::ApiQobuz;
+use Plugins::MallardHelper::Discography;
 use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::JS;
@@ -129,6 +130,42 @@ sub findId {
 		my $id = $r && defined $r->{count} ? Plugins::MallardHelper::StreamingLib::qobuzIdOf($r->{albums_loop} || [], $a->{title}, $a->{artist}) : undef;
 		if (defined $id) { $a->{id} = $id; $ids{$k} = { at => time(), id => $id } }
 		$then->();
+	});
+}
+
+# Each of an album's [versions] (ApiDiscography) marked `in_service` (owner, 3 Dec, item 140: added from Versions, still
+# "+" until Lyrion imported it): a library copy from Qobuz or TIDAL is in it; a service's own copy as that service's
+# library says — Qobuz's favourites, TIDAL's collection (each one read, kept a minute), a change made here within the
+# minute first (a service's read-back lags). Unknown is left out (the apps then go by kind). Then [cb].
+sub mark {
+	my ($versions, $cb) = @_;
+	my @rows = grep { ref $_ eq 'HASH' } @{ $versions || [] };
+	for (@rows) { $_->{in_service} = \1 if ($_->{kind} // '') eq 'library' && ($_->{source} // '') =~ /^(?:qobuz|tidal)\z/ }
+	my @svc = grep { ($_->{kind} // '') eq 'service' && ref $_->{row} eq 'HASH' && ($_->{source} // '') =~ /^(?:qobuz|tidal)\z/ } @rows;
+	return $cb->() unless @svc;
+	my $client = _player() or return $cb->();
+	my $nameOf = sub { my $r = $_[0]{row}; { service => $_[0]{source}, title => Plugins::MallardHelper::JS::str($r->{title} // ''),
+		artist => Plugins::MallardHelper::StreamingLib::rowArtist(Plugins::MallardHelper::JS::str($r->{subtitle} // '')),
+		id => (length(Plugins::MallardHelper::Discography::albumIdOf($r->{url})) ? Plugins::MallardHelper::Discography::albumIdOf($r->{url}) : undef) } };
+	my $set = sub { my ($v, $on) = @_; $v->{in_service} = $on ? \1 : \0 if defined $on };
+	my $tidalRows = sub {
+		my @t = grep { $_->{source} eq 'tidal' } @svc;
+		return $cb->() unless @t;
+		_tidalIds($client, sub {
+			my $ids = shift;
+			for my $v (@t) { my $a = $nameOf->($v); my $h = $held{ _heldKey($a) };
+				$set->($v, $h && time() - $h->{at} < HOLD ? $h->{on} : ($ids && defined $a->{id} ? ($ids->{ $a->{id} } ? 1 : 0) : undef)) }
+			$cb->();
+		});
+	};
+	my @q = grep { $_->{source} eq 'qobuz' } @svc;
+	return $tidalRows->() unless @q;
+	Plugins::MallardHelper::ApiQobuz::favourites(0, sub {
+		my $f = shift || {};
+		for my $v (@q) { my $a = $nameOf->($v); my $h = $held{ _heldKey($a) };
+			$set->($v, $h && time() - $h->{at} < HOLD ? $h->{on} : !$f->{read} ? undef
+				: ((defined $a->{id} && $f->{ids}{ $a->{id} }) || exists $f->{byKey}{ Plugins::MallardHelper::QobuzMenu::favKey($a->{title}, $a->{artist}) }) ? 1 : 0) }
+		$tidalRows->();
 	});
 }
 

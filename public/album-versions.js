@@ -34,7 +34,8 @@
     const ref = v.kind === "service" ? (v.row.url ? { url: v.row.url } : svc === "qobuz" ? { service: "qobuz", title: v.row.title, artist: String(v.row.subtitle || "").replace(/\s*\(\d{4}\)\s*$/, "") } : null)
       : (svc === "qobuz" || svc === "tidal") ? { offset: v.album.offset } : null;
     if (!ref) return null;
-    let inLib = v.kind !== "service";
+    // as the service says (item 140: added here, not yet in Lyrion's library), else by kind
+    let inLib = v.in_service != null ? !!v.in_service : v.kind !== "service";
     const b = document.createElement("button"); b.type = "button"; b.className = "version-add";
     // the sign is drawn (artist-disc.css), not typed: a font's ＋ and − sit off the circle's centre (item 118)
     const paint = () => { b.dataset.sign = inLib ? "minus" : "plus"; b.setAttribute("aria-label", (inLib ? "Remove from your " : "Add to your ") + FROM[svc] + " library"); };

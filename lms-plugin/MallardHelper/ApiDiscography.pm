@@ -16,6 +16,7 @@ use strict;
 use Time::HiRes ();
 use Plugins::MallardHelper::Albums;
 use Plugins::MallardHelper::ApiStreamingAlbum;
+use Plugins::MallardHelper::ApiStreamingLib;
 use Plugins::MallardHelper::AppSearch;
 use Plugins::MallardHelper::Discography;
 use Plugins::MallardHelper::Index;
@@ -205,8 +206,11 @@ sub _versions {
 			my $v = Plugins::MallardHelper::Discography::versionsOf($rec, $own, $rows, \&Plugins::MallardHelper::Views::albumOut, sub { $ix->{byOffset}{ $_[0] } });
 			viewing($v->{versions}, $page) if $page;
 			my $debug = _q($q->{debug});
-			$done->(200, { versions => $v->{versions}, complete => \1,
-				(Plugins::MallardHelper::JS::truthy($debug) ? (looked => { player => (length $pid ? $pid : undef), found => $v->{found}, left => $v->{left} }) : ()) });
+			# each version's + / − as its service's library says now, not only once Lyrion imported it (item 140)
+			Plugins::MallardHelper::ApiStreamingLib::mark($v->{versions}, sub {
+				$done->(200, { versions => $v->{versions}, complete => \1,
+					(Plugins::MallardHelper::JS::truthy($debug) ? (looked => { player => (length $pid ? $pid : undef), found => $v->{found}, left => $v->{left} }) : ()) });
+			});
 		};
 		return $answer->([]) unless length $pid;
 		editions($artist, $rec->{title}, $pid, $answer);
