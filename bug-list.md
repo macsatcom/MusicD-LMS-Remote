@@ -1515,3 +1515,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     one) reads the album from Qobuz (`mallard album` now carries `work`) and gives each such track Qobuz's work, by disc
     and track number, else by title; kept 6 h, 4 s at most, the page as Lyrion has it when Qobuz doesn't answer.
     QobuzWorks.pm, lms-plugin/test/qobuzworks.t.
+146. **Now playing: "Couldn't find that album on Qobuz any more"** (owner, 3 Dec, a screenshot: Haydn: Symphonies
+    Nos.Hob.I:81 & Hob.I:45 "Farewell" by Orpheus Chamber Orchestra, added from Mallard → Apps → Qobuz, playing; a tap on
+    the album name). The streamed album is found again on Qobuz by SmartSources find, which searched the ARTIST alone and
+    matched the album among the first 20: an orchestra has far more. Now, not there, the artist and album are searched
+    together (as the TIDAL path already did). lms-plugin/test/smartfind.t. The owner's wider ask in the same message —
+    the plugin keeps the Qobuz/TIDAL libraries itself, has Lyrion rescan, and gives Lyrion the play counts — is item 147.
