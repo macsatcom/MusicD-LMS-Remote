@@ -1449,6 +1449,14 @@
             <button class="action-btn" id="online-lib-import" type="button">Import now</button>
           </div>
           <div id="online-lib-list"></div>
+          <!-- How often the Mallard Plugin has Lyrion import the online library (item 147; online-rescan.js, Mallard's OnlineLibraryBlock). -->
+          <div class="settings-row" style="padding-top:10px">
+            <span class="settings-label">Check for new favourites</span>
+            <select id="online-rescan-select" class="settings-select" aria-label="Check for new favourites">
+              <option value="0">Off</option><option value="1">Once a day</option><option value="3">3 times a day</option><option value="6">6 times a day</option>
+            </select>
+          </div>
+          <div class="settings-sub" id="online-rescan-note">Lyrion also checks a minute after you add or remove an album in Mallard.</div>
         </div>
       </div>
 
@@ -1821,6 +1829,7 @@
   <script src="/share-sheet.js"></script>
   <script src="/share-card-prefs.js"></script>
   <script src="/shelf-entry.js"></script>
+  <script src="/online-rescan.js"></script>
   <script src="/touch-nav.js"></script>
   <script src="/apps-browser.js"></script>
   <script src="/menu-services.js"></script>

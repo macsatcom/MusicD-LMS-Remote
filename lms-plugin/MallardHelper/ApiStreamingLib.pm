@@ -83,7 +83,7 @@ sub inLibrary {
 # Put [a] in its library or take it out ([add]), to [cb]: () done, or (status, error).
 sub change {
 	my ($a, $client, $add, $cb) = @_;
-	my $done = sub { $held{ _heldKey($a) } = { on => $add ? 1 : 0, at => time() }; $cb->() };
+	my $done = sub { $held{ _heldKey($a) } = { on => $add ? 1 : 0, at => time() }; Plugins::MallardHelper::OnlineRescan::changed(); $cb->() };   # Lyrion imports it (item 147)
 	my $forget = sub { if ($a->{service} eq 'tidal') { $tidal = undef; Plugins::MallardHelper::SmartSources::forget() } else { Plugins::MallardHelper::ApiQobuz::forget() } };
 	_byId($a, $client, $add, sub {
 		my (undef, $said) = @_;

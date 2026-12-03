@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - An album added to or removed from Qobuz or TIDAL in Mallard reaches Lyrion's library within minutes: the Mallard Plugin has Lyrion import its online library a minute after the change, and 3 times a day for changes made in the Qobuz or TIDAL apps. Settings → LMS server → Check for new favourites chooses Off, once, 3 or 6 times a day, in both apps (plugin 1.6.16).
 - Fixed - Tapping a streamed Qobuz album's name on Now playing said "Couldn't find that album on Qobuz any more" for an artist with more than 20 albums on Qobuz; the album and artist are now searched together too (plugin 1.6.15).
 - Fixed - A classical album added from Qobuz sets out every disc as works and movements, as Qobuz's app does: the work a track's title leaves out is taken from Qobuz (plugin 1.6.14).
 - Added - Away from home, the Mallard Plugin can now act as This phone's music server: it turns what you play (an

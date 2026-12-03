@@ -122,5 +122,44 @@ private fun OnlineLibraryBlock(client: () -> ServerClient?, info: (String) -> Un
         }
         for ((said, problem) in lines.orEmpty()) Text(said, Modifier.padding(top = 6.dp), color = if (problem) paletteColor(Palette.DANGER) else paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
         if (lines == null) SetupNote("…", Modifier)
+        OnlineRescanRow(client)
     }
+}
+
+/** The four choices, worded as the web app's (index.html #online-rescan-select). */
+private val RESCAN_CHOICES = listOf(Choice("0", "Off"), Choice("1", "Once a day"), Choice("3", "3 times a day"), Choice("6", "6 times a day"))
+
+/**
+ * How many times a day the Mallard Plugin has Lyrion import the albums favourited in Qobuz or TIDAL (item 147;
+ * /api/settings/online-rescan, the web app's online-rescan.js), besides a minute after each add or remove made in
+ * Mallard. Not shown where nothing answers (a Lyrion without the Mallard Plugin).
+ */
+@Composable
+private fun OnlineRescanRow(client: () -> ServerClient?) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var perDay by remember { mutableStateOf<String?>(null) }
+    var usable by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        val c = client() ?: return@LaunchedEffect
+        val j = withContext(Dispatchers.IO) { runCatching { c.getJson("/api/settings/online-rescan", 15_000) }.getOrNull() } ?: return@LaunchedEffect
+        perDay = j.optInt("per_day", 3).toString()
+        usable = j.optBoolean("usable", true)
+    }
+    val now = perDay ?: return
+    SetupRow("Check for new favourites", Modifier, null) {
+        SelectBox(choiceWords(RESCAN_CHOICES, now), RESCAN_CHOICES, Modifier, Modifier.clickable {
+            pickChoice(context, RESCAN_CHOICES, now) { v ->
+                val c = client() ?: return@pickChoice
+                val was = perDay
+                perDay = v
+                scope.launch {
+                    val r = withContext(Dispatchers.IO) { runCatching { c.post("/api/settings/online-rescan", JSONObject().put("per_day", v.toInt()), 15_000) } }
+                    r.exceptionOrNull()?.let { perDay = was; setupToast(context, Failure.said(it, "Couldn't save that")) }
+                }
+            }
+        })
+    }
+    SetupNote(if (usable) "Lyrion also checks a minute after you add or remove an album in Mallard."
+        else "Lyrion's Online Music Library is off, or has neither Qobuz nor TIDAL switched on, so there is nothing to check.", Modifier)
 }

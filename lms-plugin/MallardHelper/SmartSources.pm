@@ -156,7 +156,7 @@ sub keep {
 	}
 	my $id = albumIdOf($hit->{row}{url});
 	return $cb->(409, nameOf($hit->{service}) . " albums can't be added from here yet") unless $hit->{service} eq 'tidal' && defined $id;
-	Plugins::MallardHelper::Ask::ask(_client($pid), ['tidal_action', 'add', 'type:album', "id:$id"], sub { my ($r, $err) = @_; $r ? $cb->() : $cb->(undef, $err) });
+	Plugins::MallardHelper::Ask::ask(_client($pid), ['tidal_action', 'add', 'type:album', "id:$id"], sub { my ($r, $err) = @_; return $cb->(undef, $err) unless $r; Plugins::MallardHelper::OnlineRescan::changed(); $cb->() });
 }
 
 # The library album a pick names (title and artist as the Qobuz favourites key them), to [cb]: the record or undef.

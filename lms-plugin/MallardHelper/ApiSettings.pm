@@ -5,14 +5,16 @@ package Plugins::MallardHelper::ApiSettings;
 #   GET /mallard/api/settings/features     every opt-in feature, and whether any album is merged (the side menu)
 #   GET /mallard/api/settings/shelf        POST { enabled: true|false }
 #   GET /mallard/api/settings/share-card   POST { review: true|false } (whether the card carries the review)
+#   GET /mallard/api/settings/online-rescan POST { per_day: 0|1|3|6 } (Lyrion's online library imported N times a day, item 147)
 # Kept in the store's "settings"; every change refused while a server mirrors the store.
 
 use strict;
 use Plugins::MallardHelper::Settings;
 use Plugins::MallardHelper::Store;
+use Plugins::MallardHelper::OnlineRescan;
 
-sub routes { ('settings/home-rows' => \&_rows, 'settings/features' => \&_features, 'settings/shelf' => \&_shelf, 'settings/share-card' => \&_card) }
-sub posts { ('settings/home-rows' => \&_setRows, 'settings/shelf' => \&_setShelf, 'settings/share-card' => \&_setCard) }
+sub routes { ('settings/home-rows' => \&_rows, 'settings/features' => \&_features, 'settings/shelf' => \&_shelf, 'settings/share-card' => \&_card, 'settings/online-rescan' => \&_rescan) }
+sub posts { ('settings/home-rows' => \&_setRows, 'settings/shelf' => \&_setShelf, 'settings/share-card' => \&_setCard, 'settings/online-rescan' => \&_setRescan) }
 
 sub _settings { my ($d, $rev) = Plugins::MallardHelper::Store::doc('settings'); (ref $d eq 'HASH' ? $d : {}, $rev) }
 
@@ -65,6 +67,23 @@ sub _setCard {
 	return $done->(400, { error => 'review must be true or false' }) unless Plugins::MallardHelper::Settings::isBool($q->{review});
 	_save({ shareCardReview => ($q->{review} ? \1 : \0) }, $done) or return;
 	$done->(200, { ok => \1, review => _review() });
+}
+
+# How often Lyrion is asked to import the online library: { per_day, choices, usable (its Online Music Library on with
+# Qobuz or TIDAL), last (seconds, the last time asked) }.
+sub _rescan {
+	my $last = Plugins::MallardHelper::OnlineRescan::_prefs()->get('onlineRescanAt');
+	$_[1]->(200, { per_day => 0 + Plugins::MallardHelper::OnlineRescan::perDay((_settings())[0]), choices => [ map { 0 + $_ } @Plugins::MallardHelper::OnlineRescan::CHOICES ],
+		usable => (Plugins::MallardHelper::OnlineRescan::usable() ? \1 : \0), last => (defined $last && $last =~ /^\d+$/ ? 0 + $last : undef) });
+}
+
+sub _setRescan {
+	my ($q, $done) = @_;
+	my $n = $q->{per_day};
+	return $done->(400, { error => 'per_day must be one of ' . join(', ', @Plugins::MallardHelper::OnlineRescan::CHOICES) })
+		unless defined $n && !ref $n && "$n" =~ /^\d+$/ && grep { $_ == $n } @Plugins::MallardHelper::OnlineRescan::CHOICES;
+	_save({ onlineRescans => 0 + $n }, $done) or return;
+	$done->(200, { ok => \1, per_day => 0 + $n });
 }
 
 1;

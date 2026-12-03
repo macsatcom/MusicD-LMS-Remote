@@ -1521,3 +1521,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
     matched the album among the first 20: an orchestra has far more. Now, not there, the artist and album are searched
     together (as the TIDAL path already did). lms-plugin/test/smartfind.t. The owner's wider ask in the same message —
     the plugin keeps the Qobuz/TIDAL libraries itself, has Lyrion rescan, and gives Lyrion the play counts — is item 147.
+147. **The library: Lyrion imports streaming favourites soon after Mallard changes them** (owner, 3 Dec, with item 146's
+    screenshot: "I suspect it is because LMS isn't seeing it in the LMS library as it hasn't rescanned. This is exactly what
+    I'm trying to fix … feed back to LMS to rescan the library (6, 3, 1 a day) and tell LMS what's been played … should a
+    user stop using Mallard"; chosen: library first, a rescan after changes + 3 a day). Lyrion's OnlineLibrary plugin runs
+    `rescan onlinelibrary` itself only when its HOURLY check says so. Now the plugin runs it a minute after an add or
+    remove made in Mallard (ApiStreamingLib change, ApiQobuz toggle, a Smart Pick's TIDAL add; several changes, one
+    rescan) and N times a day (settings.onlineRescans 0/1/3/6, 3 unset; the last run in the plugin's prefs), never while
+    Lyrion scans, only while its Online Music Library is on with Qobuz or TIDAL. Both apps: Settings → LMS server →
+    Check for new favourites (web online-rescan.js, Mallard SettingsLms OnlineRescanRow). OnlineRescan.pm,
+    lms-plugin/test/onlinerescan.t. Next: 148 (an added album in the library at once, before Lyrion has it) and 149
+    (plays on the phone away into Lyrion's play counts).
