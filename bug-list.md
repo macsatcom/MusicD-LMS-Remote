@@ -1563,6 +1563,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+170. **The diagnostic log says what Lyrion and its machine were doing** (owner, 3 Dec: "in case of users saying they have
+    issues and point a finger to Mallard"). It told what Mallard asked and how long each request took, but nothing of
+    Lyrion's load. Plugin 1.6.35 (`Perf.pm`): every five-minute snapshot now adds Lyrion's memory (and peak) and CPU since
+    the last one, how late Lyrion's own timers fired (one thread: a stall there is everyone's wait; average, worst with
+    its time, stalls of 250 ms or more), the programs Lyrion runs (opusenc, sox, the Tailscale engine…), the machine's
+    cores, free memory, load and uptime, and the library (albums, Mallard rebuilding, Lyrion scanning, Opus being made).
+    A downloaded log's header names the machine and every other plugin Lyrion runs, with its version. Mallard's heavy jobs
+    each write how long they took (index build, Smart Picks, labels, release dates, file tags, library views, each Opus
+    track). Only while diagnostic logging is on; Linux reads /proc, macOS asks ps for memory, elsewhere a reading it
+    can't make says "unknown". lms-plugin/test/perf.t.
+
 169. **Artists: every other Sort tap showed nothing** (owner, 3 Dec, with a log: "Tap it again to show Z-A and nothing
     shows and overflow menu disappears … Random shows all … A-Z then shows nothing"). Mallard's Artists screen ran two
     effects keyed on the order: one cleared the wall, and clearing changed the other's key, which cancelled the new
