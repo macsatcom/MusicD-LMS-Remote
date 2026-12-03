@@ -10,8 +10,10 @@ use strict;
 use Plugins::MallardHelper::AlbumGenres;
 use Plugins::MallardHelper::Layers;
 use Plugins::MallardHelper::Rows;
+use Plugins::MallardHelper::Works;
 
 use constant TRACK_TAGS => 'acdeiltyorTIMKu';   # lib/lms.js TRACK_TAGS
+use constant ALBUM_TRACK_TAGS => 'A' . TRACK_TAGS . 'b';   # lib/lms.js ALBUM_TRACK_TAGS: + roles and the work (item 131); A first, a's artist wins
 my %PLC = (now => 'load', next => 'insert', queue => 'add');
 our %KIND_TO_MODE = (play_now => 'now', play_next => 'next', queue => 'queue');
 
@@ -33,7 +35,7 @@ sub trackRecord {
 sub albumDetail {
 	my ($rec, $tracks, $versions) = @_;
 	my $i = 0;
-	return {
+	return Plugins::MallardHelper::Works::dress({
 		album => { offset => 0 + $rec->{offset}, title => $rec->{title}, subtitle => $rec->{subtitle}, image_key => $rec->{image_key}, year => $rec->{year},
 			merge_id => $rec->{mergeId} || undef, part_count => $rec->{partCount} || undef, main => (defined $rec->{versionOf} ? \0 : \1), versions => 0 + $versions,
 			quality => $rec->{quality} || undef, hires => ($rec->{hires} ? \1 : \0), edited => ($rec->{edited} ? \1 : \0), source => $rec->{source} || undef,
@@ -48,7 +50,7 @@ sub albumDetail {
 			$o;
 		} @$tracks ],
 		actions => [ { kind => 'play_now', title => 'Play Now' }, { kind => 'queue', title => 'Queue' }, { kind => 'play_next', title => 'Next' } ],
-	};
+	}, $tracks, $rec->{subtitle} // '', Plugins::MallardHelper::AlbumGenres::genresOf($rec));   # a classical album's works and head (item 131)
 }
 
 # The Lyrion album ids that make [rec]: a merge's parts in disc order, else its own.
@@ -62,8 +64,8 @@ sub tracksFor {
 	my $n = 0;
 	for my $id (@parts) {
 		$n++;
-		my $q = eval { Slim::Control::Request::executeRequest(undef, ['titles', 0, 1000, "album_id:$id", 'tags:' . TRACK_TAGS, 'sort:tracknum']) };
-		push @out, map { my $t = trackRecord($_); $t->{_disc} = $n if @parts > 1; $t } @{ ($q && $q->getResult('titles_loop')) || [] };
+		my $q = eval { Slim::Control::Request::executeRequest(undef, ['titles', 0, 1000, "album_id:$id", 'tags:' . ALBUM_TRACK_TAGS, 'sort:tracknum']) };
+		push @out, map { my $t = { %{ trackRecord($_) }, %{ Plugins::MallardHelper::Works::rolesOf($_) } }; $t->{_disc} = $n if @parts > 1; $t } @{ ($q && $q->getResult('titles_loop')) || [] };
 	}
 	return \@out;
 }

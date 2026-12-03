@@ -54,6 +54,7 @@ import com.musicd.mallard.client.serviceLibrary
 import com.musicd.mallard.client.setServiceLibrary
 import com.musicd.mallard.client.Album
 import com.musicd.mallard.client.AlbumDiscs
+import com.musicd.mallard.client.AlbumWorks
 import com.musicd.mallard.client.AlbumWords
 import com.musicd.mallard.client.AlbumExtras
 import com.musicd.mallard.client.ArtistAct
@@ -236,7 +237,10 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 val playingId = if (v != null && v.album == a.album.title) a.tracks.indexOfFirst { it.title == v.title }.takeIf { it >= 0 }?.toLong() else null
                 val onPick = { i: Int -> val p = picks; picks = if (p == null) listOf(i) else if (i in p) (p - i).ifEmpty { null } else p + i }
                 val onPlay = { i: Int, kind: String, said: String -> play("$said: ${a.tracks[i].title}") { it.playTrack(offset, i, zone, kind) } }
-                albumTracks(a, playingId, room.view?.playing == true, picks, onPick, onPlay, head, only)
+                // a classical album: its works (item 131), each played whole in the album's order
+                val works = AlbumWorks.lines(a)
+                if (works != null) albumWorks(a, works, playingId, room.view?.playing == true, picks, onPick, onPlay, { ts, kind, said -> play(said) { it.playTracks(offset, ts, zone, kind) } }, head, only)
+                else albumTracks(a, playingId, room.view?.playing == true, picks, onPick, onPlay, head, only)
             }
             val a = album
             // The foot keeps room for the mini player and the row; the head starts below the corner discs.

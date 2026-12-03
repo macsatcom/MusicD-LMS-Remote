@@ -190,6 +190,8 @@ tags, no automatic releases, no cluttered history.
     `Favourites.pm` is the FOURTH (lib/plugin-parity.test.js holds it).
   - `Artists.kt` is a third copy of the artist split (ANY_SPLIT_RE /
     ARTIST_SPLIT_RE).
+  - Classical works (item 131): `lib/works.js` = `Works.pm` (lib/works.test.js runs both); the drawing and its
+    per-disc numbering are web `album-works.js` and core `AlbumWorks.kt` (AlbumWorksTest, the same album).
   - Change one copy, change all of them.
   - The SHARE CARD is drawn twice, from one layout: `public/sharecard-layout.js`
     (+ `sharecard.js`, `share-sheet.js`) and Mallard's `ShareCard.kt`

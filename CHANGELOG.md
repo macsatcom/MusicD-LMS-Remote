@@ -7,6 +7,11 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - A classical album's page shows its works: each work's row over its movements, named as movements, a
+  set's discs heading them; the work's ring plays it whole, a tap offers Play now, Play next and Queue. The head names
+  the composers (each opens their page) over the orchestra and the conductor. Works come from Lyrion's WORK tag
+  (Lyrion 9), else from titles such as "Symphony No. 5: I. Allegro" — Mandarin's rules — in both apps (plugin 1.6.5).
+- Fixed - Mallard App's Play next on chosen tracks plays them in their order, not backwards.
 - Added - The Library's Focus has single years under Decade, in both apps (plugin 1.6.4).
 - Changed - Listen Later is built into the Mallard Plugin. Remove the Listen Later plugin in Lyrion and restart: the
   saved list, its settings and Material's Listen Later actions carry over. The built-in copy finds a cover for every

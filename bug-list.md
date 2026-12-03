@@ -1413,7 +1413,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
 131. **Classical albums: works and their movements** (owner, 3 Dec: "If genre classical and has movements and parts it
     needs to show them correctly. Mandarin and Rouen do this… I think LMS does as well"). In work: Mandarin's works
     (Works.cs: by WORK tags, else by titles "Work: I. Movement" with neighbours) on the album page of both apps; Lyrion
-    9 gives a track's work (tag b) but never its movement. Rouen has none.
+    9 gives a track's work (tag b) but never its movement. Rouen has none. In dev: lib/works.js = Works.pm (rolesOf,
+    group, dress; lib/works.test.js runs both) groups by Lyrion's work, else by titles with a numbered rest or a
+    composer, consecutive on one disc; the album answer gains `works` and, for classical (a work, or a classical
+    genre), the head (composers, conductor, performers). Web album-works.js/.css and Mallard AlbumWorks.kt (core
+    AlbumWorks lines + performers, AlbumWorksTest) draw it; a work plays through /api/play-tracks. Checked on a real
+    Lyrion 9.2. Mallard's Play next on chosen tracks no longer reverses them (LMS's insert keeps a block's order).
+    Plugin 1.6.5.
 132. **Years in the Library's Focus** (owner, 3 Dec: "Focus on library has decades but not years. Shelf has years. Add
     years to library focus"). A Year group under Decade, every year listed newest first (never cut to the 40 most common
     as other groups are), a year chosen or left out as any chip; saved views and Dynamic Playlists keep it
