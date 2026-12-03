@@ -1473,6 +1473,25 @@
           </div>
           <div class="settings-sub" id="online-rescan-note">Lyrion also checks a minute after you add or remove an album in Mallard.</div>
         </div>
+
+        <!-- Tags read from the music files (item 157; file-tags.js, Mallard's FileTagsBlock): the plugin reads these fields. -->
+        <div class="settings-divider hidden" id="file-tags-divider"></div>
+        <div class="settings-block hidden" id="file-tags-block">
+          <div class="settings-row">
+            <span class="settings-label">Tags from your music files <button class="settings-info-btn" data-info="The Mallard Plugin reads these fields from your music files and tags the album or track with each value, as Roon does with ROONALBUMTAG and ROONTRACKTAG. Several values in one field are split at ;. Nothing is written to your files. A tag from a file shows ticked in Tags…; change it in the file and Mallard follows after Lyrion's next scan." aria-label="Info">ⓘ</button></span>
+            <label class="switch">
+              <input type="checkbox" id="file-tags-toggle" aria-label="Tags from your music files">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <label class="ft-field"><span class="settings-sub">Album tags from</span><input id="file-tags-album" type="text" autocomplete="off" spellcheck="false" aria-label="Album tags from these fields"></label>
+          <label class="ft-field"><span class="settings-sub">Track tags from</span><input id="file-tags-track" type="text" autocomplete="off" spellcheck="false" aria-label="Track tags from these fields"></label>
+          <div class="settings-row ft-actions">
+            <button class="action-btn" id="file-tags-defaults" type="button">Defaults</button>
+            <button class="action-btn" id="file-tags-save" type="button">Save</button>
+          </div>
+          <div class="settings-sub" id="file-tags-status"></div>
+        </div>
       </div>
 
       <div class="settings-view settings-pane hidden" data-view="pane" data-pane="display">
@@ -1855,6 +1874,7 @@
   <script src="/share-card-prefs.js"></script>
   <script src="/shelf-entry.js"></script>
   <script src="/online-rescan.js"></script>
+  <script src="/file-tags.js"></script>
   <script src="/online-clear.js"></script>
   <script src="/artists-wall.js"></script>
   <script src="/touch-nav.js"></script>

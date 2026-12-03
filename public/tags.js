@@ -77,8 +77,8 @@
         draw();
       }
       async function draw() {
-        let mine, all;
-        try { const j = await read(); mine = j.mine || []; all = keep(seen, j.all || []); }
+        let mine, all, fixed;
+        try { const j = await read(); mine = j.mine || []; all = keep(seen, j.all || []); fixed = new Set((j.file || []).map((t) => t.toLowerCase())); }
         catch (e) { list.textContent = "Couldn't read the tags: " + e.message; return; }
         list.textContent = "";
         if (!all.length) { list.appendChild(el("p", "bm-empty", empty)); return; }
@@ -86,8 +86,10 @@
         for (const t of all) {
           const row = el("label", "tg-check");
           const box = el("input"); box.type = "checkbox"; box.checked = on.has(t.name.toLowerCase());
+          // a tag the music file carries (item 157) is the file's: ticked, and changed only in the file
+          const file = fixed.has(t.name.toLowerCase()); box.disabled = file;
           box.addEventListener("change", () => go(box.checked ? [t.name] : [], box.checked ? [] : [t.name]));
-          const words = el("span", "tg-words"); words.append(el("span", "bm-name", t.name), el("span", "bm-sub", counts(t)));
+          const words = el("span", "tg-words"); words.append(el("span", "bm-name", t.name), el("span", "bm-sub", file ? "From the music file · " + counts(t) : counts(t)));
           row.append(box, words);
           list.appendChild(row);
         }
@@ -97,7 +99,7 @@
   }
   function albumSheet(album) {
     tickSheet(album.title, album.subtitle,
-      async () => { const j = await get("/api/tags/album?offset=" + encodeURIComponent(album.offset)); return { mine: j.tags, all: j.all }; },
+      async () => { const j = await get("/api/tags/album?offset=" + encodeURIComponent(album.offset)); return { mine: j.tags, all: j.all, file: j.file }; },
       (add, remove) => post("/api/tags/set", { offsets: [album.offset], add, remove }),
       "No tags yet. Type one above to tag this album — your tags become a group in the Library's Focus.");
   }
@@ -111,7 +113,7 @@
   /** One track's tags (item 156): its row's Tags… on the album page. [index] is its place on the album. */
   function trackSheet(album, index, title) {
     tickSheet(title, album.title,
-      async () => { const j = await get("/api/tags/tracks?offset=" + encodeURIComponent(album.offset)); return { mine: (j.tracks || [])[index] || [], all: j.all }; },
+      async () => { const j = await get("/api/tags/tracks?offset=" + encodeURIComponent(album.offset)); return { mine: (j.tracks || [])[index] || [], all: j.all, file: (j.file || [])[index] || [] }; },
       (add, remove) => post("/api/tags/set", { tracks: [{ offset: album.offset, index }], add, remove }),
       "No tags yet. Type one above to tag this track.");
   }

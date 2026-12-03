@@ -98,9 +98,9 @@ sub _VL { 'Slim::Music::VirtualLibraries' }
 # in 6 months" moves with time).
 sub _key {
 	my $ix = shift;
-	my (undef, $t) = Plugins::MallardHelper::Store::view('tags');
+	my $t = Plugins::MallardHelper::ApiTags::revision();   # with the files' tags (item 157)
 	my (undef, $b) = Plugins::MallardHelper::Store::view('bookmarks');
-	return join '|', ($t || 0), ($b || 0), ($ix->{builtAt} || 0), int(time() / 86400);
+	return join '|', $t, ($b || 0), ($ix->{builtAt} || 0), int(time() / 86400);
 }
 
 sub _viewOf {
@@ -119,10 +119,10 @@ sub _viewOf {
 # [force] (the first look, or after a scan: Lyrion's album and track ids may have moved under the same statement).
 sub sync {
 	my $ix = shift || Plugins::MallardHelper::Index::current() or return 0;
-	my ($tagDoc) = Plugins::MallardHelper::Store::view('tags');
+	my ($tagDoc) = Plugins::MallardHelper::ApiTags::view();
 	my ($bmDoc) = Plugins::MallardHelper::Store::view('bookmarks');
 	my $n = 0;
-	my $plan = plan($ix, Plugins::MallardHelper::Tags::rowsOf($tagDoc),
+	my $plan = plan($ix, $tagDoc->{albums},
 		Plugins::MallardHelper::Bookmarks::rowsOf($bmDoc, sub { 'new' . ++$n }, int(time() * 1000)), _viewOf($ix));
 	my %want = map { ($_->{id} => $_) } @$plan;
 	my ($made, $built, $gone) = (0, 0, 0);

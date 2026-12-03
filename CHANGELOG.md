@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Tags from your music files: the plugin reads ROONALBUMTAG and STYLE (album) and ROONTRACKTAG, MOOD, GROUPING and TAGS (track), plus any field you add, and tags the album or track with each value (several split at ";"). Read only; nothing is written to your files. A tag from a file shows ticked and fixed in Tags…, and follows the file after Lyrion's next scan. Settings → LMS server → Tags from your music files (plugin 1.6.28).
 - Added - Tags on artists and tracks, as Roon has them: an artist's page ⋯ → Tag this artist…, a track's Tags… on the album page, and Tags… for chosen tracks. A tag opens its own page with Albums, Artists and Tracks; a track there plays the tag's tracks from that one, with Play all and Add all to queue (plugin 1.6.27).
 - Added - Artists in the bottom bar, after Library (before the Shelf when it is on): every artist in your library, as round pictures with how many albums each has, A–Z, most albums or random, with a find box; a tap opens the artist's page (plugin 1.6.26).
 - Added - Settings → LMS server: when Qobuz's or TIDAL's plugin has been removed but its albums are still in Lyrion's library (where they can't play), it says so and offers Clear, which takes them out of Lyrion's library after asking; your own files and the service account aren't touched (plugin 1.6.25).

@@ -24,21 +24,41 @@ use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::Album;
 use Plugins::MallardHelper::Views;
 use Plugins::MallardHelper::Search;
+use Plugins::MallardHelper::FileTags;
 
 sub routes { ('tags' => \&_list, 'tags/album' => \&_album, 'tags/artist' => \&_artist, 'tags/tracks' => \&_tracks, 'tags/page' => \&_page) }
 sub posts { ('tags/set' => \&_set, 'tags/rename' => \&_rename, 'tags/delete' => \&_delete, 'tags/play' => \&_play) }
 
-sub _rows { my ($d, $rev) = Plugins::MallardHelper::Store::doc('tags'); (Plugins::MallardHelper::Tags::rowsOf($d), $rev) }
-sub _doc { my ($d, $rev) = Plugins::MallardHelper::Store::doc('tags'); (Plugins::MallardHelper::Tags::docOf($d), $rev) }
+# What is READ is the stored document with the files' tags laid in (item 157, FileTags.pm); what is WRITTEN is the stored
+# document alone (_stored): a file's tag is the file's, never kept in the store.
+sub _stored { my ($d, $rev) = Plugins::MallardHelper::Store::doc('tags'); (Plugins::MallardHelper::Tags::docOf($d), $rev) }
+my ($viewKey, $viewDoc) = ('');
+sub view {
+	my ($d, $rev) = Plugins::MallardHelper::Store::view('tags');
+	my $ix = Plugins::MallardHelper::Index::current();
+	my $key = revision();
+	unless ($key eq $viewKey) {
+		$viewDoc = Plugins::MallardHelper::FileTags::merge(Plugins::MallardHelper::Tags::docOf($d), Plugins::MallardHelper::FileTags::rowsFor($ix));
+		$viewKey = $key;
+	}
+	return ($viewDoc, $rev);
+}
+sub _doc { view() }
+sub _rows { my ($d, $rev) = view(); ($d->{albums}, $rev) }
 sub _all { my ($d) = _doc(); Plugins::MallardHelper::Tags::listAll($d) }
 
-# For the Library's Focus (Views::facetDefs): an album record's tags, from the shared read of the document (made once
-# per revision), and that revision (the kept views are keyed by it).
-my ($byRev, %byKey) = (-1);
-sub revision { my (undef, $rev) = Plugins::MallardHelper::Store::view('tags'); $rev || 0 }
+# For the Library's Focus (Views::facetDefs): an album record's tags, from the shared read (made once per revision), and
+# that revision (the kept views are keyed by it): the document's, the files' look and the index they were matched in.
+my ($byRev, %byKey) = ('');
+sub revision {
+	my (undef, $rev) = Plugins::MallardHelper::Store::view('tags');
+	my $ix = Plugins::MallardHelper::Index::current();
+	return join '.', $rev || 0, Plugins::MallardHelper::FileTags::generation(), ($ix && Plugins::MallardHelper::FileTags::generation() ? $ix->{builtAt} || 0 : 0);
+}
 sub tagsFor {
-	my ($d, $rev) = Plugins::MallardHelper::Store::view('tags');
-	if (($rev || 0) != $byRev) { %byKey = map { $_->{key} => $_->{tags} } @{ Plugins::MallardHelper::Tags::rowsOf($d) }; $byRev = $rev || 0 }
+	my ($d) = view();
+	my $rev = revision();
+	if ($rev ne $byRev) { %byKey = map { $_->{key} => $_->{tags} } @{ $d->{albums} }; $byRev = $rev }
 	return sub { my $k = Plugins::MallardHelper::Favourites::keyFor($_[0]{title}, $_[0]{subtitle}); defined $k && $byKey{$k} ? $byKey{$k} : [] };
 }
 
@@ -49,7 +69,7 @@ sub _main {
 	return defined $rec->{versionOf} ? ($ix->{byOffset}{ $rec->{versionOf} } || $rec) : $rec;
 }
 
-sub _list { my ($q, $done) = @_; $done->(200, { tags => _all() }) }
+sub _list { my ($q, $done) = @_; Plugins::MallardHelper::Index::ready(sub { $done->(200, { tags => _all() }) }) }   # the files' tags are matched in the index
 
 sub _album {
 	my ($q, $done) = @_;
@@ -57,8 +77,8 @@ sub _album {
 		my $ix = shift;
 		my $rec = _main($ix, $q->{offset}) or return $done->(404, { error => 'Unknown album' });
 		my ($rows) = _rows();
-		$done->(200, { tags => Plugins::MallardHelper::Tags::tagsOf($rows, Plugins::MallardHelper::Favourites::keyFor($rec->{title}, $rec->{subtitle})),
-			all => _all() });
+		my $key = Plugins::MallardHelper::Favourites::keyFor($rec->{title}, $rec->{subtitle});
+		$done->(200, { tags => Plugins::MallardHelper::Tags::tagsOf($rows, $key), file => _fileOf($rows, $key), all => _all() });
 	});
 }
 
@@ -71,11 +91,23 @@ sub _busy {
 sub _save {
 	my ($doc, $rev, $done, $more) = @_;
 	defined Plugins::MallardHelper::Store::put('tags', $doc, $rev) or return $done->(409, { error => 'Your tags changed at the same moment: try again' });
-	$done->(200, { ok => \1, %{ $more || {} }, tags => Plugins::MallardHelper::Tags::listAll($doc) });
+	$done->(200, { ok => \1, %{ $more || {} }, tags => _all() });
+}
+# A tag only your files give can't be renamed or taken away here: the file says it (answered 409).
+sub _fromFiles {
+	my ($name, $done) = @_;
+	my $n = lc Plugins::MallardHelper::Tags::clean($name);
+	my ($d) = view();
+	my ($stored) = _stored();
+	my $inFiles = grep { _wears({ tags => $_->{file} || [] }, $n) } @{ $d->{albums} }, @{ $d->{tracks} };
+	my $own = grep { _wears($_, $n) } @{ $stored->{albums} }, @{ $stored->{artists} }, @{ $stored->{tracks} };
+	return 0 unless $inFiles && !$own;
+	$done->(409, { error => 'That tag comes from your music files: change it in the files', file => \1 });
+	return 1;
 }
 sub _kind {   # [items] tagged or untagged in [kind]
 	my ($kind, $items, $q, $done) = @_;
-	my ($d, $rev) = _doc();
+	my ($d, $rev) = _stored();
 	my $all = [ @{ $d->{albums} }, @{ $d->{artists} }, @{ $d->{tracks} } ];
 	my $fn = $kind eq 'artists' ? \&Plugins::MallardHelper::Tags::setArtists : $kind eq 'tracks' ? \&Plugins::MallardHelper::Tags::setTracks : \&Plugins::MallardHelper::Tags::setTags;
 	_save({ %$d, $kind => $fn->($d->{$kind}, $items, $q->{add}, $q->{remove}, $all) }, $rev, $done, { count => 0 + @$items });
@@ -94,6 +126,8 @@ sub _keyed {
 	my $keys = Plugins::MallardHelper::Tags::trackKeys(Plugins::MallardHelper::Favourites::keyFor($rec->{title}, $rec->{subtitle}), [ map { $_->{title} } @$ts ]);
 	return [ map { +{ t => $ts->[$_], index => $_, key => $keys->[$_] } } 0 .. $#$ts ];
 }
+# The names [key]'s row has from the files (shown ticked and fixed in the apps' sheets).
+sub _fileOf { my ($rows, $key) = @_; my ($r) = defined $key ? grep { $_->{key} eq $key } @$rows : (); [ @{ ($r && $r->{file}) || [] } ] }
 sub _wears { my ($r, $n) = @_; (grep { lc $_ eq $n } @{ $r->{tags} }) ? 1 : 0 }
 # The tracks tagged [name] the library has now, album by album as first tagged; and how many it hasn't.
 sub _tagTracks {
@@ -168,7 +202,9 @@ sub _tracks {
 		my $rec = defined $o && !ref $o && "$o" =~ /^-?\d+$/ ? $ix->{byOffset}{ 0 + $o } : undef;
 		return $done->(404, { error => 'Unknown album' }) unless $rec;
 		my ($d) = _doc();
-		$done->(200, { tracks => [ map { Plugins::MallardHelper::Tags::tagsOf($d->{tracks}, $_->{key}) } @{ _keyed($rec) } ], all => Plugins::MallardHelper::Tags::listAll($d) });
+		my $ks = _keyed($rec);
+		$done->(200, { tracks => [ map { Plugins::MallardHelper::Tags::tagsOf($d->{tracks}, $_->{key}) } @$ks ],
+			file => [ map { _fileOf($d->{tracks}, $_->{key}) } @$ks ], all => Plugins::MallardHelper::Tags::listAll($d) });
 	});
 }
 
@@ -265,16 +301,16 @@ sub _rename {
 	my ($q, $done) = @_;
 	return $done->(400, { error => 'from and to required' })
 		unless length Plugins::MallardHelper::Tags::clean($q->{from}) && length Plugins::MallardHelper::Tags::clean($q->{to});
-	return if _busy($done);
-	my ($d, $rev) = _doc();
+	return if _busy($done) || _fromFiles($q->{from}, $done);
+	my ($d, $rev) = _stored();
 	_save(Plugins::MallardHelper::Tags::renameAll($d, $q->{from}, $q->{to}), $rev, $done);
 }
 
 sub _delete {
 	my ($q, $done) = @_;
 	return $done->(400, { error => 'name required' }) unless length Plugins::MallardHelper::Tags::clean($q->{name});
-	return if _busy($done);
-	my ($d, $rev) = _doc();
+	return if _busy($done) || _fromFiles($q->{name}, $done);
+	my ($d, $rev) = _stored();
 	_save(Plugins::MallardHelper::Tags::removeAll($d, $q->{name}), $rev, $done);
 }
 

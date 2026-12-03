@@ -94,6 +94,7 @@ internal fun LmsPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Str
         }
         SettingsDivider()
         OnlineLibraryBlock(client, info)
+        FileTagsBlock(client, info)   // item 157
     }
 }
 

@@ -38,3 +38,7 @@
 .tp-title { font-size: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tp-sub { font-size: 13px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tp-len { flex: 0 0 auto; font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+/* Settings → LMS server → Tags from your music files (item 157; file-tags.js) */
+.ft-field { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
+.ft-field input { font: inherit; font-size: 15px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-elev); color: var(--text); }
+.ft-actions { justify-content: flex-end; gap: 8px; }

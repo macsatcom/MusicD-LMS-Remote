@@ -24,8 +24,8 @@ data class TagTrack(val offset: Long, val index: Int, val title: String, val art
 /** One of a tag page's tabs: its id, its word, how many. */
 data class TagTab(val id: String, val label: String, val count: Int)
 
-/** An album's tags ([mine]) and every tag ([all]). */
-data class AlbumTags(val mine: List<String>, val all: List<Tag>)
+/** An album's tags ([mine]) and every tag ([all]); [file] those its music files carry (item 157: ticked, fixed). */
+data class AlbumTags(val mine: List<String>, val all: List<Tag>, val file: List<String> = emptyList())
 
 object Tags {
     const val TITLE = "Tags"
@@ -37,6 +37,8 @@ object Tags {
     const val EMPTY_ARTIST = "No tags yet. Type one above to tag this artist."
     const val EMPTY_TRACK = "No tags yet. Type one above to tag this track."
     const val NOTHING = "Nothing wears this tag now."
+    /** A tag the music file carries (item 157): changed only in the file. */
+    const val FROM_FILE = "From the music file"
 
     /** How many albums, as the page says it: "1 album", "1,234 albums". */
     fun albums(n: Int): String = if (n == 1) "1 album" else String.format(java.util.Locale.UK, "%,d albums", n)
@@ -86,7 +88,8 @@ object Tags {
     /** An artist's tags (GET /api/tags/artist). */
     fun parseArtist(j: JSONObject) = AlbumTags(strings(j.optJSONArray("tags")), parseList(j.optJSONArray("all")))
     /** One track's tags, from its album's (GET /api/tags/tracks: a list per place). */
-    fun parseTrack(j: JSONObject, index: Int) = AlbumTags(strings(j.optJSONArray("tracks")?.optJSONArray(index)), parseList(j.optJSONArray("all")))
+    fun parseTrack(j: JSONObject, index: Int) = AlbumTags(strings(j.optJSONArray("tracks")?.optJSONArray(index)), parseList(j.optJSONArray("all")),
+        strings(j.optJSONArray("file")?.optJSONArray(index)))
     fun parsePage(j: JSONObject): TagPage {
         val al = j.optJSONArray("albums") ?: JSONArray()
         val ar = j.optJSONArray("artists") ?: JSONArray()
@@ -108,7 +111,8 @@ object Tags {
     fun pagePath(name: String) = "/api/tags/page?name=" + java.net.URLEncoder.encode(name, "UTF-8").replace("+", "%20")
     fun parseAlbum(j: JSONObject): AlbumTags {
         val m = j.optJSONArray("tags")
-        return AlbumTags(if (m == null) emptyList() else (0 until m.length()).map { m.optString(it) }.filter { it.isNotEmpty() }, parseList(j.optJSONArray("all")))
+        return AlbumTags(if (m == null) emptyList() else (0 until m.length()).map { m.optString(it) }.filter { it.isNotEmpty() }, parseList(j.optJSONArray("all")),
+            strings(j.optJSONArray("file")))
     }
 
     /** What Set sends: [add] put on and [remove] taken off every album of [offsets], or of the Library [view] (every
@@ -117,6 +121,8 @@ object Tags {
         (if (view != null) JSONObject().put("view", view) else JSONObject().put("offsets", JSONArray(offsets))).put("add", JSONArray(add)).put("remove", JSONArray(remove))
 
     /** Whose albums a sheet tags: the ones chosen, or a whole page's. */
+    /** A row's second line: where the tag comes from, then its counts. */
+    fun rowWords(t: Tag, fromFile: Boolean) = if (fromFile) FROM_FILE + " · " + counts(t) else counts(t)
     fun forChosen(n: Int) = "For the " + albums(n) + " you chose"
     fun forPage(n: Int) = "For all " + albums(n) + " on this page"
 

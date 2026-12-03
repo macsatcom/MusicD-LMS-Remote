@@ -6,15 +6,17 @@ package Plugins::MallardHelper::ApiSettings;
 #   GET /mallard/api/settings/shelf        POST { enabled: true|false }
 #   GET /mallard/api/settings/share-card   POST { review: true|false } (whether the card carries the review)
 #   GET /mallard/api/settings/online-rescan POST { per_day: 0|1|3|6 } (Lyrion's online library imported N times a day, item 147)
+#   GET /mallard/api/settings/file-tags    POST { on, album: [fields], track: [fields] } (tags read from the music files, item 157)
 # Kept in the store's "settings"; every change refused while a server mirrors the store.
 
 use strict;
 use Plugins::MallardHelper::Settings;
 use Plugins::MallardHelper::Store;
 use Plugins::MallardHelper::OnlineRescan;
+use Plugins::MallardHelper::FileTags;
 
-sub routes { ('settings/home-rows' => \&_rows, 'settings/features' => \&_features, 'settings/shelf' => \&_shelf, 'settings/share-card' => \&_card, 'settings/online-rescan' => \&_rescan) }
-sub posts { ('settings/home-rows' => \&_setRows, 'settings/shelf' => \&_setShelf, 'settings/share-card' => \&_setCard, 'settings/online-rescan' => \&_setRescan) }
+sub routes { ('settings/home-rows' => \&_rows, 'settings/features' => \&_features, 'settings/shelf' => \&_shelf, 'settings/share-card' => \&_card, 'settings/online-rescan' => \&_rescan, 'settings/file-tags' => \&_fileTags) }
+sub posts { ('settings/home-rows' => \&_setRows, 'settings/shelf' => \&_setShelf, 'settings/share-card' => \&_setCard, 'settings/online-rescan' => \&_setRescan, 'settings/file-tags' => \&_setFileTags) }
 
 sub _settings { my ($d, $rev) = Plugins::MallardHelper::Store::doc('settings'); (ref $d eq 'HASH' ? $d : {}, $rev) }
 
@@ -84,6 +86,36 @@ sub _setRescan {
 		unless defined $n && !ref $n && "$n" =~ /^\d+$/ && grep { $_ == $n } @Plugins::MallardHelper::OnlineRescan::CHOICES;
 	_save({ onlineRescans => 0 + $n }, $done) or return;
 	$done->(200, { ok => \1, per_day => 0 + $n });
+}
+
+# Tags read from the music files (item 157): { on, album, track (the field names read at each level), defaults, status
+# (files, read, albums, tracks, busy, at: what the last look found) }.
+sub _fileTagsOut {
+	my $s = shift;
+	my $st = Plugins::MallardHelper::FileTags::status();
+	return { on => (Plugins::MallardHelper::FileTags::enabledIn($s) ? \1 : \0), album => Plugins::MallardHelper::FileTags::albumFields($s),
+		track => Plugins::MallardHelper::FileTags::trackFields($s), defaults => { album => [@Plugins::MallardHelper::FileTags::ALBUM], track => [@Plugins::MallardHelper::FileTags::TRACK] },
+		status => { files => 0 + ($st->{files} || 0), read => 0 + ($st->{read} || 0), albums => 0 + $st->{albums}, tracks => 0 + $st->{tracks},
+			busy => ($st->{busy} ? \1 : \0), at => ($st->{at} ? 0 + $st->{at} : undef) } };
+}
+sub _fileTags { $_[1]->(200, _fileTagsOut((_settings())[0])) }
+
+sub _setFileTags {
+	my ($q, $done) = @_;
+	my %patch;
+	if (exists $q->{on}) {
+		return $done->(400, { error => 'on must be true or false' }) unless Plugins::MallardHelper::Settings::isBool($q->{on});
+		$patch{fileTags} = $q->{on} ? \1 : \0;
+	}
+	for ([ album => 'fileTagsAlbum' ], [ track => 'fileTagsTrack' ]) {
+		next unless exists $q->{ $_->[0] };
+		return $done->(400, { error => "$_->[0] must be a list of field names" }) unless ref $q->{ $_->[0] } eq 'ARRAY' || (defined $q->{ $_->[0] } && !ref $q->{ $_->[0] });
+		$patch{ $_->[1] } = Plugins::MallardHelper::FileTags::names($q->{ $_->[0] });
+	}
+	return $done->(400, { error => 'on, album or track required' }) unless %patch;
+	_save(\%patch, $done) or return;
+	Plugins::MallardHelper::FileTags::restart();
+	$done->(200, { ok => \1, %{ _fileTagsOut((_settings())[0]) } });
 }
 
 1;

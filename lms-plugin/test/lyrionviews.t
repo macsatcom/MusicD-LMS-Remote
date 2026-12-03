@@ -65,7 +65,7 @@ ok('the statement Lyrion fills a view with: every track of those albums, its id 
 ok('nothing but numbers ever reaches it', $sql->(['1', "2); DROP TABLE tracks; --", 3]) =~ /IN \(1,3\)$/ && $sql->([]) =~ /IN \(NULL\)$/);
 
 # ---- Lyrion's side, on stand-ins ----------------------------------------------------------------------------------
-my (%libs, @did, @timers, $scanning, %docs, $sub, $wiped);
+my (%libs, @did, @timers, $scanning, %docs, $sub, $wiped, $files);
 { no warnings qw(once redefine);
 	*Slim::Music::VirtualLibraries::registerLibrary = sub { my $a = $_[1]; $libs{ $a->{id} } = $a; push @did, "register $a->{id}"; 1 };
 	*Slim::Music::VirtualLibraries::unregisterLibrary = sub { push @did, "unregister $_[1]" . ($_[2] ? ' keep' : ''); delete $libs{ $_[1] } };
@@ -80,6 +80,9 @@ my (%libs, @did, @timers, $scanning, %docs, $sub, $wiped);
 	*Plugins::MallardHelper::Index::ready = sub { $_[0]->($ix) };
 	*Plugins::MallardHelper::Store::view = sub { @{ $docs{ $_[0] } || [undef, 0] } };
 	*Plugins::MallardHelper::ApiTags::tagsFor = sub { sub { [] } };
+	# the tags as read (item 157): the stored document with the files' rows laid in, and its revision with theirs
+	*Plugins::MallardHelper::ApiTags::view = sub { my ($d, $r) = @{ $docs{tags} }; ({ albums => [ @{ $d->{albums} }, @{ $files || [] } ] }, $r) };
+	*Plugins::MallardHelper::ApiTags::revision = sub { $docs{tags}[1] . '.' . ($files ? 0 + @$files : 0) };
 	*Plugins::MallardHelper::ApiLabels::labelName = sub { $_[0] };
 	*Plugins::MallardHelper::Views::libraryView = sub { $viewOf->($_[1]) };
 }
@@ -113,6 +116,11 @@ $sub->(); $ix = { %$ix, builtAt => 2 };
 ok('after a scan every view is filled again (' . join('; ', @did) . ')', join('; ', sort @did) eq 'rebuild mallard-tag:late night; rebuild mallard-tag:rock');
 @did = (); fire();
 ok('once', !@did);
+
+$files = [{ key => $key->('In Rainbows', 'Radiohead'), tags => ['Weird Fishes'], file => ['Weird Fishes'] }];
+@did = (); fire();
+ok('a tag read from the files is a view too (' . join('; ', @did) . ')',
+	join('; ', @did) eq 'register mallard-tag:weird fishes' && $libs{'mallard-tag:weird fishes'}{sql} =~ /IN \(40\)$/);
 
 print "\n$pass/" . ($pass + $fail) . " passed\n";
 exit($fail ? 1 : 0);

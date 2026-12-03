@@ -31,6 +31,7 @@ import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
 import com.musicd.mallard.client.Tag
 import com.musicd.mallard.client.Tags
+import com.musicd.mallard.client.AlbumTags
 import com.musicd.mallard.client.albumTags
 import com.musicd.mallard.client.artistTags
 import com.musicd.mallard.client.setArtistTags
@@ -78,6 +79,7 @@ internal fun TagsOver(client: () -> ServerClient?) {
     val one = a.kind == "album" || a.kind == "artist" || a.kind == "track"
     val many = a.kind == "selection" || a.kind == "page" || a.kind == "tracks"
     var mine by remember(a) { mutableStateOf<Set<String>>(emptySet()) }
+    var file by remember(a) { mutableStateOf<Set<String>>(emptySet()) }   // the music file's (item 157): ticked, fixed
     var all by remember(a) { mutableStateOf<List<Tag>?>(null) }
     var failed by remember(a) { mutableStateOf<String?>(null) }
     var asks by remember(a) { mutableStateOf(0) }
@@ -89,13 +91,13 @@ internal fun TagsOver(client: () -> ServerClient?) {
         withContext(Dispatchers.IO) {
             runCatching {
                 when (a.kind) {
-                    "album" -> c.albumTags(a.offsets[0]).let { it.mine to it.all }
-                    "artist" -> c.artistTags(a.title).let { it.mine to it.all }
-                    "track" -> c.trackTags(a.offsets[0], a.places[0]).let { it.mine to it.all }
-                    else -> emptyList<String>() to c.tags()
+                    "album" -> c.albumTags(a.offsets[0])
+                    "artist" -> c.artistTags(a.title)
+                    "track" -> c.trackTags(a.offsets[0], a.places[0])
+                    else -> AlbumTags(emptyList(), c.tags())
                 }
             }
-        }.fold({ (m, l) -> mine = m.map { it.lowercase() }.toSet(); all = Tags.keep(seen, l); failed = null },
+        }.fold({ t -> mine = t.mine.map { it.lowercase() }.toSet(); file = t.file.map { it.lowercase() }.toSet(); all = Tags.keep(seen, t.all); failed = null },
             { failed = Failure.said(it, "no answer") })
     }
     fun change(add: List<String>, remove: List<String>, name: String) {
@@ -134,14 +136,15 @@ internal fun TagsOver(client: () -> ServerClient?) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
             else -> got.forEach { t ->
                 val on = t.name.lowercase() in mine
-                Row(Modifier.fillMaxWidth().then(if (one) Modifier.clickable { change(if (on) emptyList() else listOf(t.name), if (on) listOf(t.name) else emptyList(), t.name) } else Modifier),
+                val fixed = t.name.lowercase() in file
+                Row(Modifier.fillMaxWidth().then(if (one && !fixed) Modifier.clickable { change(if (on) emptyList() else listOf(t.name), if (on) listOf(t.name) else emptyList(), t.name) } else Modifier),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (one) Checkbox(on, onCheckedChange = { change(if (it) listOf(t.name) else emptyList(), if (it) emptyList() else listOf(t.name), t.name) },
+                    if (one) Checkbox(on, enabled = !fixed, onCheckedChange = { change(if (it) listOf(t.name) else emptyList(), if (it) emptyList() else listOf(t.name), t.name) },
                         colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary, checkmarkColor = MaterialTheme.colorScheme.onPrimary))
                     Column(Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(t.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.W600)
-                        Text(Tags.counts(t), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp, lineHeight = 17.sp)
+                        Text(Tags.rowWords(t, fixed), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp, lineHeight = 17.sp)
                     }
                     if (many) { SmallPill("Add", MaterialTheme.colorScheme.onSurfaceVariant) { change(listOf(t.name), emptyList(), t.name) }; SmallPill("Remove", MaterialTheme.colorScheme.onSurfaceVariant) { change(emptyList(), listOf(t.name), t.name) } }
                 }

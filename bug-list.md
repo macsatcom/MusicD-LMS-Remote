@@ -1593,10 +1593,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
     System, holds what System's Backup section held (Back up now, the schedule, the kept backups, Restore from a file);
     System keeps updates and the diagnostic log. Web settings-backup.js loads as that page opens; Mallard BackupPane
     (SettingsBackup.kt), core SettingsLists.HOME (SettingsTest).
-157. **Roon's file tags: ROONALBUMTAG and ROONTRACKTAG** (owner, 3 Dec: "any track that contains a ROONTRACKTAG or
-    ROONALBUMTAG file tag will automatically be tagged inside of Mallard at the album or track level"). The Mallard
-    Plugin reads both from the files (Lyrion keeps no such tags; read only, never written back), several values split
-    by ";", and the album or track wears them as Mallard tags, following the files on each scan.
+157. **Tags from the music files, all of them** (owner, 3 Dec: "any track that contains a ROONTRACKTAG or ROONALBUMTAG
+    file tag will automatically be tagged inside of Mallard at the album or track level", then "we need to adopt support
+    for all tags"). Lyrion keeps no such fields, so the plugin reads them with Lyrion's own tag reader (FileTags.pm,
+    Slim::Formats->readTags, no artwork; READ ONLY, nothing written to a file or to Lyrion): album level ROONALBUMTAG and
+    STYLE, track level ROONTRACKTAG, MOOD, GROUPING and TAGS, plus any field the owner adds (Settings → LMS server → Tags
+    from your music files, /api/settings/file-tags; web file-tags.js, Mallard SettingsFileTags.kt over core FileTagsSetting).
+    A value holding several is split at ";". A few files at a time on Lyrion's loop, never while it scans; a minute after
+    Lyrion starts, after every scan and every six hours, keeping each file's values by its date and size in
+    <cachedir>/mallard-filetags.json, so only changed files are read again. The values are laid into the tags as READ
+    (ApiTags view: the list, the album and track sheets, a tag's page, the Library's Focus, Lyrion's library views), never
+    into the stored document: a file's tag carries `file` and shows ticked and fixed in both apps' sheets ("From the music
+    file"); renaming or deleting a tag only the files give is refused (409). lms-plugin/test/filetags.t, FileTagsTest.
 156. **Tags on tracks and artists** (owner, 3 Dec: "following the principles of Roon for Tags"). Roon tags albums,
     artists and tracks; a tag's page shows each. Both apps now tag an ARTIST (their page's ⋯ → Tag this artist…), a TRACK
     (its row's Tags… on the album page) and CHOSEN TRACKS (their menu → Tags…), and the Tags screen opens a tag's PAGE:
