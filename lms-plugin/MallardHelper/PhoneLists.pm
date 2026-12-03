@@ -8,7 +8,7 @@ package Plugins::MallardHelper::PhoneLists;
 #   item($track, $extra)          a library track (Album.pm trackRecord) as the phone plays it, or undef
 #   serviceItems($album, $tracks) a Qobuz/TIDAL album's tracks (ById.pm `mallard album`) as the phone plays them
 #   gainMode($clientPrefs)        the phone's player's levelling ({ mode, local, remote }), Lyrion's player prefs
-#   addPlays($rows, $plays, $now) the play log with the phone's plays added: (new rows, how many were new)
+#   addPlays($rows, $plays, $now) the play log with the phone's plays added: (new rows, how many were new, the new plays)
 # An item is { id, title, artist, album, duration, tracknum, disc, image_key, offset, gain }: id a library file's own
 # (numeric) or "qobuz-<n>"/"tidal-<n>" (PhoneFiles.pm streamOf); gain the ReplayGain facts Lyrion would read for it
 # ({ track, track_peak, album, album_peak, remote }), from which the phone works out the dB as Lyrion does
@@ -81,7 +81,7 @@ sub addPlays {
 	my ($rows, $plays, $now) = @_;
 	my $all = ref $rows eq 'ARRAY' ? $rows : [];
 	my %had = map { (($_->{ts} // '') . '|' . _s($_->{track})) => 1 } grep { ref $_ eq 'HASH' } @$all;
-	my $added = 0;
+	my ($added, @new) = (0);
 	for my $p (sort { (_n($a->{ts}) // 0) <=> (_n($b->{ts}) // 0) } grep { ref $_ eq 'HASH' } @{ ref $plays eq 'ARRAY' ? $plays : [] }) {
 		my $ts = _n($p->{ts});
 		next unless defined $ts && $ts <= $now && $ts >= $now - BACK && length _s($p->{track});
@@ -90,8 +90,9 @@ sub addPlays {
 		$all = Plugins::MallardHelper::Plays::append($all, { ts => $ts, track => _s($p->{track}), artist => _s($p->{artist}), album => _s($p->{album}),
 			duration => _pos($p->{duration}) // 0 }, $now);
 		$added++;
+		push @new, { ts => $ts, id => $p->{id} };
 	}
-	return ($all, $added);
+	return ($all, $added, \@new);
 }
 
 1;

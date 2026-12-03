@@ -19,6 +19,7 @@ use Plugins::MallardHelper::ApiStreamingLib;
 use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::LyrionPlays;
 use Plugins::MallardHelper::PhoneFiles;
 use Plugins::MallardHelper::PhoneLists;
 use Plugins::MallardHelper::Phones;
@@ -172,9 +173,11 @@ sub _plays {
 	return $done->(200, { ok => \1, recorded => 0, server => \1 }) if Plugins::MallardHelper::Store::mirrored();
 	for (1 .. 3) {
 		my ($rows, $rev) = Plugins::MallardHelper::Store::doc('plays');
-		my ($all, $added) = Plugins::MallardHelper::PhoneLists::addPlays($rows, $plays, int(Time::HiRes::time() * 1000));
+		my ($all, $added, $new) = Plugins::MallardHelper::PhoneLists::addPlays($rows, $plays, int(Time::HiRes::time() * 1000));
 		return $done->(200, { ok => \1, recorded => 0 + $added }) unless $added;
-		return $done->(200, { ok => \1, recorded => 0 + $added }) if defined Plugins::MallardHelper::Store::put('plays', $all, $rev);
+		next unless defined Plugins::MallardHelper::Store::put('plays', $all, $rev);
+		Plugins::MallardHelper::LyrionPlays::count($new);   # item 149: once each, as Lyrion counts its own players' plays
+		return $done->(200, { ok => \1, recorded => 0 + $added });
 	}
 	$done->(503, { error => 'The play log could not be written' });
 }

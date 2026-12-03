@@ -2,14 +2,14 @@
 <extensions>
   <details><title lang="EN">Mallard</title></details>
   <plugins>
-    <plugin name="MallardHelper" version="1.6.16" minTarget="9.0" maxTarget="*">
+    <plugin name="MallardHelper" version="1.6.17" minTarget="9.0" maxTarget="*">
       <title lang="EN">Mallard</title>
       <desc lang="EN">A modern UI experience</desc>
       <category>misc</category>
       <url>https://meltface-80.github.io/MusicD-LMS-Remote/helper/MallardHelper.zip</url>
       <link>https://meltface-80.github.io/MusicD-LMS-Remote/</link>
       <creator>MusicD Projects</creator>
-      <sha>0b150146d3ab9573c62e114410b68f9fd805b2ca</sha>
+      <sha>810f20f862b37789854902ca9da565e3e10fd4d8</sha>
     </plugin>
   </plugins>
 </extensions>

@@ -106,11 +106,13 @@ $post->('phone/keep', { device_id => 'phone-1', ids => ['11'] });
 ok('a newer ask replaces the older (its own generation)', $kept[1][0]{gen} == $kept[0][0]{gen} + 1 && !$kept[1][0]{opus});
 
 %doc = (plays => []);
-my $play = { ts => int(time() * 1000) - 60_000, track => 'Airbag', artist => 'Radiohead', album => 'OK Computer', duration => 284 };
+my @counted; { no warnings 'redefine'; *Plugins::MallardHelper::LyrionPlays::count = sub { push @counted, @{ $_[0] } } }
+my $play = { ts => int(time() * 1000) - 60_000, track => 'Airbag', artist => 'Radiohead', album => 'OK Computer', duration => 284, id => '11' };
 ($code, $a) = $post->('phone/plays', { device_id => 'phone-1', plays => [$play] });
 ok('a play the phone made goes into the log', $code == 200 && $a->{recorded} == 1 && @{ $doc{plays} } == 1 && $doc{plays}[0]{track} eq 'Airbag');
+ok('and is counted in Lyrion by its track id (item 149)', @counted == 1 && $counted[0]{id} eq '11' && $counted[0]{ts} == $play->{ts});
 ($code, $a) = $post->('phone/plays', { device_id => 'phone-1', plays => [$play] });
-ok('sent again (the answer was lost): not counted twice', $code == 200 && $a->{recorded} == 0 && @{ $doc{plays} } == 1);
+ok('sent again (the answer was lost): not counted twice', $code == 200 && $a->{recorded} == 0 && @{ $doc{plays} } == 1 && @counted == 1);
 $mirrored = 1;
 ($code, $a) = $post->('phone/plays', { device_id => 'phone-1', plays => [ { %$play, ts => $play->{ts} + 1000, track => 'Paranoid Android' } ] });
 ok('while a server mirrors the store, the plugin writes nothing', $code == 200 && $a->{recorded} == 0 && ${ $a->{server} } && @{ $doc{plays} } == 1);

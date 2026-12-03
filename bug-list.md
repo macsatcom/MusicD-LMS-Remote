@@ -1532,3 +1532,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
     Check for new favourites (web online-rescan.js, Mallard SettingsLms OnlineRescanRow). OnlineRescan.pm,
     lms-plugin/test/onlinerescan.t. Next: 148 (an added album in the library at once, before Lyrion has it) and 149
     (plays on the phone away into Lyrion's play counts).
+148. **An added album in the library at once, before Lyrion imports it** (owner, 3 Dec: ON HOLD — "Try 147 first"; built
+    only if the wait after 147 is still too long).
+149. **The phone's plays away from home in Lyrion's own play counts** (owner, 3 Dec: "tell LMS what's been played for LMS
+    to register play counts to its library"). Away, the phone plays on its own (item 142) and Lyrion never streams those
+    tracks, so it never counted them. Each play the phone hands to phone/plays with its track id, once (the play log's
+    de-duplication decides: a resent batch counts nothing), is counted as Lyrion's Slim::Player::Song counts its own
+    players' plays: the track's persistent row, playcount + 1, lastplayed (never moved back); a library file by its id, a
+    Qobuz/TIDAL track by its address in Lyrion's tracks (qobuz://<n>.%); never while Lyrion scans (held, counted when the
+    scan is over). At home Lyrion's player plays and counts and the phone sends no plays. LyrionPlays.pm,
+    lms-plugin/test/lyrionplays.t, phonelist.t. The Mallard App sends its plays (with ids) from away step 2 (item 143).
