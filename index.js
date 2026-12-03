@@ -2178,7 +2178,7 @@ app.post("/api/lms/player/:id/pref/:name", async (req, res) => {
 // Rescan the LMS library. `mode` (from the pane's dropdown) is whitelisted to
 // LMS's known rescan sub-commands so nothing arbitrary is forwarded to the CLI:
 //   (none)          → ["rescan"]               new & changed files
-//   "full"          → ["rescan","full"]        clear + full rescan
+//   "full"          → ["wipecache"]            clear + full rescan (lib/onlinelib.js rescanCommand, item 160)
 //   "playlists"     → ["rescan","playlists"]   playlists only
 //   "onlinelibrary" → ["rescan","onlinelibrary"] online-library import only
 const RESCAN_MODES = new Set(["full", "playlists", "onlinelibrary"]);
@@ -2694,10 +2694,10 @@ function labelNameForRecord(r) {
   labelNameCache.map.set(r.offset, out);
   return out;
 }
-const tagsStore = require("./lib/tags")({ dataDir: DATA_DIR }); const libView = require("./lib/libraryview").makeLibraryView({ index: () => index, plays: () => playsLog, labelName: labelNameForRecord, tags: (r) => tagsStore.of(makeFavourites.keyFor(r.title, r.subtitle)), tagsRev: tagsStore.rev }); require("./lib/tag-routes").mountTags(app, { tags: tagsStore, index: () => index, ensureIndex, keyFor: makeFavourites.keyFor });   // Mallard's own tags (item 83)
+const tagsStore = require("./lib/tags")({ dataDir: DATA_DIR }); const libView = require("./lib/libraryview").makeLibraryView({ index: () => index, plays: () => playsLog, labelName: labelNameForRecord, tags: (r) => tagsStore.of(makeFavourites.keyFor(r.title, r.subtitle)), tagsRev: tagsStore.rev }); require("./lib/tag-routes").mountTags(app, { tags: tagsStore, index: () => index, ensureIndex, keyFor: makeFavourites.keyFor, view: (q) => libView.libraryView(q), albumOut, tracksFor: tracksForRecord, play: (z, ids, m) => state.lms.playTracks(z, ids, m), connected: () => state.connected });   // Mallard's own tags (item 83)
 const libraryView = (/** @type {any} */ q) => libView.libraryView(q);
 const libraryViewCache = { clear: () => libView.clear() };
-require("./lib/libraryview").mountLibraryView(app, libView, { connected: () => state.connected, notConnected, ensureIndex, albumOut });
+require("./lib/libraryview").mountLibraryView(app, libView, { connected: () => state.connected, notConnected, ensureIndex, albumOut }); require("./lib/artists").mountArtists(app, { connected: () => state.connected, notConnected, ensureIndex, index: () => index });   // every artist (item 161)
 
 // ---------------------------------------------------------------------------
 // Live Playlists — saved Library views, re-evaluated on every open.

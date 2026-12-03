@@ -13,7 +13,7 @@
   const words = {
     lyrion,
     /** The row's name. @param {any} s */
-    title: (s) => (lyrion(s) ? "Mallard in Lyrion" : "Updates"),
+    title: (s) => (lyrion(s) ? "Mallard Plugin" : "Updates"),
     /** Said once the update has been asked for. @param {any} s */
     applying: (s) => (lyrion(s) ? "Updating — Lyrion downloads it and restarts by itself to finish" : "Updating — the server restarts by itself in a minute"),
     /** Why there is nothing to update (Lyrion's plugin warning not accepted, say), or null. @param {any} s */

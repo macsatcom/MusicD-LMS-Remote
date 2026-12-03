@@ -12,8 +12,7 @@ use Plugins::MallardHelper::Albums;
 use Plugins::MallardHelper::Views;
 
 
-our @KINDS = (map { { id => $_->[0], one => $_->[1], many => $_->[2] } } (['album', 'Album', 'Albums'], ['ep', 'EP', 'EPs'], ['single', 'Single', 'Singles'],
-	['compilation', 'Compilation', 'Compilations'], ['live', 'Live', 'Live'], ['soundtrack', 'Soundtrack', 'Soundtracks'], ['remix', 'Remix', 'Remixes'], ['other', 'Other', 'Other']));
+our @KINDS = @Plugins::MallardHelper::Albums::KINDS;   # the kinds of release (lib/albumkinds.js KINDS), kept in Albums.pm
 
 my %FILE_CODES = (flc => 1, flac => 1, aac => 2, mp4 => 2, m4a => 2, alc => 3, mp3 => 4, wav => 5, ogg => 6, ogf => 6, ops => 6, aif => 7, aiff => 7, wma => 8, wmal => 8, dsf => 13, dff => 14);
 my %FILES = (1 => 'FLAC', 2 => 'AAC', 3 => 'ALAC', 4 => 'MP3', 5 => 'WAV', 6 => 'OGG', 7 => 'AIFF', 8 => 'WMA', 12 => 'TIDAL', 15 => 'Qobuz', 17 => 'KKBox');

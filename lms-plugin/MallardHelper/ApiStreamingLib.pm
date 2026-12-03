@@ -10,6 +10,7 @@ package Plugins::MallardHelper::ApiStreamingLib;
 
 use strict;
 use Plugins::MallardHelper::ApiQobuz;
+use Plugins::MallardHelper::Discography;
 use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::JS;
@@ -82,7 +83,7 @@ sub inLibrary {
 # Put [a] in its library or take it out ([add]), to [cb]: () done, or (status, error).
 sub change {
 	my ($a, $client, $add, $cb) = @_;
-	my $done = sub { $held{ _heldKey($a) } = { on => $add ? 1 : 0, at => time() }; $cb->() };
+	my $done = sub { $held{ _heldKey($a) } = { on => $add ? 1 : 0, at => time() }; Plugins::MallardHelper::OnlineRescan::changed(); $cb->() };   # Lyrion imports it (item 147)
 	my $forget = sub { if ($a->{service} eq 'tidal') { $tidal = undef; Plugins::MallardHelper::SmartSources::forget() } else { Plugins::MallardHelper::ApiQobuz::forget() } };
 	_byId($a, $client, $add, sub {
 		my (undef, $said) = @_;
@@ -116,6 +117,60 @@ sub change {
 	});
 }
 
+# A Qobuz search row has no id: found by this plugin's own Qobuz search (ById.pm; item 102), kept half an hour, put in
+# [a]{id}; then [then]. A row with a token keeps the token's way unless [any] (the album page's facts, item 137).
+sub findId {
+	my ($a, $client, $then, $any) = @_;
+	return $then->() unless $a->{service} eq 'qobuz' && !defined $a->{id} && ($any || !defined $a->{token}) && length $a->{title} && length $a->{artist};
+	my $k = Plugins::MallardHelper::StreamingLib::_norm($a->{title}) . '|' . Plugins::MallardHelper::StreamingLib::_norm($a->{artist});
+	my $kept = $ids{$k};
+	if ($kept && time() - $kept->{at} < 1800) { $a->{id} = $kept->{id}; return $then->() }
+	Plugins::MallardHelper::Ask::ask($client, ['mallard', 'search', 'service:qobuz', 'term:' . Plugins::MallardHelper::StreamingLib::qobuzTerm($a->{title}, $a->{artist}), 'count:20'], sub {
+		my $r = shift;
+		my $id = $r && defined $r->{count} ? Plugins::MallardHelper::StreamingLib::qobuzIdOf($r->{albums_loop} || [], $a->{title}, $a->{artist}) : undef;
+		if (defined $id) { $a->{id} = $id; $ids{$k} = { at => time(), id => $id } }
+		$then->();
+	});
+}
+
+# Each of an album's [versions] (ApiDiscography) marked `in_service` (owner, 3 Dec, item 140: added from Versions, still
+# "+" until Lyrion imported it): a library copy from Qobuz or TIDAL is in it; a service's own copy as that service's
+# library says — Qobuz's favourites, TIDAL's collection (each one read, kept a minute), a change made here within the
+# minute first (a service's read-back lags). Unknown is left out (the apps then go by kind). Then [cb].
+sub mark {
+	my ($versions, $cb) = @_;
+	my @rows = grep { ref $_ eq 'HASH' } @{ $versions || [] };
+	for (@rows) { $_->{in_service} = \1 if ($_->{kind} // '') eq 'library' && ($_->{source} // '') =~ /^(?:qobuz|tidal)\z/ }
+	my @svc = grep { ($_->{kind} // '') eq 'service' && ref $_->{row} eq 'HASH' && ($_->{source} // '') =~ /^(?:qobuz|tidal)\z/ } @rows;
+	return $cb->() unless @svc;
+	my $client = _player() or return $cb->();
+	my $nameOf = sub { my $r = $_[0]{row}; { service => $_[0]{source}, title => Plugins::MallardHelper::JS::str($r->{title} // ''),
+		artist => Plugins::MallardHelper::StreamingLib::rowArtist(Plugins::MallardHelper::JS::str($r->{subtitle} // '')),
+		id => (length(Plugins::MallardHelper::Discography::albumIdOf($r->{url})) ? Plugins::MallardHelper::Discography::albumIdOf($r->{url}) : undef) } };
+	my $set = sub { my ($v, $on) = @_; $v->{in_service} = $on ? \1 : \0 if defined $on };
+	my $tidalRows = sub {
+		my @t = grep { $_->{source} eq 'tidal' } @svc;
+		return $cb->() unless @t;
+		_tidalIds($client, sub {
+			my $ids = shift;
+			for my $v (@t) { my $a = $nameOf->($v); my $h = $held{ _heldKey($a) };
+				$set->($v, $h && time() - $h->{at} < HOLD ? $h->{on} : ($ids && defined $a->{id} ? ($ids->{ $a->{id} } ? 1 : 0) : undef)) }
+			$cb->();
+		});
+	};
+	my @q = grep { $_->{source} eq 'qobuz' } @svc;
+	return $tidalRows->() unless @q;
+	Plugins::MallardHelper::ApiQobuz::favourites(0, sub {
+		my $f = shift || {};
+		for my $v (@q) { my $a = $nameOf->($v); my $h = $held{ _heldKey($a) };
+			$set->($v, $h && time() - $h->{at} < HOLD ? $h->{on} : !$f->{read} ? undef
+				: ((defined $a->{id} && $f->{ids}{ $a->{id} }) || exists $f->{byKey}{ Plugins::MallardHelper::QobuzMenu::favKey($a->{title}, $a->{artist}) }) ? 1 : 0) }
+		$tidalRows->();
+	});
+}
+
+sub player { _player() }
+
 sub _answer {
 	my ($add, $q, $done) = @_;
 	my %q = map { my $v = $q->{$_}; ($_ => ref $v eq 'ARRAY' ? $v->[0] : $v) } keys %{ ref $q eq 'HASH' ? $q : {} };
@@ -127,20 +182,7 @@ sub _answer {
 		my $client = _player() or return $done->(200, { %base, in_library => undef, can_change => \0, error => 'No player connected' });
 		my $fail = sub { my ($status, $err) = @_;
 			$done->($status && $status < 500 ? $status : 503, { %base, error => $status && $status < 500 ? $err : "$base{name} didn\x{2019}t answer", in_library => undef }) };
-		# a Qobuz search row has no id: found by this plugin's own Qobuz search (ById.pm; item 102), kept half an hour
-		my $withId = sub {
-			my $then = shift;
-			return $then->() unless $a->{service} eq 'qobuz' && !defined $a->{id} && !defined $a->{token} && length $a->{title} && length $a->{artist};
-			my $k = Plugins::MallardHelper::StreamingLib::_norm($a->{title}) . '|' . Plugins::MallardHelper::StreamingLib::_norm($a->{artist});
-			my $kept = $ids{$k};
-			if ($kept && time() - $kept->{at} < 1800) { $a->{id} = $kept->{id}; return $then->() }
-			Plugins::MallardHelper::Ask::ask($client, ['mallard', 'search', 'service:qobuz', 'term:' . Plugins::MallardHelper::StreamingLib::qobuzTerm($a->{title}, $a->{artist}), 'count:20'], sub {
-				my $r = shift;
-				my $id = $r && defined $r->{count} ? Plugins::MallardHelper::StreamingLib::qobuzIdOf($r->{albums_loop} || [], $a->{title}, $a->{artist}) : undef;
-				if (defined $id) { $a->{id} = $id; $ids{$k} = { at => time(), id => $id } }
-				$then->();
-			});
-		};
+		my $withId = sub { findId($a, $client, shift) };
 		my $say = sub {
 			inLibrary($a, $client, sub {
 				my ($in, $err) = @_;

@@ -1,0 +1,34 @@
+/* album-works.css — a classical album's head and its works (album-works.js, item 131; Mandarin's look): the composers in
+   the artists' place, brass, over who performs it; a work's row with a brass ring that plays it, its movements indented
+   under it as track rows; a set's discs heading the list. The rows keep .track-list's measures. */
+.modal:not(.np-mode) .modal-classical { margin: 6px 0 0; text-align: center; }
+.modal-composers { font-size: 17px; line-height: 24px; font-weight: 600; }
+.modal-composers .modal-artist-link { color: var(--accent-text); font-weight: 600; }
+.modal-performers { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--text-dim); }
+.modal-subtitle.hidden { display: none; }
+.track-list li.t-work, .track-list li.t-disc { counter-increment: none; }
+.track-list li.t-work::before, .track-list li.t-disc::before { content: none; }
+.track-list li.t-work-solo { display: none; }
+.track-list li.t-work.t-work-one { counter-increment: trk; }   /* its hidden track still counts: the next track keeps its number */
+.track-list li.t-disc { counter-set: trk 0; }   /* each disc numbered from 1 (a sibling's counter-reset would start a counter of its own) */
+.track-list li.t-disc {
+  padding: 14px 4px 4px; border-bottom: 0; cursor: default;
+  font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-faint); font-weight: 600;
+}
+.modal.album-tab-discs .track-list li.t-disc { display: none; }   /* the Discs tab's pills say it */
+.track-list li.t-work { cursor: pointer; }
+.track-list li.t-work .t-title { font-weight: 600; white-space: normal; }
+.track-list li.t-movement { padding-left: 38px; }
+.t-work-play {
+  flex: 0 0 22px; width: 22px; height: 22px; margin-top: -1px; padding: 0;
+  border-radius: 50%; border: 1.5px solid var(--accent); background: transparent; color: var(--accent);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.t-work-play svg { width: 10px; height: 10px; pointer-events: none; }
+.t-work-play:hover { background: var(--accent-soft); }
+.t-composer { color: var(--accent-text); }
+[data-palette="hifi"] .modal-composers .modal-artist-link, [data-palette="hifi"] .t-composer { color: var(--accent); }
+/* three columns (album-page.css): the head in the subtitle's cell, set left */
+@media (min-aspect-ratio: 9/10) and (min-width: 700px) and (min-height: 600px) {
+  .modal:not(.np-mode) .modal-classical { grid-column: 1; grid-row: 3; text-align: left; }
+}

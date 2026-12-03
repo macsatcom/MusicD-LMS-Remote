@@ -56,7 +56,12 @@ sub facetDefs {
 		{ id => 'source', label => 'Source', values => sub { [ '' . ($_[0]{source} || 'local') ] }, order => [qw(local qobuz tidal)], labels => sub { $SRC{$_[0]} || $_[0] } },
 		{ id => 'decade', label => 'Decade', values => sub { my $y = _num($_[0]{year}); defined $y && $y >= 1000 ? [ '' . floor($y / 10) * 10 ] : [] },
 			sort => 'numeric-desc', labels => sub { "$_[0]s" } },
+		{ id => 'year', label => 'Year', values => sub { my $y = _num($_[0]{year}); defined $y && $y >= 1000 ? [ '' . floor($y) ] : [] },
+			sort => 'numeric-desc', all => 1 },   # every year (item 132)
 		{ id => 'label', label => 'Record label', values => sub { my $n = $labelName ? $labelName->($_[0]) : undef; $n ? ["$n"] : [] }, sort => 'count' },
+		{ id => 'type', label => 'Types', values => sub { ref $_[0]{kinds} eq 'ARRAY' ? [ map { "$_" } @{ $_[0]{kinds} } ] : [] },   # as the Shelf's Types (item 151)
+			order => [ map { $_->{id} } @Plugins::MallardHelper::Albums::KINDS ],
+			labels => sub { my ($k) = grep { $_->{id} eq $_[0] } @Plugins::MallardHelper::Albums::KINDS; $k ? $k->{many} : $_[0] } },
 		{ id => 'format', label => 'Format', values => sub { $_[0]{fmtType} ? ["$_[0]{fmtType}"] : [] }, sort => 'count',
 			labels => sub { my $l = Plugins::MallardHelper::Albums::albumQualityLabel({ type => $_[0] }); $l } },
 		{ id => 'rate', label => 'Sample rate', values => sub { $_[0]{fmtRate} ? ['' . $_[0]{fmtRate}] : [] }, sort => 'numeric-desc',
@@ -181,7 +186,7 @@ sub facets {
 		else { @rows = sort { $b->{count} <=> $a->{count} || localeCmp($a->{value}, $b->{value}) } @rows }
 		@rows = map { { %$_, value => '' . $_->{value} } } @rows;   # a value compared as a number is marked one: JSON would print it so
 		my $total = @rows;
-		splice @rows, CHIP_MAX if @rows > CHIP_MAX;
+		splice @rows, CHIP_MAX if !$d->{all} && @rows > CHIP_MAX;
 		push @list, { id => $d->{id}, label => $d->{label}, total_values => 0 + $total, values => \@rows, covered => 0 + $covered[$i] };
 	}
 	my ($by) = sub { my $id = shift; (grep { $_->{id} eq $id } @list)[0] };

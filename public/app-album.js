@@ -45,17 +45,14 @@
     return album.about_artist;
   };
 
-  /** "Label: value", the label short and on one line: a plugin's fact about the album, not a track. */
-  const FACT = /^([^:\n]{1,40}):\s+(\S.*)$/;
-  const fact = (/** @type {any} */ t) => t.kind === "text" && !t.play && !t.add && FACT.test(String(t.title || "").trim());
-  /** The facts atop About (#album-app-facts, emptied as any album opens). @param {RegExpExecArray[]} found */
+  /** The facts atop About (#album-app-facts, emptied as any album opens). @param {string[][]} found */
   function showFacts(found) {
     const box = document.getElementById("album-app-facts");
     if (!box) return;
     box.textContent = "";
     for (const m of found) {
-      const dt = document.createElement("dt"); dt.textContent = m[1].trim();
-      const dd = document.createElement("dd"); dd.textContent = m[2].trim();
+      const dt = document.createElement("dt"); dt.textContent = m[0];
+      const dd = document.createElement("dd"); dd.textContent = m[1];
       box.append(dt, dd);
     }
   }
@@ -80,23 +77,103 @@
     if (!res.ok) throw new Error(j.error || "The plugin didn't answer");
     // the tracks, and the plugin's facts about the album ("Genre: …", "Duration: …"), which are About's (item 113;
     // Mallard's core AppAlbumFacts holds the same rule: change one, change both)
-    const all = j.rows || [];
-    const rows = all.filter((/** @type {any} */ t) => t.kind === "playable" || (t.kind === "text" && !fact(t)));
-    showFacts(all.filter(fact).map((/** @type {any} */ t) => /** @type {RegExpExecArray} */ (FACT.exec(String(t.title).trim()))));
+    const rules = w.__appAlbumRules;
+    const { rows, facts: found } = rules.split(j.rows || []);
+    showFacts(found);
     if (!rows.length) {
       wrap.classList.add("hidden");
       if (j.notice) { const d = document.createElement("div"); d.className = "qb-modal-notice"; d.textContent = j.notice; (document.getElementById("tab-album") || wrap).appendChild(d); }
       return;
     }
-    for (const t of rows) {
-      const li = document.createElement("li"); li.className = "t-row";
+    // a classical album as its works and movements (item 138: app-album-rules.js works, album-works.css's look)
+    const set = rules.works(rows) || rows.map((/** @type {any} */ _r, /** @type {number} */ i) => ({ i, movement: false }));
+    /** @type {HTMLElement[]} */ const lis = [];
+    /** @type {any[]} */ const heads = [];
+    const several = new Set(set.filter((/** @type {any} */ l) => l.work && l.work.composer).map((/** @type {any} */ l) => l.work.composer)).size > 1;
+    for (const l of set) {
+      if (l.disc != null) { const d = document.createElement("li"); d.className = "t-disc"; d.textContent = "Disc " + l.disc; list.appendChild(d); continue; }
+      if (l.work) { const li = workRow(l, rows, album, several); heads.push({ li, l }); list.appendChild(li); continue; }
+      const t = rows[l.i];
+      const li = document.createElement("li"); li.className = "t-row" + (l.movement ? " t-movement" : ""); lis[l.i] = li;
       const tx = document.createElement("div"); tx.className = "t-text";
       const ti = document.createElement("span"); ti.className = "t-title"; ti.textContent = t.title || "";
       tx.appendChild(ti);
-      if (t.subtitle && t.subtitle !== album.subtitle) { const su = document.createElement("span"); su.className = "t-sub"; su.textContent = t.subtitle; tx.appendChild(su); }
+      // its artist where it isn't the album's, never the album's name (item 137); a movement's is on its work's row
+      const line = l.movement ? "" : rules.trackLine(t, album);
+      if (line) { const su = document.createElement("span"); su.className = "t-sub"; su.textContent = line; tx.appendChild(su); }
       li.appendChild(tx);
       if (t.play || t.add) li.addEventListener("click", () => act(t.play || t.add, "Playing " + (t.title || "")));
       list.appendChild(li);
     }
+    known(album, rows, lis, heads);
   };
+
+  /**
+   * A work's row (album-works.css's): the brass ring that plays it, its name, its composer where the album has several and
+   * who plays its movements, its length once known; a tap opens Play now / Play next / Queue — the work's own row's.
+   * @param {any} l @param {any[]} rows @param {any} album @param {boolean} several
+   */
+  function workRow(l, rows, album, several) {
+    const work = l.work, rules = w.__appAlbumRules;
+    const li = document.createElement("li"); li.className = "t-row t-work";
+    const tx = document.createElement("div"); tx.className = "t-text";
+    const ti = document.createElement("span"); ti.className = "t-title"; ti.textContent = work.title;
+    const su = document.createElement("span"); su.className = "t-sub";
+    const who = [...new Set(l.tracks.map((/** @type {number} */ i) => rules.trackLine(rows[i], album, work.title)).filter(Boolean))];
+    if (several && work.composer) { const c = document.createElement("span"); c.className = "t-composer"; c.textContent = work.composer + (who.length ? " · " : ""); su.appendChild(c); }
+    if (who.length) su.appendChild(document.createTextNode(who.join(", ")));
+    tx.append(ti, su);
+    if (work.play || work.add) {
+      const play = document.createElement("button");
+      play.type = "button"; play.className = "t-work-play"; play.setAttribute("aria-label", "Play " + work.title);
+      play.innerHTML = '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2.5 1.2v7.6L8.4 5z" fill="currentColor"/></svg>';
+      play.addEventListener("click", (e) => { e.stopPropagation(); act(work.play || work.add, "Playing " + work.title); });
+      li.appendChild(play);
+      li.addEventListener("click", (e) => {
+        if ((/** @type {HTMLElement} */ (e.target)).closest(".t-actions")) return;
+        const was = li.classList.contains("is-open");
+        list().querySelectorAll("li.is-open").forEach((o) => { o.classList.remove("is-open"); const a = o.querySelector(".t-actions"); if (a) a.remove(); });
+        if (was) return;
+        li.classList.add("is-open");
+        const box = document.createElement("div"); box.className = "t-actions";
+        for (const [label, token, said] of [["Play now", work.play || work.add, "Playing "], ["Play next", work.insert, "Playing next: "], ["Queue", work.add, "Queued "]]) {
+          if (!token) continue;
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "action-btn t-act" + (label === "Play now" ? " primary" : ""); b.textContent = label;
+          b.addEventListener("click", (ev) => { ev.stopPropagation(); li.classList.remove("is-open"); box.remove(); act(token, said + work.title); });
+          box.appendChild(b);
+        }
+        li.appendChild(box);
+      });
+    }
+    li.appendChild(tx);
+    const len = document.createElement("span"); len.className = "t-len"; li.appendChild(len);
+    return li;
+  }
+  const list = () => /** @type {HTMLElement} */ (document.getElementById("modal-tracks"));
+
+  /**
+   * What the library page says of an album, for this Qobuz or TIDAL one (owner, 3 Dec, item 137: "All must display
+   * release date, format, album time, genre"): the facts line and each track's length, from /api/streaming/album (the
+   * plugin's ApiStreamingAlbum.pm); album-versions.js lists its Versions by the same names. Mallard's AppAlbumPage the same.
+   * @param {any} album @param {any[]} rows @param {HTMLElement[]} lis @param {any[]} heads
+   */
+  async function known(album, rows, lis, heads) {
+    const rules = w.__appAlbumRules, ref = rules && rules.refOf(album.app);
+    if (!ref) return;
+    /** @type {any} */ let j;
+    try { const res = await fetch("/api/streaming/album?" + new URLSearchParams(ref), { cache: "no-store" }); j = res.ok ? await res.json() : null; } catch (e) { j = null; }
+    if (!j || album !== w.__currentAlbum) return;
+    if (w.__albumFacts) w.__albumFacts({ released: j.released, year: j.year || album.year, quality: j.quality, hires: j.hires, genre: j.genre }, [{ length: j.length }]);
+    const secs = rules.seconds(rows, j.tracks || []);
+    secs.forEach((/** @type {number|null} */ n, /** @type {number} */ i) => {
+      if (n == null || !lis[i] || lis[i].querySelector(".t-len")) return;
+      const s = document.createElement("span"); s.className = "t-len"; s.textContent = rules.clock(n); lis[i].appendChild(s);
+    });
+    for (const { li, l } of heads) {   // a work's length: its movements'
+      const all = l.tracks.map((/** @type {number} */ i) => secs[i]);
+      const len = li.querySelector(".t-len");
+      if (len && all.length && all.every((/** @type {any} */ n) => n != null)) len.textContent = rules.clock(all.reduce((a, b) => a + b, 0));
+    }
+  }
 })();

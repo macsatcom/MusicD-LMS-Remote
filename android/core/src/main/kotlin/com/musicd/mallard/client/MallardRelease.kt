@@ -54,6 +54,6 @@ class MallardRelease(val version: String, val code: Int, val url: String, val sh
         fun newest(found: List<MallardRelease?>): MallardRelease? = found.filterNotNull().maxByOrNull { it.code }
 
         /** Home's banner line. */
-        fun offer(r: MallardRelease, installed: String): String = "Mallard v${r.version} is available (you have v$installed)"
+        fun offer(r: MallardRelease, installed: String): String = "Mallard App v${r.version} is available (you have v$installed)"
     }
 }

@@ -25,7 +25,7 @@ class LyrionConnectTest {
     }
 
     @Test fun theVersionSaysWhereMallardRuns() {
-        assertEquals("Mallard in Lyrion v1.4.55", SettingsLists.version(JSONObject("""{"current":"1.4.55","via":"lyrion"}""")))
+        assertEquals("Mallard Plugin v1.4.55", SettingsLists.version(JSONObject("""{"current":"1.4.55","via":"lyrion"}""")))
         assertEquals("Mallard server v1.0.89", SettingsLists.version(JSONObject("""{"current":"1.0.89"}""")))
     }
 }

@@ -45,6 +45,7 @@
     const shuffle = el("button", "artist-hero-btn is-shuffle", "Shuffle"); shuffle.type = "button";
     buttons.append(play, shuffle);
     hero.appendChild(buttons);
+    if (window.__tagPillsArtist) window.__tagPillsArtist(buttons, name);   // their tags under Play / Shuffle (item 165)
     const tabs = el("div", "artist-tabs");
     for (const [t, label] of [["overview", "Overview"], ["discography", "Discography"], ["about", "About"]]) {
       const b = el("button", "artist-tab" + (t === "overview" ? " is-on" : ""), label);

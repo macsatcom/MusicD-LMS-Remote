@@ -50,10 +50,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.musicd.mallard.client.albumTags
 import com.musicd.mallard.client.serviceLibrary
 import com.musicd.mallard.client.setServiceLibrary
 import com.musicd.mallard.client.Album
 import com.musicd.mallard.client.AlbumDiscs
+import com.musicd.mallard.client.AlbumWorks
 import com.musicd.mallard.client.AlbumWords
 import com.musicd.mallard.client.AlbumExtras
 import com.musicd.mallard.client.ArtistAct
@@ -205,6 +207,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
     val brass = MaterialTheme.colorScheme.primary
     val disc = IconButtonDefaults.filledIconButtonColors(containerColor = brass, contentColor = MaterialTheme.colorScheme.onPrimary,
         disabledContainerColor = brass, disabledContentColor = MaterialTheme.colorScheme.onPrimary)
+    val tagPills = rememberTagPills(offset.takeIf { it >= 0 }, client) { it.albumTags(offset) }
     Surface(Modifier.fillMaxSize(), color = bg) {
         Box(Modifier.fillMaxSize()) {
             // The cover's colours washing the top of the page: blurred once, small, faint, fading out downwards.
@@ -216,7 +219,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 }
             }
             fun LazyListScope.actionItem(a: Album) {
-                item {
+                item { Column {
                     // The heart, Play Now and Queue in brass, and ⋯, 42 tall.
                     Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AlbumHeartButton(service?.service, service?.inLibrary, favourite, onLike = { setFavourite(a, !favourite) }, onAdd = { setService(true) })
@@ -228,15 +231,19 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
                             onListenLater = if (listenLater) { list -> addLater(list) } else null, service = service, onService = { setService(service?.inLibrary != true) }, onMakeMain = { makeMain() })
                     }
-                }
+                    TagPills(tagPills, Modifier.padding(top = 2.dp, bottom = 24.dp)) { onPage("tag", it) }   // its tags (item 165)
+                } }
             }
             fun LazyListScope.trackItems(a: Album, head: Boolean = true, only: List<Int>? = null) {
                 // The track playing, found by its title on this album (MusicD LMS says no track id for what plays).
                 val v = room.view
                 val playingId = if (v != null && v.album == a.album.title) a.tracks.indexOfFirst { it.title == v.title }.takeIf { it >= 0 }?.toLong() else null
                 val onPick = { i: Int -> val p = picks; picks = if (p == null) listOf(i) else if (i in p) (p - i).ifEmpty { null } else p + i }
-                val onPlay = { i: Int, kind: String, said: String -> play("$said: ${a.tracks[i].title}") { it.playTrack(offset, i, zone, kind) } }
-                albumTracks(a, playingId, room.view?.playing == true, picks, onPick, onPlay, head, only)
+                val onPlay = { i: Int, kind: String, said: String -> if (kind == "tags") { if (offset >= 0) TagsAsk.track(offset, i, a.tracks[i].title, a.album.title) } else play("$said: ${a.tracks[i].title}") { it.playTrack(offset, i, zone, kind) } }
+                // a classical album: its works (item 131), each played whole in the album's order
+                val works = AlbumWorks.lines(a)
+                if (works != null) albumWorks(a, works, playingId, room.view?.playing == true, picks, onPick, onPlay, { ts, kind, said -> play(said) { it.playTracks(offset, ts, zone, kind) } }, head, only)
+                else albumTracks(a, playingId, room.view?.playing == true, picks, onPick, onPlay, head, only)
             }
             val a = album
             // The foot keeps room for the mini player and the row; the head starts below the corner discs.
@@ -252,14 +259,15 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 Row(Modifier.fillMaxSize().padding(horizontal = cols.edge.dp), horizontalArrangement = Arrangement.spacedBy(cols.gap.dp)) {
                     LazyColumn(Modifier.width(cols.left.dp).fillMaxHeight(), contentPadding = pad) {
                         item { WideHead(a, cover, extras, onPage, badges = { SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart)) }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
-                        item {
+                        item { Column {
                             WideButtons(favourite, !starting, listenLater, onPlayNow = { play("") { it.playAlbum(offset, zone, "play_now") } },
                                 onQueue = { play("Queued") { it.playAlbum(offset, zone, "queue") } }, onLater = { addLater(it) }, onLike = { setFavourite(a, !favourite) },
                                 serviceAdd = service?.takeIf { it.inLibrary == false }?.let { "Add to ${it.name} library" }, onServiceAdd = { setService(true) }) { trigger ->
                                 MoreMenu(a, onPlay = { kind, said -> play(said) { it.playAlbum(offset, zone, kind) } }, onPage = onPage,
                                     onListenLater = if (listenLater) { list -> addLater(list) } else null, trigger = trigger, service = service, onService = { setService(service?.inLibrary != true) }, onMakeMain = { makeMain() })
                             }
-                        }
+                            TagPills(tagPills, Modifier.padding(top = 20.dp, bottom = 4.dp)) { onPage("tag", it) }   // its tags (item 165)
+                        } }
                         aboutHead(a, extras, onPage)
                         albumAbout(null, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl)
                         albumVersions(versions, versionsFailed, client, onAlbum = { id -> onAlbum(id, zone) }, onPage = onPage)   // under More, as the page's
@@ -271,7 +279,6 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
             // A phone held upright: the head, then the tabs, held at the top as the page scrolls, and the one open.
             else BoxWithConstraints(Modifier.fillMaxSize()) {
                 val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-                val tabsScroll = androidx.compose.foundation.rememberScrollState()
                 val topPx = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.roundToPx() }   // pad's top: the corner buttons' room
                 val held = rememberHeldTabs(listState, topPx)
                 val discList = AlbumDiscs.list(a.tracks.map { it.disc })   // a set's discs: the Discs tab (item 91)
@@ -282,7 +289,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart))
                     }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
                     actionItem(a)
-                    phoneTabs(tab, versions?.size ?: 0, tabsScroll, discList.isNotEmpty()) { tab = it }
+                    phoneTabs(tab, versions?.size ?: 0, discList.isNotEmpty()) { tab = it }
                     when (tab) {
                         "versions" -> albumVersions(versions, versionsFailed, client, onAlbum = { id -> onAlbum(id, zone) }, onPage = onPage)
                         "about" -> { aboutHead(a, extras, onPage); albumAbout(extras?.review, more, client, onAlbum = { id -> onAlbum(id, zone) }, onArtist = { onPage("artist", it) }, onUrl = ::openUrl) }
@@ -293,7 +300,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                         else -> trackItems(a, head = false)
                     }
                 }
-                HeldTabs(held, topPx, 64.dp, tab, versions?.size ?: 0, tabsScroll, discList.isNotEmpty()) { tab = it }
+                HeldTabs(held, topPx, 64.dp, tab, versions?.size ?: 0, discList.isNotEmpty()) { tab = it }
             }
             // Back at the corner, over the glow.
             FilledIconButton(onClick = onBack, colors = disc, modifier = Modifier.parity("album.back", Contract.label("album.back")).padding(start = 12.dp, top = 12.dp).size(40.dp).align(Alignment.TopStart)) {
@@ -314,6 +321,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 val al = album
                 if (p != null && al != null) SelectMenu(p, onAct = { act ->
                     if (act == "clear") picks = null
+                    else if (act == "tags") { if (al.album.offset >= 0) TagsAsk.tracks(al.album.offset, p) }
                     else if (act == "playlist") PlaylistAdd.open(com.musicd.mallard.client.PlaylistAdds.tracks(al.album.offset, p.sorted()), com.musicd.mallard.client.PlaylistAdds.describeTracks(p.size)) { picks = null }
                     else {
                         val c = client()

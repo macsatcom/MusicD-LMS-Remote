@@ -27,14 +27,14 @@
      record-shop Shelf, tags, merged box sets, Dynamic Playlists, and your phone as a Lyrion player at home and away. It
      is a Lyrion plugin: add one address to Lyrion and install it.</p>
   <div class="badges" translate="no">
-    <span class="badge" id="version-badge">Mallard plugin v1.6.0</span>
-    <span class="badge">Mallard App v0.7.0</span>
+    <span class="badge" id="version-badge">Mallard plugin v1.6.33</span>
+    <span class="badge">Mallard App v0.7.1</span>
     <span class="badge plain">MIT</span>
   </div>
   <div class="actions">
     <a class="pill solid" href="install.html">Install</a>
     <a class="pill" href="downloads.html">⬇ Downloads</a>
-    <a class="pill" href="whats-new.html">What's new in v1.6.0</a>
+    <a class="pill" href="whats-new.html">What's new in v1.6.33</a>
   </div>
   <p class="repo">Lyrion's plugin repository: <code>https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml</code><br>
      Mallard App: <a href="https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-latest/mallard.apk">mallard.apk</a></p>
@@ -48,7 +48,7 @@
     <div class="toc">
       <a class="toc-card key" href="install.html"><span class="em">🦆</span><b>Install Mallard</b><span class="d">One address in Lyrion, then Mallard from its plugin list — and moving from the old Docker server</span></a>
       <a class="toc-card" href="downloads.html"><span class="em">⬇</span><b>Downloads</b><span class="d">Lyrion's plugin repository and the Mallard App</span></a>
-      <a class="toc-card" href="whats-new.html"><span class="em">✨</span><b>What's new in v1.6.0</b><span class="d">Plays on with no signal, Listen Later for any album and more</span></a>
+      <a class="toc-card" href="whats-new.html"><span class="em">✨</span><b>What's new in v1.6.33</b><span class="d">Tags as Roon has them, Artists, the music goes with the phone and more</span></a>
       <a class="toc-card" href="apps.html"><span class="em">📱</span><b>On your phone, browser and TV</b><span class="d">The Mallard App, the web app on an iPhone or any browser, and the wall display</span></a>
     </div>
   </section>
@@ -77,7 +77,7 @@
      independent project, affiliated with none of them.</p>
 </footer>
 <script>
-  // The plugin's newest version, read from its repository on this site (the badge says v1.6.0 until it answers).
+  // The plugin's newest version, read from its repository on this site (the badge says v1.6.33 until it answers).
   fetch("helper/repo.xml")
     .then(function (r) { return r.text(); })
     .then(function (x) { var m = /<plugin\b[^>]*\sversion="([^"]+)"/.exec(x); if (m) document.getElementById("version-badge").textContent = "Mallard plugin v" + m[1]; })

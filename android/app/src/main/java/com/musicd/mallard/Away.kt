@@ -110,6 +110,7 @@ internal object Away {
             val tries = Route.looksBeforeAway(wasAway, net != null)
             for (i in 0 until tries) { if (homeAnswers(c, net)) { answers = true; break }; if (i < tries - 1) Thread.sleep(1000) }
         }
+        if (answers && net != null) HomeAway.homeAt = System.currentTimeMillis()   // on the home Wi-Fi: going away soon after is leaving home (item 144)
         val target = PhoneTailscale.target(Store.awayLearned(c))
         val way = Route.way(net != null, answers, onVpn, target != null, PhoneEngine.signedIn(c))
         wasAway = way.away
@@ -140,8 +141,9 @@ internal object Away {
         if (Store.awayVia == via) { if (via && c != null && PhoneZone.id == null) PhoneZone.goAway(c); return }
         val home = c?.let { Store.client(it) }   // the client before the switch: away, the tunnel; home, the home address
         Store.awayVia = via
-        // Away: this phone's own player (hello, its stream, the screens in it alone); home: goodbye, back to the home room.
-        if (c != null) { if (via) PhoneZone.goAway(c) else PhoneZone.goHome(c, home) }
+        // Away: this phone's own player (hello, its stream, the screens in it alone) and the home room's list taken with it;
+        // home: the phone's list handed to the home room, goodbye, back to the home room (item 144, HomeAway).
+        if (c != null) { if (via) { PhoneZone.goAway(c); HomeAway.leave(c) } else { HomeAway.arrive(c, home); PhoneZone.goHome(c, home) } }
         main.post { changed() }
     }
 

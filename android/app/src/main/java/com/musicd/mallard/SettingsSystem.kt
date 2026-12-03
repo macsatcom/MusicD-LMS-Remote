@@ -36,9 +36,7 @@ internal fun SystemPane(client: () -> ServerClient?, onBack: () -> Unit, info: (
         Block { MoveRow(client) }   // the move to Lyrion (Step 80; SettingsMove.kt), while this phone uses the server
         Block { AppUpdateRow() }
         SettingsDivider()
-        Block { DiagnosticsBlock(client, info) }   // the diagnostic log (SettingsDiag.kt)
-        SettingsDivider()
-        Block { BackupBlock(client, info) }   // backup and restore (SettingsBackup.kt, item 41)
+        Block { DiagnosticsBlock(client, info) }   // the diagnostic log (SettingsDiag.kt); backup has its own page (item 158)
     }
 }
 
@@ -88,18 +86,18 @@ private fun AppUpdateRow() {
     var checking by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { AppUpdate.lookup(false) }
     val offer = latest?.takeIf { it.newerThan(BuildConfig.VERSION_CODE) }
-    SetupRow("Mallard", Modifier, null) {
+    SetupRow("Mallard App", Modifier, null) {
         if (offer != null) SetupButton("Update", false, Modifier.clickable { context.activity()?.let { AppUpdate.installNow(it) } })
         else SetupButton(if (checking) "Checking…" else "Check", checking, Modifier.clickable(enabled = !checking) {
             checking = true
             AppUpdate.lookup(true) { ok ->
                 checking = false
                 if (!ok) setupToast(context, "Couldn't reach GitHub to look for an update")
-                else if (!AppUpdate.available()) setupToast(context, "Mallard is up to date")
+                else if (!AppUpdate.available()) setupToast(context, "Mallard App is up to date")
             }
         })
     }
-    SetupNote("Mallard v${BuildConfig.VERSION_NAME}" + when {
+    SetupNote("Mallard App v${BuildConfig.VERSION_NAME}" + when {
         offer != null -> " · v${offer.version} is available"
         BuildConfig.VERSION_NAME.contains("-t") -> " · a test build: offered each new test build, and the release over them"
         else -> ""

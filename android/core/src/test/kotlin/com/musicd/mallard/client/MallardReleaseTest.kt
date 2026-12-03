@@ -55,6 +55,6 @@ class MallardReleaseTest {
     }
 
     @Test fun `the banner says what is on offer and what is installed`() {
-        assertEquals("Mallard v0.2.0-t31 is available (you have v0.2.0-t25)", MallardRelease.offer(MallardRelease.parse(manifest())!!, "0.2.0-t25"))
+        assertEquals("Mallard App v0.2.0-t31 is available (you have v0.2.0-t25)", MallardRelease.offer(MallardRelease.parse(manifest())!!, "0.2.0-t25"))
     }
 }

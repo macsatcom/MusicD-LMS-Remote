@@ -53,4 +53,11 @@ class QobuzTest {
         assertEquals("play_now" to "x:1", QobuzTokens.split(m.rows[0].play!!))
         assertEquals("queue" to "x:1", QobuzTokens.split(m.rows[0].add!!))
     }
+
+    @Test fun `Back from an album another screen opened goes back to that screen (item 150)`() {
+        assertEquals(QobuzBack.Step.LEAVE, QobuzBack.step(albumShown = true, alone = true, depth = 1))         // a Smart Pick's album: back to Smart Picks
+        assertEquals(QobuzBack.Step.CLOSE_ALBUM, QobuzBack.step(albumShown = true, alone = false, depth = 3))  // an album tapped while browsing: the level under it
+        assertEquals(QobuzBack.Step.UP_A_LEVEL, QobuzBack.step(albumShown = false, alone = false, depth = 2))
+        assertEquals(QobuzBack.Step.LEAVE, QobuzBack.step(albumShown = false, alone = false, depth = 1))
+    }
 }

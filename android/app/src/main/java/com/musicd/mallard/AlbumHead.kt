@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.Album
+import com.musicd.mallard.client.AlbumWorks
 import com.musicd.mallard.client.Booklet
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.NavList
@@ -53,7 +54,7 @@ import com.musicd.mallard.client.Palette
 /**
  * A classical album's head lines (bug list item 49), in the artists' place: the composers, each a tap to
  * their page, and under them who performs it, the conductor named as such (the album's artist where no
- * one is named), as the page's `.modal-composers` and `.modal-performers`.
+ * one is named, core AlbumWorks.performers), as the page's `.modal-composers` and `.modal-performers`.
  */
 @Composable
 internal fun ComposerLines(a: Album, onPage: (String, String?) -> Unit) {
@@ -66,8 +67,7 @@ internal fun ComposerLines(a: Album, onPage: (String, String?) -> Unit) {
                 color = MaterialTheme.colorScheme.primary, fontSize = 15.sp, fontWeight = FontWeight.W600, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
-    val who = a.performers + listOfNotNull(a.conductor?.let { "$it, conductor" })
-    Text(who.ifEmpty { listOf(a.album.subtitle) }.joinToString(" · "), Modifier.parity("album.performers").fillMaxWidth().padding(top = 2.dp), color = dim, fontSize = 14.sp,
+    Text(AlbumWorks.performers(a).ifEmpty { listOf(a.album.subtitle) }.joinToString(" · "), Modifier.parity("album.performers").fillMaxWidth().padding(top = 2.dp), color = dim, fontSize = 14.sp,
         textAlign = TextAlign.Center)
 }
 

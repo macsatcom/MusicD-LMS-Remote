@@ -84,7 +84,7 @@ object AppUpdate {
             if (gone(activity)) return@lookup
             val n = latest.value
             if (n != null && n.newerThan(BuildConfig.VERSION_CODE)) download(activity, n)
-            else toast(activity, if (!ok) "Couldn't reach GitHub to look for an update" else "Mallard is up to date (v${BuildConfig.VERSION_NAME})")
+            else toast(activity, if (!ok) "Couldn't reach GitHub to look for an update" else "Mallard App is up to date (v${BuildConfig.VERSION_NAME})")
         }
     }
 
@@ -107,7 +107,7 @@ object AppUpdate {
         val name = "mallard-${r.version}.apk"
         val id = runCatching {
             dm.enqueue(DownloadManager.Request(Uri.parse(r.url))
-                .setTitle("Mallard ${r.version}")
+                .setTitle("Mallard App ${r.version}")
                 .setDescription("Tap when it has downloaded to install it")
                 .setMimeType(APK_TYPE)
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
@@ -115,7 +115,7 @@ object AppUpdate {
         }.getOrElse { Log.w(TAG, "download service refused: ${it.message}"); return openInBrowser(activity, r) }
         prefs.edit().putLong(KEY_ID, id).apply()
         watch(activity.applicationContext, dm, id, r)
-        toast(activity, "Downloading Mallard ${r.version} — tap Android's notification when it's done to install it")
+        toast(activity, "Downloading Mallard App ${r.version} — tap Android's notification when it's done to install it")
     }
 
     /** When [id] is done: a file whose SHA-256 isn't the manifest's is removed (never installed); a failure says so. */
@@ -128,12 +128,12 @@ object AppUpdate {
                     if (!cur.moveToFirst()) return
                     cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
                 }
-                if (status != DownloadManager.STATUS_SUCCESSFUL) { toast(app, "Mallard ${r.version} didn't download — try Update Now again"); return }
+                if (status != DownloadManager.STATUS_SUCCESSFUL) { toast(app, "Mallard App ${r.version} didn't download — try Update Now again"); return }
                 if (r.sha256.isEmpty()) { ready(r); return }
                 work.execute {
                     // read through the download service (a shared folder's file isn't Mallard's to open by its path)
                     val ok = runCatching { sha256(ParcelFileDescriptor.AutoCloseInputStream(dm.openDownloadedFile(id))) == r.sha256.lowercase() }.getOrDefault(false)
-                    main.post { if (ok) ready(r) else { runCatching { dm.remove(id) }; toast(app, "The download of Mallard ${r.version} didn't check out, so it was removed — try again") } }
+                    main.post { if (ok) ready(r) else { runCatching { dm.remove(id) }; toast(app, "The download of Mallard App ${r.version} didn't check out, so it was removed — try again") } }
                 }
             }
         }
@@ -162,8 +162,8 @@ object AppUpdate {
         if (gone(a)) return
         waiting = null
         runCatching { a.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            .onSuccess { toast(a, "Mallard ${r.version} has downloaded — tap mallard-${r.version}.apk to install it") }
-            .onFailure { toast(a, "Mallard ${r.version} has downloaded — tap Android's notification to install it") }
+            .onSuccess { toast(a, "Mallard App ${r.version} has downloaded — tap mallard-${r.version}.apk to install it") }
+            .onFailure { toast(a, "Mallard App ${r.version} has downloaded — tap Android's notification to install it") }
     }
 
     private fun sha256(stream: java.io.InputStream): String {
@@ -174,7 +174,7 @@ object AppUpdate {
 
     private fun openInBrowser(activity: Activity, r: MallardRelease) {
         runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            .onSuccess { toast(activity, "Downloading Mallard ${r.version} — open it when it's done to install") }
+            .onSuccess { toast(activity, "Downloading Mallard App ${r.version} — open it when it's done to install") }
             .onFailure { toast(activity, "Couldn't open the browser: " + Failure.said(it, "no answer")) }
     }
 

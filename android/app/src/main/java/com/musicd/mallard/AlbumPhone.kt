@@ -1,11 +1,9 @@
 package com.musicd.mallard
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -79,22 +77,27 @@ internal val ALBUM_TABS = listOf("tracks", "discs", "credits", "about", "version
 /** The date, the rate (its chip, hi-res in brass), the length and the main genre, centred under the cover. */
 @Composable
 internal fun CentredFacts(a: Album, extras: AlbumExtras?) {
+    FactsRow(extras?.date().orEmpty(), a.album.quality, a.album.hires, albumLength(a.tracks), a.genres.firstOrNull(), Modifier.parity("album.facts").fillMaxWidth().padding(top = 18.dp))
+}
+
+/** The date, the rate's chip (hi-res in brass), the length and the main genre, a dot between: centred, or at the start. A
+ *  Qobuz or TIDAL album's page writes its own the same way (AppAlbumPage, item 137). */
+@Composable
+internal fun FactsRow(date: String, quality: String?, hires: Boolean, length: String, genre: String?, modifier: Modifier, centred: Boolean = true) {
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
-    val date = extras?.date().orEmpty()
-    val length = albumLength(a.tracks)
-    Row(Modifier.parity("album.facts").fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+    Row(modifier, horizontalArrangement = if (centred) Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         val parts = mutableListOf<@Composable () -> Unit>()
         if (date.isNotEmpty()) parts += { Text(date, Modifier.parity("album.date"), color = dim, fontSize = 14.sp, lineHeight = 19.sp) }
-        a.album.quality?.let { q ->
+        quality?.let { q ->
             parts += {
-                val c = if (a.album.hires) MaterialTheme.colorScheme.secondary else dim
-                val edge = if (a.album.hires) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                val c = if (hires) MaterialTheme.colorScheme.secondary else dim
+                val edge = if (hires) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                 Text(q, Modifier.border(1.dp, edge, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 1.dp), color = c, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.W600)
             }
         }
         if (length.isNotEmpty()) parts += { Text(length, color = dim, fontSize = 14.sp, lineHeight = 19.sp) }
-        a.genres.firstOrNull()?.let { g -> parts += { Text(g, Modifier.parity("album.genre.main"), color = dim, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1) } }   // its main genre, beside the time (item 78)
+        genre?.let { g -> parts += { Text(g, Modifier.parity("album.genre.main"), color = dim, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1) } }   // its main genre, beside the time (item 78)
         parts.forEachIndexed { i, part -> if (i > 0) Text("·", color = dim, fontSize = 14.sp); part() }
     }
 }
@@ -139,8 +142,8 @@ internal fun CentredCover(cover: ImageBitmap?, a: Album, width: Dp, badges: @Com
 }
 
 /** The tabs in their place in the page, under Play Now and Queue; HeldTabs holds them at the top as it scrolls (item 375). */
-internal fun LazyListScope.phoneTabs(tab: String, versions: Int, scroll: ScrollState, discs: Boolean = false, onTab: (String) -> Unit) {
-    item(key = TABS_KEY) { AlbumTabRow(tab, versions, scroll, discs, onTab) }
+internal fun LazyListScope.phoneTabs(tab: String, versions: Int, discs: Boolean = false, onTab: (String) -> Unit) {
+    item(key = TABS_KEY) { AlbumTabRow(tab, versions, discs, onTab) }
 }
 
 private const val TABS_KEY = "album.tabs"
@@ -177,21 +180,21 @@ internal fun Modifier.clipUnderTabs(line: State<Int?>): Modifier = drawWithConte
 /** The tabs held just under the corner buttons' room ([top]), over the line the page is cut off at: the same row as in
     its place, scrolled sideways as it is, there only while held (the line below that room). */
 @Composable
-internal fun HeldTabs(line: State<Int?>, topPx: Int, top: androidx.compose.ui.unit.Dp, tab: String, versions: Int, scroll: ScrollState, discs: Boolean = false, onTab: (String) -> Unit) {
+internal fun HeldTabs(line: State<Int?>, topPx: Int, top: androidx.compose.ui.unit.Dp, tab: String, versions: Int, discs: Boolean = false, onTab: (String) -> Unit) {
     val l = line.value ?: return
     if (l <= topPx) return
-    Box(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = top)) { AlbumTabRow(tab, versions, scroll, discs, onTab) }
+    Box(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = top)) { AlbumTabRow(tab, versions, discs, onTab) }
 }
 
 /** The tabs' row: its words tracked out, the one open in the text's colour over a brass bar; Versions with how many.
-    Centred, with room at each side for Back at the corner (item 373), never a bar behind them; across the row a step
-    sideways where a narrow phone hasn't room for them all. */
+    Spread across the page's whole width, every tab in full, never scrolled sideways (owner, 3 Dec, item 136: Versions'
+    count was cut off at the right and slid into view; the row kept room at each side for Back, which it sits below). */
 @Composable
-internal fun AlbumTabRow(tab: String, versions: Int, scroll: ScrollState, discs: Boolean = false, onTab: (String) -> Unit) {
+internal fun AlbumTabRow(tab: String, versions: Int, discs: Boolean = false, onTab: (String) -> Unit) {
     val faint = paletteColor(Palette.TEXT_FAINT)
     val brass = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 44.dp).horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             ALBUM_TABS.forEachIndexed { i, t ->
                 // MusicD LMS has no credits to list: Tracks, About and Versions (item 33; its count once known)
                 if (t == "credits" || (t == "discs" && !discs)) return@forEachIndexed
@@ -200,7 +203,7 @@ internal fun AlbumTabRow(tab: String, versions: Int, scroll: ScrollState, discs:
                 Column(Modifier.parity("album.tab", Contract.label("album.tab", i)).width(IntrinsicSize.Max).clickable { onTab(t) }.padding(top = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(Contract.label("album.tab", i).uppercase(), color = if (on) paletteColor(Palette.MODAL_TEXT) else faint, fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+                            fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, maxLines = 1, softWrap = false)
                         if (t == "versions" && versions > 1) Text("$versions", Modifier.clip(RoundedCornerShape(999.dp)).background(paletteColor(Palette.ACCENT_SOFT)).padding(horizontal = 7.dp, vertical = 1.dp),
                             color = brass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }

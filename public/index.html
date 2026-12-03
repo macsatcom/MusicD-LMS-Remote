@@ -51,6 +51,7 @@
   <link rel="stylesheet" href="/app-search.css">
   <link rel="stylesheet" href="/artist-disc.css">
   <link rel="stylesheet" href="/album-page.css">
+  <link rel="stylesheet" href="/album-works.css">
   <link rel="stylesheet" href="/smart-picks-tune.css">
   <link rel="stylesheet" href="/tags.css">
   <link rel="stylesheet" href="/touch-layout.css">
@@ -203,6 +204,12 @@
           <path d="M3 21v-5h5"/>
         </svg>
       </button>
+      <!-- The page's ⋯ (item 155, page-menu.js): on every album grid, always — Play all, Add all to queue, Tags…, Select. -->
+      <button id="page-menu-btn" class="icon-btn hidden" aria-label="Page actions" title="More" aria-haspopup="menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+        </svg>
+      </button>
     </div>
 
     <!-- Contextual row shown while albums are being multi-selected. It REPLACES
@@ -306,11 +313,10 @@
           <span>Shelf</span>
         </button>
         <div class="menu-sep"></div>
-        <button class="menu-item" type="button" data-action="rescan">
+        <button class="menu-item" type="button" id="menu-item-rescan">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></svg>
-          <span class="menu-words"><span>Rescan library</span><span class="menu-sub" id="menu-rescan-sub"></span></span>
+          <span>Rescan library</span>
         </button>
-        <div class="menu-sep"></div>
         <button class="menu-item" type="button" data-target="settings-toggle">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>Settings</span>
@@ -858,7 +864,7 @@
 
   <!-- Mini transport (now-playing bar) — Roon-style layout -->
   <!-- The row along the foot of the screen on a phone or a tablet (touch-nav.js; Mallard's TouchNav.kt): Menu, Home,
-       Library, Shelf while it is switched on, and Search, evenly across, under the mini player. A desktop (a mouse)
+       Library, Artists (artists-wall.js, item 161), Shelf while it is switched on, and Search, evenly across, under the mini player. A desktop (a mouse)
        never shows it (style.css, "touch layout"). -->
   <nav id="touch-nav" class="touch-nav" aria-label="Main">
     <button id="tnav-menu" class="tnav-btn" type="button" aria-label="Menu">
@@ -872,6 +878,10 @@
     <button id="tnav-library" class="tnav-btn" type="button" aria-label="Library">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="4" x2="5" y2="20"/><line x1="10" y1="4" x2="10" y2="20"/><path d="m14.5 4.6 4.6 14.8"/></svg>
       <span>Library</span>
+    </button>
+    <button id="tnav-artists" class="tnav-btn" type="button" aria-label="Artists">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>
+      <span>Artists</span>
     </button>
     <button id="tnav-shelf" class="tnav-btn feature-off" type="button" aria-label="Shelf">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v13M7.5 5v13M15 5v13M18.5 5v13"/><rect x="9.5" y="4" width="4" height="15" rx=".8"/><path d="M2 21h20"/></svg>
@@ -1235,6 +1245,17 @@
             <svg class="settings-nav-caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
 
+          <button class="settings-nav-item" type="button" data-pane="backup">
+            <span class="settings-nav-ico" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 a9,9,0,1,1,-9,9 M3,4 L3,9 L8,9 M12,7 L12,12 L15,14"/></svg>
+            </span>
+            <span class="settings-nav-txt">
+              <span class="settings-nav-title">Backup &amp; restore</span>
+              <span class="settings-nav-desc">Back up, schedule &amp; restore</span>
+            </span>
+            <svg class="settings-nav-caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+
           <button class="settings-nav-item" type="button" data-pane="system">
             <span class="settings-nav-ico" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21,12 a9,9,0,1,1,-2.64,-6.36 M21,3 L21,9 L15,9"/></svg>
@@ -1423,7 +1444,7 @@
 
         <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label">Rescan media library <button class="settings-info-btn" data-info="Rescan the LMS library on the server (playback keeps working while it scans). Choose what to scan, then tap Rescan. The online-music import brings in Qobuz/Tidal favourites you add through your server's plugin." aria-label="Info">ⓘ</button></span>
+            <span class="settings-label">Rescan media library <button class="settings-info-btn" data-info="Lyrion rescans its library; playback keeps working. Look for new and changed media files is the everyday scan: new and changed files, playlists, and your Qobuz and TIDAL favourites. Clear library and rescan everything empties Lyrion's library first and builds it again from nothing. Only rescan playlists reads the playlists alone. Only rescan online music library fetches your Qobuz and TIDAL favourites alone." aria-label="Info">ⓘ</button></span>
           </div>
           <div class="settings-row lms-rescan-row">
             <select id="lms-rescan-mode" class="settings-select" aria-label="Rescan mode">
@@ -1444,10 +1465,36 @@
              the same thing. -->
         <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label">Streaming albums in your library <button class="settings-info-btn" data-info="LMS's Online Music Library integration copies the albums you've favourited in Qobuz or TIDAL into your library, where this app lists them beside your own files. Albums you only browse inside the Qobuz plugin aren't in the library. Import now asks LMS to fetch your favourites again." aria-label="Info">ⓘ</button></span>
-            <button class="action-btn" id="online-lib-import" type="button">Import now</button>
+            <span class="settings-label">Streaming albums in your library <button class="settings-info-btn" data-info="Lyrion's Online Music Library copies the albums you've favourited in Qobuz or TIDAL into your library, where Mallard lists them beside your own files. Albums you only browse in the Qobuz plugin aren't in the library. To fetch your favourites now, rescan with Only rescan online music library." aria-label="Info">ⓘ</button></span>
           </div>
           <div id="online-lib-list"></div>
+          <!-- How often the Mallard Plugin has Lyrion import the online library (item 147; online-rescan.js, Mallard's OnlineLibraryBlock). -->
+          <div class="settings-row" style="padding-top:10px">
+            <span class="settings-label">Check for new favourites</span>
+            <select id="online-rescan-select" class="settings-select" aria-label="Check for new favourites">
+              <option value="0">Off</option><option value="1">Once a day</option><option value="3">3 times a day</option><option value="6">6 times a day</option>
+            </select>
+          </div>
+          <div class="settings-sub" id="online-rescan-note">Lyrion also checks a minute after you add or remove an album in Mallard.</div>
+        </div>
+
+        <!-- Tags read from the music files (item 157; file-tags.js, Mallard's FileTagsBlock): the plugin reads these fields. -->
+        <div class="settings-divider hidden" id="file-tags-divider"></div>
+        <div class="settings-block hidden" id="file-tags-block">
+          <div class="settings-row">
+            <span class="settings-label">Tags from your music files <button class="settings-info-btn" data-info="The Mallard Plugin reads these fields from your music files and tags the album or track with each value, as Roon does with ROONALBUMTAG and ROONTRACKTAG. Several values in one field are split at ;. Nothing is written to your files. A tag from a file shows ticked in Tags…; change it in the file and Mallard follows after Lyrion's next scan." aria-label="Info">ⓘ</button></span>
+            <label class="switch">
+              <input type="checkbox" id="file-tags-toggle" aria-label="Tags from your music files">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <label class="ft-field"><span class="settings-sub">Album tags from</span><input id="file-tags-album" type="text" autocomplete="off" spellcheck="false" aria-label="Album tags from these fields"></label>
+          <label class="ft-field"><span class="settings-sub">Track tags from</span><input id="file-tags-track" type="text" autocomplete="off" spellcheck="false" aria-label="Track tags from these fields"></label>
+          <div class="settings-row ft-actions">
+            <button class="action-btn" id="file-tags-defaults" type="button">Defaults</button>
+            <button class="action-btn" id="file-tags-save" type="button">Save</button>
+          </div>
+          <div class="settings-sub" id="file-tags-status"></div>
         </div>
       </div>
 
@@ -1643,6 +1690,41 @@
         </div>
       </div>
 
+      <!-- Backup & restore -->
+      <div class="settings-view settings-pane hidden" data-view="pane" data-pane="backup">
+        <div class="settings-pane-head">
+          <button class="settings-back" type="button" data-settings-back aria-label="Back to settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <h2>Backup &amp; restore</h2>
+        </div>
+
+        <!-- Backup and restore (settings-backup.js, lib/backup.js; Mallard's Settings → Backup & restore): bug-list item 41; its own page under Appearance, item 158. -->
+        <div class="settings-block" id="backup-block">
+          <div class="settings-row">
+            <span class="settings-label">Backup <button class="settings-info-btn" data-info="Everything Mallard keeps of its own: its settings, favourites, album edits and merges, Dynamic Playlists, label choices, play history, Smart Picks and rescued covers. One file each, kept with Lyrion's own settings (its prefs folder, under plugin/mallard-backups); ten are kept, the oldest dropped. Restore puts one back, keeping a copy of how things were just before; nothing restarts. A backup can be downloaded to keep on your phone or computer and brought back with Restore from a file. There is no passphrase: keep the file somewhere safe." aria-label="Info">ⓘ</button></span>
+            <button class="settings-update-btn" id="backup-now" type="button">Back up now</button>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">Back up on a schedule</span>
+            <label class="switch">
+              <input type="checkbox" id="backup-sched" aria-label="Back up on a schedule">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="settings-row" id="backup-when">
+            <span class="settings-label">At</span>
+            <select id="backup-hour" aria-label="Back up at"></select>
+          </div>
+          <div class="backup-days" id="backup-days" role="group" aria-label="On these days"></div>
+          <div id="backup-list" class="backup-list"></div>
+          <div class="settings-row">
+            <span class="settings-label">Restore from a file</span>
+            <label class="settings-update-btn">Choose a file<input type="file" id="backup-file" accept=".json,application/json" hidden></label>
+          </div>
+        </div>
+      </div>
+
       <!-- System -->
       <div class="settings-view settings-pane hidden" data-view="pane" data-pane="system">
         <div class="settings-pane-head">
@@ -1687,31 +1769,6 @@
           <div class="settings-row"><span class="settings-label">Older logs</span><button type="button" class="settings-update-btn" id="diag-older-toggle">Show</button></div><div id="diag-older"></div>
         </div>
 
-        <!-- Backup and restore (settings-backup.js, lib/backup.js; Mallard's Settings → System): bug-list item 41. -->
-        <div class="settings-divider"></div>
-        <div class="settings-block" id="backup-block">
-          <div class="settings-row">
-            <span class="settings-label">Backup <button class="settings-info-btn" data-info="Everything Mallard keeps of its own: its settings, favourites, album edits and merges, Dynamic Playlists, label choices, play history, Smart Picks and rescued covers. One file each, kept with Lyrion's own settings (its prefs folder, under plugin/mallard-backups); ten are kept, the oldest dropped. Restore puts one back, keeping a copy of how things were just before; nothing restarts. A backup can be downloaded to keep on your phone or computer and brought back with Restore from a file. There is no passphrase: keep the file somewhere safe." aria-label="Info">ⓘ</button></span>
-            <button class="settings-update-btn" id="backup-now" type="button">Back up now</button>
-          </div>
-          <div class="settings-row">
-            <span class="settings-label">Back up on a schedule</span>
-            <label class="switch">
-              <input type="checkbox" id="backup-sched" aria-label="Back up on a schedule">
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>
-          </div>
-          <div class="settings-row" id="backup-when">
-            <span class="settings-label">At</span>
-            <select id="backup-hour" aria-label="Back up at"></select>
-          </div>
-          <div class="backup-days" id="backup-days" role="group" aria-label="On these days"></div>
-          <div id="backup-list" class="backup-list"></div>
-          <div class="settings-row">
-            <span class="settings-label">Restore from a file</span>
-            <label class="settings-update-btn">Choose a file<input type="file" id="backup-file" accept=".json,application/json" hidden></label>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -1815,10 +1872,15 @@
   <script src="/source-badge.js"></script>
   <script src="/tile-line.js"></script>
   <script src="/screen-keep.js"></script>
+  <script src="/wall-tablet.js"></script>
   <script src="/app.js"></script>
   <script src="/share-sheet.js"></script>
   <script src="/share-card-prefs.js"></script>
   <script src="/shelf-entry.js"></script>
+  <script src="/online-rescan.js"></script>
+  <script src="/file-tags.js"></script>
+  <script src="/online-clear.js"></script>
+  <script src="/artists-wall.js"></script>
   <script src="/touch-nav.js"></script>
   <script src="/apps-browser.js"></script>
   <script src="/menu-services.js"></script>
@@ -1828,6 +1890,7 @@
   <script src="/wall-head.js"></script>
   <script src="/menu-rescan.js"></script>
   <script src="/artist-page.js"></script>
+  <script src="/marks-screen.js"></script>
   <script src="/bookmarks.js"></script>
   <script src="/diag-log.js"></script>
   <script src="/lms-plugins.js"></script>
@@ -1837,6 +1900,7 @@
   <script src="/album-page.js"></script>
   <script src="/artist-sort.js"></script>
   <script src="/streaming-lib.js"></script>
+  <script src="/app-album-rules.js"></script>
   <script src="/app-album.js"></script>
   <script src="/glyph.js"></script>
   <script src="/home-later.js"></script>
@@ -1847,7 +1911,11 @@
   <script src="/artist-disc.js"></script>
   <script src="/album-versions.js"></script>
   <script src="/tags.js"></script>
+  <script src="/tag-page.js"></script>
+  <script src="/tag-pills.js"></script>
+  <script src="/page-menu.js"></script>
   <script src="/album-discs.js"></script>
+  <script src="/album-works.js"></script>
   <script src="/settings-backup.js"></script>
   <script src="/settings-move.js"></script>
   <script src="/update-words.js"></script>

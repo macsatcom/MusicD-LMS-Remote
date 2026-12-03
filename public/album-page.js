@@ -158,6 +158,7 @@
       art.appendChild(m);
     }
     setTab("tracks");
+    if (w.__tagPillsAlbum) w.__tagPillsAlbum(other ? null : album);   // its tags under Play Now / Queue (item 165)
     $("album-facts").textContent = "";
     $("album-about-head").textContent = "";
     $("album-app-facts").textContent = "";   // a plugin album's facts (app-album.js, item 113)
@@ -175,17 +176,24 @@
     return b ? String(b.textContent || "").trim() : "";
   }
 
-  w.__albumShown = (/** @type {any} */ j) => {
-    if (!cur) return;
+  /** The facts line (#album-facts) for [album] and its [tracks] (each with a length): a library album's, and a Qobuz or
+   *  TIDAL album's from the plugin (app-album.js, item 137). @param {any} album @param {any[]} tracks */
+  function drawFacts(album, tracks) {
     const f = $("album-facts");
     f.textContent = "";
-    facts(j.album, j.tracks).forEach((p, i) => {
+    facts(album, tracks).forEach((p, i) => {
       if (i) { const s = document.createElement("span"); s.textContent = "·"; f.appendChild(s); }
       const e = document.createElement("span");
       e.textContent = p.text;
       if (p.q) e.className = "q" + (/** @type {any} */ (p).hires ? " hires" : "");
       f.appendChild(e);
     });
+  }
+  w.__albumFacts = drawFacts;
+
+  w.__albumShown = (/** @type {any} */ j) => {
+    if (!cur) return;
+    drawFacts(j.album, j.tracks);
     // each track's length at its row's right, before the selection ring
     const tracks = j.tracks || [];
     document.querySelectorAll("#modal-tracks li.t-row").forEach((li) => {

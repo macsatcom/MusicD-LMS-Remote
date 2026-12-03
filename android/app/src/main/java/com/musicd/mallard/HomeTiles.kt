@@ -89,8 +89,9 @@ internal fun RowNote(text: String) {
 @Composable
 internal fun <T> Carousel(tiles: List<T>, key: (T) -> Any, content: @Composable (Int, T) -> Unit) {
     val shown = tiles.toList()
+    val keys = com.musicd.mallard.client.GridKeys.of(shown.map(key))   // unique even when a row names one album twice (item 129)
     LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        itemsIndexed(shown, key = { _, t -> key(t) }) { i, t -> content(i, t) }
+        itemsIndexed(shown, key = { i, _ -> keys[i] }) { i, t -> content(i, t) }
     }
 }
 

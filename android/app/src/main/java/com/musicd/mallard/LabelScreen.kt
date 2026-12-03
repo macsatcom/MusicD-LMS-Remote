@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.AlbumSummary
+import com.musicd.mallard.client.PageMenu
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.LogoCandidate
 import com.musicd.mallard.client.NavItem
@@ -76,6 +78,8 @@ internal fun LabelScreen(name: String, zoneId: String, client: () -> ServerClien
         withContext(Dispatchers.IO) { runCatching { c.labelAlbums(name, Store.labelOrder(context)) } }
             .fold({ albums = it; failed = null }, { failed = "Couldn't load albums: " + Failure.said(it, "no answer") })
     }
+    val scope = rememberCoroutineScope()
+    val toast = rememberToast()
     val grid = rememberLazyGridState()
     val list = rememberLazyListState()
     CollectionFrame(zoneId, client, nav) { zone ->
@@ -90,6 +94,15 @@ internal fun LabelScreen(name: String, zoneId: String, client: () -> ServerClien
                 }
             }
         }
+        // The page's ⋯, always (item 155): its albums played, queued or tagged (a label's page selects nothing).
+        val page = if (albums == null) null else PageMenu.of(null, null, shown.map { it.offset })?.let { it.copy(rows = it.rows - "select") }
+        PageMenuButton(page, { id ->
+            pageRow(id, page, shown, { what, list ->
+                val c = client() ?: return@pageRow
+                if (zone.isEmpty()) { toast("Pick a zone first"); return@pageRow }
+                scope.launch { toast(withContext(Dispatchers.IO) { runCatching { selectAct(c, list, zone, null, what) }.getOrElse { Failure.said(it, "Couldn't reach the server") } }) }
+            }) {}
+        }, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp))
     }
     if (logo) LogoSheet(name, client, onClose = { logo = false })
 }

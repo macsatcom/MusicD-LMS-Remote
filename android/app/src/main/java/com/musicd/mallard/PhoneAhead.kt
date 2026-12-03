@@ -31,7 +31,9 @@ import java.util.concurrent.Executors
 @OptIn(UnstableApi::class)
 internal class PhoneAhead(
     private val c: Context, private val player: ExoPlayer, private val cache: CacheDataSource.Factory,
-    private val client: () -> ServerClient?, private val playerId: String, private val opus: () -> Boolean
+    private val client: () -> ServerClient?, private val playerId: String, private val opus: () -> Boolean,
+    /** The phone's own list away (item 143, OwnList): the tracks ahead are its own, kept made by the plugin; null: Lyrion's queue. */
+    private val upcoming: (() -> List<AheadTrack>)? = null
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val fetcher = Executors.newSingleThreadExecutor { r -> Thread(r, "ahead").apply { isDaemon = true } }
@@ -76,9 +78,14 @@ internal class PhoneAhead(
         val asOpus = opus()
         val count = CachePlan.count(metered(), Store.cacheWifi(c), Store.cacheMobile(c))
         val at = current()
+        val given = upcoming?.invoke()?.take(count)
         main.removeCallbacks(watch); watch.run()
         fetcher.execute {
-            val tracks = runCatching { client()?.phoneAheadTracks(playerId, count, asOpus) ?: emptyList() }.getOrElse { AppLog.line("CACHE", "the queue ahead didn't come: ${it.message}"); return@execute }
+            if (given != null) runCatching {   // the plugin keeps the phone's own next tracks made, in the form they're fetched in
+                client()?.post("/api/phone/keep", org.json.JSONObject().put("device_id", com.musicd.mallard.client.ThisPhone.deviceId)
+                    .put("ids", org.json.JSONArray(given.map { it.id })).put("opus", asOpus))
+            }
+            val tracks = given ?: runCatching { client()?.phoneAheadTracks(playerId, count, asOpus) ?: emptyList() }.getOrElse { AppLog.line("CACHE", "the queue ahead didn't come: ${it.message}"); return@execute }
             if (g == gen && at != null) { order = tracks; askedAt = at }   // kept only as answered: offline, the last good one stands
             val ids = tracks.map { it.id }
             val todo = CachePlan.toFetch(ids.map { CachePlan.key(it, asOpus) }, count) { StreamCache.complete(c, it) }

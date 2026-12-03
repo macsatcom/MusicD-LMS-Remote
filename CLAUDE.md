@@ -44,7 +44,7 @@ tags, no automatic releases, no cluttered history.
   workflow fails, fix it and re-run it.
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
   publishes Mallard's `mallard-test.apk` on the rolling `mallard-test`
-  PRE-release (`mallard.yml`, `0.7.0-tN`) and, when the plugin changed, the
+  PRE-release (`mallard.yml`, `0.7.1-tN`) and, when the plugin changed, the
   plugin at its own version on `mallard-helper-test` (`helper-test.yml`).
   Neither is ever "latest". No Docker image is built any more (owner, 2 Dec).
 
@@ -190,6 +190,8 @@ tags, no automatic releases, no cluttered history.
     `Favourites.pm` is the FOURTH (lib/plugin-parity.test.js holds it).
   - `Artists.kt` is a third copy of the artist split (ANY_SPLIT_RE /
     ARTIST_SPLIT_RE).
+  - Classical works (item 131): `lib/works.js` = `Works.pm` (lib/works.test.js runs both); the drawing and its
+    per-disc numbering are web `album-works.js` and core `AlbumWorks.kt` (AlbumWorksTest, the same album).
   - Change one copy, change all of them.
   - The SHARE CARD is drawn twice, from one layout: `public/sharecard-layout.js`
     (+ `sharecard.js`, `share-sheet.js`) and Mallard's `ShareCard.kt`
@@ -273,6 +275,13 @@ tags, no automatic releases, no cluttered history.
   generic engine (`lib/apps.js`), the settings-page proxy and its styling (`lmsProxy`, `public/lms-embed.css`), and the
   per-plugin native pieces (`lib/listenlater.js`). THE PLUGINS THEMSELVES ARE NEVER TOUCHED (owner rule): no files
   written into them, only their own commands and pages used as they are.
+  THE ONE EXCEPTION, LISTEN LATER, IS BUILT IN (owner, 3 Dec, item 130): an MIT copy of SimonArnold002's plugin in
+  `lms-plugin/MallardHelper/ListenLater/` (its LICENSE kept), packages renamed `Plugins::MallardHelper::ListenLater::`,
+  nothing else changed but `MALLARD`-marked lines (Perl 5.10: no s///r; `_pluginDataFor` says what its install.xml did).
+  `Later.pm` starts it ONLY while the original isn't enabled (same commands, same `<cachedir>/listenlater.db`, same
+  prefs, so a list carries over); its strings are appended to strings.txt, its HTML under HTML/EN/plugins/ListenLater.
+  `LaterCovers.pm` fills a saved album's empty artwork (library cover, service cover by id, or by title+artist search,
+  saving the found `album_id`; never another year) — latercovers.t. Keep the copy as it is; changes go in Mallard's files.
 
 - `lib/apps.js` with `/api/apps`, `/api/apps/browse`, `/api/apps/act` and
   `/api/apps/search` browses EVERY LMS plugin's XMLBrowser menus, with no
@@ -605,7 +614,15 @@ tags, no automatic releases, no cluttered history.
   `keyFor(title, artist)`, a copy tagged as its MAIN; the Library's facet `tag` (every FACET_IDS list carries it), its kept
   views keyed by the tags' revision (server `tagsRev`, plugin `ApiTags::revision` in Api.pm `_kept`). Web `tags.js` (album
   ⋯ via `__albumMenuExtras`, a selection via app.js's `__albumSelectExtras`, the side menu's `menu-item-tags`); Mallard
-  `TagsSheet.kt` (`TagsAsk`, hosted once in NativeShell, with the menu's `BookmarksOver`), core `Tags.kt` (TagsTest = lib/tagsui.test.js).
+  `TagsSheet.kt` (`TagsAsk`, hosted once in NativeShell), core `Tags.kt` (TagsTest = lib/tagsui.test.js). THE LIST OF TAGS AND THE
+  BOOKMARKS ARE SCREENS (item 153): web `marks-screen.js` (the album grid via app.js's `__enterFullWall`), Mallard
+  `MarksScreens.kt` (CollectionRoute BOOKMARKS/TAGS); each row's 2 × 2 is its view's first four albums (core `Marks.path`, one table).
+  EVERY ALBUM GRID'S ⋯ (item 155): always there while nothing is chosen — web `page-menu.js` (the top bar's
+  `#page-menu-btn`), Mallard `PageMenuButton.kt` over core `PageMenu` (one table) — Play all, Add all to queue, Tags…, Select;
+  on the Library its VIEW is the page (`/api/tags/set { view }`, no Play/Queue). An artist page over the Library is the artist's.
+  IN LYRION (item 154, `LyrionViews.pm`): each tag and each FOCUSED bookmark is one of Lyrion's own library views (VirtualLibraries,
+  not persisted; ids `mallard-tag:<lc name>` / `mallard-bookmark:<id>`), one way, looked at every minute (tags/bookmarks revision,
+  index builtAt, day), never while Lyrion scans, all rebuilt after a scan or a restart (stale rows). A view's SQL holds only numbers.
 - **Material-only hooks** (Home Extras, `material-skin` notifications,
   custom actions) are NOT used by the engine. If added later they must be
   gated on detecting MusicD meets Material and hidden when it is absent.
@@ -1799,7 +1816,10 @@ tags, no automatic releases, no cluttered history.
   apps: Qobuz, TIDAL, Smart Picks, Bookmarks, Tags (owner, 2 Dec: each a sheet over any screen), Listening History, Pitchfork, Playlists, Dynamic Playlists; then the rows shown
   ONLY WHEN NEEDED — Labels while its feature is on, Merged albums once an album is merged (`/api/settings/features`
   `merged`, asked as the web menu opens; Mallard's MenuKept, made stale by a merge) — and Apps (Mallard: Apps, Radio);
-  Rescan library (LMS's scan; the server rebuilds its own index when `lastScan` moves); Settings. Home, Random albums and
+  Settings. RESCAN (owner, items 160/162): Settings → LMS server's has Lyrion's own four choices; the side menu's Rescan library,
+  under the line just above Settings, is the everyday scan, then Mallard's library (the plugin rebuilds on `rescan done`), both
+  followed (web menu-rescan.js = Mallard MenuRescanRun, core MenuRescan's words). Import now went; "Clear library and rescan
+  everything" is `wipecache` (`rescan full` is only the everyday scan; lib/onlinelib.js rescanCommand = Services.pm). Home, Random albums and
   Favourites left it (Home's rows and the bottom bar reach them: Home's Favourites row title opens Favourites); Import a
   playlist is the Playlists screen's TOP RIGHT (`#pl-import`; Mallard's PlaylistsScreen). Listening History is its
   plugin's page (stand-in, as Pitchfork's), its row shown only while LMS has the plugin. Local Music is ON HOLD.

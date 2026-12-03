@@ -1379,3 +1379,328 @@ archives of 8 MB — was already in place on both the server and the plugin):
     movement eases in and out with no jolt. The timeline is core's SplashPlan (SplashPlanTest: the word whole and still
     over a second on phones and tablets, nothing jumps, never two sets of bars, ends exactly on the mark); Splash.kt only
     draws it.
+126. **Mallard's update offer showed each note's first line only** (found at the v0.7.0 release, 2 Dec: mallard.json's
+    notes read "…Add to Listen Later / Wish List for" and stopped). .github/mallard-notes.sh took only the lines starting
+    "- ", so a CHANGELOG entry wrapped onto indented lines lost the rest. It now joins an entry's wrapped lines back
+    into one before it filters (a "Mallard" on a wrapped line counts) and keeps whole entries up to 1200 characters.
+    lib/mallardnotes.test.js holds it. The published 0.7.0 offer keeps the cut notes until the next Mallard release.
+127. **"Mallard Plugin" and "Mallard App"** (owner, 2 Dec, a screenshot of Settings → System: "Change Mallard in Lyrion to
+    Mallard Plugin. Change Mallard to Mallard App"; the first item for Mallard App v0.7.1). The plugin's update row, its
+    version line and Home's offer say "Mallard Plugin" (core UpdateWords/SettingsLists.version = public/update-words.js
+    and app.js's version foot); the app's row, its version line, its update offer and download messages say "Mallard App"
+    (SettingsSystem, AppUpdate, core MallardRelease.offer). UpdateWordsTest, LyrionConnectTest, MallardReleaseTest and
+    lib/updatewords.test.js hold the words. Dev's app is 0.7.1 (versionName; mallardBase 8 keeps it over 0.7.0's 7999).
+128. **Now playing: a title's "(…)" on its own line** (owner, 3 Dec, screenshots of "Behind the Lines (2007 Remaster)"
+    wrapping in Mallard App and split on the iPad's web page: "do what the webpage version does… an exact match").
+    Mallard App now splits a title as the page's setNpTrack does (core NowTitle, the same regex): the title on one line,
+    its trailing "(…)" under it in the serif at 17 in 1.25, dim, 3 below (the page's .np-track-sub); still two lines
+    tall, so the cover never resizes. NowTitleTest and lib/nowtitle.test.js run one table against both copies.
+129. **Mallard App stops on Recently played** (owner, 3 Dec, 0.7.1-t609, a crash log: "Key "10276" was already used",
+    scrolling to the bottom of Recently played, every time). The list named one album twice: two copies of it played (or
+    two parts of a set) each became its main album. Recently played (lib/browse.js history = Browse.pm, plugin 1.6.2) now
+    lists each album once, at its newest play's place (lib/recentlyplayed.test.js; lib/plugin-parity.test.js holds the
+    Perl to it). And Mallard App's
+    grids and Home rows no longer stop on a repeat whatever the list says: core GridKeys gives a repeat a key of its own
+    (WallGrid, HomeTiles Carousel; GridKeysTest).
+130. **Listen Later shows no covers, and no Versions for albums saved by name** (owner, 3 Dec, screenshots of Mallard App's
+    Listen Later and Material's: "none show at all. So this is the plugin at fault… add this plugin to my plugin and make
+    it work… embed it in mallard"). Listen Later (SimonArnold002's, MIT) is now carried in the Mallard Plugin
+    (lms-plugin/MallardHelper/ListenLater/, its packages renamed, nothing else changed but MALLARD-marked lines; Later.pm
+    starts it only while the original plugin isn't running), with its own commands, settings, database and Material
+    actions, so a saved list carries over. LaterCovers.pm fills what the original left empty: a library album's Lyrion
+    cover, a Qobuz/TIDAL album's cover by its id, and for one saved by names only the service's album with that title
+    and artist (never another year), whose id it also saves (latercovers.t). Plugin 1.6.3.
+131. **Classical albums: works and their movements** (owner, 3 Dec: "If genre classical and has movements and parts it
+    needs to show them correctly. Mandarin and Rouen do this… I think LMS does as well"). In work: Mandarin's works
+    (Works.cs: by WORK tags, else by titles "Work: I. Movement" with neighbours) on the album page of both apps; Lyrion
+    9 gives a track's work (tag b) but never its movement. Rouen has none. In dev: lib/works.js = Works.pm (rolesOf,
+    group, dress; lib/works.test.js runs both) groups by Lyrion's work, else by titles with a numbered rest or a
+    composer, consecutive on one disc; the album answer gains `works` and, for classical (a work, or a classical
+    genre), the head (composers, conductor, performers). Web album-works.js/.css and Mallard AlbumWorks.kt (core
+    AlbumWorks lines + performers, AlbumWorksTest) draw it; a work plays through /api/play-tracks. Checked on a real
+    Lyrion 9.2. Mallard's Play next on chosen tracks no longer reverses them (LMS's insert keeps a block's order).
+    Plugin 1.6.5.
+132. **Years in the Library's Focus** (owner, 3 Dec: "Focus on library has decades but not years. Shelf has years. Add
+    years to library focus"). A Year group under Decade, every year listed newest first (never cut to the 40 most common
+    as other groups are), a year chosen or left out as any chip; saved views and Dynamic Playlists keep it
+    (lib/libraryview.js = Views.pm, liveplaylists FACET_IDS + keepYear, app.js, Mallard LibraryView). lib/focusyears.test.js
+    runs the server and the plugin. Plugin 1.6.4.
+133. **Random albums on a tablet** (owner, 3 Dec: "Random album grid on a tablet should show 5 columns, 3 rows"; then,
+    after the first cut: "Tablet landscape, without the album tiled being too small, 7 columns 4 rows. Tablet portrait,
+    maintain same album tile size as above but 5 columns, 5 rows as long as the bottom rows album details stay on
+    screen, otherwise 4 rows"). In dev: on a touch tablet the web wall (public/wall-tablet.js, hooked from app.js's
+    applyWallGridSizing, computeAlbumCount, the resize watch and loadRandom) is seven by four sideways (28 albums) and
+    five across upright, 25 when a fifth row's names end above the player, else 20. ONE cover size both ways round: the
+    smaller of a seventh of the long side and a fifth of the short (main's widest padding, 44, in both), so the covers
+    keep their size as the tablet turns and are never shrunk to fit rows: an iPad in Safari sideways shows three rows
+    and scrolls to the fourth. A desktop with a mouse keeps 9 × 5, a phone its fitted three columns. Mallard: core
+    WallPrefs randomCols / randomCover / randomCount (600 dp and up, unless the grid is fixed at 3 or 2), the grid
+    centred so each column is that cover (WallGrid randomPadding). lib/tablet.test.js, WallTest. Plugin 1.6.7.
+134. **Mallard App stops on an album grid** (owner, 3 Dec, 0.7.1-t625, Android 16, a crash log: "All crashed again",
+    IndexOutOfBoundsException "Index 0 out of bounds for length 0" in WallGrid's AlbumGrid). In dev: item 129's keys were
+    made once, in composition, from the albums as they were then; a lazy grid runs its item lambda again by itself when a
+    live list it reads changes (the Library hands over its own list), so the albums that had just arrived met the keys of
+    the empty list. AlbumGrid now reads its lists ONCE, inside the lazy lambda, from copies (core GridKeys.freeze: the
+    copies, their keys and each block's first place together). GridKeysTest.
+135. **Listen Later: some covers still missing** (owner, 3 Dec, four screenshots of the Listen Later grid: "some covers
+    now show, but not all"; Material shows the same, so the rows themselves had none). The blank ones were the titles
+    the Qobuz/TIDAL menus mark ("Clark (Hi-Res)", "Candyass [E]", "Get This In Ya (Hi-Res) [E]") and remasters ("Pink
+    Flag (2006 Remastered Version)"). LaterCovers found the album but `pick` compared the saved title with the marks
+    on it against the service's plain title, and the row's year against Qobuz's streaming year only. In dev: titles
+    compared through Albums::bareTitle on both sides, and the year may be either of that release's own (streamed or
+    first out); another year is still another record. latercovers.t. Plugin 1.6.6.
+136. **Mallard App: the album page's tabs cut off** (owner, 3 Dec, a screenshot of Pocket Full Of Kryptonite
+    (Anniversary Edition): "Tab bar should not be restricted. Version number partially cut off but is scrollable to the
+    left. Allow it to show in full, no boards, no scrolling wanted"). The row kept 44 dp at each side for Back (which it
+    sits below, held or not) and scrolled sideways when Tracks, Discs, About and Versions with its count didn't fit the
+    rest. In dev: AlbumTabRow spreads its tabs across the page's whole width (SpaceEvenly), each on one line, never
+    scrolled. lib/tablet.test.js holds it.
+
+137. **A Qobuz or TIDAL album's page says less than the library's** (owner, 3 Dec, the same album in two versions: "2nd
+    image … misses information like format etc. Also versions don't show up … shows album name along side artist name on
+    tracks … Mallard is to present a unified library across all albums from all sources. An albums view screen from one
+    version to another should match … All must display release date, format, album time, genre"). The service's page
+    showed only the year; its Versions tab showed the tracks again; every Qobuz track read "Artist - Album". In dev: the
+    plugin's /mallard/api/streaming/album (ApiStreamingAlbum.pm, plugin 1.6.8) answers the release date, the rate, the
+    length, the genre and each track's length from the service's own album (ById `mallard album`), what the service
+    doesn't say (TIDAL's genre) from the library's copy of that record; /mallard/api/album/versions takes the page's
+    names, the page's own copy Viewing and first. Both apps draw them as the library page does (Mallard AppAlbumPage +
+    core StreamingAlbum / AppAlbumFacts.trackLine, lengths; web app-album.js + app-album-rules.js, album-versions.js).
+    streamingalbum.t, StreamingAlbumTest and lib/appalbumrules.test.js hold it.
+138. **A classical Qobuz album shows no works or movements** (owner, 3 Dec, Mozart: The Complete Wind Concertos in Qobuz's
+    app, Mallard and Material: "Albums with classical genre not showing correctly … not showing movement and works").
+    Qobuz's plugin (useClassicalEnhancements, on by default) sends a playable row per WORK ahead of the tracks, then a
+    text heading "Composer: Work" over each work's movements and "--------" after one. The page listed the work rows as
+    the numbered tracks and took each heading ("Wolfgang Amadeus Mozart: Concerto…", shaped "Label: value") for an
+    About fact. Now a fact is such a row only AFTER the last track, and a heading straight over a track starts a work:
+    its movements under it, its own row's tokens on the brass ring (Play now / Play next / Queue), the composer off its
+    name (named where the album has several), who plays its movements on its row — a movement's line drops the
+    album's artists, the album and the work. Web app-album-rules.js split/works + app-album.js; Mallard core
+    AppAlbumWorks + AppAlbumFacts, app AppAlbumTracks.kt. lib/appalbumworks.test.js and AppAlbumWorksTest hold one table.
+
+139. **A Smart Pick added to Qobuz shows "+ Add" again** (owner, 3 Dec: Emilíana Torrini's "Me and Armini" — added, left
+    Smart Picks, came back, "+ Add" again, while Qobuz's Releases favourites list it). Whether a Qobuz pick is added is
+    its name key against the favourites' keys (QobuzMenu favKey), and the key kept only a-z and 0-9: the pick's
+    "Emilíana" became "emil ana", Qobuz's "Emiliana" "emiliana". Now accents are taken off first (NFKD, marks off), in
+    both copies (lib/qobuzmenu.js, QobuzMenu.pm; lib/plugin-parity-apps.test.js holds them equal).
+    The same log's "Can't use string ("Concertos") as a HASH ref … Qobuz/API/Common.pm line 152" is the Qobuz plugin's
+    own: with favourites over several pages, its _pagingGet can answer twice when a page comes from its cache (`keys`
+    resets the `each` it loops with) and the second answer fails on albums already made ready. The first answer is whole.
+
+140. **Versions show "+" for a version already added to Qobuz** (owner, 3 Dec, Emerson, Lake & Palmer: three versions
+    added from Versions, the album page's ⋯ said "Remove from Qobuz library", Versions still "+"). A version counted as
+    in its service only when it was a Lyrion library album, i.e. after Lyrion's Online Music Library import. Now each
+    version carries `in_service` from the service itself (ApiStreamingLib::mark: Qobuz's favourites, TIDAL's
+    collection, a change made in the last minute first); both apps use it, else the old rule. versionsmark.t.
+
+141. **No release date on Now playing or the share card for a streamed Qobuz album** (owner, 3 Dec). album/extras took
+    the date only from a library album. When the library has no album of that name it now asks Qobuz by name
+    (ApiStreamingAlbum::byNames, the album page's own lookup and cache, 8 s at most). TIDAL by name is not done.
+
+142. **Away from home: the plugin as This phone's music server, step 1 of 3** (owner, 3 Dec: with mobile data off, skip
+    stopped working; with it back, the old track played on for about 15 s after a skip. "Once it has tracks cached …
+    it must act like a normal music app"). Away, the phone will own its queue, as Mandarin's phone does, and the plugin
+    serves it. Nothing but the phone controls This phone away (Lyrion doesn't list it there), so no command channel is
+    needed. Step 1, the plugin (ApiPhoneList.pm, PhoneLists.pm): POST /phone/list turns a play request into the
+    phone's track list by id, leaving Lyrion's queue alone, and makes each Qobuz/TIDAL track fetchable; POST
+    /phone/keep keeps the phone's own next tracks made; POST /phone/plays takes its plays (live or sent later) into
+    the log once each. Each item carries the ReplayGain facts Lyrion would use, and the answer the levelling the
+    phone's player is set to. Not yet: plays from plugin menus (Apps) away. Step 2 is the Mallard App (item 143),
+    step 3 the hand-over home and away and removing the relay (item 144).
+145. **A classical Qobuz album shows works on one disc and not another** (owner, 3 Dec, Mozart: The Complete Wind
+    Concertos added to Qobuz from Mallard: "better… Oddly this test album didn't show much change to disc 1, but did
+    disc 3"). Lyrion keeps a WORK only where the Qobuz plugin imported one (only for a track with a composer); disc 1's
+    tracks are titled "I. Allegro", so nothing named their work. Qobuz's app groups by each track's own `work`. Now the
+    album page of a library album imported from Qobuz (one Lyrion album, classical or with some works, a track lacking
+    one) reads the album from Qobuz (`mallard album` now carries `work`) and gives each such track Qobuz's work, by disc
+    and track number, else by title; kept 6 h, 4 s at most, the page as Lyrion has it when Qobuz doesn't answer.
+    QobuzWorks.pm, lms-plugin/test/qobuzworks.t.
+146. **Now playing: "Couldn't find that album on Qobuz any more"** (owner, 3 Dec, a screenshot: Haydn: Symphonies
+    Nos.Hob.I:81 & Hob.I:45 "Farewell" by Orpheus Chamber Orchestra, added from Mallard → Apps → Qobuz, playing; a tap on
+    the album name). The streamed album is found again on Qobuz by SmartSources find, which searched the ARTIST alone and
+    matched the album among the first 20: an orchestra has far more. Now, not there, the artist and album are searched
+    together (as the TIDAL path already did). lms-plugin/test/smartfind.t. The owner's wider ask in the same message —
+    the plugin keeps the Qobuz/TIDAL libraries itself, has Lyrion rescan, and gives Lyrion the play counts — is item 147.
+147. **The library: Lyrion imports streaming favourites soon after Mallard changes them** (owner, 3 Dec, with item 146's
+    screenshot: "I suspect it is because LMS isn't seeing it in the LMS library as it hasn't rescanned. This is exactly what
+    I'm trying to fix … feed back to LMS to rescan the library (6, 3, 1 a day) and tell LMS what's been played … should a
+    user stop using Mallard"; chosen: library first, a rescan after changes + 3 a day). Lyrion's OnlineLibrary plugin runs
+    `rescan onlinelibrary` itself only when its HOURLY check says so. Now the plugin runs it a minute after an add or
+    remove made in Mallard (ApiStreamingLib change, ApiQobuz toggle, a Smart Pick's TIDAL add; several changes, one
+    rescan) and N times a day (settings.onlineRescans 0/1/3/6, 3 unset; the last run in the plugin's prefs), never while
+    Lyrion scans, only while its Online Music Library is on with Qobuz or TIDAL. Both apps: Settings → LMS server →
+    Check for new favourites (web online-rescan.js, Mallard SettingsLms OnlineRescanRow). OnlineRescan.pm,
+    lms-plugin/test/onlinerescan.t. Next: 148 (an added album in the library at once, before Lyrion has it) and 149
+    (plays on the phone away into Lyrion's play counts).
+148. **An added album in the library at once, before Lyrion imports it** (owner, 3 Dec: ON HOLD — "Try 147 first"; built
+    only if the wait after 147 is still too long).
+149. **The phone's plays away from home in Lyrion's own play counts** (owner, 3 Dec: "tell LMS what's been played for LMS
+    to register play counts to its library"). Away, the phone plays on its own (item 142) and Lyrion never streams those
+    tracks, so it never counted them. Each play the phone hands to phone/plays with its track id, once (the play log's
+    de-duplication decides: a resent batch counts nothing), is counted as Lyrion's Slim::Player::Song counts its own
+    players' plays: the track's persistent row, playcount + 1, lastplayed (never moved back); a library file by its id, a
+    Qobuz/TIDAL track by its address in Lyrion's tracks (qobuz://<n>.%); never while Lyrion scans (held, counted when the
+    scan is over). At home Lyrion's player plays and counts and the phone sends no plays. LyrionPlays.pm,
+    lms-plugin/test/lyrionplays.t, phonelist.t. The Mallard App sends its plays (with ids) from away step 2 (item 143).
+150. **Back from an album page another screen opened goes back to that screen** (owner, 3 Dec, with screenshots: Smart
+    Picks → Gin Blossoms' New Miserable Experience (not in the library) → ‹ showed Browse Qobuz: "it should take me back to
+    the previous screen … for any and all albums which may not be in my library regardless of where they came"). Mallard
+    opened such an album (a Smart Pick, Now playing's streamed album, a search's Qobuz album: QobuzOpen) on the Qobuz
+    screen, whose Back only closed the album and left Browse Qobuz showing. Now an album handed in leaves the screen on
+    Back (core QobuzBack, QobuzTest), as a pick found on TIDAL already did (AppsScreen `alone`). The web app opens these
+    as an overlay over the screen they came from, so its Back already went there.
+151. **Types in the Library's Focus, as the Shelf has them** (owner, 3 Dec, with a screenshot of the Shelf's Types tab:
+    "Another minor inconsistency between the shelf focus options and library focus options. Types. Add this to library
+    focus"). A `type` facet in both copies of the facet table (lib/libraryview.js, Views.pm), after Record label as the
+    Shelf's tabs run: the kinds of release (album, EP, single, compilation, live, soundtrack, remix, other) in the Shelf's
+    order and words (lib/albumkinds.js KINDS; the plugin's copy moved from Shelf.pm into Albums.pm so Views.pm can use
+    it); an album counted under each kind it is (a live compilation is both), one Lyrion gives no type in none. In every
+    FACET_IDS list (liveplaylists.js, LivePlaylists.pm, app.js, Mallard LibraryView), so a Dynamic Playlist keeps the rule;
+    a coverage note in both apps. Mallard's Focus notes had never shown: it read a `coverage` object neither side sends —
+    now each facet's own `covered`. lib/focustypes.test.js, plugin-parity cases, core FocusFacetsTest.
+152. **Focus sheet: "Save as Dynamic Playlist" cut off on a phone** (found checking item 151 on every screen, 3 Dec). The
+    web Focus sheet's footer shares a phone's width three ways and `.action-btn` is one centred line that clips, so the
+    label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
+    lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
+166. **Coming home started the music in the room** (owner, 3 Dec: "I got home and found music started playing immediately
+    to my default zone … transfer the queue but do not start playing it"). Item 144's hand-over loaded the phone's list with
+    `playlist loadtracks`, which plays, then sought to the phone's place. Now ApiPhoneHand.pm `_give` uses Lyrion's load
+    without play: `power 1 1` (on, not resuming), `playlist clear`, `playlist addtracks`, `playlist jump <i> '' 1` (noplay:
+    a stopped player only takes the track as its next), the index found in the shuffled order when the room shuffles. Lyrion
+    can't hold a place in a track it isn't playing, so Play starts that track from its top. phonehand.t; the sandbox's
+    Lyrion: the room on, three tracks, index 1, stopped, nothing streamed until Play (plugin 1.6.33).
+
+165. **Tags as pills on album and artist pages** (owner, 3 Dec, with screenshots: "In a roon style put the tag title for
+    tags on albums that are included in that tag in a pill shape with a brass outline opaque inner and the word name of
+    the tag in brass writing as well. Place it centered under the play now and Queue buttons leaving space above it and
+    below it for the tracks. Show a render first"; render approved: "if one album is covered by two or more tags show them
+    as well"; "Do the same for artist pages, same format under the play and shuffle buttons"). Every tag an album or an
+    artist wears (the owner's and its files', each once) as a pill centred under Play Now / Queue (the three columns: under
+    the buttons) and under an artist's Play / Shuffle; a tap opens the tag's page; no tags, no row; read again when the
+    tags sheet changes them. Web `tag-pills.js` (+ tags.css, called from album-page.js and artist-page.js; tags.js
+    refreshes it), Mallard `TagPills.kt` + core `Tags.pillsOf` (lib/tagpills.test.js = TagsTest).
+163. **Artists wall: ⋯ with Tags…, choosing artists, Z–A and Least albums** (owner, 3 Dec, with a screenshot of Mallard's
+    Artists wall: "Add overflow menu for tags and add multi-select support / Add Z-A after A-Z / Add Least Albums after
+    Most Albums"). Sort now goes A–Z, Z–A, Most albums, Least albums, Random (server lib/artists.js = Artists.pm `za`,
+    `fewest`). The wall's ⋯ (beside Sort in Mallard, the top bar's in the web) says how many artists it shows and offers
+    Tags… (every artist shown, or every one a find found, read 500 at a time) and Select artists. A long press chooses an
+    artist (a tick on the picture); a tap then chooses or lets go; the chosen ones' ⋯ offers Tags…, Select all shown and
+    Clear selection. The tags sheet tags or untags them all at once (POST /api/tags/set { artists: [names] }; lib/tags.js
+    setOn and Tags.pm look a row up by key once, so a thousand artists is one pass). Web `artists-wall.js`, `page-menu.js`,
+    `tags.js` `__tagsForArtists`; Mallard `ArtistsScreen.kt`, `ArtistsSelect.kt`, core `ArtistsWall` (ArtistsWallTest),
+    PageMenu's noun (lib/pagemenu.test.js = PageMenuTest).
+162. **Rescan library back in the side menu** (owner, 3 Dec, with a screenshot of Mallard's menu: "My mistake, but add
+    Rescan back to the side menu. Add just above settings but below the divider. Confirm this scan does LMS first and then
+    Mallard"). Item 160 took it out. It is back in both apps, under the line, just above Settings: Lyrion's everyday scan
+    ("Look for new and changed media files"), then Mallard's library, which the plugin builds again by itself when Lyrion
+    says the scan is done (Index.pm, `rescan done`). Both apps follow the two (Lyrion's `scanning`, then the index's
+    `building`) and say "Rescan finished: Mallard's library is up to date." when both are done; Mallard then reads its
+    screens' albums again. Seen on the real Lyrion: a changed file, Lyrion's scan ended 16:10:19, Mallard's index built
+    16:10:20 (a scan that finds nothing changes nothing, so nothing is built). Settings → LMS server keeps every choice.
+    Web `menu-rescan.js`, Mallard `MenuRescanRun.kt` + core `MenuRescan` (MenuRescanTest); lib/rescan.test.js.
+144. **Away from home: the list goes with the phone, step 3 of 3, first half** (owner, 3 Dec; items 142 and 143). Leaving
+    home while the room kept for home plays, the phone takes that room's queue and plays on from the same track and place
+    on its own list, and the room is paused once the phone holds it. Coming home while the phone's own list plays, that
+    room takes the list over at the same track and place, and the phone stops. Plugin: ApiPhoneHand.pm (POST /phone/take,
+    /phone/taken, /phone/give), PhoneLists.pm fromQueue/toQueue/streamUrl (phonehand.t). App: core Handover.kt
+    (HandoverTest), HomeAway.kt, called by Away. Guards: only on leaving home (the phone was on the home Wi-Fi in the last
+    10 minutes, never when the app is opened already away); a room playing something else when the phone comes home is
+    left to it (someone at home is listening); This phone as the home room hands nothing over; a radio or an app's stream
+    playing stays in the room. A track Lyrion can't name is left out of the hand-over. Found on the way: coming home after
+    a failed hello left the phone's own list playing. Still to do (item 164): removing the relay.
+
+161. **An Artists button in the bottom bar** (owner, 3 Dec: "add an artist button to the bottom bar between library and
+    search and if shelf is enabled it would be between library and shelf … the artist button will open up all artists").
+    Both apps: Artists after Library (before the Shelf while it is on, else before Search), opening every artist.
+    `/api/artists` (lib/artists.js = Artists.pm, ApiBrowse.pm): every act an album is credited to, one credit per album,
+    sorted A–Z / most albums / random (seeded), found by part of a name, paged 120. Web `artists-wall.js` (round tiles in
+    the album grid, find and Sort over it, a tap opens the artist page, Back comes back); Mallard `ArtistsScreen.kt`
+    (ShellRoute.ARTISTS, core ArtistsWall). lib/artists.test.js holds the list, the Perl's agreement and both bars' order.
+160. **One way to rescan** (owner, 3 Dec, with a screenshot of Settings → LMS server: "Why are there duplicate scan/import
+    buttons/functions … keep the main one … which is the drop-down menu"). Four controls were two Lyrion commands: the side
+    menu's Rescan library = the dropdown's "Look for new and changed media files" (`rescan`), Import now = its "Only rescan
+    online music library" (`rescan onlinelibrary`); both went, in both apps. "Check for new favourites" stays (a schedule,
+    not a button). And "Clear library and rescan everything" sent `rescan full`, which Lyrion runs as a plain rescan: it
+    is `wipecache` now, as Lyrion's own Settings → Basic sends it (lib/onlinelib.js rescanCommand = Services.pm;
+    lib/rescan.test.js), asked first in Mallard too. Seen on the real Lyrion: 3014 tracks scanned as new.
+159. **Streaming albums of a plugin that is gone** (owner, 3 Dec: "I have uninstalled the tidal plugin but it's still
+    shows a number of albums synced. If Mallard detects no tidal plugin it needs to give an option to clear entries").
+    Settings → LMS server still said "98 TIDAL albums in your library" with TIDAL's plugin removed. Cause: no rescan of
+    Lyrion's removes an online album whose plugin is gone (only that plugin's own importer does), and the line never knew
+    the plugin was gone (it read only a service the list named). Now, once the services are known, a service missing from
+    them with albums left says so in red with "Clear TIDAL albums"; asked first, the Mallard Plugin
+    (`Leftovers.pm`, POST /mallard/api/library/online/clear) refuses while the plugin is there or Lyrion scans, else
+    removes that service's tracks (tidal:/wimp:, qobuz:) through Lyrion's own `Scanner::Local::deleted` (which drops an
+    album left empty) a few at a time, clears Lyrion's caches, rebuilds the index and answers once it is the new one
+    (Index::ready no longer answers the old index while a write's build runs). Web online-clear.js, Mallard
+    OnlineLibraryBlock + core SettingsLists.clearAsk; lib/leftovers.test.js, lms-plugin/test/leftovers.t; e2e on the
+    sandbox's Lyrion with three TIDAL albums written into its database.
+158. **Backup & restore, a Settings page of its own** (owner, 3 Dec: "Move backup and restore out of system and put into
+    its own settings page … placed under appearance"). Both apps: Settings → Backup & restore, between Appearance and
+    System, holds what System's Backup section held (Back up now, the schedule, the kept backups, Restore from a file);
+    System keeps updates and the diagnostic log. Web settings-backup.js loads as that page opens; Mallard BackupPane
+    (SettingsBackup.kt), core SettingsLists.HOME (SettingsTest).
+157. **Tags from the music files, all of them** (owner, 3 Dec: "any track that contains a ROONTRACKTAG or ROONALBUMTAG
+    file tag will automatically be tagged inside of Mallard at the album or track level", then "we need to adopt support
+    for all tags"). Lyrion keeps no such fields, so the plugin reads them with Lyrion's own tag reader (FileTags.pm,
+    Slim::Formats->readTags, no artwork; READ ONLY, nothing written to a file or to Lyrion): album level ROONALBUMTAG and
+    STYLE, track level ROONTRACKTAG, MOOD, GROUPING and TAGS, plus any field the owner adds (Settings → LMS server → Tags
+    from your music files, /api/settings/file-tags; web file-tags.js, Mallard SettingsFileTags.kt over core FileTagsSetting).
+    A value holding several is split at ";". A few files at a time on Lyrion's loop, never while it scans; a minute after
+    Lyrion starts, after every scan and every six hours, keeping each file's values by its date and size in
+    <cachedir>/mallard-filetags.json, so only changed files are read again. The values are laid into the tags as READ
+    (ApiTags view: the list, the album and track sheets, a tag's page, the Library's Focus, Lyrion's library views), never
+    into the stored document: a file's tag carries `file` and shows ticked and fixed in both apps' sheets ("From the music
+    file"); renaming or deleting a tag only the files give is refused (409). lms-plugin/test/filetags.t, FileTagsTest.
+156. **Tags on tracks and artists** (owner, 3 Dec: "following the principles of Roon for Tags"). Roon tags albums,
+    artists and tracks; a tag's page shows each. Both apps now tag an ARTIST (their page's ⋯ → Tag this artist…), a TRACK
+    (its row's Tags… on the album page) and CHOSEN TRACKS (their menu → Tags…), and the Tags screen opens a tag's PAGE:
+    Albums | Artists | Tracks (only the kinds it is on), the albums as the wall's tiles with Open in the Library, the
+    artists as round pictures, the tracks as rows with their cover — a tap plays the tag's tracks from that one, Play all
+    and Add all to queue above them. The tags document gains `artists` (keyed by search.artistKey: P!nk is Pink) and
+    `tracks` (album key + the title, a repeat numbered), one spelling across the three kinds; a track keeps its tag across a
+    rescan as an album does. /api/tags/artist, /tracks, /page, POST /play, /set { artists | tracks } (lib/tag-routes.js =
+    ApiTags.pm; away, the phone's own list takes /api/tags/play, ApiPhoneList.pm). Web tags.js + tag-page.js, Mallard
+    TagsSheet.kt + TagPageScreen.kt over core Tags / PageMenu. lib/plugin-parity-tags.test.js holds lib/tags.js = Tags.pm;
+    lib/tags.test.js, lib/tagsui.test.js = TagsTest, lib/pagemenu.test.js = PageMenuTest.
+155. **The ⋯ always there on every album grid** (owner, 3 Dec, with three screenshots of the Mallard App's Rock wall:
+    "Add a overflow menu to artist pages, genre pages etc and put Tags in it. The only way currently to view the overflow
+    menu on library, genre grids etc is entering multi select mode. Show the overflow menu at all times"). The Library,
+    a genre, decade or random wall, Not played, a label and an artist's page carry a ⋯ top right while nothing is
+    chosen: Play all, Add all to queue, Tags… (every album on the page) and Select albums; choosing albums still brings
+    the selection's own ⋯. On the Library the page is its VIEW, not the albums loaded so far: Tags… tags every album the
+    Focus shows (POST /api/tags/set { view }, server and plugin), and Play / Queue are left out (a whole library is not a
+    queue). Web page-menu.js, Mallard PageMenuButton.kt over core PageMenu (lib/pagemenu.test.js and PageMenuTest hold
+    one table).
+154. **Tags and bookmarks in Lyrion** (owner, 3 Dec: "Tags and bookmarks are currently only for Mallard. Anyway these can
+    some how sync back to LMS on the sync schedule"; chosen: as Lyrion's library views, on change and after scans). The
+    Mallard Plugin keeps one of Lyrion's own library views per tag ("Tag: jazz": every track of its albums, every copy,
+    every disc of a merged set) and per bookmark with a Focus ("Bookmark: …": what the Focus matches; a view has no
+    order, so the sort is not carried; a bookmark with no Focus is the whole library and is left out). Material, Lyrion's
+    web page and Squeezebox players can switch to one; Artists, Albums and Genres then show only those albums. One way,
+    Mallard → Lyrion: looked at every minute (a tag or bookmark changed, the library re-indexed, a new day), never while
+    Lyrion scans, every view filled again after a scan (LyrionViews.pm; lms-plugin/test/lyrionviews.t).
+153. **Bookmarks and Tags as screens, with covers** (owner, 3 Dec, with screenshots of both sheets in the Mallard App: "Show
+    them like album grid screens. Retain the layout in principle. Add a small album art cover … based on the first four
+    albums … placed on the far left of each"). Both are screens of their own now, as Playlists and the album walls are
+    (the serif heading, Back to where they were opened from), their rows as the sheets' were — "Bookmark this view",
+    each bookmark's name and view, each tag's name and count, Rename and Delete — with a 2 × 2 of the first four albums
+    the bookmark or tag opens on, asked of the Library wall itself (web marks-screen.js; Mallard MarksScreens.kt, core
+    Marks; lib/marksscreen.test.js and MarksTest hold one table). The side menu opens both; the Library's bookmark
+    button opens Bookmarks over the Library. An album's and a selection's Tags… stay sheets.
+    Found on the way: any wall opened from the Library (web) kept the Library's Focus and Sort row on screen and its
+    paging live — app.js enterFullWall lowered the Library's flag before calling exitLibraryWall, which only acts while
+    it is up. Swapped.
+143. **Away from home: the Mallard App owns its queue, step 2 of 3** (owner, 3 Dec; the plugin's half is item 142). Away,
+    a play request (an album, a track or several, albums chosen on a wall, Random album, a playlist, a Smart Pick, a
+    Qobuz or TIDAL album page) is no longer sent to Lyrion: the app asks the plugin what it means (/phone/list) and plays
+    the tracks on the phone's own player from its cache, as Music on device does (core OwnQueue.kt, app OwnList.kt).
+    Skip, back, pause, seek, shuffle, repeat, Play from here and Remove act on the phone at once, signal or none; Now
+    playing, the mini player, the Queue and the lock screen are answered from the phone's list in the server's shapes.
+    Each track is levelled as Lyrion would (Slim::Player::ReplayGain: track, album, smart, a stream's remote setting,
+    held under the peak; PhoneGain), the next tracks are kept made by the plugin (/phone/keep) and fetched onto the phone
+    (PhoneAhead), each play counts as Lyrion's do (30 s and half the track or 4 minutes) and goes to /phone/plays, kept on
+    the phone until the plugin has it. The list and its place are kept on the phone (phone-queue.json): away again, Now
+    playing shows it and Play takes it up. What the plugin can't list (an app's row, radio) still goes to Lyrion as
+    before. Coming home still stops the phone's own player; step 3 (item 144) hands the list over and removes the relay.
+    core OwnQueueTest.

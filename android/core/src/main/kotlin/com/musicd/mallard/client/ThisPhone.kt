@@ -24,6 +24,11 @@ object ThisPhone {
      * isn't this phone. The phone acts first: offline, or silenced by another app, a tap still plays.
      */
     @Volatile var transport: ((zoneId: String, command: String) -> String?)? = null
+    /**
+     * Away, the phone's own list (item 143, OwnQueue.kt): asked first for every play request and, while that list is what
+     * plays, for the transport, the state and the queue of this phone's room. Set by the app.
+     */
+    @Volatile var own: OwnPlayer? = null
 
     /**
      * This phone's LMS player id for [deviceId], whether or not it runs: the server's macFor (lib/phoneplayers.js) —

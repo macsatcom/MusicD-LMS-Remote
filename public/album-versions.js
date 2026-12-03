@@ -6,7 +6,7 @@
  * /api/album/versions). Each row says its edition (or its year) and its source; one a service has and the library
  * hasn't wears ＋ (into that service's library, item 30), one added from a service − (out of it again); the library's own
  * files neither. A tap opens that version. A third tab on a phone (album-page.js setTab), under More in three columns;
- * read when first shown, for a library album only. ONE TILE PER ALBUM (item 64, lib/albumversions.js): the Library shows
+ * read when first shown, for a library album, or a Qobuz or TIDAL album page by its names (item 137). ONE TILE PER ALBUM (item 64, lib/albumversions.js): the Library shows
  * each album's MAIN version; its row says Main, and ⋯ on another copy makes it the main one.
  */
 (() => {
@@ -26,7 +26,7 @@
   const more = $("album-more");
   if (more && more.parentNode) more.parentNode.insertBefore(pane, more.nextSibling);
 
-  /** @type {{ offset: number, read: boolean }|null} */ let cur = null;
+  /** @type {{ offset?: number, ref?: any, year?: number, read: boolean }|null} */ let cur = null;
 
   /** The control at a row's right: ＋ in, − out, none for the library's own files. @param {any} v */
   function control(v) {
@@ -34,7 +34,8 @@
     const ref = v.kind === "service" ? (v.row.url ? { url: v.row.url } : svc === "qobuz" ? { service: "qobuz", title: v.row.title, artist: String(v.row.subtitle || "").replace(/\s*\(\d{4}\)\s*$/, "") } : null)
       : (svc === "qobuz" || svc === "tidal") ? { offset: v.album.offset } : null;
     if (!ref) return null;
-    let inLib = v.kind !== "service";
+    // as the service says (item 140: added here, not yet in Lyrion's library), else by kind
+    let inLib = v.in_service != null ? !!v.in_service : v.kind !== "service";
     const b = document.createElement("button"); b.type = "button"; b.className = "version-add";
     // the sign is drawn (artist-disc.css), not typed: a font's ＋ and − sit off the circle's centre (item 118)
     const paint = () => { b.dataset.sign = inLib ? "minus" : "plus"; b.setAttribute("aria-label", (inLib ? "Remove from your " : "Add to your ") + FROM[svc] + " library"); };
@@ -79,7 +80,9 @@
     const mine = cur;
     pane.textContent = ""; const wait = document.createElement("div"); wait.className = "album-versions-none"; wait.textContent = "Looking for versions…"; pane.appendChild(wait);
     try {
-      const res = await fetch("/api/album/versions?" + new URLSearchParams({ offset: String(mine.offset), zone: zone() }), { cache: "no-store" });
+      // a library album by its offset; a Qobuz or TIDAL album's page by its names (item 137), the one it shows Viewing
+      const q = mine.ref ? { ...mine.ref, ...(mine.year ? { year: String(mine.year) } : {}), zone: zone() } : { offset: String(mine.offset), zone: zone() };
+      const res = await fetch("/api/album/versions?" + new URLSearchParams(q), { cache: "no-store" });
       const j = await res.json().catch(() => ({}));
       if (cur !== mine) return;
       if (!res.ok) throw new Error(j.error || "HTTP " + res.status);
@@ -109,9 +112,10 @@
   w.__albumOpening = (/** @type {any} */ album, /** @type {boolean} */ other) => {
     if (opening) opening(album, other);
     const lib = !other && album && Number.isInteger(album.offset) && !album.app && !album.token;
-    cur = lib ? { offset: album.offset, read: false } : null;
+    const ref = !other && album && album.app && album.about_artist && w.__appAlbumRules ? w.__appAlbumRules.refOf(album.app) : null;
+    cur = lib ? { offset: album.offset, read: false } : ref ? { ref, year: album.year || undefined, read: false } : null;
     pane.textContent = "";
-    tab.classList.toggle("hidden", !lib);
-    if (lib && wide && wide.matches) read();
+    tab.classList.toggle("hidden", !cur);
+    if (cur && wide && wide.matches) read();
   };
 })();

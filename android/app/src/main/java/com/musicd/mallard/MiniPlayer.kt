@@ -57,7 +57,8 @@ import com.musicd.mallard.client.ServerClient
  */
 @Composable
 internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerClient?, onOpen: () -> Unit, onRoom: (String) -> Unit, onPage: (String, String?) -> Unit, modifier: Modifier = Modifier) {
-    if (LocalNow.active.value) { LocalMini(client, onPage, modifier); return }   // Music on device plays here (item 47)
+    // Music on device plays here (item 47); the phone's own list away (item 143) is answered as the room's state, so it shows here
+    if (LocalNow.active.value && !LocalNow.awayList.value) { LocalMini(client, onPage, modifier); return }
     val v = room.view
     val scope = rememberCoroutineScope()
     var volumeOpen by remember { mutableStateOf(false) }

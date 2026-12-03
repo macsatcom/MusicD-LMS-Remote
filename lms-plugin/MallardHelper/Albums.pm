@@ -109,6 +109,10 @@ my $WSC = $Plugins::MallardHelper::JS::WSC;
 my $DISC_WORDS = qr/^(?:(?:discs?|disks?|cd)[$WSC]*\.?[$WSC]*(?:[0-9]{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|[a-h])(?:[$WSC]*(?:of|\/)[$WSC]*[0-9]{1,3})?|[0-9]{1,3})\z/i;
 sub isDiscMark { Plugins::MallardHelper::JS::trim(defined $_[0] ? $_[0] : '') =~ $DISC_WORDS ? 1 : 0 }
 
+# The kinds, in the order the tiles are drawn: id, one, many (lib/albumkinds.js KINDS; the Shelf's Types, the Library's facet).
+our @KINDS = (map { { id => $_->[0], one => $_->[1], many => $_->[2] } } (['album', 'Album', 'Albums'], ['ep', 'EP', 'EPs'], ['single', 'Single', 'Singles'],
+	['compilation', 'Compilation', 'Compilations'], ['live', 'Live', 'Live'], ['soundtrack', 'Soundtrack', 'Soundtracks'], ['remix', 'Remix', 'Remixes'], ['other', 'Other', 'Other']));
+
 my %TYPE_KIND = (ALBUM => 'album', LP => 'album', EP => 'ep', EPMINI => 'ep', SINGLE => 'single', COMPILATION => 'compilation',
 	BESTOF => 'compilation', 'BEST OF' => 'compilation', COLLECTION => 'compilation', LIVE => 'live', SOUNDTRACK => 'soundtrack',
 	REMIX => 'remix', MIXTAPE => 'remix', 'DJ MIX' => 'remix');

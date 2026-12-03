@@ -28,7 +28,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.AlbumSummary
+import com.musicd.mallard.client.PageMenu
 import com.musicd.mallard.client.ArtistAct
+import com.musicd.mallard.client.artistTags
 import com.musicd.mallard.client.Retry
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.ArtistSort
@@ -63,6 +65,7 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
     var zone by remember { mutableStateOf(zoneId) }
     val room = followRoom(zone, client)
     val name = ArtistAct.parse(asked).first   // one act of a name others share, its own page (item 330)
+    val tagPills = rememberTagPills(name.ifBlank { null }, client) { it.artistTags(name) }
     val key = ArtistPages.key(asked)
     val kept = remember(asked) { ArtistPages.kept.get(key) }
     var albums by remember(asked) { mutableStateOf(kept?.albums) }
@@ -171,8 +174,7 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
     val list = rememberLazyListState()
     fun pick(i: Int) { val a = all[i]; picks = if (picks.any { it.offset == a.offset }) picks.filter { it.offset != a.offset } else picks + a }
     fun open(i: Int) { if (selecting) { pick(i); return }; val a = all[i]; onAlbum(a.offset, zone, NavList(all.map { NavItem(it.offset, it.title) }, i)) }
-    fun act(what: String) {
-        val chosen = picks
+    fun act(what: String, chosen: List<AlbumSummary> = picks) {
         when (what) {
             "clear" -> { selecting = false; picks = emptyList() }
             else -> {
@@ -212,6 +214,7 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
             WallHead(if (a == null) name else "$n album" + (if (n == 1) "" else "s") + " · $name" + (a.note?.let { " ($it)" } ?: ""), prefs, failed?.let { "Error: $it" to true })
             ArtistHero(about, bio, client, onPlay = if (playable.isNotEmpty()) ::playArtist else null, onGenre = { onPage("genre", it) },
                 kept = kept?.portrait, onPortrait = { p -> keep { it.copy(portrait = p) } })
+            TagPills(tagPills, Modifier.padding(top = 2.dp, bottom = 16.dp)) { onPage("tag", it) }   // their tags under Play / Shuffle (item 165)
             ArtistTabRow(tab) { tab = it }
             if (tab == "discography") androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
                 SelectBox(choiceWords(ArtistSort.CHOICES, order), ArtistSort.CHOICES, Modifier, Modifier.clickable {
@@ -226,7 +229,13 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
             if (tab != "about" && a != null && n == 0 && credited.isEmpty() && failed == null && shelf == null) Text("No albums found for \"$name\"", Modifier.parity("artist.empty").fillMaxWidth().padding(vertical = 48.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp, lineHeight = 20.5.sp, textAlign = TextAlign.Center)
         }
         WallBack(onBack)
-        if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, ::act, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks)
+        if (picks.isNotEmpty()) AlbumSelectMenu(picks.size, { act(it) }, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp), picks)
+        // The page's ⋯, always (item 155): every album on it played, queued, tagged; Select albums on its Discography.
+        else {
+            val page = if (albums == null) PageMenu.of(null, null, emptyList(), name) else PageMenu.of(null, null, all.map { it.offset }, name)
+            PageMenuButton(page, { id -> pageRow(id, page, all, { w, l -> act(w, l) }) { tab = "discography"; selecting = true } },
+                Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp))
+        }
         Column(Modifier.align(Alignment.BottomCenter)) {
             MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
             if (selecting && picks.isEmpty()) SelectBar(onCancel = { selecting = false })

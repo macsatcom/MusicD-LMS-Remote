@@ -84,7 +84,7 @@ data class LibraryView(
 
     companion object {
         /** The facets, in the sheet's order: MusicD LMS Remote's own (libFacetDefs in index.js). */
-        val FACET_IDS = listOf("genre", "tag", "source", "decade", "label", "format", "rate", "bits", "chan", "letter", "added")   // chan: channels (item 84), tag: Mallard's tags (item 83)
+        val FACET_IDS = listOf("genre", "tag", "source", "decade", "year", "label", "type", "format", "rate", "bits", "chan", "letter", "added")   // type: the kind of release (item 151), chan: channels (item 84), tag: Mallard's tags (item 83)
         val SORTS = listOf(
             Sort("album", "Album name", "asc", "A → Z", "Z → A"),
             Sort("artist", "Artist", "asc", "A → Z", "Z → A"),
@@ -165,6 +165,7 @@ data class Facets(val total: Int, val facets: List<Facet>, val coverage: Map<Str
     companion object {
         fun parse(j: JSONObject): Facets {
             val list = ArrayList<Facet>()
+            val cov = HashMap<String, Int>()
             val fa = j.optJSONArray("facets")
             if (fa != null) for (i in 0 until fa.length()) {
                 val f = fa.optJSONObject(i) ?: continue
@@ -175,8 +176,8 @@ data class Facets(val total: Int, val facets: List<Facet>, val coverage: Map<Str
                     values += Value(x.optString("value", ""), x.optString("label", x.optString("value", "")), x.optInt("count", 0))
                 }
                 list += Facet(f.optString("id", ""), f.optString("label", ""), f.optInt("total_values", values.size), values)
+                if (f.has("covered")) cov[f.optString("id", "")] = f.optInt("covered", 0)   // how many albums the facet reaches (item 151: the notes never showed)
             }
-            val cov = HashMap<String, Int>()
             j.optJSONObject("coverage")?.let { c -> for (k in c.keys()) cov[k] = c.optInt(k, 0) }
             return Facets(j.optInt("total", 0), list, cov, j.optBoolean("hasPlays", false), j.optBoolean("sources_derived", false))
         }

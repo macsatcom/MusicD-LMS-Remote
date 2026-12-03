@@ -179,8 +179,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // ----- Sizing -----
   // Returns a fixed album count that exactly fills the responsive grid:
   //   Phone portrait   → 3 cols × measured rows (min 3×3 = 9, capped at 96)
-  //   Tablet portrait  → 5×4  = 20
-  //   Tablet landscape → 7×3  = 21
+  //   Tablet           → 7×4 sideways, 5×5 or 5×4 upright (wall-tablet.js, item 133)
+  //   Tablet portrait  → 5×4  = 20 without a touch screen; landscape 7×3 = 21
   //   Desktop          → 9×5  = 45
 
   // Measure the phone wall: return { rows, art } — the largest square art size
@@ -220,7 +220,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // Remove the phone-fit wall sizing (used when the labels browser takes over
   // the shared grid, so label tiles use their own default layout).
   function clearWallGridSizing() {
-    grid.classList.remove("phone-fit");
+    grid.classList.remove("phone-fit", "tablet-fit");
     grid.style.removeProperty("--phone-art");
   }
 
@@ -229,13 +229,13 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // layout. Returns the album count for the wall, or null off-phone.
   function applyWallGridSizing() {
     if (Math.min(window.innerWidth, window.innerHeight) >= 768 || Math.min(screen.width, screen.height) >= 600) {   // a tablet's screen, though its browser leaves less (item 116)
-      grid.classList.remove("phone-fit");
+      grid.classList.remove("phone-fit"); if (window.__tabletWall) window.__tabletWall.fit(grid);   // a tablet's wall: 7 × 4 sideways, 5 × 5 or 4 upright (item 133)
       grid.style.removeProperty("--phone-art");
       return null;
     }
     const m = measurePhoneWall();
     grid.style.setProperty("--phone-art", m.art + "px");
-    grid.classList.add("phone-fit");
+    grid.classList.remove("tablet-fit"); grid.classList.add("phone-fit");
     return PHONE_WALL.COLS * m.rows;
   }
 
@@ -252,7 +252,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     }
 
     // Desktop (width ≥ 1200 px)
-    if (w >= 1200) return 45;       // 9×5
+    if (window.__tabletWall && window.__tabletWall.is()) return window.__tabletWall.count(); if (w >= 1200) return 45;       // a tablet 7×4 / 5×5|4 (item 133); a desktop 9×5
 
     // Tablet (768–1199 px)
     return isLandscape ? 21 : 20;   // 7×3 or 5×4
@@ -270,7 +270,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       if (labelsActive || unplayedWallActive) return;
       if (homeView && !homeView.classList.contains("hidden")) return;
       if (window.__searchActive && window.__searchActive()) return;
-      if (Math.min(window.innerWidth, window.innerHeight) >= 768 || Math.min(screen.width, screen.height) >= 600) return;
+      if (Math.min(window.innerWidth, window.innerHeight) >= 768 || Math.min(screen.width, screen.height) >= 600) { if (window.__tabletWall && grid.classList.contains("tablet-fit")) window.__tabletWall.fit(grid); return; }   // a tablet's wall: its covers re-fitted
       const next = computeAlbumCount();
       if (next !== albumCount) loadRandom();   // rows changed → refetch to fill exactly
       else applyWallGridSizing();              // same rows → rescale art in place
@@ -718,11 +718,11 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // the top. Both wall flags are cleared here; a caller that owns one sets it
   // afterwards. Written once because three copies of it had already started to
   // disagree about which views they cleaned up.
-  function enterFullWall(title) {
+  window.__enterFullWall = (t) => enterFullWall(t); function enterFullWall(title) {   // window: Bookmarks' and Tags' screens (marks-screen.js, item 153)
     unplayedWallActive = false;
-    libraryWallActive = false;
+    exitLibraryWall();   // FIRST: it hides the Library's controls and stops its paging only while its flag is up (item 153)
     smartPicksActive = false;
-    exitLibraryWall();
+    libraryWallActive = false;
     exitAlbumSelectMode();
     if (window.__exitLabels) window.__exitLabels();
     if (window.__exitArtistView) window.__exitArtistView();
@@ -1060,8 +1060,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // things that are simply untrue here (LMS carries year, genre and added-time
   // natively), so they are rewritten rather than copied.
   const COVERAGE_NOTE = {
-    decade: "The year comes from the album's own tags, so an untagged album is in no decade.",
-    label:  "Labels are collected during the label scan, which runs in the background and fills in over time.",
+    decade: "The year comes from the album's own tags, so an untagged album is in no decade.", year: "The year comes from the album's own tags, so an untagged album has none.",
+    label:  "Labels are collected during the label scan, which runs in the background and fills in over time.", type: "The kind of release is Lyrion's release type (from the album's tags, Lyrion 8.4 or later) and its compilation flag; an album with neither has none.",
     format: "Read from the first track of each album during the background library sweep. " +
             "An album the sweep hasn't reached yet, or that LMS reports no format for, has none.",
     rate:   "Read from the first track of each album during the background library sweep.",
@@ -1077,7 +1077,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   // active-filter count; the sheet renders in the order the server sends.
   // "chan": the album's channel count (its first track's, LMS tag H; item 84),
   // shown as Mono / Stereo / 5.1.
-  const LIB_FACET_IDS = ["genre", "tag", "source", "decade", "label", "format",
+  const LIB_FACET_IDS = ["genre", "tag", "source", "decade", "year", "label", "type", "format",
                          "rate", "bits", "chan", "letter", "added"];
   const emptyFacets = () => { const o = {}; for (const id of LIB_FACET_IDS) o[id] = []; return o; };
   // `prefix` is deliberately NOT in the persisted view: a filter you set to
@@ -1086,7 +1086,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   let libView = { sort: "album", dir: "asc", seed: 1, played: "any", prefix: "", ...emptyFacets() };
   let libraryWallActive = false;
   let libFacets = null;
-  const libWall = { seq: 0, offset: 0, loading: false, done: false, total: 0 };
+  const libWall = { seq: 0, offset: 0, loading: false, done: false, total: 0 }; window.__libWallNow = () => (libraryWallActive ? { total: libWall.total, query: libViewQuery() } : null);   // page-menu.js (item 155)
 
   (function loadLibView() {
     try {
@@ -1259,7 +1259,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     else if (!homeView.classList.contains("hidden")) { homeLibraryStale = true; showHome(); }
     else loadRandom();
   };
-  window.__showLibraryWall = showLibraryWall; window.__libViewNow = () => currentLibViewSnapshot(); window.__openLibraryView = (v) => { applyViewToLibView(v); return showLibraryWall(); };   // the Library's bookmarks (bookmarks.js, item 82)
+  window.__showLibraryWall = showLibraryWall; window.__libViewNow = () => currentLibViewSnapshot(); window.__openLibraryView = (v) => { applyViewToLibView(v); return showLibraryWall(); }; window.__libFacetIds = LIB_FACET_IDS;   // the Library's bookmarks (bookmarks.js, item 82)
 
   async function loadLibFacets() {
     try {
@@ -2276,7 +2276,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     if (albumOptionsMenu) buildAlbumOptionsMenu(albumOptionsMenu);
   }
 
-  window.__exitAlbumSelectMode = exitAlbumSelectMode;
+  window.__exitAlbumSelectMode = exitAlbumSelectMode; window.__enterAlbumSelectMode = enterAlbumSelectMode;   // + page-menu.js's Select albums (item 155)
 
   function handleAlbumTileSelect(btn, a) {
     // Match on offset — the tile identity the batch endpoints use. Tiles with
@@ -2472,7 +2472,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       }
       const j = await r.json();
       renderAlbums(j.albums || []);
-      updateCountReadout(j.filtered ? j.total : null);
+      updateCountReadout(j.filtered ? j.total : null); if (window.__tabletWall && grid.classList.contains("tablet-fit")) window.__tabletWall.fit(grid);   // laid out: fit again (item 133)
     } catch (e) {
       setBanner(`Couldn't load albums: ${e.message}`, true);
       grid.innerHTML = "";
@@ -3416,7 +3416,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const row = optionsRowFactory(menu);
     row("Play now", null, n === 0, () => invokeTrackMulti("play_now"));
     row("Add to end of queue", null, n === 0, () => invokeTrackMulti("queue"));
-    row("Add to playlist", null, n === 0, trackActPlaylist);
+    row("Add to playlist", null, n === 0, trackActPlaylist); for (const x of (window.__trackSelectExtras ? window.__trackSelectExtras({ offset: trackSelectOffset, tracks: trackSelected.slice() }) : [])) row(x.label, null, n === 0, x.onClick);   // + tags.js's Tags… (item 156)
     row("Clear selection", null, false, () => exitTrackSelectMode());
   }
   function handleTrackSelect(li, idx) {
@@ -3502,7 +3502,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       return b;
     };
     row.appendChild(mk("Play now", "play_now", true));
-    row.appendChild(mk("Queue", "queue", false));
+    row.appendChild(mk("Queue", "queue", false)); for (const x of (window.__trackActionExtras ? window.__trackActionExtras(currentAlbum, index, track) : [])) row.appendChild(x);   // + tags.js's Tags… (item 156)
     li.appendChild(row);
   }
 
@@ -6412,7 +6412,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       if (r.ok) {
         const s = await r.json();
         if (s && s.current) {
-          versionEl.textContent = (s.via === "lyrion" ? "Mallard in Lyrion v" : "Mallard server v") + s.current;   // Mallard's words (core SettingsLists.version)
+          versionEl.textContent = (s.via === "lyrion" ? "Mallard Plugin v" : "Mallard server v") + s.current;   // Mallard's words (core SettingsLists.version)
           versionLoaded = true;
         }
       }
@@ -6688,7 +6688,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   }
 
   // Streaming albums in the library: how many, or why none (worded by the server).
-  const onlineLib = { list: document.getElementById("online-lib-list"), go: document.getElementById("online-lib-import") };
+  const onlineLib = { list: document.getElementById("online-lib-list") };   // its Import now went: the rescan's own choice (item 160)
   async function loadOnlineLib() {
     if (!onlineLib.list) return;
     onlineLib.list.textContent = "";
@@ -6702,7 +6702,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         d.className = "settings-sub";
         d.style.paddingTop = "6px";
         if (svc.problem) d.style.color = "var(--danger, #e57373)";
-        d.textContent = svc.say;
+        d.textContent = svc.say; if (svc.clear && window.__onlineClear) d.appendChild(window.__onlineClear(svc, loadOnlineLib));
         frag.appendChild(d);
       }
       if (!(j.services || []).length) {
@@ -6716,17 +6716,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       onlineLib.list.textContent = e.message;
     }
   }
-  if (onlineLib.go) onlineLib.go.addEventListener("click", async () => {
-    onlineLib.go.disabled = true;
-    try {
-      const r = await fetch("/api/lms/rescan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "onlinelibrary" }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
-      if (window.__showToast) window.__showToast("Importing your streaming favourites — they appear here once LMS has them");
-      if (window.__watchLmsScan) window.__watchLmsScan();
-    } catch (e) { if (window.__showToast) window.__showToast("Couldn't start the import: " + e.message, "error"); }
-    finally { onlineLib.go.disabled = false; }
-  });
 
   function closeLmsFrame() {
     if (!lmsPane.overlay) return;
@@ -6785,7 +6774,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     const mode = sel ? sel.value : "";
     const label = sel ? sel.options[sel.selectedIndex].text : "Rescan";
     if (mode === "full" &&
-        !confirm("Clear the LMS library and rescan everything? The library is temporarily empty while it rebuilds.")) return;
+        !confirm("Clear Lyrion's library and rescan everything? The library is empty while it is built again, which can take a long time.")) return;
     lmsPane.rescanGo.disabled = true;
     if (lmsPane.rescanStatus) lmsPane.rescanStatus.textContent = "“" + label + "” started…";
     try {
@@ -7736,7 +7725,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   }
 
   window.__showArtistAlbums = showArtistAlbums;
-  window.__exitArtistView   = exitArtistView;
+  window.__exitArtistView   = exitArtistView; window.__inArtistView = () => artistViewActive;   // page-menu.js: an artist page over the Library is the artist's (item 155)
 })();
 
 /* ------------------------------------------------------------------ */
@@ -7822,25 +7811,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
       if (action === "smart-picks") {
         if (window.__showSmartPicks) window.__showSmartPicks();
-        return;
-      }
-      if (action === "rescan") {
-        // Shortcut for the common case only. The destructive "clear and rescan
-        // everything" stays in Settings -> LMS server, where it has its own
-        // confirm — a two-tap path must not be able to wipe the library.
-        (async () => {
-          const go = await window.__confirmDialog(
-            "Scan the LMS library for new and changed music?");
-          if (!go) return;
-          try {
-            const r = await fetch("/api/lms/rescan", {
-              method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
-            });
-            if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || ("HTTP " + r.status)); }
-            window.__showToast("Rescan started — new music appears as it's found.");
-            if (window.__watchLmsScan) window.__watchLmsScan();
-          } catch (e) { window.__showToast("Couldn't start rescan: " + e.message, "error"); }
-        })();
         return;
       }
 

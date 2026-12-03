@@ -29,7 +29,44 @@ data class WallPrefs(val layout: String = "auto", val tile: Double = 1.0, val te
         return maxOf(1, Math.round(base / tile).toInt())
     }
 
+    /**
+     * The Random albums wall (owner, 3 Dec, item 133; the page's wall-tablet.js): a tablet's is seven columns sideways and
+     * five upright, unless the grid is fixed at 3 or 2; a phone's as [cols].
+     */
+    fun randomCols(widthDp: Int, heightDp: Int): Int =
+        if (tablet(widthDp, heightDp) && layout != "3" && layout != "2") (if (widthDp > heightDp) 7 else 5) else cols(widthDp, heightDp)
+
+    /**
+     * A tablet's Random albums cover, in dp: ONE size both ways round — the smaller of a seventh of the long side and a
+     * fifth of the short one — so the covers keep their size as the tablet turns. Null on a phone or a fixed grid.
+     */
+    fun randomCover(widthDp: Int, heightDp: Int): Int? {
+        if (!tablet(widthDp, heightDp) || layout == "3" || layout == "2") return null
+        val long = maxOf(widthDp, heightDp); val short = minOf(widthDp, heightDp)
+        return minOf((long - SIDES - 6 * GAP) / 7, (short - SIDES - 4 * GAP) / 5)
+    }
+
+    /**
+     * How many albums the Random albums wall asks for: a tablet's seven by four sideways; upright five across, five rows
+     * when the fifth row's names stay on the screen, else four (owner, 3 Dec); a phone three screens' worth.
+     */
+    fun randomCount(widthDp: Int, heightDp: Int): Int {
+        if (!tablet(widthDp, heightDp)) return 24
+        if (widthDp > heightDp) return 28
+        val cover = randomCover(widthDp, heightDp) ?: ((minOf(widthDp, heightDp) - SIDES - 4 * GAP) / 5)
+        return if (5 * (cover + UNDER) + 4 * ROW_GAP <= heightDp - ROOM_OFF) 25 else 20
+    }
+
+    /** A tablet: its smaller side 600 dp or more (Android's own tablet line). */
+    private fun tablet(widthDp: Int, heightDp: Int) = minOf(widthDp, heightDp) >= 600
+
     companion object {
+        // The wall's measures (app WallGrid: WALL_PADDING, the grid's gaps, AlbumTile's words, the wall's heading).
+        private const val SIDES = 28          // 14 each side
+        private const val GAP = 8             // between columns
+        private const val ROW_GAP = 12
+        private const val UNDER = 70          // under a cover: 11, two lines of title and the artist line
+        private const val ROOM_OFF = 78 + 164 + 48   // the bar above, the player and bottom row below, the heading
         private val LAYOUTS = setOf("auto", "3", "2", "list")
         private val TILES = setOf(0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5)
         private val TEXTS = setOf(1.0, 1.1, 1.25, 1.5, 1.75, 2.0)

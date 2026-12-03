@@ -66,6 +66,13 @@ class PhoneStreamService : Service() {
             relayFor?.let { id -> Thread { runCatching { Store.client(this)?.control(id, "pause") } }.start() }
             stopSelf(); return START_NOT_STICKY
         }
+        val own = intent?.action
+        if (intent != null && (own == ACTION_PLAY_OWN || own == ACTION_RESUME_OWN)) {   // away, the phone's own list (item 143)
+            foreground("", local = true)
+            ensurePlayer()
+            if (own == ACTION_PLAY_OWN) OwnList.begin(this) else OwnList.resume(this, intent.getBooleanExtra(EXTRA_PLAY, false))
+            return START_STICKY
+        }
         if (intent?.action == ACTION_PLAY_PHONE) {   // Music on device (item 47): the phone's own files, here
             foreground("", local = true)
             playLocal(intent.getStringExtra(EXTRA_KEY) ?: return START_STICKY, intent.getIntExtra(EXTRA_INDEX, -1), intent.getStringExtra(EXTRA_KIND) ?: "play_now")
@@ -106,7 +113,7 @@ class PhoneStreamService : Service() {
         val picked = if (index in all.indices && kind != "play_now" && kind != PhoneShuffle.KIND) listOf(all[index]) else all
         val items = PhoneShuffle.order(picked, kind)
         val p = ensurePlayer()
-        val wasLocal = LocalNow.on
+        val wasLocal = LocalNow.on && !LocalNow.away   // the phone's own list away is replaced, never added to
         PhoneZone.id?.let { lms -> Store.client(this)?.let { c -> Thread { runCatching { c.control(lms, "pause") } }.start() } }
         val sources = items.map { localSources.createMediaSource(it) }
         when {
@@ -114,6 +121,7 @@ class PhoneStreamService : Service() {
             kind == "add_next" && wasLocal -> p.addMediaSources((p.currentMediaItemIndex + 1).coerceAtMost(p.mediaItemCount), sources)
             else -> { p.setMediaSources(sources, if (kind == "play_now" && index in all.indices) index else 0, 0); p.prepare(); p.play() }
         }
+        TrackGain.reset()   // the phone's own files carry no levelling of Lyrion's
         LocalNow.begin(p)
         AppLog.line("PHONE", "music on device: ${items.size} track(s) of ${LocalMusic.album(key)?.title} ($kind)")
     }
@@ -164,7 +172,7 @@ class PhoneStreamService : Service() {
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
-            .build().also { player = it; it.addListener(localWatch) }
+            .build().also { player = it; it.addListener(localWatch); OwnList.attach(it, DefaultMediaSourceFactory(cached).setLoadErrorHandlingPolicy(retrying), cached) }
     }
 
     private fun foreground(name: String, local: Boolean = false) {
@@ -217,6 +225,7 @@ class PhoneStreamService : Service() {
         UsbDac.unlisten(onUsb)
         main.removeCallbacksAndMessages(null)
         relay?.stop(); relay = null; relayFor = null
+        OwnList.detach()   // the phone's own list kept where it is, for next time
         LocalNow.end()
         player?.release(); player = null; usbSink = null
         super.onDestroy()
@@ -246,6 +255,19 @@ class PhoneStreamService : Service() {
         private const val EXTRA_KEY = "key"
         private const val EXTRA_INDEX = "index"
         private const val EXTRA_KIND = "kind"
+        private const val ACTION_PLAY_OWN = "com.musicd.mallard.PLAY_OWN"
+        private const val ACTION_RESUME_OWN = "com.musicd.mallard.RESUME_OWN"
+        private const val EXTRA_PLAY = "play"
+
+        /** Away, the list OwnList was given played on this phone. False when Android won't let the player start now. */
+        fun playOwn(c: Context): Boolean = runCatching {
+            c.startForegroundService(Intent(c, PhoneStreamService::class.java).setAction(ACTION_PLAY_OWN)); true
+        }.getOrElse { AppLog.line("PHONE", "couldn't start the phone's player: ${it.message}", anomaly = true); false }
+
+        /** The phone's own list kept from last time taken up again, at its place; played at once when [play]. */
+        fun resumeOwn(c: Context, play: Boolean): Boolean = runCatching {
+            c.startForegroundService(Intent(c, PhoneStreamService::class.java).setAction(ACTION_RESUME_OWN).putExtra(EXTRA_PLAY, play)); true
+        }.getOrElse { AppLog.line("PHONE", "couldn't start the phone's player: ${it.message}", anomaly = true); false }
 
         /** This phone's player [playerId], as [name]: its tracks played here. False when Android won't let it start now. */
         fun start(c: Context, playerId: String, name: String): Boolean = runCatching {

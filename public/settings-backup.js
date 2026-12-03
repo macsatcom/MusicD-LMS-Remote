@@ -1,6 +1,6 @@
 // @ts-check
 /*
- * settings-backup.js — Settings → System → Backup (owner, bug-list item 41; lib/backup.js; Mallard's SettingsBackup.kt):
+ * settings-backup.js — Settings → Backup & restore (owner, bug-list items 41 and 158, its own page under Appearance; lib/backup.js; Mallard's SettingsBackup.kt):
  * Back up now; a schedule (on, its hour, its weekdays); the backups kept on the server (ten, newest first), each to
  * download (a copy on this phone or computer), restore or delete; and Restore from a file kept elsewhere. A restore
  * asks first, then the server restarts, and the page reloads once it answers again.
@@ -89,6 +89,6 @@
     } catch (e) { toast(/** @type {Error} */ (e).message, true); }
   });
   // read as Settings → System opens
-  document.addEventListener("click", (e) => { const t = /** @type {HTMLElement} */ (e.target); if (t.closest && t.closest('[data-pane="system"].settings-nav-item')) load(); });
+  document.addEventListener("click", (e) => { const t = /** @type {HTMLElement} */ (e.target); if (t.closest && t.closest('[data-pane="backup"].settings-nav-item')) load(); });
   load();
 })();

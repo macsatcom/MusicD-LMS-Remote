@@ -9,7 +9,8 @@ package Plugins::MallardHelper::ById;
 #   mallard search service:qobuz|tidal term:<words> [count:<n>]
 #       -> count, albums_loop [{ id, title, version, artist, year, image, hires, bits, rate, explicit, url }]
 #   mallard album service: id:
-#       -> id, title, version, artist, year, image, url, count, tracks_loop [{ id, title, duration, tracknum, disc, url }]
+#       -> id, title, version, artist, year, image, url, released, genre, bits, rate, hires, lossless, duration (item 137),
+#          count, tracks_loop [{ id, title, duration, tracknum, disc, url, work }] (work: Qobuz's, item 145)
 #   mallard cover service: id:
 #       -> image (the album's cover address; none: no account, no such album, or no answer) — item 124
 #   mallard library service: id: [set:1|0]
@@ -99,9 +100,22 @@ sub _search {
 	my $count = $request->getParam('count') || 50; $count = 200 if $count > 200;
 	my $done = _once($request);
 	return $done->(undef, 'no search term') unless length $term;
-	my ($api, $why) = _api($service, $request->client);
+	searchAlbums($service, $term, $count, $request->client, sub {
+		my ($albums, $why) = @_;
+		return $done->(undef, $why) unless $albums;
+		$done->(sub { _albumsOut($_[0], $albums) });
+	});
+}
+
+# A service's albums for [term], as `mallard search` answers them: [cb]->(albums) once, or (undef, why). Also the
+# built-in Listen Later's way to find the album a row saved by its names only (LaterCovers.pm, item 130).
+sub searchAlbums {
+	my ($service, $term, $count, $client, $cb) = @_;
+	my $answered = 0;
+	my $done = sub { return if $answered++; $cb->(@_) };
+	Slim::Utils::Timers::setTimer(undef, time() + WAIT, sub { $done->(undef, "$service did not answer in time") });
+	my ($api, $why) = _api($service, $client);
 	return $done->(undef, $why) unless $api;
-	my $fill = sub { my $albums = shift; sub { _albumsOut($_[0], $albums) } };
 	my $ok = eval {
 		if ($service eq 'qobuz') {
 			return $done->(undef, 'Qobuz has no search') unless $api->can('search');
@@ -109,7 +123,7 @@ sub _search {
 			$api->search(sub {
 				my $r = shift;
 				return $done->(undef, 'Qobuz did not answer') unless ref $r eq 'HASH' && ref $r->{albums} eq 'HASH';
-				$done->($fill->([ map { _qobuzAlbum($_) } grep { ref $_ eq 'HASH' && $_->{id} && ($_->{streamable} // 1) } @{ $r->{albums}->{items} || [] } ]));
+				$done->([ map { _qobuzAlbum($_) } grep { ref $_ eq 'HASH' && $_->{id} && ($_->{streamable} // 1) } @{ $r->{albums}->{items} || [] } ]);
 			}, $term, 'albums', { limit => $count, _dontPreCache => 1 });
 		}
 		else {
@@ -118,13 +132,13 @@ sub _search {
 				$api->search(sub {
 					my $items = shift;
 					return $done->(undef, 'TIDAL did not answer') unless ref $items eq 'ARRAY';
-					$done->($fill->([ map { _tidalAlbum($_) } grep { ref $_ eq 'HASH' && $_->{id} } @$items ]));
+					$done->([ map { _tidalAlbum($_) } grep { ref $_ eq 'HASH' && $_->{id} } @$items ]);
 				}, { type => 'albums', search => $term, limit => $count });
 			}, $done);
 		}
 		1;
 	};
-	if (!$ok && $@) { $log->warn("search: $@"); $done->(undef, "$service failed") }
+	if (!$ok && $@) { $log->warn("search: $@") if $log; $done->(undef, "$service failed") }
 }
 
 sub _qobuzAlbum {
@@ -135,7 +149,8 @@ sub _qobuzAlbum {
 		year => substr($a->{release_date_stream} || $a->{release_date_original} || '', 0, 4), image => $image // '',
 		hires => ($a->{hires_streamable} || $a->{hires}) ? 1 : 0, bits => $a->{maximum_bit_depth} // '', rate => $a->{maximum_sampling_rate} // '',
 		explicit => $a->{parental_warning} ? 1 : 0, url => "qobuz:album:$a->{id}",
-		released => $a->{release_date_original} || $a->{release_date_stream} || '' };   # the day it came out: release dates' second source
+		released => $a->{release_date_original} || $a->{release_date_stream} || '',   # the day it came out: release dates' second source
+		genre => (ref $a->{genre} eq 'HASH' ? $a->{genre}->{name} : undef) // '', duration => $a->{duration} // '', lossless => $a->{maximum_bit_depth} ? 1 : 0 };
 }
 
 sub _tidalAlbum {
@@ -145,7 +160,8 @@ sub _tidalAlbum {
 	my $image = Plugins::TIDAL::API->can('getImageUrl') ? eval { Plugins::TIDAL::API->getImageUrl({ %$a }, 0, 'album') } : undef;
 	return { id => "$a->{id}", title => $a->{title} // '', version => $a->{version} // '', artist => _artistOf($a),
 		year => substr($a->{releaseDate} || '', 0, 4), image => $image // '', hires => (grep { /HIRES/ } @$tags) ? 1 : 0,
-		bits => '', rate => '', explicit => $a->{explicit} ? 1 : 0, url => "tidal://album:$a->{id}", released => $a->{releaseDate} || '' };
+		bits => '', rate => '', explicit => $a->{explicit} ? 1 : 0, url => "tidal://album:$a->{id}", released => $a->{releaseDate} || '',
+		genre => '', duration => $a->{duration} // '', lossless => ((grep { /LOSSLESS/ } @$tags) || ($a->{audioQuality} // '') =~ /LOSSLESS/) ? 1 : 0 };   # TIDAL names no genre
 }
 
 sub _albumsOut {
@@ -170,7 +186,7 @@ sub _read {
 			return $done->(undef, 'Qobuz has no such album to play') unless ref $al eq 'HASH';
 			my $items = ref $al->{tracks} eq 'HASH' ? ($al->{tracks}->{items} || []) : [];
 			my @tracks = map { { id => "$_->{id}", title => $_->{title} // '', duration => $_->{duration} // '', tracknum => $_->{track_number} // '',
-				disc => $_->{media_number} // '', url => Plugins::Qobuz::API::Common->getUrl($client, $_) } }
+				disc => $_->{media_number} // '', work => $_->{work} // '', url => Plugins::Qobuz::API::Common->getUrl($client, $_) } }
 				grep { ref $_ eq 'HASH' && $_->{id} && ($_->{streamable} // 1) } @$items;
 			$then->({ %{ _qobuzAlbum($al) }, title => $al->{title} // '' }, \@tracks);
 		}, $id);
@@ -207,9 +223,9 @@ sub _album {
 			my ($al, $tracks) = @_;
 			$done->(sub {
 				my $r = shift;
-				$r->addResult($_, $al->{$_} // '') for qw(id title version artist year image hires url);
+				$r->addResult($_, $al->{$_} // '') for qw(id title version artist year image hires url released genre bits rate lossless duration);
 				my $i = 0;
-				for my $t (@$tracks) { $r->addResultLoop('tracks_loop', $i, $_, $t->{$_} // '') for qw(id title duration tracknum disc url); $i++ }
+				for my $t (@$tracks) { $r->addResultLoop('tracks_loop', $i, $_, $t->{$_} // '') for qw(id title duration tracknum disc url work); $i++ }
 				$r->addResult('count', $i);
 			});
 		}, $done);

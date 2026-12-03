@@ -9,6 +9,7 @@ package Plugins::MallardHelper::ApiExtras;
 use strict;
 use utf8;
 use Time::HiRes ();
+use Plugins::MallardHelper::ApiStreamingAlbum;
 use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::ArtistInfo;
 use Plugins::MallardHelper::JS;
@@ -77,7 +78,9 @@ sub _route {
 		my ($rec) = grep { !length $na || index($_->{nArtist} // _norm($_->{subtitle}), $na) >= 0 } @{ $ix ? (Plugins::MallardHelper::Search::byNTitle($ix->{records})->{$nt} || []) : [] };
 		my $year = $rec && defined $rec->{year} ? 0 + $rec->{year} : undef;
 		my (%got, $left);
-		$left = 2;
+		# a streamed album the library hasn't: its release date from Qobuz, as its album page has it (item 141)
+		my $streamed = !$rec;
+		$left = $streamed ? 3 : 2;
 		my $both = sub {
 			return if --$left;
 			my ($pf, $review) = @got{qw(pf review)};
@@ -86,9 +89,12 @@ sub _route {
 				description => ($review ? $review->{text} : undef), descriptionSource => ($review ? $review->{attribution} : undef),
 				year => $year, label => $label, url => ($pf ? $pf->{url} : undef), source => ($pf ? 'Pitchfork' : undef),
 				score => ($pf ? $pf->{score} : undef), isBestNewMusic => ($pf ? $pf->{isBestNewMusic} : \0) } : undef;
-			$done->(200, { year => $year, release_date => ($rec && $rec->{released}) || undef, album => $album, artist => undef, card => { review => Plugins::MallardHelper::ApiSettings::_review() } });
+			my $svc = $got{service};
+			$year //= 0 + $svc->{year} if $svc && $svc->{year};
+			$done->(200, { year => $year, release_date => ($rec && $rec->{released}) || ($svc && $svc->{released}) || undef, album => $album, artist => undef, card => { review => Plugins::MallardHelper::ApiSettings::_review() } });
 		};
 		Plugins::MallardHelper::Pitchfork::lookup($title, $artist, sub { $got{pf} = shift; $both->() });
+		_deadline(8, sub { Plugins::MallardHelper::ApiStreamingAlbum::byNames($title, $artist, shift) }, sub { $got{service} = shift; $both->() }) if $streamed;
 		_deadline(15, sub { albumReview({ albumId => ($rec ? $rec->{id} : undef), title => $title, artist => $artist }, shift) }, sub { $got{review} = shift; $both->() });
 	});
 }

@@ -53,6 +53,8 @@ import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
 import kotlinx.coroutines.launch
 import com.musicd.mallard.client.NowAlbum
+import com.musicd.mallard.client.NowTitle
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
 
@@ -137,8 +139,16 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                 Column(Modifier.fillMaxWidth().widthIn(max = 460.dp).padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     // The page's lines: the track at 27px in 1.15, its artists at 20 and the album at 16 in their own, the badge's 12 in 1.2 (Type.kt).
                     // The track in the album page's serif, its artists in the album page's brass 600 (item 123, owner: "the same font style from album view").
-                    Text(v.title, Modifier.parity("now-playing.track").padding(top = 6.dp).lineBox(27.sp, 31.05.sp, Face.YOUNG_SERIF), fontFamily = youngSerif, fontSize = 27.sp, fontWeight = FontWeight.W400, lineHeight = 31.05.sp, letterSpacing = 0.01.em,
+                    // A trailing "(…)" goes on its own line, 17 in 1.25, dim, 3 under the title (item 128: the page's .np-track-sub, core NowTitle).
+                    val (main, sub) = NowTitle.split(v.title)
+                    if (sub == null) Text(main, Modifier.parity("now-playing.track").padding(top = 6.dp).lineBox(27.sp, 31.05.sp, Face.YOUNG_SERIF), fontFamily = youngSerif, fontSize = 27.sp, fontWeight = FontWeight.W400, lineHeight = 31.05.sp, letterSpacing = 0.01.em,
                         color = white, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)   // ALWAYS two lines (item 81): the art never resizes
+                    else Column(Modifier.parity("now-playing.track").padding(top = 6.dp).height(with(LocalDensity.current) { (31.05.sp * 2).toDp() }), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(main, Modifier.lineBox(27.sp, 31.05.sp, Face.YOUNG_SERIF), fontFamily = youngSerif, fontSize = 27.sp, fontWeight = FontWeight.W400, lineHeight = 31.05.sp, letterSpacing = 0.01.em,
+                            color = white, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                        Text(sub, Modifier.padding(top = 3.dp).lineBox(17.sp, 21.25.sp, Face.YOUNG_SERIF), fontFamily = youngSerif, fontSize = 17.sp, fontWeight = FontWeight.W400, lineHeight = 21.25.sp, letterSpacing = 0.01.em,
+                            color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    }
                     // The artists as the page links them, in brass as the album page's: each with a page of their own a tap away, the rest plain.
                     // Artist 20 and album 16 (item 120, owner: "slightly bigger but not to hinder long track names"; the page's .np-artist/.np-album, the same).
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {

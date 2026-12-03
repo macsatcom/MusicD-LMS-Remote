@@ -121,9 +121,10 @@ private val COVERAGE_NOTE = mapOf(
     "decade" to "Release years come from your file tags (ORIGINALDATE, then DATE) and from MusicBrainz. Undated albums aren't in any decade.",
     "genre" to "Genres are read from your files' GENRE tags. An album with no genre tag won't appear here.",
     "format" to "Read from your own files.",
+    "type" to "The kind of release is Lyrion's release type (from the album's tags, Lyrion 8.4 or later) and its compilation flag; an album with neither has none.",
     "added" to "Date added is when the files arrived in your music folder, as LMS records it: the earliest time any of its tracks was added to the library."
 )
-private val COVERAGE_OF = mapOf("rate" to "format", "bits" to "format", "chan" to "format")
+private val COVERAGE_OF = mapOf("year" to "decade", "rate" to "format", "bits" to "format", "chan" to "format")
 
 /**
  * The Focus sheet over [view] with [facets] (null until they come); each change [onChange]; [onShow] closes with the view
@@ -292,7 +293,7 @@ private fun SortRows(sorts: List<LibraryView.Sort>, sort: String, dir: String, d
  * "Sort ⌄"; each a tap to its sheet.
  */
 @Composable
-internal fun BoxScope.LibraryPills(focus: Int, onFocus: () -> Unit, onSort: () -> Unit, onBookmarks: () -> Unit = {}) {
+internal fun BoxScope.LibraryPills(focus: Int, onFocus: () -> Unit, onSort: () -> Unit, onBookmarks: () -> Unit = {}, trailing: @Composable () -> Unit = {}) {
     val pill = Modifier.height(32.dp).clip(RoundedCornerShape(999.dp)).background(MaterialTheme.colorScheme.primary)
     Row(Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.parity("library.focus", if (focus == 0) Contract.label("library.focus") else Contract.label("library.focus", if (focus == 1) 1 else 2, focus.toString())).then(pill)
@@ -310,5 +311,6 @@ internal fun BoxScope.LibraryPills(focus: Int, onFocus: () -> Unit, onSort: () -
         androidx.compose.foundation.layout.Box(Modifier.parity("library.bookmarks").then(pill).size(32.dp).clickable(onClick = onBookmarks), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.lib_bookmark), contentDescription = "Bookmarks", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
         }
+        trailing()   // the page's ⋯ (item 155)
     }
 }

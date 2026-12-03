@@ -11,6 +11,7 @@ use Plugins::MallardHelper::Search;
 use utf8;
 use Plugins::MallardHelper::Albums;
 use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::Fold;
 
 my $FAV_RE = qr/favou?rite/i;
 my $REMOVE_RE = qr/remove|delete|unfavou?rite/i;
@@ -187,7 +188,9 @@ sub paramArgs { my $p = shift; [ map { "$_:" . _s($p->{$_}) } sort keys %{ _h($p
 # (index.js qobuzFavKey; favourite rows carry no id).
 sub favKey {
 	my ($title, $artist) = @_;
-	my $norm = sub { (my $s = lc _s(_t($_[0]) ? $_[0] : '')) =~ s/$WS*\([0-9]{4}\)$WS*\z//; $s =~ s/[^a-z0-9]+/ /g; Plugins::MallardHelper::JS::trim($s) };
+	# accents off (item 139: a Smart Pick's "Emilíana Torrini" is Qobuz's "Emiliana Torrini"), as lib/qobuzmenu.js favKey
+	my $norm = sub { (my $s = lc _s(_t($_[0]) ? $_[0] : '')) =~ s/$WS*\([0-9]{4}\)$WS*\z//; $s = Plugins::MallardHelper::Fold::nfkd($s);
+		$s =~ s/[\x{0300}-\x{036f}]//g; $s =~ s/[^a-z0-9]+/ /g; Plugins::MallardHelper::JS::trim($s) };
 	return $norm->(Plugins::MallardHelper::Albums::bareTitle($title)) . '|' . $norm->($artist);
 }
 

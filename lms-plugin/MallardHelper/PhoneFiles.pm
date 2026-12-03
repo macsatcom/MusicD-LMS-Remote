@@ -57,6 +57,8 @@ sub streamOf {
 sub isStreamId { (shift // '') =~ /^(?:qobuz|tidal)-\d+$/ ? 1 : 0 }
 # Whether streaming track [id] was seen in a phone's queue (only those can be fetched).
 sub known { my $id = shift // ''; isStreamId($id) && $known{$id} ? 1 : 0 }
+# Its Lyrion address, when seen (item 144: the phone's list handed to a room).
+sub knownUrl { my $id = shift // ''; isStreamId($id) && $known{$id} ? $known{$id}{url} : undef }
 # A row that is a library FILE: its id, else undef (lib/phonefiles.js own).
 sub own {
 	my $row = shift;
@@ -120,6 +122,8 @@ my %MIME = (flc => 'audio/flac', mp3 => 'audio/mpeg', mp4 => 'audio/mp4', alc =>
 sub mimeOf { $MIME{ lc(shift // '') } || 'application/octet-stream' }
 
 # ---- the tracks -----------------------------------------------------------------------------------------------------------
+# A streaming track named in the phone's own list (ApiPhoneList.pm, away): fetchable by its id from now on.
+sub register { my ($id, $url) = @_; _seen($id, $url, undef) if isStreamId($id) && defined $url && length $url }
 sub _seen {
 	my ($id, $url, $player) = @_;
 	@knownOrder = grep { $_ ne $id } @knownOrder;
@@ -229,7 +233,8 @@ sub _original {
 	}
 	my $k = $known{$id} or return $cb->();
 	for my $type (qw(flc mp3 mp4)) { my $f = catfile($dir, 'src', "$id.$type"); return $cb->($f, $type) if -s $f }
-	my $client = Slim::Player::Client::getClient($k->{player}) or return $cb->();
+	# the player that saw it, else any (a track of the phone's own list, away, was seen by no player)
+	my $client = (defined $k->{player} && Slim::Player::Client::getClient($k->{player})) || Plugins::MallardHelper::ApiStreamingLib::player() or return $cb->();
 	Plugins::MallardHelper::Ask::ask($client, ['mallard', 'stream', "url:$k->{url}"], sub {
 		my $r = shift;
 		my $type = $r ? typeOfMime($r->{mime}) : undef;

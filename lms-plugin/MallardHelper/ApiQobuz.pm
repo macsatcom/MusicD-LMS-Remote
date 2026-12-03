@@ -98,7 +98,7 @@ sub toggle {
 		my $fav = Plugins::MallardHelper::QobuzMenu::favouriteRow($r) or return $cb->(undef, 'no favourite action in album menu');
 		return $cb->($want ? 1 : 0) if (${ $fav->{isFav} } ? 1 : 0) == ($want ? 1 : 0);   # already as wanted
 		return $cb->(undef, 'favourite action not runnable') unless $fav->{act};
-		run($client, $fav->{act}, sub { my ($ok, $e) = @_; $ok ? $cb->($want ? 1 : 0) : $cb->(undef, $e) });
+		run($client, $fav->{act}, sub { my ($ok, $e) = @_; Plugins::MallardHelper::OnlineRescan::changed() if $ok; $ok ? $cb->($want ? 1 : 0) : $cb->(undef, $e) });   # Lyrion imports it (item 147)
 	});
 }
 

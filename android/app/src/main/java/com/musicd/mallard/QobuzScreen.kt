@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.Palette
+import com.musicd.mallard.client.QobuzBack
 import com.musicd.mallard.client.QobuzItem
 import com.musicd.mallard.client.QobuzTokens
 import com.musicd.mallard.client.QobuzWords
@@ -52,7 +53,8 @@ import kotlinx.coroutines.withContext
  * Qobuz (the web app's side-menu row while the server's Qobuz plugin is signed in; public/app.js initQobuzBrowse and
  * fetchQobuzAlbumDetail): the plugin's menus walked a level at a time — categories as rows, albums as tiles with the
  * account favourite's ＋ / ✓ — and an album's page: Play Now, Add to queue, ＋ Add to Qobuz / ✓ In Qobuz, its tracks
- * (a tap plays that one). Back steps back a level. An album found by Search opens straight here (QobuzOpen).
+ * (a tap plays that one). Back steps back a level. An album found by Search opens straight here (QobuzOpen), and Back
+ * from it goes back to the screen that opened it.
  */
 internal object QobuzOpen {
     @Volatile var album: QobuzItem? = null
@@ -70,6 +72,7 @@ internal fun QobuzScreen(zoneId: String, client: () -> ServerClient?, nav: Colle
     var notice by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     var album by remember { mutableStateOf(QobuzOpen.take()) }
+    val alone = remember { album != null }   // an album another screen opened (QobuzOpen): Back goes back there (QobuzBack, item 150)
     val favs = remember { mutableStateMapOf<String, Boolean>() }
     val grid = rememberLazyGridState()
     suspend fun more() {
@@ -84,7 +87,13 @@ internal fun QobuzScreen(zoneId: String, client: () -> ServerClient?, nav: Colle
     }
     LaunchedEffect(path.size) { items.clear(); total = -1; notice = null; more() }
     LaunchedEffect(grid) { snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last -> if (last >= items.size - 8) more() } }
-    fun back() { when { album != null -> album = null; path.size > 1 -> path.removeAt(path.lastIndex); else -> nav.onBack() } }
+    fun back() {
+        when (QobuzBack.step(album != null, alone, path.size)) {
+            QobuzBack.Step.CLOSE_ALBUM -> album = null
+            QobuzBack.Step.UP_A_LEVEL -> path.removeAt(path.lastIndex)
+            QobuzBack.Step.LEAVE -> nav.onBack()
+        }
+    }
     fun toggleFav(token: String, now: Boolean) {
         val c = client() ?: return
         scope.launch {
@@ -94,7 +103,7 @@ internal fun QobuzScreen(zoneId: String, client: () -> ServerClient?, nav: Colle
     val inner = CollectionNav(onBack = ::back, onNowPlaying = nav.onNowPlaying, onRoom = nav.onRoom, onNav = nav.onNav, onPage = nav.onPage)
     CollectionFrame(zoneId, client, inner) { zone ->
         val a = album
-        if (a != null) { QobuzAlbumPage(a, zone, client); return@CollectionFrame }
+        if (a != null) { QobuzAlbumPage(a, zone, client, nav.onPage); return@CollectionFrame }
         LazyVerticalGrid(GridCells.Adaptive(140.dp), Modifier.fillMaxSize().padding(horizontal = 14.dp), state = grid, contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -131,7 +140,7 @@ internal fun QobuzScreen(zoneId: String, client: () -> ServerClient?, nav: Colle
  * opens the library's own page instead (the tile's onOpen, by the server's album_offset).
  */
 @Composable
-private fun QobuzAlbumPage(a: QobuzItem, zone: String, client: () -> ServerClient?) {
+private fun QobuzAlbumPage(a: QobuzItem, zone: String, client: () -> ServerClient?, onPage: (String, String?) -> Unit) {
     val scope = rememberCoroutineScope()
     val toast = rememberToast()
     val room = followRoom(zone, client)
@@ -144,5 +153,5 @@ private fun QobuzAlbumPage(a: QobuzItem, zone: String, client: () -> ServerClien
         }
     }
     AppAlbumPage(a.asAlbumRow(), zone, client, onAct = ::play, onMore = {}, load = { c -> c.qobuzAlbum(a.token).asMenu(a.title) },
-        libraryRef = com.musicd.mallard.client.ServiceLibraryRef.qobuz(a.token, a.title, a.artist))
+        libraryRef = com.musicd.mallard.client.ServiceLibraryRef.qobuz(a.token, a.title, a.artist), onPage = onPage)
 }

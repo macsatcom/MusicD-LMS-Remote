@@ -158,6 +158,9 @@ object CollectionRoute {
     const val LABELS = "labels?$ZONE={$ZONE}"
     const val QOBUZ = "qobuz?$ZONE={$ZONE}"
     const val LABEL = "label?$NAME={$NAME}&$ZONE={$ZONE}"
+    const val BOOKMARKS = "bookmarks?$ZONE={$ZONE}"
+    const val TAGS = "tags?$ZONE={$ZONE}"
+    const val TAG = "tag?$NAME={$NAME}&$ZONE={$ZONE}"
     fun merges(zone: String) = "merges?$ZONE=" + enc(zone)
     fun playlists(zone: String) = "playlists?$ZONE=" + enc(zone)
     fun playlist(p: Playlist, zone: String) = "playlist?$ID=" + enc(p.id) + "&$NAME=" + enc(p.title) + "&$OWN=" + p.own + "&$ZONE=" + enc(zone)
@@ -167,5 +170,8 @@ object CollectionRoute {
     fun labels(zone: String) = "labels?$ZONE=" + enc(zone)
     fun qobuz(zone: String) = "qobuz?$ZONE=" + enc(zone)
     fun label(name: String, zone: String) = "label?$NAME=" + enc(name) + "&$ZONE=" + enc(zone)
+    fun bookmarks(zone: String) = "bookmarks?$ZONE=" + enc(zone)   // the Bookmarks screen (item 153)
+    fun tags(zone: String) = "tags?$ZONE=" + enc(zone)             // the Tags screen (item 153)
+    fun tag(name: String, zone: String) = "tag?$NAME=" + enc(name) + "&$ZONE=" + enc(zone)   // a tag's page (item 156)
     private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 }

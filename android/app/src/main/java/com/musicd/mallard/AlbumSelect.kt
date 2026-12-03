@@ -67,6 +67,7 @@ internal fun SelectMenu(picks: List<Int>, onAct: (String) -> Unit, modifier: Mod
             DropdownMenuItem(text = { Text(Contract.label("album.select-queue"), fontSize = 15.sp) }, onClick = { open = false; onAct("queue") },
                 modifier = Modifier.parity("album.select-queue", Contract.label("album.select-queue")))
             DropdownMenuItem(text = { Text("Add to playlist", fontSize = 15.sp) }, onClick = { open = false; onAct("playlist") })
+            DropdownMenuItem(text = { Text("Tags…", fontSize = 15.sp) }, onClick = { open = false; onAct("tags") })   // item 156
             DropdownMenuItem(text = { Text(Contract.label("album.select-clear"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp) }, onClick = { open = false; onAct("clear") },
                 modifier = Modifier.parity("album.select-clear", Contract.label("album.select-clear")))
         }
@@ -74,15 +75,13 @@ internal fun SelectMenu(picks: List<Int>, onAct: (String) -> Unit, modifier: Mod
 }
 
 /**
- * The picked tracks played or queued, in the album's order, one at a time
- * as the page sends them: only the first honours Play now, the rest queue
- * behind it; Play next goes last to first, each straight after the track
- * playing, so they end in order. What came of it, as the page says it.
+ * The picked tracks played, played next or queued, in the album's order, in
+ * one request as the page sends them. What came of it, as the page says it.
  */
 internal fun playPicks(c: ServerClient, a: Album, picks: List<Int>, zoneId: String, kind: String): String {
-    // One request (/api/play-tracks): the server plays them in the order given, skipping any whose place has moved.
-    var order = picks.sorted()
-    if (kind == "play_next") order = order.reversed()
+    // One request (/api/play-tracks): the server plays them in the order given, skipping any whose place has moved. Play next
+    // too: Lyrion moves the inserted tracks as one block behind the playing one, so the album's order is kept (item 131).
+    val order = picks.sorted()
     val r = runCatching { c.playTracks(a.album.offset, order, zoneId, kind) }
     r.exceptionOrNull()?.let { return it.message ?: "Couldn't reach the server" }
     val j = r.getOrThrow()

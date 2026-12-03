@@ -13,7 +13,7 @@ use constant MAX => 50;
 use constant LIMIT_DEFAULT => 100;
 use constant LIMIT_MAX => 400;
 my @ORDERS = qw(album random);
-my @FACET_IDS = qw(genre tag source decade label format rate bits chan letter added);
+my @FACET_IDS = qw(genre tag source decade year label type format rate bits chan letter added);
 my %SORTS = map { $_ => 1 } qw(album artist year released genre added plays lastplayed random);   # lib/libraryview.js LIB_SORTS
 my %PLAYEDS = map { $_ => 1 } qw(any never 6 12);                                          # index.js's playeds
 
@@ -28,6 +28,7 @@ sub _facetList {
 		my ($not, $val) = substr($item, 0, 1) eq '!' ? (1, substr($item, 1)) : (0, $item);
 		my $keep;
 		if ($id eq 'decade') { my $d = _int($val); $keep = defined $d && $d % 10 == 0 && $d >= 1000 && $d <= 3000 ? "$d" : undef }
+		elsif ($id eq 'year') { my $y = _int($val); $keep = defined $y && $y >= 1000 && $y <= 3000 ? "$y" : undef }   # item 132
 		else { $keep = length $val ? $val : undef }
 		next unless defined $keep;
 		my $v = ($not ? '!' : '') . $keep;

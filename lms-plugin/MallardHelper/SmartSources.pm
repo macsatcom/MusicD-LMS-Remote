@@ -100,7 +100,18 @@ sub find {
 	my ($pid, $artist, $album, $service, $cb) = @_;
 	my $tag = $service || 'qobuz';
 	if ($tag eq 'qobuz') {
-		return Plugins::MallardHelper::ApiQobuz::searchAlbums(_client($pid), $artist, 20, sub { my $row = match_qobuzFind(shift, $artist, $album); $cb->($row ? { service => $tag, row => $row } : undef) });
+		# the artist's first 20, then the artist and album together: an orchestra's 21st album is found too (item 146)
+		my @q = ($artist, "$artist $album");
+		my $q; $q = sub {
+			my $term = shift @q;
+			unless (defined $term) { undef $q; return $cb->(undef) }
+			Plugins::MallardHelper::ApiQobuz::searchAlbums(_client($pid), $term, 20, sub {
+				my $row = match_qobuzFind(shift, $artist, $album);
+				return $q->() unless $row;
+				undef $q; $cb->({ service => $tag, row => $row });
+			});
+		};
+		return $q->();
 	}
 	my @terms = ("$artist $album", $artist);   # the artist and album together first, then the artist alone (as the build searched)
 	my $next; $next = sub {
@@ -145,7 +156,7 @@ sub keep {
 	}
 	my $id = albumIdOf($hit->{row}{url});
 	return $cb->(409, nameOf($hit->{service}) . " albums can't be added from here yet") unless $hit->{service} eq 'tidal' && defined $id;
-	Plugins::MallardHelper::Ask::ask(_client($pid), ['tidal_action', 'add', 'type:album', "id:$id"], sub { my ($r, $err) = @_; $r ? $cb->() : $cb->(undef, $err) });
+	Plugins::MallardHelper::Ask::ask(_client($pid), ['tidal_action', 'add', 'type:album', "id:$id"], sub { my ($r, $err) = @_; return $cb->(undef, $err) unless $r; Plugins::MallardHelper::OnlineRescan::changed(); $cb->() });
 }
 
 # The library album a pick names (title and artist as the Qobuz favourites key them), to [cb]: the record or undef.
