@@ -1390,3 +1390,8 @@ archives of 8 MB — was already in place on both the server and the plugin):
     and app.js's version foot); the app's row, its version line, its update offer and download messages say "Mallard App"
     (SettingsSystem, AppUpdate, core MallardRelease.offer). UpdateWordsTest, LyrionConnectTest, MallardReleaseTest and
     lib/updatewords.test.js hold the words. Dev's app is 0.7.1 (versionName; mallardBase 8 keeps it over 0.7.0's 7999).
+128. **Now playing: a title's "(…)" on its own line** (owner, 3 Dec, screenshots of "Behind the Lines (2007 Remaster)"
+    wrapping in Mallard App and split on the iPad's web page: "do what the webpage version does… an exact match").
+    Mallard App now splits a title as the page's setNpTrack does (core NowTitle, the same regex): the title on one line,
+    its trailing "(…)" under it in the serif at 17 in 1.25, dim, 3 below (the page's .np-track-sub); still two lines
+    tall, so the cover never resizes. NowTitleTest and lib/nowtitle.test.js run one table against both copies.

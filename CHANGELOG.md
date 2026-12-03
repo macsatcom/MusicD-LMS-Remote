@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Mallard App's Now playing puts a title's trailing "(…)" on its own line, smaller and dimmer, as
+  the web page does.
 - Changed - Settings → System and the update offers name the two parts "Mallard Plugin" (was Mallard in Lyrion) and
   "Mallard App" (was Mallard), in both apps (plugin 1.6.1; Mallard App 0.7.1).
 - Fixed - Mallard's update offer shows each note whole, not only its first line.
