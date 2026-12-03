@@ -1562,6 +1562,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
     web Focus sheet's footer shares a phone's width three ways and `.action-btn` is one centred line that clips, so the
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
+167. **Release titles name the part** (owner, 3 Dec: "Mallard app v0.7.x / Mallard plugin v1.6.xx"): release.yml titles
+    the plugin's release "Mallard plugin v<version>", also on a re-run (which used to change nothing but Latest), and
+    mallard.yml titles the app's "Mallard app v<version>" (mallard-v… and mallard-latest).
+
 166. **Coming home started the music in the room** (owner, 3 Dec: "I got home and found music started playing immediately
     to my default zone … transfer the queue but do not start playing it"). Item 144's hand-over loaded the phone's list with
     `playlist loadtracks`, which plays, then sought to the phone's place. Now ApiPhoneHand.pm `_give` uses Lyrion's load

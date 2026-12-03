@@ -71,11 +71,14 @@ jobs:
           V=$(jq -r .version package.json)
           TAG="v$V"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            # Run again: the release keeps its notes; its title is set (owner, 3 Dec: "Mallard plugin v1.6.xx"), and
+            # it is marked Latest when ticked.
             if [ "$LATEST" = true ]; then
-              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --latest
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Mallard plugin $TAG" --latest
               echo "Release $TAG marked Latest."
             else
-              echo "Release $TAG already exists — nothing to do."
+              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "Mallard plugin $TAG"
+              echo "Release $TAG already exists — title set, nothing else to do."
             fi
             exit 0
           fi
@@ -96,7 +99,7 @@ jobs:
           gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Mallard $TAG" \
+            --title "Mallard plugin $TAG" \
             --notes-file /tmp/notes.md \
             --latest="$LATEST"
 

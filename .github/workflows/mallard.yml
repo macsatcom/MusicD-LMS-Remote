@@ -224,8 +224,8 @@ jobs:
             .github/mallard-manifest.sh mallard.apk "$VERSION" "$CODE" "$T" mallard.apk "$NOTES" > mallard.json
             if ! gh release view "$T" > /dev/null 2>&1; then
               gh release create "$T" --target "$GITHUB_SHA" --prerelease \
-                --title "Mallard $VERSION" --notes "Mallard $VERSION. Install mallard.apk on an Android 8.0+ phone."
+                --title "Mallard app v$VERSION" --notes "Mallard app v$VERSION. Install mallard.apk on an Android 8.0+ phone."
             fi
             gh release upload "$T" mallard.apk mallard.json --clobber
-            gh release edit "$T" --prerelease --title "Mallard $VERSION"
+            gh release edit "$T" --prerelease --title "Mallard app v$VERSION"
           done
