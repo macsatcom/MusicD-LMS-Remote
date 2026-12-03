@@ -1467,3 +1467,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
     names, the page's own copy Viewing and first. Both apps draw them as the library page does (Mallard AppAlbumPage +
     core StreamingAlbum / AppAlbumFacts.trackLine, lengths; web app-album.js + app-album-rules.js, album-versions.js).
     streamingalbum.t, StreamingAlbumTest and lib/appalbumrules.test.js hold it.
+138. **A classical Qobuz album shows no works or movements** (owner, 3 Dec, Mozart: The Complete Wind Concertos in Qobuz's
+    app, Mallard and Material: "Albums with classical genre not showing correctly … not showing movement and works").
+    Qobuz's plugin (useClassicalEnhancements, on by default) sends a playable row per WORK ahead of the tracks, then a
+    text heading "Composer: Work" over each work's movements and "--------" after one. The page listed the work rows as
+    the numbered tracks and took each heading ("Wolfgang Amadeus Mozart: Concerto…", shaped "Label: value") for an
+    About fact. Now a fact is such a row only AFTER the last track, and a heading straight over a track starts a work:
+    its movements under it, its own row's tokens on the brass ring (Play now / Play next / Queue), the composer off its
+    name (named where the album has several), who plays its movements on its row — a movement's line drops the
+    album's artists, the album and the work. Web app-album-rules.js split/works + app-album.js; Mallard core
+    AppAlbumWorks + AppAlbumFacts, app AppAlbumTracks.kt. lib/appalbumworks.test.js and AppAlbumWorksTest hold one table.

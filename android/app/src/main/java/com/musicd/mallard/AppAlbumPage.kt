@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -180,7 +179,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
     // the tracks, and the plugin's facts about the album ("Genre: …", "Duration: …"), which are About's (item 113)
     val rows = com.musicd.mallard.client.AppAlbumFacts.tracks(tracks?.rows.orEmpty())
     val facts = com.musicd.mallard.client.AppAlbumFacts.facts(tracks?.rows.orEmpty())
-    val lengths = com.musicd.mallard.client.AppAlbumFacts.lengths(rows, known?.tracks.orEmpty())
+    val secs = com.musicd.mallard.client.AppAlbumFacts.seconds(rows, known?.tracks.orEmpty())
     val note = failed ?: tracks?.let { if (rows.isEmpty()) it.notice ?: "Nothing here." else null } ?: if (tracks == null) "Loading…" else null
     if (albumWide()) BoxWithConstraints(Modifier.fillMaxSize()) {
         val cols = AlbumWords.columns(maxWidth.value.toInt())
@@ -199,7 +198,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
                     Text("TRACKS", Modifier.padding(bottom = 8.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 11.sp, fontWeight = FontWeight.W600, letterSpacing = 0.16.em)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 }
-                trackLines(rows, lengths, row, note, onAct, onMore)
+                appTrackLines(rows, secs, row, note, onAct, onMore)
             }
         }
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -217,7 +216,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
             when {
                 about != null && tab == "about" -> aboutLines(extras, told, client, ::openUrl, facts)
                 about != null && tab == "versions" -> versionLines()   // never the tracks again under a Versions tab
-                else -> trackLines(rows, lengths, row, note, onAct, onMore)
+                else -> appTrackLines(rows, secs, row, note, onAct, onMore)
             }
         }
         if (about != null) HeldTabs(held, topPx, 64.dp, tab, versions?.size ?: 0) { tab = it }
@@ -287,35 +286,6 @@ private fun Buttons(row: AppRow, onAct: (String?, String?) -> Unit, onMore: (Str
 private fun BrassPill(text: String, modifier: Modifier, onClick: () -> Unit) {
     Box(modifier.height(42.dp).clip(RoundedCornerShape(999.dp)).background(MaterialTheme.colorScheme.primary).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Text(text, color = MaterialTheme.colorScheme.onPrimary, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-    }
-}
-
-/** The tracks, as the album page's rows: the number, the title, a line under it where its artist isn't the album's (never
- *  the album's own name: AppAlbumFacts.trackLine), its length ([lengths]); a tap plays it, ⋯ its menu. */
-private fun LazyListScope.trackLines(rows: List<AppRow>, lengths: List<String?>, album: AppRow, note: String?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
-    note?.let { item { Text(it, Modifier.padding(vertical = 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-    val numbers = com.musicd.mallard.client.AppAlbumFacts.numbers(rows)   // what plays is numbered, a heading isn't
-    itemsIndexed(rows) { i, t ->
-        var open by remember { mutableStateOf(false) }
-        Column {
-            Row(Modifier.fillMaxWidth().clickable(enabled = t.play != null || t.add != null) { onAct(t.play ?: t.add, "Playing ${t.title}") }.padding(vertical = 10.dp, horizontal = 4.dp),
-                verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(numbers[i]?.toString().orEmpty(), Modifier.width(22.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 20.sp)
-                Column(Modifier.weight(1f)) {
-                    Text(t.title, color = paletteColor(Palette.MODAL_TEXT), fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    com.musicd.mallard.client.AppAlbumFacts.trackLine(t, album)?.let { Text(it, Modifier.padding(top = 1.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                }
-                lengths.getOrNull(i)?.let { Text(it, color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 20.sp) }
-                // a Qobuz or TIDAL album's tracks: no plugin More (item 104), Play now / Play next / Add to queue stay
-                val shown = if (album.streamingAlbum) t.copy(more = null) else t
-                if (shown.insert != null || shown.add != null || shown.more != null) Box {
-                    Icon(painterResource(R.drawable.np_more), contentDescription = "More", tint = paletteColor(Palette.TEXT_DIM),
-                        modifier = Modifier.clip(CircleShape).clickable { open = true }.size(20.dp))
-                    RowMenu(shown, open, { open = false }, onAct, onMore)
-                }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        }
     }
 }
 

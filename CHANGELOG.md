@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - A classical Qobuz album's page is set out as works and movements, as a library album's: each work's row
+  plays the whole work and names who plays it, its movements under it; the work headings no longer show under About
+  and the works' own rows are no longer listed as tracks; in both apps (plugin 1.6.9).
 - Changed - A Qobuz or TIDAL album's page says what a library album's page says: the release date, the format, the
   length and the genre, each track's length, and its Versions (this one Viewing); a track's line is its artist only
   where it isn't the album's, never "Artist - Album"; in both apps (plugin 1.6.8).
