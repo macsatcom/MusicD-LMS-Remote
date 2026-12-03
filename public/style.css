@@ -3906,6 +3906,9 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
   display: flex; gap: 8px; padding: 10px 14px 14px;
   border-top: 1px solid var(--panel-hairline);
 }
+/* A label too long for a phone's third of the row ("Save as Dynamic Playlist") takes two lines, as Mallard's
+   (maxLines 2), instead of being cut at both ends: .action-btn's one centred line overflowed both sides (item 152). */
+.lib-sheet-foot .action-btn { white-space: normal; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
 .lib-sheet-note { font-size: 11.5px; color: var(--text-faint); margin-top: 16px; line-height: 1.5; }
 
 /* Single-select rows (sort options, theme picker) */

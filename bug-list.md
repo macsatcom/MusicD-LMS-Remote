@@ -1558,3 +1558,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
     FACET_IDS list (liveplaylists.js, LivePlaylists.pm, app.js, Mallard LibraryView), so a Dynamic Playlist keeps the rule;
     a coverage note in both apps. Mallard's Focus notes had never shown: it read a `coverage` object neither side sends —
     now each facet's own `covered`. lib/focustypes.test.js, plugin-parity cases, core FocusFacetsTest.
+152. **Focus sheet: "Save as Dynamic Playlist" cut off on a phone** (found checking item 151 on every screen, 3 Dec). The
+    web Focus sheet's footer shares a phone's width three ways and `.action-btn` is one centred line that clips, so the
+    label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
+    lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
