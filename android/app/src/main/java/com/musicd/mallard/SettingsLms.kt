@@ -2,6 +2,7 @@ package com.musicd.mallard
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -103,22 +104,46 @@ internal fun LmsPane(client: () -> ServerClient?, onBack: () -> Unit, info: (Str
  */
 @Composable
 private fun OnlineLibraryBlock(client: () -> ServerClient?, info: (String) -> Unit) {
-    var lines by remember { mutableStateOf<List<Pair<String, Boolean>>?>(null) }
-    LaunchedEffect(Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var lines by remember { mutableStateOf<List<OnlineLine>?>(null) }
+    var asking by remember { mutableStateOf<OnlineLine?>(null) }   // a Clear waiting for its yes (item 159)
+    var reads by remember { mutableStateOf(0) }
+    LaunchedEffect(reads) {
         val c = client() ?: return@LaunchedEffect
         val j = withContext(Dispatchers.IO) { runCatching { c.getJson("/api/library/online", 15_000) }.getOrNull() }
         val a = j?.optJSONArray("services")
-        lines = if (j == null) listOf("Couldn't ask the server." to true)
-            else if (a == null || a.length() == 0) listOf("No streaming plugin is installed on your server." to false)
-            else (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { it.optString("say") to it.optBoolean("problem") }
+        lines = if (j == null) listOf(OnlineLine("Couldn't ask the server.", true))
+            else if (a == null || a.length() == 0) listOf(OnlineLine("No streaming plugin is installed on your server.", false))
+            else (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map {
+                OnlineLine(it.optString("say"), it.optBoolean("problem"), it.optString("tag").takeIf { _ -> it.optBoolean("clear") }, it.optString("name"), it.optInt("albums"))
+            }
     }
     Block {
         SetupRow("Streaming albums in your library", Modifier, Modifier.clickable { info(SettingsLists.ONLINE_INFO) }) {}
-        for ((said, problem) in lines.orEmpty()) Text(said, Modifier.padding(top = 6.dp), color = if (problem) paletteColor(Palette.DANGER) else paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
+        for (l in lines.orEmpty()) {
+            Text(l.say, Modifier.padding(top = 6.dp), color = if (l.problem) paletteColor(Palette.DANGER) else paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 17.4.sp)
+            // A service whose plugin is gone with its albums still in Lyrion's library: Clear takes them out (the plugin's own route).
+            if (l.clear != null) Box(Modifier.padding(top = 8.dp)) { SetupButton("Clear ${l.name} albums", false, Modifier.clickable { asking = l }) }
+        }
         if (lines == null) SetupNote("…", Modifier)
+        asking?.let { l ->
+            ConfirmDialog(SettingsLists.clearAsk(l.name, l.albums)) { yes ->
+                asking = null
+                val c = client()
+                if (yes && c != null) scope.launch {
+                    val r = withContext(Dispatchers.IO) { runCatching { c.post("/api/library/online/clear", JSONObject().put("tag", l.clear), 120_000) } }
+                    setupToast(context, r.fold({ "${l.name} albums cleared from Lyrion\u2019s library" }, { Failure.said(it, "Couldn't clear them") }))
+                    reads++
+                }
+            }
+        }
         OnlineRescanRow(client)
     }
 }
+
+/** One service's line under Streaming albums in your library; [clear] is its tag when its albums can be cleared. */
+private data class OnlineLine(val say: String, val problem: Boolean, val clear: String? = null, val name: String = "", val albums: Int = 0)
 
 /** The four choices, worded as the web app's (index.html #online-rescan-select). */
 private val RESCAN_CHOICES = listOf(Choice("0", "Off"), Choice("1", "Once a day"), Choice("3", "3 times a day"), Choice("6", "6 times a day"))

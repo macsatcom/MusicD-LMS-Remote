@@ -67,7 +67,8 @@ sub rebuild { $sig = ''; $checkedAt = 0; $mustWait = 1; ready(sub {}) }
 # [cb] called with the index once it is current (at once when it is).
 sub ready {
 	my $cb = shift;
-	if ($index && time() - $checkedAt < CHECK) { return $cb->($index) }
+	# never the old one while a build a write asked for runs (rebuild: its ready() just looked, so CHECK alone would pass)
+	if ($index && !($building && $mustWait) && time() - $checkedAt < CHECK) { return $cb->($index) }
 	my $now = signature();
 	$checkedAt = time();
 	return $cb->($index) if $index && $now eq $sig;

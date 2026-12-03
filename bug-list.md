@@ -1574,7 +1574,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
     lib/rescan.test.js), asked first in Mallard too. Seen on the real Lyrion: 3014 tracks scanned as new.
 159. **Streaming albums of a plugin that is gone** (owner, 3 Dec: "I have uninstalled the tidal plugin but it's still
     shows a number of albums synced. If Mallard detects no tidal plugin it needs to give an option to clear entries").
-    Settings → LMS server still said "98 TIDAL albums in your library" with TIDAL's plugin removed.
+    Settings → LMS server still said "98 TIDAL albums in your library" with TIDAL's plugin removed. Cause: no rescan of
+    Lyrion's removes an online album whose plugin is gone (only that plugin's own importer does), and the line never knew
+    the plugin was gone (it read only a service the list named). Now, once the services are known, a service missing from
+    them with albums left says so in red with "Clear TIDAL albums"; asked first, the Mallard Plugin
+    (`Leftovers.pm`, POST /mallard/api/library/online/clear) refuses while the plugin is there or Lyrion scans, else
+    removes that service's tracks (tidal:/wimp:, qobuz:) through Lyrion's own `Scanner::Local::deleted` (which drops an
+    album left empty) a few at a time, clears Lyrion's caches, rebuilds the index and answers once it is the new one
+    (Index::ready no longer answers the old index while a write's build runs). Web online-clear.js, Mallard
+    OnlineLibraryBlock + core SettingsLists.clearAsk; lib/leftovers.test.js, lms-plugin/test/leftovers.t; e2e on the
+    sandbox's Lyrion with three TIDAL albums written into its database.
 158. **Backup & restore, a Settings page of its own** (owner, 3 Dec: "Move backup and restore out of system and put into
     its own settings page … placed under appearance"). Both apps: Settings → Backup & restore, between Appearance and
     System, holds what System's Backup section held (Back up now, the schedule, the kept backups, Restore from a file);

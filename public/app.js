@@ -6702,7 +6702,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         d.className = "settings-sub";
         d.style.paddingTop = "6px";
         if (svc.problem) d.style.color = "var(--danger, #e57373)";
-        d.textContent = svc.say;
+        d.textContent = svc.say; if (svc.clear && window.__onlineClear) d.appendChild(window.__onlineClear(svc, loadOnlineLib));
         frag.appendChild(d);
       }
       if (!(j.services || []).length) {

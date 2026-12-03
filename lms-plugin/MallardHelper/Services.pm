@@ -68,19 +68,27 @@ sub sayFor {
 	return { problem => \0, say => "No $name albums in your library yet. LMS imports the albums you\x{2019}ve favourited in $name (not every album you\x{2019}ve played): rescan with Only rescan online music library to fetch them." };
 }
 
+# A service whose plugin is gone with its albums still in Lyrion's library (item 159): they can't play; Clear takes them out.
+sub goneSay {
+	my ($name, $n) = @_;
+	return { problem => \1, say => "$n $name album" . ($n == 1 ? ' is' : 's are') . " still in Lyrion\x{2019}s library, but the $name plugin isn\x{2019}t installed, so " . ($n == 1 ? 'it' : 'they') . " can\x{2019}t play. Clear " . ($n == 1 ? 'it' : 'them') . " to take " . ($n == 1 ? 'it' : 'them') . " out." };
+}
+
 # GET /api/library/online's answer. [prefs]: { olState, qobuz, tidal, purchases }, each text or undef when unset.
 sub onlineAnswer {
-	my ($records, $prefs, $list, $builtAt) = @_;
+	my ($records, $prefs, $list, $builtAt, $known) = @_;   # [known]: the services' list is an answer (one not in it is not installed)
 	my %counts = (qobuz => 0, tidal => 0, local => 0);
 	$counts{ ($_->{source} // '') eq 'qobuz' ? 'qobuz' : ($_->{source} // '') eq 'tidal' ? 'tidal' : 'local' }++ for @$records;
-	my $installed = sub { my $tag = shift; my ($s) = grep { $_->{tag} eq $tag } @$list; $s ? (_truthy($s->{installed}) ? \1 : \0) : undef };
+	my $installed = sub { my $tag = shift; my ($s) = grep { $_->{tag} eq $tag } @$list; $s ? (_truthy($s->{installed}) ? \1 : \0) : ($known ? \0 : undef) };
 	my $onlineOn = defined $prefs->{olState} ? ($prefs->{olState} eq 'enabled' ? 1 : 0) : undef;
 	my $service = sub {
 		my ($tag, $imported, $importOn) = @_;
 		my $importEnabled = defined $importOn ? ($importOn eq '1' ? 1 : 0) : undef;
 		my $label = $SERVICE_LABEL{$tag} || $tag;
-		return { tag => $tag, name => $label, installed => $installed->($tag), albums => $imported, import_enabled => (defined $importEnabled ? ($importEnabled ? \1 : \0) : undef),
-			%{ sayFor($label, $imported, $onlineOn, $importEnabled) } };
+		my $inst = $installed->($tag);
+		my $gone = defined $inst && !$$inst && $imported > 0;
+		return { tag => $tag, name => $label, installed => $inst, albums => $imported, import_enabled => (defined $importEnabled ? ($importEnabled ? \1 : \0) : undef),
+			%{ $gone ? goneSay($label, $imported) : sayFor($label, $imported, $onlineOn, $importEnabled) }, ($gone ? (clear => \1) : ()) };
 	};
 	return {
 		online_library => (defined $onlineOn ? ($onlineOn ? \1 : \0) : undef),

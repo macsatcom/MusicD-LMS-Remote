@@ -54,7 +54,7 @@ use Plugins::MallardHelper::LyrionViews;
 use Plugins::MallardHelper::OnlineRescan;
 use Plugins::MallardHelper::Later;
 
-use constant VERSION => '1.6.24';
+use constant VERSION => '1.6.25';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -96,6 +96,7 @@ sub initPlugin {
 	Plugins::MallardHelper::WebApp::init();   # after the API: its paths stay the API's
 	Plugins::MallardHelper::Radio::init($log);
 	Plugins::MallardHelper::OnlineRescan::init($log);   # Lyrion's online library kept up (item 147)
+	Plugins::MallardHelper::Leftovers::init($log);      # a removed service's albums cleared on asking (item 159)
 	Plugins::MallardHelper::LyrionPlays::init($log);    # the phone's plays in Lyrion's play counts (item 149)
 	Plugins::MallardHelper::LyrionViews::init($log);    # tags and bookmarks as Lyrion's library views (item 154)
 	Plugins::MallardHelper::ApiApps::init($log);

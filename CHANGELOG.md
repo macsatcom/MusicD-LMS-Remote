@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Settings → LMS server: when Qobuz's or TIDAL's plugin has been removed but its albums are still in Lyrion's library (where they can't play), it says so and offers Clear, which takes them out of Lyrion's library after asking; your own files and the service account aren't touched (plugin 1.6.25).
 - Fixed - "Clear library and rescan everything" really clears Lyrion's library before it scans again; it was the everyday scan under another name. Both apps ask first (plugin 1.6.24).
 - Removed - One way to rescan: the side menu's Rescan library and the Import now button are gone, as they did what Settings → LMS server → Rescan already offers ("Look for new and changed media files" and "Only rescan online music library").
 - Changed - Backup & restore is a Settings page of its own, under Appearance, in both apps; System keeps updates and the diagnostic log (plugin 1.6.23).

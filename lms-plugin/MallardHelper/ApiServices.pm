@@ -3,6 +3,7 @@ package Plugins::MallardHelper::ApiServices;
 # THE STREAMING SERVICES, SERVED BY LYRION (bug-list item 70, Step 3), in the server's shapes:
 #   GET /mallard/api/services[?refresh=1]   { services, connected, known }: which Lyrion has, which are signed in
 #   GET /mallard/api/library/online         the streaming albums in the library, and why there may be none
+#   POST /mallard/api/library/online/clear { tag }   a removed service's albums taken out of Lyrion's library (item 159)
 # Each service is asked as the server asks it (lib/lms.js serviceStatus): `can <tag> items ?`, then its root menu with a
 # player (every `<tag> items` needs one). Kept five minutes; a probe that fails (no answer in time, or Lyrion not
 # running the command) keeps what was known and is tried again within a minute; for two minutes after Lyrion starts, a
@@ -11,6 +12,7 @@ package Plugins::MallardHelper::ApiServices;
 use strict;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Services;
+use Plugins::MallardHelper::Leftovers;
 
 use constant TTL => 5 * 60;
 use constant RETRY => 60;
@@ -22,6 +24,7 @@ my %cache = (at => 0, ttl => TTL, list => undef);
 my ($settleUntil, @waiting, $probing) = (time() + SETTLE);   # Lyrion just started: its plugins may still be starting
 
 sub routes { ('services' => \&_services, 'library/online' => \&_online) }
+sub posts { ('library/online/clear' => \&_clear) }
 sub forget { $cache{at} = 0 }   # a plugin changed: asked again (lms-settings-routes changed())
 
 sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
@@ -101,8 +104,20 @@ sub _online {
 		my $list = shift;
 		Plugins::MallardHelper::Index::ready(sub {
 			my $ix = shift;
-			$done->(200, Plugins::MallardHelper::Services::onlineAnswer($ix ? $ix->{records} : [], { olState => $olState, qobuz => $qobuz, tidal => $tidal, purchases => $purchases }, $list, $ix ? $ix->{builtAt} : undef));
+			$done->(200, Plugins::MallardHelper::Services::onlineAnswer($ix ? $ix->{records} : [], { olState => $olState, qobuz => $qobuz, tidal => $tidal, purchases => $purchases }, $list, $ix ? $ix->{builtAt} : undef, defined $cache{list} ? 1 : 0));
 		});
+	});
+}
+
+sub _clear {
+	my ($q, $done) = @_;
+	my $tag = _q($q->{tag});
+	Plugins::MallardHelper::Leftovers::clear(defined $tag && !ref $tag ? "$tag" : '', sub {
+		my $r = shift;
+		forget();
+		return $done->(200, $r) unless $r->{error};
+		# the words in `error`, as every answer the apps show (Mallard's Transport, online-clear.js), the reason beside them
+		$done->($r->{error} eq 'unknown' ? 400 : 409, { error => $r->{why} // $r->{error}, reason => $r->{error} });
 	});
 }
 

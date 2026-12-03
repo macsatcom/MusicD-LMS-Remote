@@ -41,6 +41,10 @@ object SettingsLists {
     /** Asked before "Clear library and rescan everything" (index.html asks the same). */
     const val CLEAR_ASK = "Clear Lyrion's library and rescan everything? The library is empty while it is built again, which can take a long time."
 
+    /** Asked before a removed service's albums are cleared from Lyrion's library (item 159; web online-clear.js asks the same). */
+    fun clearAsk(name: String, n: Int): String =
+        "Take the $n $name album" + (if (n == 1) "" else "s") + " out of Lyrion\u2019s library? Your own files and your $name account aren\u2019t touched."
+
     /** The ⓘ of Streaming albums in your library (index.html's says the same). */
     const val ONLINE_INFO = "Lyrion's Online Music Library copies the albums you've favourited in Qobuz or TIDAL into your library, where " +
         "Mallard lists them beside your own files. Albums you only browse in the Qobuz plugin aren't in the library. To fetch " +
