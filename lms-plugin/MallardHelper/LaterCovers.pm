@@ -16,6 +16,7 @@ use Slim::Control::Request;
 use Slim::Utils::Timers;
 use Plugins::MallardHelper::ById;
 use Plugins::MallardHelper::Search;
+use Plugins::MallardHelper::Albums;
 
 use constant FIRST => 90;       # seconds after start: Lyrion and the services up first
 use constant AFTER_ADD => 15;   # an add may classify its row first (Listen Later's _classifyThenAdd)
@@ -100,22 +101,29 @@ sub _setArt {
 	return $n && $n > 0 ? 1 : 0;
 }
 
-# Of a service's [albums] ({ id, title, version, artist, year, image }), the one the row names: the same title (the
-# service's title, or it with its version in brackets as Listen Later's rows often carry it) and the same artist, the
+# Of a service's [albums] ({ id, title, version, artist, year, image, released }), the one the row names: the same title
+# (the service's title, or it with its version in brackets as Listen Later's rows often carry it) and the same artist, the
 # same year when both say one; of several, the one with a cover first. None: undef — never a guess.
+# Titles are compared WITHOUT the plugins' own marks (Albums::bareTitle: " (Hi-Res)", " [E]", " [AI]", "* "): the row
+# keeps the title as the Qobuz/TIDAL menu showed it, the service's API has none of them (owner, 3 Dec, item 135:
+# "Clark (Hi-Res)", "Candyass [E]" stayed blank). A release has two years — Qobuz streams a remaster later than it first
+# came out (ById's year is the streaming one, `released` the first) — and the row's may be either; another year is
+# still another record.
 sub pick {
 	my ($rec, $albums) = @_;
-	my $title = Plugins::MallardHelper::Search::normalize($rec->{album_title} // '');
+	my $title = Plugins::MallardHelper::Search::normalize(Plugins::MallardHelper::Albums::bareTitle($rec->{album_title} // ''));
 	my $artist = Plugins::MallardHelper::Search::artistKey($rec->{artist} // '');
 	return undef unless length $title && length $artist;
 	my $year = ($rec->{year} // '') =~ /^([0-9]{4})/ ? $1 : '';
 	my @hits = grep {
 		my $a = $_;
-		my @titles = ($a->{title} // '');
-		push @titles, "$a->{title} ($a->{version})" if length($a->{version} // '');
+		my $bare = Plugins::MallardHelper::Albums::bareTitle($a->{title} // '');
+		my @titles = ($bare);
+		push @titles, "$bare ($a->{version})" if length($a->{version} // '');
+		my @years = grep { /^[0-9]{4}$/ } ($a->{year} // '', substr($a->{released} // '', 0, 4));
 		(grep { Plugins::MallardHelper::Search::normalize($_) eq $title } @titles)
 			&& Plugins::MallardHelper::Search::artistKey($a->{artist} // '') eq $artist
-			&& !(length $year && ($a->{year} // '') =~ /^[0-9]{4}$/ && $a->{year} ne $year)
+			&& !(length $year && @years && !(grep { $_ eq $year } @years))
 	} grep { ref $_ eq 'HASH' && length($_->{id} // '') } @$albums;
 	my ($withArt) = grep { length($_->{image} // '') } @hits;
 	return $withArt || $hits[0];

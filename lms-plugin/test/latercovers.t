@@ -1,7 +1,7 @@
 #!/usr/bin/perl
 # The built-in Listen Later's covers (LaterCovers.pm, item 130), against stand-ins for Lyrion's timer, the services and a
 # real SQLite table shaped as Listen Later's: a row by id gets its service's cover; a row saved by names gets the album
-# with the same title and artist (its version in brackets counts, a different year doesn't) and that album's id; a row
+# with the same title and artist (its version in brackets counts, the plugins' marks don't, a different year doesn't) and that album's id; a row
 # that names nothing found is left alone; a cover already there is never replaced.
 use strict;
 use warnings;
@@ -63,6 +63,16 @@ ok('a title saved with the version in brackets is the same album, searched witho
 $found{'Peter Gabriel Peter Gabriel'} = [ { id => '5', title => 'Peter Gabriel', artist => 'Peter Gabriel', year => '1978', image => 'scratch.jpg' } ];
 my $otherYear = $add->('qobuz', 'Peter Gabriel', 'Peter Gabriel', 1980);
 ok('the same title in another year is another record: left alone', !$run->($otherYear) && !defined $art->($otherYear));
+
+$found{'The Chats Get This In Ya'} = [ { id => '41', title => 'Get This In Ya', artist => 'The Chats', year => '2022', image => 'chats.jpg' } ];
+my $marked = $add->('qobuz', 'The Chats', 'Get This In Ya (Hi-Res) [E]', 2022);
+ok('the plugin\'s own marks on the saved title (" (Hi-Res)", " [E]") are not part of the album\'s name', $run->($marked) && $art->($marked) eq 'chats.jpg');
+$found{'Mudvayne L.D. 50'} = [ { id => '42', title => 'L.D. 50', artist => 'Mudvayne', year => '2000', image => 'ld50.jpg' } ];
+my $explicit = $add->('tidal', 'Mudvayne', 'L.D. 50 [E]', '');
+ok('…TIDAL\'s " [E]" too', $run->($explicit) && $art->($explicit) eq 'ld50.jpg');
+$found{'Wire Pink Flag'} = [ { id => '43', title => 'Pink Flag', version => '2006 Remastered Version', artist => 'Wire', year => '2006', released => '1977-11-01', image => 'pf.jpg' } ];
+my $remaster = $add->('qobuz', 'Wire', 'Pink Flag  (2006 Remastered Version)', 1977);
+ok('a remaster saved under the year it first came out is that release (Qobuz\'s first-release date)', $run->($remaster) && $art->($remaster) eq 'pf.jpg');
 
 my $nothing = $add->('qobuz', 'Nobody', 'Nothing', '');
 ok('nothing found: no cover, no id, never a guess', !$run->($nothing) && !defined $art->($nothing)

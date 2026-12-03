@@ -1431,3 +1431,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
     live list it reads changes (the Library hands over its own list), so the albums that had just arrived met the keys of
     the empty list. AlbumGrid now reads its lists ONCE, inside the lazy lambda, from copies (core GridKeys.freeze: the
     copies, their keys and each block's first place together). GridKeysTest.
+135. **Listen Later: some covers still missing** (owner, 3 Dec, four screenshots of the Listen Later grid: "some covers
+    now show, but not all"; Material shows the same, so the rows themselves had none). The blank ones were the titles
+    the Qobuz/TIDAL menus mark ("Clark (Hi-Res)", "Candyass [E]", "Get This In Ya (Hi-Res) [E]") and remasters ("Pink
+    Flag (2006 Remastered Version)"). LaterCovers found the album but `pick` compared the saved title with the marks
+    on it against the service's plain title, and the row's year against Qobuz's streaming year only. In dev: titles
+    compared through Albums::bareTitle on both sides, and the year may be either of that release's own (streamed or
+    first out); another year is still another record. latercovers.t. Plugin 1.6.6.

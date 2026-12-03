@@ -7,6 +7,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Listen Later found no cover for an album saved with Qobuz's " (Hi-Res)" or TIDAL's " [E]" in its title, or
+  for a remaster saved under the year it first came out (plugin 1.6.6).
 - Fixed - Mallard App stopped on an album grid when its albums changed as it was drawn ("Index 0 out of bounds").
 - Added - A classical album's page shows its works: each work's row over its movements, named as movements, a
   set's discs heading them; the work's ring plays it whole, a tap offers Play now, Play next and Queue. The head names
