@@ -7,6 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Listen Later is built into the Mallard Plugin. Remove the Listen Later plugin in Lyrion and restart: the
+  saved list, its settings and Material's Listen Later actions carry over. The built-in copy finds a cover for every
+  saved album that has none, and the Qobuz or TIDAL album for one saved by name only (plugin 1.6.3).
 - Fixed - Mallard App no longer stops when Recently played names an album twice; Recently played lists each album
   once, even when two copies of it were played (plugin 1.6.2).
 - Changed - Mallard App's Now playing puts a title's trailing "(…)" on its own line, smaller and dimmer, as

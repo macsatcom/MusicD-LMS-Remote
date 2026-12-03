@@ -80,7 +80,7 @@ has every step.
   hidden while Lyrion's Don't Stop The Music is on).
 - **Plugins** — every Lyrion plugin's menus in the app (the side menu's Apps), Listen Later,
   Listening History, Pitchfork Reviews and ListenBrainz Fresh Releases as the app's own screens, and installing,
-  updating and removing plugins.
+  updating and removing plugins. Listen Later is built into the Mallard Plugin, with a cover for every saved album.
 - **Your Qobuz and TIDAL albums** beside your own files, through Lyrion's Online Music Library, and added to or removed
   from each service's library on the album page.
 - **Playlists, favourites, tags, bookmarks, share cards**, and five themes.
@@ -109,5 +109,7 @@ changed.
 
 ## Licence
 
-MIT. Lyrion Music Server is a separate project; Qobuz, TIDAL and Tailscale are trademarks of their owners. This is an
+MIT. The Mallard Plugin carries a copy of [Listen Later](https://github.com/SimonArnold002/LMS-Listen-to-Later)
+(MIT, Copyright (c) 2026 CrystalGipsy), with its licence in `lms-plugin/MallardHelper/ListenLater/LICENSE`.
+Lyrion Music Server is a separate project; Qobuz, TIDAL and Tailscale are trademarks of their owners. This is an
 independent project, affiliated with none of them.

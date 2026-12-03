@@ -273,6 +273,13 @@ tags, no automatic releases, no cluttered history.
   generic engine (`lib/apps.js`), the settings-page proxy and its styling (`lmsProxy`, `public/lms-embed.css`), and the
   per-plugin native pieces (`lib/listenlater.js`). THE PLUGINS THEMSELVES ARE NEVER TOUCHED (owner rule): no files
   written into them, only their own commands and pages used as they are.
+  THE ONE EXCEPTION, LISTEN LATER, IS BUILT IN (owner, 3 Dec, item 130): an MIT copy of SimonArnold002's plugin in
+  `lms-plugin/MallardHelper/ListenLater/` (its LICENSE kept), packages renamed `Plugins::MallardHelper::ListenLater::`,
+  nothing else changed but `MALLARD`-marked lines (Perl 5.10: no s///r; `_pluginDataFor` says what its install.xml did).
+  `Later.pm` starts it ONLY while the original isn't enabled (same commands, same `<cachedir>/listenlater.db`, same
+  prefs, so a list carries over); its strings are appended to strings.txt, its HTML under HTML/EN/plugins/ListenLater.
+  `LaterCovers.pm` fills a saved album's empty artwork (library cover, service cover by id, or by title+artist search,
+  saving the found `album_id`; never another year) — latercovers.t. Keep the copy as it is; changes go in Mallard's files.
 
 - `lib/apps.js` with `/api/apps`, `/api/apps/browse`, `/api/apps/act` and
   `/api/apps/search` browses EVERY LMS plugin's XMLBrowser menus, with no

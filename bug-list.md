@@ -1402,3 +1402,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
     Perl to it). And Mallard App's
     grids and Home rows no longer stop on a repeat whatever the list says: core GridKeys gives a repeat a key of its own
     (WallGrid, HomeTiles Carousel; GridKeysTest).
+130. **Listen Later shows no covers, and no Versions for albums saved by name** (owner, 3 Dec, screenshots of Mallard App's
+    Listen Later and Material's: "none show at all. So this is the plugin at fault… add this plugin to my plugin and make
+    it work… embed it in mallard"). Listen Later (SimonArnold002's, MIT) is now carried in the Mallard Plugin
+    (lms-plugin/MallardHelper/ListenLater/, its packages renamed, nothing else changed but MALLARD-marked lines; Later.pm
+    starts it only while the original plugin isn't running), with its own commands, settings, database and Material
+    actions, so a saved list carries over. LaterCovers.pm fills what the original left empty: a library album's Lyrion
+    cover, a Qobuz/TIDAL album's cover by its id, and for one saved by names only the service's album with that title
+    and artist (never another year), whose id it also saves (latercovers.t). Plugin 1.6.3.

@@ -9,6 +9,7 @@ package Plugins::MallardHelper::Plugin;
 #   mallard favorites service:qobuz|tidal -> count, albums_loop [{ id, title, version, artist }]
 #                                           or error (no count) when the service could not say: never "none"
 #   mallard search | album | library, <player> mallard play — Qobuz and TIDAL by album id: ById.pm (1.2.0, item 65)
+#   listenlater … — Listen Later (SimonArnold002's, MIT) built in when its own plugin isn't there: Later.pm (1.6.3, item 130)
 #   mallard albums <start> <count> — the library's albums with their facts, from Lyrion's database: Library.pm (1.3.0, item 70)
 #   mallard store list | get | set — the household's own data, kept in the plugin's database: Store.pm (1.4.0, item 70)
 #   /mallard/api/… — the Mallard API served by Lyrion, over the plugin's own index: Api.pm, Index.pm (1.4.3, item 70)
@@ -48,8 +49,9 @@ use Plugins::MallardHelper::ReleaseDates;
 use Plugins::MallardHelper::SmartBuild;
 use Plugins::MallardHelper::Plays;
 use Plugins::MallardHelper::Radio;
+use Plugins::MallardHelper::Later;
 
-use constant VERSION => '1.6.2';
+use constant VERSION => '1.6.3';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -64,7 +66,11 @@ my $log = Slim::Utils::Log->addLogCategory({
 sub shutdownPlugin {
 	eval { Plugins::MallardHelper::Tailscale::stop() };
 	eval { Plugins::MallardHelper::Phones::stopAll() };
+	eval { Plugins::MallardHelper::Later::shutdown() };
 }
+
+# After every plugin has started (Lyrion's second pass): the built-in Listen Later's Material shelf and actions (item 130).
+sub postinitPlugin { Plugins::MallardHelper::Later::postinit() }
 
 sub initPlugin {
 	my $class = shift;
@@ -87,6 +93,7 @@ sub initPlugin {
 	Plugins::MallardHelper::WebApp::init();   # after the API: its paths stay the API's
 	Plugins::MallardHelper::Radio::init($log);
 	Plugins::MallardHelper::ApiApps::init($log);
+	Plugins::MallardHelper::Later::init($log);   # Listen Later built in, unless the original plugin is there (item 130)
 	Plugins::MallardHelper::ApiListenLater::init($log);
 	Plugins::MallardHelper::ArtStore::init($log);
 	Plugins::MallardHelper::LabelScan::init($log);

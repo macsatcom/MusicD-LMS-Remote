@@ -99,9 +99,22 @@ sub _search {
 	my $count = $request->getParam('count') || 50; $count = 200 if $count > 200;
 	my $done = _once($request);
 	return $done->(undef, 'no search term') unless length $term;
-	my ($api, $why) = _api($service, $request->client);
+	searchAlbums($service, $term, $count, $request->client, sub {
+		my ($albums, $why) = @_;
+		return $done->(undef, $why) unless $albums;
+		$done->(sub { _albumsOut($_[0], $albums) });
+	});
+}
+
+# A service's albums for [term], as `mallard search` answers them: [cb]->(albums) once, or (undef, why). Also the
+# built-in Listen Later's way to find the album a row saved by its names only (LaterCovers.pm, item 130).
+sub searchAlbums {
+	my ($service, $term, $count, $client, $cb) = @_;
+	my $answered = 0;
+	my $done = sub { return if $answered++; $cb->(@_) };
+	Slim::Utils::Timers::setTimer(undef, time() + WAIT, sub { $done->(undef, "$service did not answer in time") });
+	my ($api, $why) = _api($service, $client);
 	return $done->(undef, $why) unless $api;
-	my $fill = sub { my $albums = shift; sub { _albumsOut($_[0], $albums) } };
 	my $ok = eval {
 		if ($service eq 'qobuz') {
 			return $done->(undef, 'Qobuz has no search') unless $api->can('search');
@@ -109,7 +122,7 @@ sub _search {
 			$api->search(sub {
 				my $r = shift;
 				return $done->(undef, 'Qobuz did not answer') unless ref $r eq 'HASH' && ref $r->{albums} eq 'HASH';
-				$done->($fill->([ map { _qobuzAlbum($_) } grep { ref $_ eq 'HASH' && $_->{id} && ($_->{streamable} // 1) } @{ $r->{albums}->{items} || [] } ]));
+				$done->([ map { _qobuzAlbum($_) } grep { ref $_ eq 'HASH' && $_->{id} && ($_->{streamable} // 1) } @{ $r->{albums}->{items} || [] } ]);
 			}, $term, 'albums', { limit => $count, _dontPreCache => 1 });
 		}
 		else {
@@ -118,13 +131,13 @@ sub _search {
 				$api->search(sub {
 					my $items = shift;
 					return $done->(undef, 'TIDAL did not answer') unless ref $items eq 'ARRAY';
-					$done->($fill->([ map { _tidalAlbum($_) } grep { ref $_ eq 'HASH' && $_->{id} } @$items ]));
+					$done->([ map { _tidalAlbum($_) } grep { ref $_ eq 'HASH' && $_->{id} } @$items ]);
 				}, { type => 'albums', search => $term, limit => $count });
 			}, $done);
 		}
 		1;
 	};
-	if (!$ok && $@) { $log->warn("search: $@"); $done->(undef, "$service failed") }
+	if (!$ok && $@) { $log->warn("search: $@") if $log; $done->(undef, "$service failed") }
 }
 
 sub _qobuzAlbum {
