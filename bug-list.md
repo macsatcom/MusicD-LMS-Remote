@@ -1562,6 +1562,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
     web Focus sheet's footer shares a phone's width three ways and `.action-btn` is one centred line that clips, so the
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
+162. **Rescan library back in the side menu** (owner, 3 Dec, with a screenshot of Mallard's menu: "My mistake, but add
+    Rescan back to the side menu. Add just above settings but below the divider. Confirm this scan does LMS first and then
+    Mallard"). Item 160 took it out. It is back in both apps, under the line, just above Settings: Lyrion's everyday scan
+    ("Look for new and changed media files"), then Mallard's library, which the plugin builds again by itself when Lyrion
+    says the scan is done (Index.pm, `rescan done`). Both apps follow the two (Lyrion's `scanning`, then the index's
+    `building`) and say "Rescan finished: Mallard's library is up to date." when both are done; Mallard then reads its
+    screens' albums again. Seen on the real Lyrion: a changed file, Lyrion's scan ended 16:10:19, Mallard's index built
+    16:10:20 (a scan that finds nothing changes nothing, so nothing is built). Settings → LMS server keeps every choice.
+    Web `menu-rescan.js`, Mallard `MenuRescanRun.kt` + core `MenuRescan` (MenuRescanTest); lib/rescan.test.js.
 144. **Away from home: the list goes with the phone, step 3 of 3, first half** (owner, 3 Dec; items 142 and 143). Leaving
     home while the room kept for home plays, the phone takes that room's queue and plays on from the same track and place
     on its own list, and the room is paused once the phone holds it. Coming home while the phone's own list plays, that
@@ -1571,7 +1580,7 @@ archives of 8 MB — was already in place on both the server and the plugin):
     10 minutes, never when the app is opened already away); a room playing something else when the phone comes home is
     left to it (someone at home is listening); This phone as the home room hands nothing over; a radio or an app's stream
     playing stays in the room. A track Lyrion can't name is left out of the hand-over. Found on the way: coming home after
-    a failed hello left the phone's own list playing. Still to do (item 162): removing the relay.
+    a failed hello left the phone's own list playing. Still to do (item 164): removing the relay.
 
 161. **An Artists button in the bottom bar** (owner, 3 Dec: "add an artist button to the bottom bar between library and
     search and if shelf is enabled it would be between library and shelf … the artist button will open up all artists").

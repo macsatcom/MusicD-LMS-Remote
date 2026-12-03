@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Added - Rescan library is back in the side menu, under the line just above Settings, in both apps. Lyrion scans first, then Mallard's library is built again from it; you are told when both are done (plugin 1.6.30).
 - Added - Away from home, the music goes with the phone: leaving home while your room plays, the phone plays on from the same track and place, and the room pauses; coming home while the phone plays its own list, the room takes it over at the same place and the phone stops. A room playing something else when you get home is left to it (plugin 1.6.29).
 - Added - Tags from your music files: the plugin reads ROONALBUMTAG and STYLE (album) and ROONTRACKTAG, MOOD, GROUPING and TAGS (track), plus any field you add, and tags the album or track with each value (several split at ";"). Read only; nothing is written to your files. A tag from a file shows ticked and fixed in Tags…, and follows the file after Lyrion's next scan. Settings → LMS server → Tags from your music files (plugin 1.6.28).
 - Added - Tags on artists and tracks, as Roon has them: an artist's page ⋯ → Tag this artist…, a track's Tags… on the album page, and Tags… for chosen tracks. A tag opens its own page with Albums, Artists and Tracks; a track there plays the tag's tracks from that one, with Play all and Add all to queue (plugin 1.6.27).

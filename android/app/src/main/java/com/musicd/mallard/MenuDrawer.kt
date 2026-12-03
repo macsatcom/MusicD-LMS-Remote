@@ -79,7 +79,8 @@ import org.json.JSONObject
 /**
  * The side menu over the native screens, opened by the row's Menu ([NativeShell.menuOpen]) and drawn as Mandarin's
  * drawer: from the left over the screen dimmed, Mallard's mark and name, then MusicD LMS Remote's own list — Home,
- * Random albums, Favourites, Apps and Radio (every LMS plugin), Pitchfork; Settings. A tap beside it closes it. Composed by the shell.
+ * Random albums, Favourites, Apps and Radio (every LMS plugin), Pitchfork; Rescan library; Settings. A tap beside it closes it. Composed
+ * by the shell, whose coroutines a rescan is followed on (MenuRescanRun), so its last word comes when the menu has long gone.
  */
 @Composable
 internal fun MenuOver(nav: NavHostController, client: () -> ServerClient?) {
@@ -91,7 +92,12 @@ internal fun MenuOver(nav: NavHostController, client: () -> ServerClient?) {
     LaunchedEffect(open) { if (open) drawn = true }
     if (open) BackHandler { NativeShell.menuOpen.value = false }
     if (open || drawn) MenuDrawer(WallPrefs.parse(NativeShell.prefs).menu, client, scope, open, onGone = { drawn = false }, onClose = { NativeShell.menuOpen.value = false },
-        onItem = { if (NativeShell.menuOpen.value) menuTap(nav, it, context) })
+        onItem = { what ->
+            if (NativeShell.menuOpen.value) {
+                if (what != "rescan") menuTap(nav, what, context)
+                else { NativeShell.menuOpen.value = false; client()?.let { MenuRescanRun.start(context, it, scope) } }
+            }
+        })
 }
 
 /**
@@ -254,7 +260,7 @@ private fun MenuHead() {
 /**
  * The list, as the web app's menu (public/index.html), in the owner's order (bug-list item 39): the services, Smart Picks,
  * Bookmarks, Tags (owner, 2 Dec), Listening History, Pitchfork, the playlists; then what shows only when needed (Labels while on, Merged albums once an
- * album is), Apps and Radio; Settings (the rescan is Settings → LMS server's, item 160). Home, Random albums and Favourites are Home's and the bottom bar's; Import
+ * album is), Apps and Radio; under the line Rescan library (item 162: Lyrion's everyday scan, then Mallard's library) and Settings. Home, Random albums and Favourites are Home's and the bottom bar's; Import
  * a playlist is at the Playlists screen's top right; the Shelf is the bottom bar's (item 37).
  */
 @Composable
@@ -275,6 +281,7 @@ private fun MenuList(features: Features, qobuz: String?, tidal: String?, history
         MenuItem(Modifier.clip(ITEM).clickable { onItem("apps") }, R.drawable.mn_apps, "Apps")
         if (MenuKept.radio.value) MenuItem(Modifier.clip(ITEM).clickable { onItem("radio") }, R.drawable.np_device, "Radio")   // while Lyrion lists radio
         MenuSep()
+        MenuItem(Modifier.parity("menu.rescan", Contract.label("menu.rescan")).clip(ITEM).clickable { onItem("rescan") }, R.drawable.mn_rescan, Contract.label("menu.rescan"))
         MenuItem(Modifier.parity("menu.settings", Contract.label("menu.settings")).clip(ITEM).clickable { onItem("settings") }, R.drawable.mn_settings, Contract.label("menu.settings"))
     }
 }
