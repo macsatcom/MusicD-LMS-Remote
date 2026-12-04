@@ -9,10 +9,11 @@ import org.json.JSONObject
  * (public/sharecard.js) and this file are TWO COPIES OF ONE LAYOUT — change one, change both (CLAUDE.md, Mallard).
  */
 
-/** What the card shows: the release (raw), the review and whose words they are, Pitchfork's score and flag. */
-data class CardFields(val releaseRaw: String, val reviewText: String, val reviewSource: String, val score: Double?, val bestNew: Boolean) {
+/** What the card shows: the release (raw), the review and whose words they are, Pitchfork's score and flag, the genres. */
+data class CardFields(val releaseRaw: String, val reviewText: String, val reviewSource: String, val score: Double?, val bestNew: Boolean,
+                      val genres: List<String> = emptyList()) {
     /** What decides whether the card must be drawn again once the full answer comes. */
-    val signature: String get() = listOf(releaseRaw, reviewText, reviewSource, score?.let(::num).orEmpty(), bestNew.toString()).joinToString("|")
+    val signature: String get() = listOf(releaseRaw, reviewText, reviewSource, score?.let(::num).orEmpty(), bestNew.toString(), genres.joinToString("/")).joinToString("|")
 
     companion object {
         val NONE = CardFields("", "", "", null, false)
@@ -28,7 +29,12 @@ data class CardFields(val releaseRaw: String, val reviewText: String, val review
             val review = a?.takeIf { reviewOn }?.let { text(it, "description") }?.let(ShareCard::trimReview).orEmpty()
             // This server names it descriptionSource; Mandarin's, description_source.
             val source = if (review.isNotEmpty()) a?.let { text(it, "descriptionSource") ?: text(it, "description_source") }.orEmpty() else ""
-            return CardFields(release, review, source, score, a?.optBoolean("isBestNewMusic") ?: false)
+            // The genres only while Appearance puts them on the card (`card.genres`, off unless switched on; item 199), four at most.
+            val genresOn = j.optJSONObject("card")?.optBoolean("genres", false) ?: false
+            val list = j.optJSONArray("genres")
+            val genres = if (!genresOn || list == null) emptyList()
+                else (0 until list.length()).mapNotNull { i -> list.opt(i)?.takeIf { it != JSONObject.NULL }?.toString()?.ifEmpty { null } }.take(4)
+            return CardFields(release, review, source, score, a?.optBoolean("isBestNewMusic") ?: false, genres)
         }
     }
 }
@@ -93,6 +99,15 @@ object CardLayout {
     const val META_H = META_SIZE + 4
     const val META_GAP = 24
     const val BLOCK_GAP = 18
+    /** THE GENRE LINE (owner, 4 Dec, item 199; sharecard-layout.js, the same): the main genre and up to three more, one line
+     *  centred under everything, never past the review's margins; the card grows at its foot for it, as far above the line
+     *  as below, and nothing else moves — not even the duck tile. */
+    const val GENRE_MAX = 4
+    const val GENRE_SIZE = 28
+    const val GENRE_H = GENRE_SIZE + 4
+    const val GENRE_GAP = PANE_PAD
+    const val GENRE_WEIGHT = 600
+    const val GENRE_SEP = "  ·  "
     private val TITLE_SIZES = listOf(56, 48, 42, 36, 31, 27)
     private val ARTIST_SIZES = listOf(37, 32, 28, 24, 21)
     /** The words as the album page sets them (item 123): the title in the serif (a "weight" of [SERIF]), the artist in Manrope 600, brass. */
@@ -108,9 +123,13 @@ object CardLayout {
 
     /** Everything measured, and where it goes: the card's height, the pane's, where its block, the cover and the words start. */
     data class Layout(val metaText: String?, val title: Fit, val artist: Fit, val desc: Fit?, val srcText: String, val headerTextH: Int, val headerH: Int,
-                      val contentH: Int, val cardH: Int) {
+                      val contentH: Int, val baseH: Int, val genreText: String? = null) {
+        /** Where the genre line's top is; none without one. */
+        val genreY: Int? get() = genreText?.let { contentY + contentH + GENRE_GAP }
+        /** The card's height: [baseH], everything but the genre line placed in it, and the line under it. */
+        val cardH: Int get() = genreY?.let { it + GENRE_H + GENRE_GAP + INSET } ?: baseH
         val paneH: Int get() = cardH - INSET * 2
-        val contentY: Int get() = INSET + maxOf(PANE_PAD, Math.round((paneH - contentH) / 2.0).toInt())
+        val contentY: Int get() = INSET + maxOf(PANE_PAD, Math.round((baseH - INSET * 2 - contentH) / 2.0).toInt())
         val artY: Int get() = contentY + Math.round((headerH - ART) / 2.0).toInt()
         val textY: Int get() = contentY + Math.round((headerH - headerTextH) / 2.0).toInt()
         /** Where the hairline is, over the review. */
@@ -190,8 +209,20 @@ object CardLayout {
         return Fit(lines, size, Math.round(size * lhRatio).toInt())
     }
 
-    /** The card measured: [measure] a width at a weight and a size; the review dropped below two lines' room. */
-    fun measure(measure: (String, Int, Int) -> Float, title: String, artist: String, releaseRaw: String, review: String, reviewSource: String): Layout {
+    /** The genre line: [genres] (main first) joined, the last dropped until it fits inside the margins; a main genre too wide alone cut with "…". */
+    fun genreLine(measure: (String, Int, Int) -> Float, genres: List<String>): String? {
+        val list = genres.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(GENRE_MAX)
+        val w = { t: String -> measure(t, GENRE_WEIGHT, GENRE_SIZE) }
+        for (n in list.size downTo 2) list.take(n).joinToString(GENRE_SEP).let { if (w(it) <= CONTENT_W) return it }
+        var t = list.firstOrNull() ?: return null
+        if (w(t) <= CONTENT_W) return t
+        while (t.isNotEmpty() && w("$t…") > CONTENT_W) t = t.dropLast(1)
+        return t.trimEnd() + "…"
+    }
+
+    /** The card measured: [measure] a width at a weight and a size; the review dropped below two lines' room; the genre line when there are [genres]. */
+    fun measure(measure: (String, Int, Int) -> Float, title: String, artist: String, releaseRaw: String, review: String, reviewSource: String,
+                genres: List<String> = emptyList()): Layout {
         val metaText = releaseDate(releaseRaw)?.let { "Released $it" }
         val t = fit(measure, title, TEXT_W, 4, TITLE_WEIGHT, TITLE_SIZES, 68.0 / 56, phrased = true)
         val a = fit(measure, "by $artist", TEXT_W, 4, ARTIST_WEIGHT, ARTIST_SIZES, 48.0 / 37)
@@ -204,8 +235,8 @@ object CardLayout {
         val desc = if (review.isNotEmpty() && maxDesc >= 2) fit(measure, review, CONTENT_W, maxDesc, 400, listOf(DESC_SIZE), DESC_LH.toDouble() / DESC_SIZE) else null
         val descH = if (desc != null) RULE_GAP + 1 + RULE_GAP + desc.lines.size * desc.lh + srcH else 0
         val contentH = headerH + descH
-        val cardH = maxOf(MIN_CARD_H, minOf(MAX_CARD_H, contentH + PANE_PAD * 2 + INSET * 2))
-        return Layout(metaText, t, a, desc, if (desc != null) src else "", headerTextH, headerH, contentH, cardH)
+        val baseH = maxOf(MIN_CARD_H, minOf(MAX_CARD_H, contentH + PANE_PAD * 2 + INSET * 2))
+        return Layout(metaText, t, a, desc, if (desc != null) src else "", headerTextH, headerH, contentH, baseH, genreLine(measure, genres))
     }
 }
 

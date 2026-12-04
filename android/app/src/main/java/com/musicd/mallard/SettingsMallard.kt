@@ -182,8 +182,9 @@ private fun AppearancePane(client: () -> ServerClient?, onBack: () -> Unit, info
     val scope = rememberCoroutineScope()
     var prefs by remember { mutableStateOf(pagePrefs(context)) }
     var review by remember { mutableStateOf(true) }
+    var genres by remember { mutableStateOf(false) }
     var known by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { review = it.optBoolean("review", true); known = true } }
+    LaunchedEffect(Unit) { readSetting(client, "share-card")?.let { review = it.optBoolean("review", true); genres = it.optBoolean("genres", false); known = true } }
     SettingsFrame {
         PaneHead("Appearance", onBack)
         for ((i, key) in listOf("text", "title", "menu", "layout", "tile", "under").withIndex()) {
@@ -210,6 +211,12 @@ private fun AppearancePane(client: () -> ServerClient?, onBack: () -> Unit, info
                 Toggle(review, Modifier.clickable { val was = review; review = !review; saveSetting(scope, context, client, "share-card", JSONObject().put("review", review), SetupSettings.shareReviewSaid(review), undo = { review = was }) }, known)
             }
             SetupNote("On by default. Both apps draw the same card.", Modifier)
+        }
+        Block {   // the share card's genre line (item 199; the page's share-card-prefs.js)
+            SetupRow("Genres on the share card", Modifier, Modifier.clickable { info("The album's genres on a line along the foot of the share card, centred: its main genre first, then up to three more, as many as fit across the card. The card grows at the bottom to hold the line; nothing else on it moves.") }) {
+                Toggle(genres, Modifier.clickable { val was = genres; genres = !genres; saveSetting(scope, context, client, "share-card", JSONObject().put("genres", genres), SetupSettings.shareGenresSaid(genres), undo = { genres = was }) }, known)
+            }
+            SetupNote("Off by default.", Modifier)
         }
     }
 }

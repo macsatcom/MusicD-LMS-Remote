@@ -3,12 +3,14 @@ package Plugins::MallardHelper::ApiExtras;
 # AN ALBUM PAGE'S ABOUT, SERVED BY LYRION (bug-list item 70, Step 5): GET /mallard/api/album/extras?title=&artist= — a
 # port of the server's route: the year the library holds for it, the review from the Music & Artist Information plugin
 # (by its album id first, then its names; fifteen seconds; kept thirty days, a day when there is none), Pitchfork's score,
-# Best New Music flag and link (Pitchfork.pm: never its text), whether the share card carries the review, and its record
+# Best New Music flag and link (Pitchfork.pm: never its text), what the share card carries (its review, its genre line;
+# `genres`, the album's first four), and its record
 # label as the Labels screen groups it (ApiLabels.pm).
 
 use strict;
 use utf8;
 use Time::HiRes ();
+use Plugins::MallardHelper::AlbumGenres;
 use Plugins::MallardHelper::ApiStreamingAlbum;
 use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::ArtistInfo;
@@ -91,7 +93,8 @@ sub _route {
 				score => ($pf ? $pf->{score} : undef), isBestNewMusic => ($pf ? $pf->{isBestNewMusic} : \0) } : undef;
 			my $svc = $got{service};
 			$year //= 0 + $svc->{year} if $svc && $svc->{year};
-			$done->(200, { year => $year, release_date => ($rec && $rec->{released}) || ($svc && $svc->{released}) || undef, album => $album, artist => undef, card => { review => Plugins::MallardHelper::ApiSettings::_review() } });
+			$done->(200, { year => $year, release_date => ($rec && $rec->{released}) || ($svc && $svc->{released}) || undef, album => $album, artist => undef,
+				genres => [ grep { defined } (@{ $rec ? Plugins::MallardHelper::AlbumGenres::genresOf($rec) : [] })[0 .. 3] ], card => Plugins::MallardHelper::ApiSettings::card() });   # genres: the card's line (item 199)
 		};
 		Plugins::MallardHelper::Pitchfork::lookup($title, $artist, sub { $got{pf} = shift; $both->() });
 		_deadline(8, sub { Plugins::MallardHelper::ApiStreamingAlbum::byNames($title, $artist, shift) }, sub { $got{service} = shift; $both->() }) if $streamed;

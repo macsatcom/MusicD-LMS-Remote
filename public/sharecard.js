@@ -118,8 +118,8 @@ const ShareCard = (() => {
   }
 
   /**
-   * The card as a PNG blob. data: { title, artist, releaseRaw, review, reviewSource, score, bestNewMusic, coverUrl,
-   * logoUrl }.
+   * The card as a PNG blob. data: { title, artist, releaseRaw, review, reviewSource, score, bestNewMusic, genres, coverUrl,
+   * logoUrl } (genres only when the card carries them).
    */
   async function render(data) {
     const [cover, logo] = await Promise.all([loadImage(data.coverUrl).catch(() => null), loadImage(data.logoUrl).catch(() => null)]);
@@ -195,8 +195,15 @@ const ShareCard = (() => {
         ctx.fillText(l.srcText, L.ART_X, dy + L.SRC_GAP);
       }
     }
+    // The genres (item 199), centred on the card under everything else.
+    if (l.genreText) {
+      ctx.fillStyle = "#c2cad3";
+      ctx.font = font(L.GENRE_WEIGHT, L.GENRE_SIZE);
+      centred(ctx, l.genreText, L.CARD_W / 2, l.genreY);
+    }
     if (data.score != null && isFinite(data.score)) drawScore(ctx, data.score, !!data.bestNewMusic, l.artY);
-    if (logo) drawLogo(ctx, logo, L.INSET + L.PANE_W - LOGO_PAD - LOGO_D, L.INSET + l.paneH - LOGO_PAD - LOGO_D, LOGO_D);
+    // the duck where it is without the genre line: the line only adds to the foot
+    if (logo) drawLogo(ctx, logo, L.INSET + L.PANE_W - LOGO_PAD - LOGO_D, l.baseH - L.INSET - LOGO_PAD - LOGO_D, LOGO_D);
 
     return new Promise((resolve, reject) => {
       canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("toBlob failed"))), "image/png");

@@ -1563,6 +1563,20 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+199. **Genres on the share card** (owner, 4 Dec: "optional and added to the appearance settings under review on the
+     share card … A max of 4 genres … Main genre first, followed by a max of three sub genres … centred to the centre line
+     … must not extend past the left edge … keep that same distance from the edge on the left to the right … the bottom
+     of the share card extends down to accommodate the genre line. Spacing above and below will be equal … The current
+     items on the share card do not move"). A second switch beside the review's, off by default: /api/settings/share-card
+     {review, genres} (lib/sharecardprefs.js = ApiSettings.pm), and /api/album/extras sends the album's first four genres
+     (`genres`, main first — lib/albumgenres.js genresOf = AlbumGenres.pm) with `card.genres`. Both layout copies
+     (sharecard-layout.js = core CardLayout) place everything in the card as it was (`baseH`), then the line: 28px Manrope
+     600, the genres joined with " · ", the last dropped until it fits the 1088 between the 56px margins (a main genre
+     too wide alone cut with "…"), centred, 56 under the lowest item and 56 above the new foot; the duck tile stays where
+     it was. lib/sharecard.test.js and ShareCardTest.kt run the same cases. Web: share-card-prefs.js #share-card-genres;
+     Mallard: AppearancePane. On a real Lyrion 9.2 the card grew 600 → 676, the top unchanged pixel for pixel but for the
+     line, the widest line drawn from x 59 to 1139 centred on 600. *On dev (testing).*
+
 198. **The Queue's numbers in one column** (owner, 4 Dec, after item 196: "The play indicator is showing but pushes the
      track number to the left … Align all track numbers to the track being played. Move the track name details over
      slightly as room for double digits is needed. Keep spacing between album art, track number, playing indicator and

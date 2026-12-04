@@ -196,7 +196,7 @@ internal class ShareState(private val title: String, private val artist: String,
     }
 
     private suspend fun paint(painter: ShareCardPainter, f: CardFields, cover: Bitmap?, logo: Bitmap?) {
-        val bmp = painter.draw(title, artist, f.releaseRaw, f.reviewText, f.reviewSource, f.score, f.bestNew, cover, logo)
+        val bmp = painter.draw(title, artist, f.releaseRaw, f.reviewText, f.reviewSource, f.score, f.bestNew, f.genres, cover, logo)
         val bytes = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         withContext(Dispatchers.Main) { png = bytes; card = bmp }
     }

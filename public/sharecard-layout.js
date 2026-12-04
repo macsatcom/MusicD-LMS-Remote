@@ -16,6 +16,7 @@
  *   | ------------------------------------------------------ |
  *   | The review, across the whole card, under a hairline…   |
  *   | AllMusic                                         [duck] |
+ *   |          Alternative & Indie · Shoegaze · Dream Pop    |   the genres, when Appearance says so (item 199)
  *   +--------------------------------------------------------+
  *
  * 1200 wide; the height is a RESULT of the words (600 to 2100): everything is wrapped first, then the canvas is sized.
@@ -54,6 +55,15 @@ const ShareCardLayout = (() => {
   const SERIF = 1;
   const TITLE_WEIGHT = SERIF;
   const ARTIST_WEIGHT = 600;
+  // THE GENRE LINE (owner, 4 Dec, item 199): the album's main genre and up to three more, one line centred on the card
+  // under everything, never past the margins the review keeps (56 each side); the card GROWS AT ITS FOOT for it, as far
+  // above the line as below, and nothing else moves — not even the duck tile.
+  const GENRE_MAX = 4;
+  const GENRE_SIZE = 28;
+  const GENRE_H = GENRE_SIZE + 4;
+  const GENRE_GAP = PANE_PAD;
+  const GENRE_WEIGHT = 600;
+  const GENRE_SEP = "  ·  ";
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   /** A release as the card writes it: "20 Nov 2006", "Nov 2006", "2006", or as it came. */
@@ -136,6 +146,28 @@ const ShareCardLayout = (() => {
   }
 
   /**
+   * The genre line: [genres] (main first) joined, the last dropped until it fits the card's width inside its margins;
+   * a main genre too wide alone is cut with "…". Null with none.
+   */
+  function genreLine(measureText, genres) {
+    const list = [];
+    for (const g of Array.isArray(genres) ? genres : []) {
+      const t = g == null ? "" : String(g).trim();
+      if (t && !list.includes(t) && list.length < GENRE_MAX) list.push(t);
+    }
+    const w = (t) => measureText(t, GENRE_WEIGHT, GENRE_SIZE);
+    for (let n = list.length; n > 1; n--) {
+      const t = list.slice(0, n).join(GENRE_SEP);
+      if (w(t) <= CONTENT_W) return t;
+    }
+    if (!list.length) return null;
+    let t = list[0];
+    if (w(t) <= CONTENT_W) return t;
+    while (t.length && w(t + "…") > CONTENT_W) t = t.slice(0, -1);
+    return t.replace(/\s+$/, "") + "…";
+  }
+
+  /**
    * The card measured. measureText(text, weight, size) is a width. The review is dropped below two lines' room: one
    * orphaned line that stops mid-sentence reads as a fault, not a summary.
    */
@@ -153,11 +185,16 @@ const ShareCardLayout = (() => {
     const desc = data.review && maxDesc >= 2 ? fit(measureText, String(data.review), CONTENT_W, maxDesc, 400, [DESC_SIZE], DESC_LH / DESC_SIZE) : null;
     const descH = desc ? RULE_GAP + 1 + RULE_GAP + desc.lines.length * desc.lh + srcH : 0;
     const contentH = headerH + descH;
-    const cardH = Math.max(MIN_CARD_H, Math.min(MAX_CARD_H, contentH + PANE_PAD * 2 + INSET * 2));
+    // baseH: the card without its genre line, which everything but the line is placed in
+    const baseH = Math.max(MIN_CARD_H, Math.min(MAX_CARD_H, contentH + PANE_PAD * 2 + INSET * 2));
+    const contentY = INSET + Math.max(PANE_PAD, Math.round((baseH - INSET * 2 - contentH) / 2));
+    const genreText = genreLine(measureText, data.genres);
+    const genreY = genreText ? contentY + contentH + GENRE_GAP : null;
+    const cardH = genreText ? genreY + GENRE_H + GENRE_GAP + INSET : baseH;
     const paneH = cardH - INSET * 2;
-    const contentY = INSET + Math.max(PANE_PAD, Math.round((paneH - contentH) / 2));
     return {
-      metaText, title, artist, desc, srcText: desc ? src : "", headerTextH, headerH, contentH, cardH, paneH, contentY,
+      metaText, title, artist, desc, srcText: desc ? src : "", headerTextH, headerH, contentH, baseH, cardH, paneH, contentY,
+      genreText, genreY,
       // The cover and the words are each centred against the taller of the two.
       artY: contentY + Math.round((headerH - ART) / 2),
       textY: contentY + Math.round((headerH - headerTextH) / 2),
@@ -183,9 +220,10 @@ const ShareCardLayout = (() => {
   }
 
   return {
-    measure, fit, wrap, phrases, wrapTitle, releaseDate, trimReview, fileName,
+    measure, fit, wrap, phrases, wrapTitle, genreLine, releaseDate, trimReview, fileName,
     CARD_W, MIN_CARD_H, MAX_CARD_H, INSET, PANE_W, PANE_PAD, ART, ART_X, TEXT_X, TEXT_W, CONTENT_W,
     META_SIZE, META_H, META_GAP, BLOCK_GAP, RULE_GAP, SRC_SIZE, SRC_GAP, SERIF, TITLE_WEIGHT, ARTIST_WEIGHT,
+    GENRE_MAX, GENRE_SIZE, GENRE_H, GENRE_GAP, GENRE_WEIGHT, GENRE_SEP,
   };
 })();
 

@@ -53,7 +53,7 @@
 
   /** What the card shows, from an /api/album/extras answer (or none). The twin of CardFields.parse in Mallard. */
   function cardFields(j) {
-    const f = { releaseRaw: "", review: "", reviewSource: "", score: null, bestNewMusic: false };
+    const f = { releaseRaw: "", review: "", reviewSource: "", score: null, bestNewMusic: false, genres: [] };
     const a = j && j.album;
     if (j && j.release_date) f.releaseRaw = String(j.release_date);   // the day it came out (item 85), else its year
     else if (j && j.year != null) f.releaseRaw = String(j.year);
@@ -65,7 +65,9 @@
       f.review = L.trimReview(a.description);
       f.reviewSource = String(a.descriptionSource || a.description_source || "");
     }
-    f.signature = [f.releaseRaw, f.review, f.reviewSource, f.score, f.bestNewMusic].join("|");
+    // The genres only while Appearance puts them on the card (j.card.genres, off unless switched on; item 199).
+    if (j && j.card && j.card.genres === true && Array.isArray(j.genres)) f.genres = j.genres.map(String).filter(Boolean).slice(0, 4);
+    f.signature = [f.releaseRaw, f.review, f.reviewSource, f.score, f.bestNewMusic, f.genres.join("/")].join("|");
     return f;
   }
 

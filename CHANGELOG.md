@@ -8,6 +8,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Added - Genres on the share card, in both apps (Mallard plugin 1.6.55): Settings → Appearance → Genres on the share
+  card, off by default. The album's main genre and up to three more, on one centred line along the foot of the card, as
+  many as fit inside its margins. The card grows at the bottom for the line; nothing else on it moves.
 - Fixed - The Queue's track numbers stand in one column in both apps (Mallard plugin 1.6.54): the playing track's number
   no longer moves left to make room for its disc. Every row keeps room for a two-figure number and the disc, so the
   track names sit a little further over, the same distance from the disc on every row.

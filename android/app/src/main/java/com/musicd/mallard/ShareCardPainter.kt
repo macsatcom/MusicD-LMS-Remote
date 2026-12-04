@@ -26,7 +26,8 @@ import kotlin.math.roundToInt
  * The share card drawn, as public/sharecard.js draws it (its layout measured by core's [CardLayout]): the
  * cover again, softened (drawn 24 wide and scaled back up) and darkened, as the ground; the glass pane on it; the sharp
  * cover with its hairline; the release, the title and the artist beside it; the review under a hairline with whose
- * words they are; Pitchfork's score (and Best New Music) on the cover's corner; the duck tile in the pane's corner.
+ * words they are; Pitchfork's score (and Best New Music) on the cover's corner; the duck tile in the pane's corner; the
+ * genre line under it all, when the card carries one (item 199).
  * Manrope, as the page's canvas draws in, and the title in Young Serif (item 123); a word's top where the canvas's "top" baseline puts it (the em box's top).
  */
 internal class ShareCardPainter(context: Context) {
@@ -50,8 +51,8 @@ internal class ShareCardPainter(context: Context) {
 
     /** The card for [title] by [artist]: the release, the review and whose words, the score; [cover] and [logo] where there are. */
     fun draw(title: String, artist: String, releaseRaw: String, review: String, reviewSource: String, score: Double?, bestNew: Boolean,
-             cover: Bitmap?, logo: Bitmap?): Bitmap {
-        val l = CardLayout.measure({ t, w, s -> width(t, w, s) }, title, artist, releaseRaw, review, reviewSource)
+             genres: List<String>, cover: Bitmap?, logo: Bitmap?): Bitmap {
+        val l = CardLayout.measure({ t, w, s -> width(t, w, s) }, title, artist, releaseRaw, review, reviewSource, genres)
         val h = l.cardH
         val bmp = Bitmap.createBitmap(CARD_W, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -100,6 +101,8 @@ internal class ShareCardPainter(context: Context) {
             dy += d.lines.size * d.lh
             if (l.srcText.isNotEmpty()) c.words(l.srcText, ART_X.toFloat(), dy + CardLayout.SRC_GAP, paint(400, CardLayout.SRC_SIZE, 0xFFC2CAD3.toInt()))
         }
+        // The genres (item 199), centred on the card under everything else.
+        l.genreText?.let { g -> c.words(g, CARD_W / 2f, (l.genreY ?: 0).toFloat(), paint(CardLayout.GENRE_WEIGHT, CardLayout.GENRE_SIZE, 0xFFC2CAD3.toInt()), center = true) }
         // Pitchfork's score on the cover's top-right corner, on its own opaque ground; Best New Music under it.
         if (score != null && score.isFinite()) {
             val scoreText = if (score % 1.0 == 0.0) score.toLong().toString() else score.toString()
@@ -120,11 +123,12 @@ internal class ShareCardPainter(context: Context) {
                 c.words("BEST NEW MUSIC", bx + bw / 2, by + Math.round((CardLayout.BNM_H - CardLayout.BNM_SIZE) / 2.0) - 1, bp, center = true)
             }
         }
-        // The duck tile, inside the pane's bottom-right corner, a soft shadow under it.
+        // The duck tile, inside the pane's bottom-right corner, a soft shadow under it — where it is without the genre
+        // line: the line only adds to the foot.
         if (logo != null) {
             val d = CardLayout.LOGO_D.toFloat()
             val x = pane.right - CardLayout.LOGO_PAD - d
-            val ty = pane.bottom - CardLayout.LOGO_PAD - d
+            val ty = l.baseH - INSET - CardLayout.LOGO_PAD - d
             val tile = RectF(x, ty, x + d, ty + d)
             c.drawRoundRect(tile, d * 0.2f, d * 0.2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF17181B.toInt(); setShadowLayer(7f, 0f, 4f, 0x73000000) })
             c.drawBitmap(logo, null, tile, fill)

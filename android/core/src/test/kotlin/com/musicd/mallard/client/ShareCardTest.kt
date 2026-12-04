@@ -101,7 +101,7 @@ class ShareCardTest {
         assertEquals("Wikipedia", f.reviewSource)
         assertEquals(8.0, f.score!!, 0.0)
         assertTrue(f.bestNew)
-        assertEquals("2006|Good. Very good.|Wikipedia|8|true", f.signature)
+        assertEquals("2006|Good. Very good.|Wikipedia|8|true|", f.signature)
         val off = CardFields.parse(JSONObject(j.toString()).put("card", JSONObject().put("review", false)))
         assertEquals("switched off in Settings: no review and no one's words", listOf("", ""), listOf(off.reviewText, off.reviewSource))
         assertEquals("the rest of the card stays", "2006||8|true", listOf(off.releaseRaw, off.reviewText, off.score!!.toInt(), off.bestNew).joinToString("|"))
@@ -117,6 +117,45 @@ class ShareCardTest {
         val f = CardFields.parse(JSONObject("""{"year":1997,"album":{"description":"Fine.","descriptionSource":"AllMusic","score":null}}"""))
         assertEquals("AllMusic", f.reviewSource)
         assertNull("a null score is no score", f.score)
-        assertEquals("1997|Fine.|AllMusic||false", f.signature)
+        assertEquals("1997|Fine.|AllMusic||false|", f.signature)
+    }
+
+    @Test fun `the genre line, up to four, centred under everything inside the margins, the card grown at its foot (item 199)`() {
+        val without = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", "", "")
+        val l = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", "", "", listOf("Alternative & Indie", "Shoegaze", "Dream Pop", "Noise Pop", "Rock"))
+        assertEquals("four genres, main first", "Alternative & Indie  ·  Shoegaze  ·  Dream Pop  ·  Noise Pop", l.genreText)
+        assertEquals("the line 56 under the cover", 68 + 464 + 56, l.genreY)
+        assertEquals("the card 56 under the line", 676, l.cardH)
+        assertEquals(676, l.paneH)
+        assertEquals("nothing else moves", listOf(600, without.artY, without.textY, without.contentY, without.headerH, without.headerTextH, without.contentH),
+            listOf(l.baseH, l.artY, l.textY, l.contentY, l.headerH, l.headerTextH, l.contentH))
+        assertNull("no genres, no line", without.genreText)
+        assertNull(without.genreY)
+        assertEquals("the card as it was", listOf(600, 600), listOf(without.cardH, without.baseH))
+        assertEquals("an empty list the same", 600, CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", "", "", listOf("", "  ")).cardH)
+        val wide = CardLayout.genreLine(font, listOf("Alternative & Indie", "Experimental Electronic Music", "Contemporary Classical Crossover", "Noise Pop"))
+        assertEquals("the last dropped until the line fits the margins", "Alternative & Indie  ·  Experimental Electronic Music", wide)
+        assertTrue(font(wide!!, 600, 28) <= CardLayout.CONTENT_W)
+        assertEquals(1088, CardLayout.CONTENT_W)
+        assertEquals("a main genre too wide alone is cut with …", "x".repeat(76) + "…", CardLayout.genreLine(font, listOf("x".repeat(100), "Rock")))
+        assertEquals("each once, trimmed", "Rock  ·  Pop", CardLayout.genreLine(font, listOf(" Rock ", "Rock", "Pop")))
+        val review = "Alpha beta gamma delta. ".repeat(20).trim()
+        val r0 = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", review, "AllMusic")
+        val r1 = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", review, "AllMusic", listOf("Rock"))
+        assertEquals("under a review: the line where the card ended", r0.cardH, r1.genreY)
+        assertEquals("the card 88 taller", r0.cardH + 32 + 56, r1.cardH)
+        assertEquals("the review where it was", listOf(r0.ruleY, r0.contentY, r0.cardH), listOf(r1.ruleY, r1.contentY, r1.baseH))
+    }
+
+    @Test fun `the card carries the genres only while that switch is on, four at most (item 199)`() {
+        val j = JSONObject("""{"year":1991,"genres":["Alternative & Indie","Shoegaze","Dream Pop","Noise Pop","Rock"]}""")
+        assertEquals("no card: off", emptyList<String>(), CardFields.parse(j).genres)
+        assertEquals(emptyList<String>(), CardFields.parse(JSONObject(j.toString()).put("card", JSONObject().put("genres", false))).genres)
+        assertEquals("an older answer's card, without the switch: off", emptyList<String>(), CardFields.parse(JSONObject(j.toString()).put("card", JSONObject().put("review", true))).genres)
+        val on = CardFields.parse(JSONObject(j.toString()).put("card", JSONObject().put("genres", true)))
+        assertEquals(listOf("Alternative & Indie", "Shoegaze", "Dream Pop", "Noise Pop"), on.genres)
+        assertEquals("1991||||false|Alternative & Indie/Shoegaze/Dream Pop/Noise Pop", on.signature)
+        assertEquals(emptyList<String>(), CardFields.NONE.genres)
+        assertEquals("the switch's words", "The share card carries the genres", SetupSettings.shareGenresSaid(true))
     }
 }
