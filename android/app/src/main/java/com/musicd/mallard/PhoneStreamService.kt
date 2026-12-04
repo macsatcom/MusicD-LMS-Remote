@@ -63,7 +63,7 @@ class PhoneStreamService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {   // Lyrion's player paused too, or Lyrion resumes it at its next hello (item 60)
-            relayFor?.let { id -> Thread { runCatching { Store.client(this)?.control(id, "pause") } }.start() }
+            relayFor?.let { id -> Thread { runCatching { Store.client(this)?.lyrionControl(id, "pause") } }.start() }
             stopSelf(); return START_NOT_STICKY
         }
         val own = intent?.action
@@ -114,7 +114,7 @@ class PhoneStreamService : Service() {
         val items = PhoneShuffle.order(picked, kind)
         val p = ensurePlayer()
         val wasLocal = LocalNow.on && !LocalNow.away   // the phone's own list away is replaced, never added to
-        PhoneZone.id?.let { lms -> Store.client(this)?.let { c -> Thread { runCatching { c.control(lms, "pause") } }.start() } }
+        PhoneZone.id?.let { lms -> Store.client(this)?.let { c -> Thread { runCatching { c.lyrionControl(lms, "pause") } }.start() } }   // Lyrion's, not the phone's (item 173)
         val sources = items.map { localSources.createMediaSource(it) }
         when {
             kind == "queue" && wasLocal -> p.addMediaSources(sources)

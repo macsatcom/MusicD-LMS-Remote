@@ -124,11 +124,12 @@ class OwnQueueTest {
             c.playAlbum(2, "me", "play_now")                     // the phone left it: Lyrion's
             c.post("/api/qobuz/play", JSONObject().put("offset", 1))   // never the phone's
             c.control("me", "next"); c.control("room", "next")
+            c.lyrionControl("me", "pause")                         // Lyrion's player paused, never the phone's own music (item 173)
             c.seek("me", 12.0); c.zoneSettings("me", loop = "loop_one"); c.playFromHere("me", 3); c.queueRemove("me", listOf(4))
             assertEquals("Song 1", c.zoneState("me").zone!!.nowPlaying!!.title)
             assertEquals(1, c.queue("me").items.size)
         } finally { ThisPhone.own = null }
         assertEquals(listOf("play /api/play", "next", "seek 12.0", "mode null 1", "from 3", "remove [4]"), asked)
-        assertEquals(listOf("/api/play", "/api/qobuz/play", "/api/control"), sent)
+        assertEquals(listOf("/api/play", "/api/qobuz/play", "/api/control", "/api/control"), sent)
     }
 }

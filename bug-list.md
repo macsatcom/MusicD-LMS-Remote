@@ -1570,6 +1570,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     The tap now opens Now playing on This phone, answered from the phone's own player in the server's shapes (LocalPlay,
     as OwnList answers the list away): the track, cover, place, queue, play/pause, next, seek, shuffle and repeat. Its
     album name opens the phone's album page in Now playing's place.
+    Then (owner, t763): Play Now loaded the album but didn't play. Starting the phone's music pauses Lyrion's player for
+    this phone, and that pause now went through the phone's own player first, pausing what had just started. It goes to
+    Lyrion alone (ServerClient.lyrionControl; OwnQueueTest).
 
 172. **Download library albums to the phone** (owner, 3 Dec: "download music from the server. Local files only. Never
     streaming services. Option to download on opus 256kbps at 24bit 48khz. And as the are in original format. Each local

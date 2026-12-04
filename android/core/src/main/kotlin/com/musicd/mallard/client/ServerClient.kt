@@ -63,6 +63,14 @@ class ServerClient(
         post("/api/control", JSONObject().put("zone_or_output_id", zoneId).put("command", command))
     }
 
+    /**
+     * Lyrion's own player [zoneId] told [command], never the phone's own player: the phone starting its own music pauses
+     * Lyrion's player for this phone, and through [control] that pause reached the music just started (item 173).
+     */
+    fun lyrionControl(zoneId: String, command: String) {
+        post("/api/control", JSONObject().put("zone_or_output_id", zoneId).put("command", command))
+    }
+
     fun seek(zoneId: String, seconds: Double) {
         if (ThisPhone.own?.seek(zoneId, seconds.coerceAtLeast(0.0)) == true) { PlaybackChange.after("/api/seek"); return }
         post("/api/seek", JSONObject().put("zone_or_output_id", zoneId).put("seconds", seconds.coerceAtLeast(0.0)))
