@@ -1573,6 +1573,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
     Then (owner, t763): Play Now loaded the album but didn't play. Starting the phone's music pauses Lyrion's player for
     this phone, and that pause now went through the phone's own player first, pausing what had just started. It goes to
     Lyrion alone (ServerClient.lyrionControl; OwnQueueTest).
+    Then (owner, t767): the mini player for the phone's music had no Play on, so there was no way back to a room but
+    closing Mallard. It has Play on now; choosing a room stops the phone's music and the bar is that room's again (this
+    phone can't play to a room, and the phone's music left playing would have nothing on screen to control it).
 
 172. **Download library albums to the phone** (owner, 3 Dec: "download music from the server. Local files only. Never
     streaming services. Option to download on opus 256kbps at 24bit 48khz. And as the are in original format. Each local

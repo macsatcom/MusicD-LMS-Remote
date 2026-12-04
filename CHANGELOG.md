@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Mallard app: while music on the phone plays, the mini player has Play on again; choosing a room stops the phone's music and goes back to that room.
 - Fixed - Mallard app: Play Now on an album on the phone (or a download) plays it at once, not just loads it.
 - Fixed - Mallard app: while music on the phone or a download plays, tapping the mini player opens Now playing, not the album again (each tap had added a page, so Back took many taps).
 - Added - Mallard app: download an album of your library to the phone, from its ⋯ → Download, as the original files or Opus 256 kbps (24-bit, 48 kHz), chosen in Settings → Downloads & Local; downloaded albums show on Home as Downloads and play with no server (plugin 1.6.36).
