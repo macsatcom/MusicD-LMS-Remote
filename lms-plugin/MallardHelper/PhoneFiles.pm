@@ -6,6 +6,7 @@ package Plugins::MallardHelper::PhoneFiles;
 # bit-perfectly"). lib/phonefiles.js + lib/phonestreams.js, done inside Lyrion — and AHEAD: the server made a track when
 # the phone asked for it; here every phone that has said how far it caches (and in which form) has that many tracks past
 # the playing one made READY, again each time Lyrion moves on (newsong), so the phone's fetch finds them there.
+# [opus] is the form: 0 the original, else the Opus bitrate (256, 128 or 96 — item 177; 1 is 256).
 #   ahead($client, $count, $opus, $cb)  the next [count] tracks of the queue, by id ({ id }), in Lyrion's play order
 #   serve($id, $opus, $send)            the track to the phone: [send]->(code, file path | undef, content type, why)
 #   stream($id, $opus, $client, $resp)  the same, sent AS IT IS MADE (the Opus as the encoder writes it, a streaming track
@@ -15,7 +16,7 @@ package Plugins::MallardHelper::PhoneFiles;
 # An id is a library track's own (a file Lyrion has) or "qobuz-<n>"/"tidal-<n>" for a streaming track SEEN in a phone's
 # queue (its stream asked of the service's own plugin as that phone's player would get it: `mallard stream`, Plugin.pm),
 # fetched here — the signed address never leaves Lyrion. Kept in <Lyrion's cache>/mallard-phone (src/ the streaming
-# originals, opus/ the Opus made), 2 GB at most, the least recently used going first.
+# originals, opus/ the Opus made: <id>.ogg at 256 kbps, <id>-128.ogg, <id>-96.ogg), 2 GB at most, the least recently used going first.
 
 use strict;
 use File::Spec::Functions qw(catdir catfile);
@@ -28,19 +29,22 @@ use constant MAX_BYTES => 2 * 1024 * 1024 * 1024;
 use constant KNOWN_MAX => 500;
 use constant WANT_FOR  => 6 * 3600;   # a phone's ask holds this long without being repeated
 use constant WAIT_MAKE => 180;        # a fetch waits this long for its track to be ready
+# THE OPUS FILES' FOLDER (item 184): "opus-f64" since they are made in 64-bit float (Opus.pm); the old "opus" folder's files,
+# made the SoX way, are let go at start, so every track is made again the new way when it is next asked for.
+use constant OPUS_DIR => 'opus-f64';
 
 my $log;
 my (%known, @knownOrder);   # stream id → { url, player }
 my %want;                   # player id → { count, opus, at, gen }
-my %ready;                  # "id:opus|orig" → [ waiting senders ] while being made
-my %grow;                   # "id:opus|orig" → { path, type, gen }: the file being written while it is made (readable as it grows)
+my %ready;                  # "id:<form>" (Opus::form) → [ waiting senders ] while being made
+my %grow;                   # "id:<form>" → { path, type, gen }: the file being written while it is made (readable as it grows)
 my $GEN = 0;                # each growing file's own number: an answer begun on one never goes on with another
 my $dir;
 
 sub init {
 	$log = shift;
 	my $base = preferences('server')->get('cachedir') || Slim::Utils::Prefs::dir();
-	if (defined $base && length $base) { $dir = catdir($base, 'mallard-phone'); mkdir $dir; mkdir catdir($dir, 'opus'); mkdir catdir($dir, 'src') }
+	if (defined $base && length $base) { $dir = catdir($base, 'mallard-phone'); mkdir $dir; mkdir catdir($dir, OPUS_DIR); mkdir catdir($dir, 'src'); _retire() }
 	# Whatever moves the window: a new track (newsong; open when Lyrion starts streaming one), a jump, and the queue's own
 	# changes (what comes next after the playing one is a different list then).
 	Slim::Control::Request::subscribe(\&_moved, [['playlist'], [qw(newsong open jump index move delete addtracks loadtracks inserttracks shuffle clear zap)]]);
@@ -57,6 +61,22 @@ sub streamOf {
 sub isStreamId { (shift // '') =~ /^(?:qobuz|tidal)-\d+$/ ? 1 : 0 }
 # Whether streaming track [id] was seen in a phone's queue (only those can be fetched).
 sub known { my $id = shift // ''; isStreamId($id) && $known{$id} ? 1 : 0 }
+# A streaming track's source as fetched here, of [type] (flc, mp3, mp4): its signal path reads it (ApiSignal.pm).
+sub srcFile { my ($id, $type) = @_; defined $dir ? catfile($dir, 'src', "$id.$type") : undef }
+# Track [id]'s Opus file at [kbps] (256 keeps the name it always had: a download asks for 256 too).
+sub opusFile {
+	my ($id, $kbps) = @_;
+	my $b = Plugins::MallardHelper::Opus::bitrate($kbps);
+	return catfile($dir, OPUS_DIR, $b == 256 ? "$id.ogg" : "$id-$b.ogg");
+}
+sub _retire {
+	my $old = catdir($dir, 'opus');
+	opendir(my $dh, $old) or return;
+	unlink map { catfile($old, $_) } grep { !/^\.\.?$/ } readdir $dh;
+	closedir $dh;
+	rmdir $old;
+}
+sub _key { my ($id, $opus) = @_; "$id:" . Plugins::MallardHelper::Opus::form($opus) }
 # Its Lyrion address, when seen (item 144: the phone's list handed to a room).
 sub knownUrl { my $id = shift // ''; isStreamId($id) && $known{$id} ? $known{$id}{url} : undef }
 # A row that is a library FILE: its id, else undef (lib/phonefiles.js own).
@@ -154,7 +174,7 @@ sub identify {
 	if (!defined $id) { my ($sid, $surl) = streamOf($url); if ($sid) { _seen($sid, $surl, $client->id); $id = $sid } }
 	return $cb->(undef) unless defined $id;
 	my $w = $want{ $client->id };
-	my $opus = $w ? $w->{opus} : 1;
+	my $opus = $w ? $w->{opus} : 256;
 	my $isReady = ready($id, $opus);
 	prepare($id, $opus, sub {}) if $w && !$isReady;   # the playing one too (the phone fetches it as it is made)
 	$cb->($id, $startMs, $isReady);
@@ -164,7 +184,7 @@ sub identify {
 sub ready {
 	my ($id, $opus) = @_;
 	return 0 unless defined $id && $dir;
-	return -s catfile($dir, 'opus', "$id.ogg") ? 1 : 0 if $opus;
+	return -s opusFile($id, $opus) ? 1 : 0 if $opus;
 	if ($id =~ /^\d+$/) { my $t = eval { Slim::Schema->find('Track', $id) }; my $p = $t && !$t->remote ? Slim::Utils::Misc::pathFromFileURL($t->url) : undef; return $p && -f $p ? 1 : 0 }
 	for my $type (qw(flc mp3 mp4)) { return 1 if -s catfile($dir, 'src', "$id.$type") }
 	return 0;
@@ -175,7 +195,7 @@ sub ahead {
 	my $n = int($count || 0); $n = 0 if $n < 0; $n = 50 if $n > 50;
 	return $cb->([]) unless $client && $n;
 	my $player = $client->id;
-	my $w = $want{$player} = { count => $n, opus => ($opus ? 1 : 0), at => time(), gen => (($want{$player} || {})->{gen} || 0) + 1 };
+	my $w = $want{$player} = { count => $n, opus => ($opus ? Plugins::MallardHelper::Opus::bitrate($opus) : 0), at => time(), gen => (($want{$player} || {})->{gen} || 0) + 1 };
 	_rows($client, $n + 1, sub {
 		my $rows = shift;
 		my $ids = idsAhead($rows, sub { _seen(@_, $player) });
@@ -278,7 +298,7 @@ sub _forget {
 	my $id = shift;
 	return unless isStreamId($id) && $dir;
 	unlink catfile($dir, 'src', "$id.$_") for qw(flc mp3 mp4);
-	unlink catfile($dir, 'opus', "$id.ogg");
+	unlink opusFile($id, $_) for 256, 128, 96;
 }
 
 # A line for the plugin's diagnostic log (while it is on), and Lyrion's log for what went wrong.
@@ -294,8 +314,8 @@ sub _note {
 # was wrong, and it is let go either way.
 sub prepare {
 	my ($id, $opus, $done, $again) = @_;
-	my $key = "$id:" . ($opus ? 'opus' : 'orig');
-	my $out = catfile($dir, 'opus', "$id.ogg");
+	my $key = _key($id, $opus);
+	my $out = opusFile($id, $opus);
 	if ($opus && -s $out) { utime(undef, undef, $out); return $done->($out, 'audio/ogg') }
 	if (my $waiting = $ready{$key}) { push @$waiting, $done; return }
 	my $waiting = $ready{$key} = [$done];
@@ -322,7 +342,7 @@ sub prepare {
 		return if $started++;
 		return $retry->("Lyrion can't make Opus of $type") unless Plugins::MallardHelper::Opus::canMake($type);
 		$grow{$key} = { path => "$out.part", type => 'audio/ogg', gen => ++$GEN };   # Opus.pm writes "<out>.part", renamed when whole
-		Plugins::MallardHelper::Opus::make($type, $path, $out, $made, $feed);
+		Plugins::MallardHelper::Opus::make($type, $path, $out, $made, $feed, $opus);
 	};
 	_original($id, sub {
 		my ($path, $type) = @_;
@@ -339,7 +359,7 @@ sub serve {
 	return $send->(400, undef, undef, 'track id required') unless defined $id && ($id =~ /^\d+$/ || isStreamId($id));
 	return $send->(404, undef, undef, "This track can't be fetched ahead: it isn't in a phone's queue") if isStreamId($id) && !$known{$id};
 	my $answered = 0;
-	my $key = 'mallard-phone-' . $id . ($opus ? 'o' : '') . Time::HiRes::time();
+	my $key = 'mallard-phone-' . $id . ($opus ? 'o' . Plugins::MallardHelper::Opus::bitrate($opus) : '') . Time::HiRes::time();
 	my $late = sub { return if $answered++; $send->(503, undef, undef, 'The track is still being made: ask again') };
 	Slim::Utils::Timers::setTimer($key, Time::HiRes::time() + WAIT_MAKE, $late);
 	prepare($id, $opus, sub {
@@ -359,7 +379,7 @@ use constant STREAM_PIECE => 256 * 1024;
 use constant HEAD_BYTES   => 32 * 1024;   # what a growing file holds before the answer begins
 sub stream {
 	my ($id, $opus, $httpClient, $response) = @_;
-	my $key = "$id:" . ($opus ? 'opus' : 'orig');
+	my $key = _key($id, $opus);
 	my ($final, $sent, $headed, $began, $hgen) = (undef, 0, 0, time(), 0);
 	prepare($id, $opus, sub { my ($path, $type) = @_; $final = [ $path // '', $type // '' ] });
 	my $tick; $tick = sub {
@@ -421,7 +441,7 @@ sub stream {
 # The kept files within MAX_BYTES, the least recently used first out.
 sub _prune {
 	my @f;
-	for my $sub (qw(opus src)) {
+	for my $sub (OPUS_DIR, 'src') {
 		my $d = catdir($dir, $sub);
 		opendir(my $dh, $d) or next;
 		for my $n (readdir $dh) { next if $n =~ /^\.|\.part$/; my $p = catfile($d, $n); my @s = stat $p or next; push @f, [ $p, $s[7], $s[9] ] }

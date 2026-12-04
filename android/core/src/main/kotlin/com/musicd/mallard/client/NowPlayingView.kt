@@ -39,10 +39,12 @@ data class NowPlayingView(
     /** LMS's shuffle mode: 0 off, 1 tracks, 2 albums. */
     val shuffleMode: Int = 0,
     /** Random album radio is on for this room. */
-    val radio: Boolean = false
+    val radio: Boolean = false,
+    /** The track's signal path (item 180): its lines under the album, its steps a tap away. */
+    val signal: Signal? = null
 ) {
-    /** The lines under the album, centred: the format badge's words. */
-    val infoLines: List<String> get() = listOfNotNull(formatText)
+    /** The lines under the album, centred: the signal path's (what plays, how) when there is one, else the format's words. */
+    val infoLines: List<String> get() = signal?.lines?.takeIf { it.isNotEmpty() } ?: listOfNotNull(formatText)
 
     /** Shuffle's state in the contract's labels: Shuffle, Shuffle on. */
     val shuffleState: Int get() = if (shuffle) 1 else 0
@@ -88,7 +90,7 @@ data class NowPlayingView(
                 canNext = z.nextAllowed, canPrevious = z.previousAllowed, answeredAtMs = answeredAtMs,
                 shuffle = z.shuffle, loop = z.loop, format = np.format,
                 volume = z.outputs.firstNotNullOfOrNull { it.scale }, muted = z.outputs.any { it.muted }, artists = np.artists, trackId = np.trackId,
-                phoneAlbum = null, albumId = np.albumId, shuffleMode = z.shuffleMode, radio = z.radio
+                phoneAlbum = null, albumId = np.albumId, shuffleMode = z.shuffleMode, radio = z.radio, signal = np.signal
             )
         }
 

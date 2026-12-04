@@ -14,7 +14,8 @@ class PhonePlayerTest {
         assertEquals("02:6d:aa:bb:cc:dd", h.playerId); assertTrue(h.away)
         assertEquals("/api/phone/events?player_id=02%3A6d%3Aaa%3Abb%3Acc%3Add", PhoneStream.eventsPath(h.playerId))
         assertEquals("/api/phone/track?player_id=x&seq=7", PhoneStream.trackPath("x", 7))
-        assertEquals("/api/phone/track?player_id=x&seq=7&q=opus", PhoneStream.trackPath("x", 7, opus = true))
+        assertEquals("/api/phone/track?player_id=x&seq=7&q=opus", PhoneStream.trackPath("x", 7, opus = "opus"))
+        assertEquals("/api/phone/track?player_id=x&seq=7&q=opus&kbps=96", PhoneStream.trackPath("x", 7, opus = "opus96"))
     }
 
     @Test fun `a track by id, and its name in the phone's cache`() {
@@ -22,6 +23,7 @@ class PhonePlayerTest {
         assertEquals("/api/phone/file?id=42", PhoneStream.filePath("42", opus = false))
         assertEquals("t42:opus", PhoneStream.cacheKey("/api/phone/file?id=42&q=opus"))
         assertEquals("t42:orig", PhoneStream.cacheKey("/api/phone/file?id=42"))
+        assertNull(PhoneStream.cacheKey("/api/phone/file?id=42&q=opus&kbps=64"))
         assertNull(PhoneStream.cacheKey("/api/phone/track?player_id=x&seq=7"))   // the player's one-off bytes: not kept
         assertEquals("42", RelayCommand.parse("""{"cmd":"add","seq":1,"track_id":"42"}""")!!.trackId)
         assertNull(RelayCommand.parse("""{"cmd":"add","seq":1,"track_id":null}""")!!.trackId)
@@ -35,12 +37,28 @@ class PhonePlayerTest {
         assertNull(PhoneStream.cacheKey("/api/phone/file?id=qobuz-x"))
     }
 
-    @Test fun `two choices, and Opus only away (at home always the file)`() {
-        assertEquals(listOf("opus", "exact"), PhoneStream.QUALITIES.map { it.first })
+    @Test fun `four choices, and Opus only away (at home always the file)`() {
+        assertEquals(listOf("opus", "opus128", "opus96", "exact"), PhoneStream.QUALITIES.map { it.first })
         assertEquals("opus", PhoneStream.quality(null)); assertEquals("opus", PhoneStream.quality("flac")); assertEquals("exact", PhoneStream.quality("exact"))
-        assertTrue(PhoneStream.opus(away = true, q = "opus"))
-        assertFalse(PhoneStream.opus(away = false, q = "opus"))
-        assertFalse(PhoneStream.opus(away = true, q = "exact"))
+        assertEquals("opus96", PhoneStream.quality("opus96")); assertEquals("opus", PhoneStream.quality("opus64"))
+        assertEquals("opus", PhoneStream.opus(away = true, q = "opus"))
+        assertEquals("opus128", PhoneStream.opus(away = true, q = "opus128"))
+        assertNull(PhoneStream.opus(away = false, q = "opus96"))
+        assertNull(PhoneStream.opus(away = true, q = "exact"))
+    }
+
+    @Test fun `a lighter Opus (item 177) is asked for by its bitrate and kept as its own entry`() {
+        assertEquals("/api/phone/file?id=42&q=opus&kbps=128", PhoneStream.filePath("42", "opus128"))
+        assertEquals("/api/phone/file?id=42&q=opus&kbps=96", PhoneStream.filePath("42", "opus96"))
+        assertEquals("/api/phone/file?id=42&q=opus", PhoneStream.filePath("42", "opus"))
+        assertEquals("/api/phone/file?id=42", PhoneStream.filePath("42", null))
+        // the player's reads (cacheKey) and the cache ahead's writes (CachePlan.key) name each the same
+        for (f in listOf("opus", "opus128", "opus96", null)) assertEquals(CachePlan.key("42", f), PhoneStream.cacheKey(PhoneStream.filePath("42", f)))
+        assertEquals("t42:opus96", PhoneStream.cacheKey("/api/phone/file?id=42&q=opus&kbps=96"))
+        assertEquals("ttidal-7:opus128", CachePlan.key("tidal-7", "opus128"))
+        assertEquals("On mobile data 5 tracks is about 45 MB as Opus 256.", PhoneStream.mobileWords(5, "opus"))
+        assertEquals("On mobile data 5 tracks is about 23 MB as Opus 128.", PhoneStream.mobileWords(5, "opus128"))
+        assertEquals("On mobile data 5 tracks is about 17 MB as Opus 96.", PhoneStream.mobileWords(5, "opus96"))
     }
 
     @Test fun `the relay's commands, and nothing else`() {

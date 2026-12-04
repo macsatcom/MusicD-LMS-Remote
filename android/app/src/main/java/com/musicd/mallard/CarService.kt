@@ -11,7 +11,6 @@ import android.service.media.MediaBrowserService
 import com.musicd.mallard.client.CarItem
 import com.musicd.mallard.client.CarShelf
 import com.musicd.mallard.client.LibraryClient
-import com.musicd.mallard.client.Pick
 import com.musicd.mallard.client.ServerClient
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -82,7 +81,7 @@ class CarService : MediaBrowserService() {
         val lib = LibraryClient { c.getJson(it, CAR_LIST_MS) }
         val items = when (parentId) {
             CarShelf.RANDOM -> CarShelf.random(lib.randomAlbums(CarShelf.COUNT))
-            CarShelf.PICKS -> CarShelf.picks(lib.smartPicks()).let { (items, streamed) -> CarPlay.picks.putAll(streamed); items }
+            CarShelf.PICKS -> CarShelf.picks(lib.smartPicks())
             else -> emptyList()
         }
         return items.map { album(it, c) }
@@ -119,8 +118,6 @@ private const val CAR_LIST_MS = 20_000
 internal object CarPlay {
     /** The car is connected: the session stays up however long nothing plays. */
     @Volatile var held = false
-    /** A Smart Pick not in the library, by the id the car was given. */
-    val picks = ConcurrentHashMap<String, Pick>()
     val covers = ConcurrentHashMap<String, Bitmap>()
     /** Each list as the car last got it: shown again when the next doesn't come (item 45). */
     val lists = ConcurrentHashMap<String, List<MediaBrowser.MediaItem>>()
@@ -136,12 +133,16 @@ internal object CarPlay {
             var waited = 0
             while (PhoneZone.id == null && waited < 15_000) { Thread.sleep(250); waited += 250 }
             val room = PhoneZone.id ?: run { AppLog.line("CAR", "this phone's player didn't start", anomaly = true); return@execute }
+            // A Smart Pick the library hasn't plays from the pick its id carries (item 189); a tap that names nothing says so.
+            val offset = CarShelf.offsetOf(mediaId)
+            val pick = CarShelf.pickOf(mediaId)
             runCatching {
                 when {
-                    CarShelf.offsetOf(mediaId) != null -> c.playAlbum(CarShelf.offsetOf(mediaId)!!, room, "play_now")
-                    mediaId.startsWith("pk:") -> picks[mediaId]?.let { c.playSmartPick(it, room, "play_now") }
+                    offset != null -> c.playAlbum(offset, room, "play_now")
+                    pick != null -> c.playSmartPick(pick, room, "play_now")
+                    else -> AppLog.line("CAR", "nothing to play for $mediaId (a list from before Mallard restarted?)", anomaly = true)
                 }
-            }.onFailure { AppLog.line("CAR", "couldn't play $mediaId: ${it.message}", anomaly = true) }
+            }.onFailure { AppLog.line("CAR", "couldn't play ${pick?.let { "${it.artist} – ${it.album}" } ?: mediaId}: ${it.message}", anomaly = true) }
             NowPlayingService.start(app)
         }
     }

@@ -157,6 +157,18 @@ internal object Away {
         if (keep) main.postDelayed(renew, PhoneTailscale.RENEW_MS)
     }
 
+    /**
+     * Away, with the phone's Tailscale stopped by itself (idle, or its CPU guard, off screen): the way rests. A request
+     * that misses then is not the server lost (core Offline.resting, item 179): it starts the way again ([wake]).
+     */
+    fun resting(): Boolean = Store.awayVia && !PhoneEngine.alive() && PhoneEngine.stoppedItself
+
+    /** The way started again for a request that needs it, on Away's own thread. */
+    fun wake() = lookSoon(0)
+
+    /** As [wake], waited for (at most 40 s): the offline look's thread, before it asks the server. */
+    fun wakeNow() { runCatching { work.submit { check() }.get(40, java.util.concurrent.TimeUnit.SECONDS) } }
+
     /** The app back on screen: looked at again, and the lease taken up. */
     fun resumed() {
         lookSoon(0); main.post { lease() }

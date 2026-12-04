@@ -2,7 +2,8 @@ name: opusenc for the plugin
 
 # Lyrion has no Opus encoder, so Mallard's plugin brings its own (bug-list item 70, Step 78; owner decision). This builds
 # opusenc from Xiph's own release tarballs (pinned in tools/opusenc/SHA256SUMS, checked before unpacking) for every
-# platform Lyrion runs on, smoke-tests each one, and uploads them, each with its sha256, as the artifact
+# platform Lyrion runs on, and beside it mallarddsp (item 184: the 64-bit float headroom and soxr resampling before it),
+# smoke-tests each one, and uploads them, each with its sha256, as the artifact
 # `opusenc-all`. The copies committed under lms-plugin/MallardHelper/Bin/<arch>/ are taken from that artifact, and
 # lib/opusenc.test.js holds them to the manifest it carries (tools/opusenc/BUILT records the run they came from).
 # It publishes nothing and writes nothing to the repository.
@@ -44,15 +45,21 @@ jobs:
         run: |
           sudo apt-get update -q >/dev/null && sudo apt-get install -y -q qemu-user-static opus-tools wine wine64 >/dev/null
           python3 -I tools/opusenc/tone.py tone.wav
+          python3 -I tools/opusenc/tone.py tone44.wav 44100 64
+          d=out/${{ matrix.arch }}; dsp=$d/mallarddsp; case "${{ matrix.arch }}" in MSWin32*) dsp=$d/mallarddsp.exe ;; esac
           case "${{ matrix.arch }}" in
-            MSWin32*) export WINEDEBUG=-all; run="wine out/${{ matrix.arch }}/${{ matrix.file }}" ;;
-            x86_64-linux|i386-linux) run="out/${{ matrix.arch }}/${{ matrix.file }}" ;;
-            aarch64-linux) run="qemu-aarch64-static out/${{ matrix.arch }}/${{ matrix.file }}" ;;
-            *) run="qemu-arm-static out/${{ matrix.arch }}/${{ matrix.file }}" ;;
+            MSWin32*) export WINEDEBUG=-all; pre="wine" ;;
+            x86_64-linux|i386-linux) pre="" ;;
+            aarch64-linux) pre="qemu-aarch64-static" ;;
+            *) pre="qemu-arm-static" ;;
           esac
-          $run --bitrate 256 --vbr tone.wav tone.opus
+          $pre $d/${{ matrix.file }} --bitrate 256 --vbr tone.wav tone.opus
           opusinfo tone.opus | grep -E "Original sample rate|Playback length"
-          file "out/${{ matrix.arch }}/${{ matrix.file }}"
+          $pre $dsp -g -3 -r 48000 < tone44.wav > dsp.wav
+          python3 -I tools/opusenc/dspcheck.py dsp.wav
+          $pre $d/${{ matrix.file }} --bitrate 256 --vbr --comment MALLARD=f64 dsp.wav dsp.opus
+          opusinfo dsp.opus | grep -E "MALLARD=f64|Original sample rate|Playback length"
+          file $d/*
       - uses: actions/upload-artifact@v4
         with: { name: "opusenc-${{ matrix.arch }}", path: out }
 
@@ -67,7 +74,10 @@ jobs:
         run: |
           python3 -I tools/opusenc/tone.py tone.wav
           out/darwin/opusenc --bitrate 256 --vbr tone.wav tone.opus && ls -la tone.opus
-          lipo -info out/darwin/opusenc
+          python3 -I tools/opusenc/tone.py tone44.wav 44100 64
+          out/darwin/mallarddsp -g -3 -r 48000 < tone44.wav > dsp.wav
+          python3 -I tools/opusenc/dspcheck.py dsp.wav
+          lipo -info out/darwin/opusenc out/darwin/mallarddsp
       - uses: actions/upload-artifact@v4
         with: { name: opusenc-darwin, path: out }
 

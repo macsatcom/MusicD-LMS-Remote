@@ -152,7 +152,7 @@ private val RESCAN_CHOICES = listOf(Choice("0", "Off"), Choice("1", "Once a day"
 /**
  * How many times a day the Mallard Plugin has Lyrion import the albums favourited in Qobuz or TIDAL (item 147;
  * /api/settings/online-rescan, the web app's online-rescan.js), besides a minute after each add or remove made in
- * Mallard. Not shown where nothing answers (a Lyrion without the Mallard Plugin).
+ * Mallard and a change in the Qobuz or TIDAL app looked for every 10 minutes (item 188). Not shown where nothing answers (a Lyrion without the Mallard Plugin).
  */
 @Composable
 private fun OnlineRescanRow(client: () -> ServerClient?) {
@@ -180,6 +180,6 @@ private fun OnlineRescanRow(client: () -> ServerClient?) {
             }
         })
     }
-    SetupNote(if (usable) "Lyrion also checks a minute after you add or remove an album in Mallard."
+    SetupNote(if (usable) "Mallard also looks for albums added in the Qobuz and TIDAL apps every 10 minutes, and has Lyrion check a minute after you add or remove an album in Mallard."
         else "Lyrion's Online Music Library is off, or has neither Qobuz nor TIDAL switched on, so there is nothing to check.", Modifier)
 }

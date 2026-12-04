@@ -72,4 +72,23 @@ class OfflineTest {
             assertEquals("the gate's refusals and the looks aren't heard", listOf(true, false, true), heard)
         } finally { Offline.gate = false; Offline.heard = null }
     }
+
+    @Test fun `a miss while the way rests (the phone's Tailscale stopped itself) wakes it and is not the server lost`() {
+        val heard = mutableListOf<Boolean>()
+        var woken = 0
+        Offline.heard = { heard += it }
+        Offline.wake = { woken++ }
+        try {
+            Offline.resting = { true }
+            assertThrows(IOException::class.java) { Offline.request<Int> { throw IOException("Failed to connect to /127.0.0.1:34390") } }
+            assertEquals("not heard as lost", emptyList<Boolean>(), heard)
+            assertEquals(1, woken)
+            assertEquals(3, Offline.request { 3 })
+            assertEquals(listOf(true), heard)
+            Offline.resting = { false }
+            assertThrows(IOException::class.java) { Offline.request<Int> { throw IOException("refused") } }
+            assertEquals("a miss with the way up is heard", listOf(true, false), heard)
+            assertEquals(1, woken)
+        } finally { Offline.heard = null; Offline.wake = null; Offline.resting = { false } }
+    }
 }

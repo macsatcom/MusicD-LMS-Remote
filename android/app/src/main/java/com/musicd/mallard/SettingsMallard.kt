@@ -53,6 +53,7 @@ internal fun SettingsPane(pane: String, client: () -> ServerClient?, onBack: () 
                 "homescreen" -> HomeScreenPane(client, onBack)
                 "smartpicks" -> PicksPane(client, onBack, showInfo)
                 "lms" -> LmsPane(client, onBack, showInfo)
+                "plugins" -> PluginsPane(client, onBack)   // straight from Home's plugin-update notice (item 181)
                 "display" -> DisplayPane(client, onBack, showInfo)
                 "away" -> AwayPane(client, onBack, showInfo)   // SettingsAway.kt
                 "appearance" -> AppearancePane(client, onBack, showInfo)

@@ -235,7 +235,7 @@ tags, no automatic releases, no cluttered history.
   it), each album's folder holding album.json (the server's page, read back if the index is lost); `PhoneDownloads`, core
   `Downloads` (keys "dl:<id>", covers "dl-<id>", tiles from `Downloads.BASE` down); Home row "downloads".
 - **Android Auto** (owner, item 36): `CarService`, a FRAMEWORK MediaBrowserService (no media3-session), its lists core
-  `CarShelf` (Random albums, Smart Picks; ids "al:<offset>" / "pk:<n>"), covers sent as bitmaps (the car can't reach the
+  `CarShelf` (Random albums, Smart Picks; ids "al:<offset>" / "pk:{the pick}": the id carries the pick, never memory — item 189), covers sent as bitmaps (the car can't reach the
   server). Its session is NowPlayingService's (`token`), which follows this phone's player while it runs and is held up
   while the car is connected (`CarPlay.held`); a tap (`onPlayFromMediaId`) makes This phone the room, then plays there.
 - **Versioning**: Mallard has its own `versionName`/`versionCode` in
@@ -454,6 +454,8 @@ tags, no automatic releases, no cluttered history.
   playing one, ready for the phone to take into its cache — the same for bit-perfect. This must happen.
   LYRION HAS NO OPUS ENCODER (owner): the plugin BRINGS its own, for every platform Lyrion runs on.
   opusenc is BUILT ONLY BY .github/workflows/opusenc.yml (tools/opusenc: Xiph's tarballs, SHA-pinned); the plugin's
+  HEADROOM (item 178): Opus.pm turns the level down 3 dB before `rate` (SoX's steps are 32-bit integers: true peaks over
+  0 dBFS were cut) and RAISE writes +3 dB into the OpusHead output gain after opusenc; decoders apply it. Not on Windows.
   1.4.55 STAYING AHEAD (`PhoneFiles.pm`, `ApiPhone.pm`, `Opus.pm`): /mallard/api/phone/ahead keeps the asked count of tracks past the
   playing one made (Opus in <cachedir>/mallard-phone, 2 GB LRU, or the original), re-kept on every playlist move; phone/file
   serves one (Range). Opus = Lyrion's own decoders + sox (rate -v 48000, float) | opusenc, as lib/relayplayer.js opusArgs.
@@ -671,7 +673,7 @@ tags, no automatic releases, no cluttered history.
   phone's id); LMS streams it each track's own bytes, spooled (os.tmpdir(), never data/) and handed to Mallard ONE ITEM
   PER TRACK over SSE (`/api/phone/events`); Mallard plays them as an ExoPlayer playlist (`PhoneRelay.kt`) and reports
   (`/api/phone/report`). Each track (`/api/phone/track`, Range) is the FILE ITSELF (bit-perfect; at home ALWAYS) or,
-  away with Opus chosen (the default), `&q=opus`: Opus 256k made per track from the whole file with Mandarin's
+  away with Opus chosen (the default), `&q=opus`: Opus 256k (or `&kbps=128|96`, item 177: its own file and cache entry; downloads always 256) made per track from the whole file with Mandarin's
   arguments (soxr to 48 kHz, from float; `opusArgs`), decoded by Mallard's own libopus at 24-bit/48 kHz. NO squeezelite,
   NO continuous stream, NO FLAC option (owner: resampled to 48 kHz it isn't lossless). LMS's ReplayGain (strm s) goes
   with the track as `gain_db` and is applied ON THE PHONE (`TrackGain` in WordsSink), as Mandarin's. THE TRAP: no
@@ -1158,11 +1160,12 @@ tags, no automatic releases, no cluttered history.
   reconnect layer, cut work instead.
 - "Date added" has NO album-level LMS tag, and `sort:new` is capped by the
   server's `browseagelimit` pref (default 100 albums — rows AND count), so it
-  cannot drive a full-library sort. `addedAt` is derived by sweeping the TRACK
-  table (`titles` tags `e`+`D`) and taking the EARLIEST added time per album,
-  mirroring LMS's own MIN(tracks_persistent.added). The sweep runs in the
-  BACKGROUND (never blocks first paint) and is cached in `data/added-times.json`
-  under the same signature as the index cache. Unknown `addedAt` is held out of
+  cannot drive a full-library sort. The plugin reads it from Lyrion's database
+  (Library.pm `facts`, item 186): the album's earliest `tracks_persistent.added`
+  (when Lyrion first saw the track, kept across a clear-and-rescan; on the very
+  first scan the file's date), as LMS's own New Music orders — NOT
+  `tracks.added_time`, which is only when this scan made the row (and tag `D`,
+  which the old server's track sweep read). Unknown `addedAt` is held out of
   the ordering exactly like an unknown `year`.
 - Album of the Day / Label of the Week are PERSISTED (`lib/homepicks.js`,
   `data/home-picks.json`) keyed by date / ISO week. Both used to be positional

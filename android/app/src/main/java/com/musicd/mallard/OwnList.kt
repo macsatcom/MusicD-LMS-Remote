@@ -23,6 +23,7 @@ import com.musicd.mallard.client.PhoneShuffle
 import com.musicd.mallard.client.PhoneStream
 import com.musicd.mallard.client.PlaysOutbox
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.SignalNow
 import com.musicd.mallard.client.ThisPhone
 import org.json.JSONArray
 import org.json.JSONObject
@@ -274,7 +275,7 @@ internal object OwnList : OwnPlayer {
         val p = player ?: return null
         if (!active) return null
         val playing = p.isPlaying || (p.playWhenReady && p.playbackState == Player.STATE_BUFFERING)
-        return OwnPlay.zoneState(phone(c), NAME, byId[p.currentMediaItem?.mediaId], p.currentPosition, p.duration.takeIf { it > 0 }, playing, shuffle, repeatOf(p))
+        return byId[p.currentMediaItem?.mediaId].let { cur -> OwnPlay.zoneState(phone(c), NAME, cur, p.currentPosition, p.duration.takeIf { it > 0 }, playing, shuffle, repeatOf(p), SignalNow.of(cur?.id)) }
     }
 
     /** The track heard now and the one after it, levelled as Lyrion would (WordsSink takes up the next as the decoders move on). */
@@ -299,12 +300,15 @@ internal object OwnList : OwnPlayer {
         p.addMediaSources(order.map { f.createMediaSource(it) })
     }
 
+    /** The phone tells the plugin how it plays the list's track (item 180); Now playing shows the answer. */
+    private fun confirm() { player?.let { p -> SignalCheck.soon(p, { ctx()?.let(::phone) }, { byId[it.mediaId]?.id }, { ctx()?.let(Store::client) }) { RoomPoke.poke() } } }
+
     private val watch = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (!active) return
-            counted = false; gains(); ahead?.soon(); save(); RoomPoke.poke()
+            counted = false; gains(); ahead?.soon(); save(); RoomPoke.poke(); confirm()
         }
-        override fun onIsPlayingChanged(isPlaying: Boolean) { if (active) { save(); RoomPoke.poke() } }
+        override fun onIsPlayingChanged(isPlaying: Boolean) { if (active) { save(); RoomPoke.poke(); if (isPlaying) confirm() } }
     }
 
     /** Every 5 s while the list plays: its play counted once it has played long enough, its place kept now and then. */

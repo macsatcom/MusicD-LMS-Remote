@@ -211,7 +211,8 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
     suspend fun page(start: Int) {
         val c = client() ?: return
         loading = true
-        val r = withContext(Dispatchers.IO) { runCatching { if (term.isNotEmpty()) c.appSearch(token, term, zone, start) else c.appMenu(token, zone, start) } }
+        val n = if (start == 0) com.musicd.mallard.client.AppMenuKeep.firstRead(rows.size) else com.musicd.mallard.client.AppMenuKeep.PAGE   // every row shown (item 187)
+        val r = withContext(Dispatchers.IO) { runCatching { if (term.isNotEmpty()) c.appSearch(token, term, zone, start, n) else c.appMenu(token, zone, start, n) } }
         loading = false
         r.onSuccess { m -> com.musicd.mallard.client.AppMenuKeep.merge(rows, m.rows, start, m.total); menu = m; failed = null; com.musicd.mallard.client.AppMenuKeep.put(token, term, zone, m, rows) }   // the same rows stay put
         r.onFailure { e ->
@@ -220,6 +221,10 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
         }
     }
     LaunchedEffect(token, term, reload) { page(0) }
+    // back on screen from another app (Qobuz's own, where an album was just added): read again (item 187)
+    val onScreen by NativeShell.onScreen
+    var wasOff by remember(token, term) { mutableStateOf(false) }
+    LaunchedEffect(onScreen) { if (!onScreen) wasOff = true else if (wasOff) { wasOff = false; reload++ } }
 
     /** A row's action run in the player, then what the plugin asks: Now playing, the menu again, back, or Home. */
     fun act(actionToken: String?, said: String?) {

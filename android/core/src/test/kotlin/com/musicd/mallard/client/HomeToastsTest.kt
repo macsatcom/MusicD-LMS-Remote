@@ -12,15 +12,19 @@ class HomeToastsTest {
     private fun of(json: String) = PluginUpdates.parse(JSONObject(json))!!
 
     @Test fun theWordsAsTheWebPageSaysThem() {
-        assertEquals("Mallard 1.4.74 is ready: restart Lyrion to install it.", of("""{"updates":[{"name":"MallardHelper","title":"Mallard","version":"1.4.74"}],"restart":false}""").line)
-        assertEquals("Mallard 1.4.74 and TIDAL 1.2.0 are ready: restart Lyrion to install them.",
+        assertEquals("Mallard 1.4.74 is available. Install downloads it and restarts Lyrion.", of("""{"updates":[{"name":"MallardHelper","title":"Mallard","version":"1.4.74"}],"restart":false}""").line)
+        assertEquals("Mallard 1.4.74 and TIDAL 1.2.0 are available. Install downloads them and restarts Lyrion.",
             of("""{"updates":[{"title":"Mallard","version":"1.4.74"},{"title":"TIDAL","version":"1.2.0"}],"restart":false}""").line)
-        assertEquals("A 1, B 2 and C are ready: restart Lyrion to install them.",
+        assertEquals("A 1, B 2 and C are available. Install downloads them and restarts Lyrion.",
             of("""{"updates":[{"title":"A","version":"1"},{"title":"B","version":"2"},{"title":"C","version":""}],"restart":true}""").line)
         val waiting = of("""{"updates":[],"restart":true}""")
         assertEquals("Lyrion needs a restart", waiting.head)
         assertEquals("Plugin changes are downloaded: restart Lyrion to use them.", waiting.line)
-        assertEquals("Plugin updates ready", of("""{"updates":[{"title":"A","version":"1"}]}""").head)
+        assertEquals("Plugin updates available", of("""{"updates":[{"title":"A","version":"1"}]}""").head)
+        // never "ready" or "downloaded" for what Lyrion only offers: its automatic updates may be off (item 181)
+        assertEquals("Install", of("""{"updates":[{"title":"A","version":"1"}]}""").button)
+        assertEquals("Restart LMS", waiting.button)
+        assertFalse(of("""{"updates":[{"title":"A"},{"title":"B"}],"restart":true}""").line.contains(Regex("ready|downloaded")))
     }
 
     @Test fun nothingToSayAndNoAnswer() {

@@ -7,8 +7,9 @@ package Plugins::MallardHelper::ApiPhoneList;
 #        streaming/play {service, id | url | title+artist} for a Qobuz or TIDAL album page) — as the tracks to play,
 #        Lyrion's queue untouched. Each streaming track is made fetchable by its id (/phone/file). Any other: 422
 #        {unsupported}. [gain] is the levelling the phone's player is set to (gainMode).
-#   POST /mallard/api/phone/keep  {device_id, ids, opus} → {ok}: the next tracks of the phone's OWN list (at most 50, in
-#        its play order), kept made in that form, one at a time; a newer ask from the phone replaces it.
+#   POST /mallard/api/phone/keep  {device_id, ids, opus, kbps} → {ok}: the next tracks of the phone's OWN list (at most 50,
+#        in its play order), kept made in that form (Opus at [kbps]: 256 unless 128 or 96), one at a time; a newer ask from
+#        the phone replaces it.
 #   POST /mallard/api/phone/plays {device_id, plays: [{ts, track, artist, album, duration}]} → {ok, recorded}: what the
 #        phone played (live, or with no signal and sent later) into the play log, each once.
 
@@ -20,6 +21,7 @@ use Plugins::MallardHelper::ApiStreamingLib;
 use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::JS;
+use Plugins::MallardHelper::Opus;
 use Plugins::MallardHelper::LyrionPlays;
 use Plugins::MallardHelper::PhoneFiles;
 use Plugins::MallardHelper::PhoneLists;
@@ -165,7 +167,7 @@ sub _keep {
 	my $dev = _device($q->{device_id}) or return $done->(400, { error => 'device_id required' });
 	my @ids = grep { /^\d+$/ || Plugins::MallardHelper::PhoneFiles::known($_) } map { _s($_) } @{ ref $q->{ids} eq 'ARRAY' ? $q->{ids} : [] };
 	splice @ids, KEEP_MAX if @ids > KEEP_MAX;
-	my $w = $keep{$dev} = { gen => (($keep{$dev} || {})->{gen} || 0) + 1, opus => (Plugins::MallardHelper::JS::truthy($q->{opus}) ? 1 : 0) };
+	my $w = $keep{$dev} = { gen => (($keep{$dev} || {})->{gen} || 0) + 1, opus => (Plugins::MallardHelper::JS::truthy($q->{opus}) ? Plugins::MallardHelper::Opus::bitrate(_s($q->{kbps})) : 0) };
 	Plugins::MallardHelper::PhoneFiles::_keep($w, \@ids);
 	$done->(200, { ok => \1, keeping => 0 + @ids });
 }

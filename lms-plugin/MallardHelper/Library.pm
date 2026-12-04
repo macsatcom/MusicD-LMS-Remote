@@ -8,7 +8,7 @@ package Plugins::MallardHelper::Library;
 #   mallard albums <start> <count> [tags:<LMS albums tags>]
 #       -> count, albums_loop: LMS's OWN `albums` rows (sort:album, the tags asked; run through LMS's own query, so they
 #          are exactly what JSON-RPC gives), each with `facts` { added, type, bitrate, samplerate, samplesize, tracknum,
-#          genre, playcount, lastplayed } — the earliest track's added_time; the FIRST track's format and genre (lowest
+#          genre, playcount, lastplayed } — the earliest track's added date (Lyrion's persistent one); the FIRST track's format and genre (lowest
 #          track number, then disc, then id; its genre as LMS's own genrename picks one); its tracks' plays summed and the
 #          latest play — and `facts` 1 on the answer when they could be read (0: rows without them, never "none").
 #   At most MAX albums a call: Lyrion runs on one thread, so a page is a few milliseconds of it, never seconds.
@@ -72,9 +72,11 @@ sub facts {
 	my $in = join(',', ('?') x @$ids);
 	my %f;
 
-	# added, and the plays (Lyrion's own, kept across rescans in tracks_persistent, joined as its own queries join it)
+	# added, and the plays (Lyrion's own, kept across rescans in tracks_persistent, joined as its own queries join it).
+	# Added is Lyrion's persistent date, as its New Music orders by (item 186): tracks.added_time is only when this scan
+	# made the row, so a clear-and-rescan made every album "added" that day; a track with no persistent date has the scan's.
 	my $plays = eval { $dbh->selectall_arrayref(qq{
-		SELECT tracks.album, MIN(tracks.added_time), SUM(tracks_persistent.playcount), MAX(tracks_persistent.lastplayed)
+		SELECT tracks.album, MIN(COALESCE(NULLIF(tracks_persistent.added, 0), tracks.added_time)), SUM(tracks_persistent.playcount), MAX(tracks_persistent.lastplayed)
 		FROM tracks LEFT JOIN tracks_persistent ON tracks_persistent.urlmd5 = tracks.urlmd5
 		WHERE tracks.album IN ($in) AND $AUDIO GROUP BY tracks.album
 	}, undef, @$ids) };

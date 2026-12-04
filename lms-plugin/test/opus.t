@@ -20,6 +20,53 @@ ok("FLAC: sox reads it, opusenc writes", join(',', @{ $bins->($flac) }) eq 'sox,
 ok("…48 kHz from float, two channels, very-high-quality resampling",
 	join(' ', @{ $flac->[0] }) eq 'sox -q -t flac /m/a b.flac -t wav -e floating-point -b 32 - channels 2 rate -v 48000');
 ok("…256 kbps VBR, Ogg Opus on stdout", join(' ', @{ $flac->[1] }) eq 'opusenc --quiet --bitrate 256 --vbr - -');
+# Away streaming's lighter bitrates (item 177): 128 and 96 as asked, anything else 256 — the downloads' and the default.
+ok("128 and 96 kbps as asked", join(' ', @{ Plugins::MallardHelper::Opus::chain('flc', 'x', 128)->[1] }) eq 'opusenc --quiet --bitrate 128 --vbr - -'
+	&& join(' ', @{ Plugins::MallardHelper::Opus::fedChain('flc', 'a', 'b', 96)->[2] }) eq 'opusenc --quiet --bitrate 96 --vbr - -');
+ok("any other bitrate is 256", join(',', map { Plugins::MallardHelper::Opus::bitrate($_) } undef, '', 1, 64, 320, '96', ' 128') eq '256,256,256,256,256,96,128');
+ok("a request's form: q=opus alone is 256, with kbps 128/96; anything but opus is the file",
+	join(',', map { Plugins::MallardHelper::Opus::kbpsOf(@$_) } ['opus'], ['opus', '128'], ['opus', 96], ['opus', '48'], [undef, 96], ['flac', 128]) eq '256,128,96,256,0,0');
+ok("its name as the phone reports it", join(',', map { Plugins::MallardHelper::Opus::form($_) } 0, undef, 1, 256, 128, 96) eq 'orig,orig,opus,opus,opus128,opus96');
+# HEADROOM (item 178): 3 dB down before the resampler (true peaks over 0 dBFS were cut off in SoX's integer steps), and the
+# Opus header's output gain +3 dB, written after opusenc, so every decoder plays it at its own level with its peaks whole.
+my $room = Plugins::MallardHelper::Opus::chain('flc', 'x', 256, 1);
+ok("with headroom: 3 dB down BEFORE the resampler, then the header gain written last",
+	join(' ', @{ $room->[0] }) eq 'sox -q -t flac x -t wav -e floating-point -b 32 - gain -3 channels 2 rate -v 48000'
+	&& join(',', @{ $bins->($room) }) eq 'sox,opusenc,perl' && $room->[2][3] eq '768');
+ok("…fed as it downloads too", join(',', @{ $bins->(Plugins::MallardHelper::Opus::fedChain('flc', 'a', 'b', 96, 1)) }) eq 'perl,sox,opusenc,perl');
+# 64-bit float for everything (item 184): SoX only decodes, to 64-bit float; mallarddsp does the headroom and the 48 kHz in
+# 64-bit float; opusenc marks the file; the header gain last.
+my $f64 = Plugins::MallardHelper::Opus::chain('flc', 'x', 256, 1, 1);
+ok("64-bit float: SoX decodes to 64-bit float WAV, no effect at all", join(' ', @{ $f64->[0] }) eq 'sox -q -t flac x -t wav -e floating-point -b 64 -');
+ok("…mallarddsp turns it down 3 dB and resamples to 48 kHz", join(' ', @{ $f64->[1] }) eq 'mallarddsp -g -3 -r 48000');
+ok("…opusenc marks the file MALLARD=f64, the header gain written last",
+	join(' ', @{ $f64->[2] }) eq 'opusenc --quiet --bitrate 256 --vbr --comment MALLARD=f64 - -' && join(',', @{ $bins->($f64) }) eq 'sox,mallarddsp,opusenc,perl' && $f64->[3][3] eq '768');
+ok("…without the header gain (Windows) no headroom either", join(' ', @{ Plugins::MallardHelper::Opus::chain('flc', 'x', 256, 0, 1)->[1] }) eq 'mallarddsp -r 48000'
+	&& join(',', @{ $bins->(Plugins::MallardHelper::Opus::chain('flc', 'x', 256, 0, 1)) }) eq 'sox,mallarddsp,opusenc');
+ok("…a decoder first where SoX can't read it", join(',', @{ $bins->(Plugins::MallardHelper::Opus::chain('alc', 'x', 128, 1, 1)) }) eq 'faad,sox,mallarddsp,opusenc,perl'
+	&& join(' ', @{ Plugins::MallardHelper::Opus::chain('alc', 'x', 128, 1, 1)->[1] }) eq 'sox -q -t wav - -t wav -e floating-point -b 64 -');
+ok("…and fed as it downloads", join(',', @{ $bins->(Plugins::MallardHelper::Opus::fedChain('flc', 'a', 'b', 96, 1, 1)) }) eq 'perl,sox,mallarddsp,opusenc,perl');
+ok("…and without it (Windows' Lyrion, no Perl to run the last step) as before",
+	join(' ', @{ Plugins::MallardHelper::Opus::chain('flc', 'x', 256, 0)->[0] }) !~ /gain/ && @{ Plugins::MallardHelper::Opus::chain('flc', 'x', 256, 0) } == 2);
+{
+	# opusenc's own first page (OpusHead, output gain 0) through the step, then a page of audio
+	my $page = pack('H*', '4f6767530002000000000000000050909b590000000035cc0a0501134f707573486561640102380180bb0000000000');
+	my $crc = sub {   # Ogg's CRC, written out here on its own
+		my $p = shift; substr($p, 22, 4) = "\0" x 4; my $c = 0;
+		for my $byte (unpack 'C*', $p) { $c ^= $byte << 24; for (1 .. 8) { $c = $c & 0x80000000 ? (($c << 1) ^ 0x04c11db7) & 0xffffffff : ($c << 1) & 0xffffffff } }
+		return $c;
+	};
+	ok("the test's CRC agrees with opusenc's page", $crc->($page) == unpack('V', substr($page, 22, 4)));
+	my $d = tempdir(CLEANUP => 1);
+	open(my $w, '>', "$d/in"); binmode $w; print $w $page, 'OggS-the-rest'; close $w;
+	open(my $pl, '>', "$d/raise.pl"); print $pl Plugins::MallardHelper::Opus::RAISE(); close $pl;
+	my $out = `"$^X" "$d/raise.pl" 768 < "$d/in"`;
+	my $p = substr($out, 0, length $page);
+	ok("the header gain becomes +3 dB (768 in Q7.8)", unpack('v', substr($p, 27 + 1 + 16, 2)) == 768);
+	ok("…the page's CRC made again, right", $crc->($p) == unpack('V', substr($p, 22, 4)) && unpack('V', substr($p, 22, 4)) != unpack('V', substr($page, 22, 4)));
+	ok("…nothing else of the page changed, and the rest passes as it is", substr($p, 0, 22) eq substr($page, 0, 22)
+		&& substr($p, 26, 18) eq substr($page, 26, 18) && substr($p, 46) eq substr($page, 46) && substr($out, length $page) eq 'OggS-the-rest');
+}
 for my $t (qw(mp3 ogg ops wav aif wvp dsf dff)) { ok("$t: sox reads it itself", join(',', @{ $bins->(Plugins::MallardHelper::Opus::chain($t, 'x')) }) eq 'sox,opusenc') }
 for my $t (qw(mp4 aac)) {
 	my $c = Plugins::MallardHelper::Opus::chain($t, 'x.m4a');
@@ -54,6 +101,7 @@ ok("with status: each program but the last says how it ended, and every program'
 # ---- for real, where the tools are -------------------------------------------------------------------------------------
 my $bin = $ENV{MALLARD_LMS_BIN};
 my $opusenc = `command -v opusenc 2>/dev/null`; chomp $opusenc;
+my $dsp = $ENV{MALLARD_DSP};   # a mallarddsp built from tools/opusenc/mallarddsp.c, for the 64-bit float way
 my $ffmpeg = `command -v ffmpeg 2>/dev/null`; chomp $ffmpeg;
 if ($bin && -x "$bin/sox" && $opusenc && $ffmpeg) {
 	my $d = tempdir(CLEANUP => 1);
@@ -69,6 +117,16 @@ if ($bin && -x "$bin/sox" && $opusenc && $ffmpeg) {
 		my $info = $made ? `ffprobe -v error -show_entries stream=codec_name,sample_rate,channels:format=duration -of default=nw=1 '$d/$t.opus' 2>/dev/null` : '';
 		my ($dur) = $info =~ /duration=([\d.]+)/;
 		ok("$t made for real: Opus, 48 kHz, two channels, 5 s", $info =~ /codec_name=opus/ && $info =~ /sample_rate=48000/ && $info =~ /channels=2/ && $dur && abs($dur - 5) < 0.1);
+		if ($dsp && -x $dsp) {   # the 64-bit float way, with the header gain
+			my $f = sub { $_[0] eq 'perl' ? $^X : $_[0] eq 'mallarddsp' ? $dsp : $find2->($_[0]) };
+			my $c = Plugins::MallardHelper::Opus::chain($t, $in, 256, 1, 1);
+			my $l = Plugins::MallardHelper::Opus::line($c, "$d/$t-f64.opus", $f, 0, "$d/$t-f64.st");
+			my $ok = $l && system('/bin/sh', '-c', $l) == 0 && -s "$d/$t-f64.opus" && !defined Plugins::MallardHelper::Opus::_verdict("$d/$t-f64.st", 0 + @$c);
+			my $i = $ok ? `ffprobe -v error -show_entries stream=codec_name,sample_rate,channels:stream_tags=MALLARD:format=duration -of default=nw=1 '$d/$t-f64.opus' 2>/dev/null` : '';
+			my ($dd) = $i =~ /duration=([\d.]+)/;
+			ok("$t made for real the 64-bit float way: Opus, 48 kHz, two channels, 5 s, marked", $i =~ /codec_name=opus/ && $i =~ /sample_rate=48000/
+				&& $i =~ /channels=2/ && $i =~ /TAG:MALLARD=f64/ && $dd && abs($dd - 5) < 0.1);
+		}
 	}
 	# A download arriving a piece at a time, made as it comes: whole, then given up half-way (the reader says so).
 	my $src = "$d/fed-src.flac";

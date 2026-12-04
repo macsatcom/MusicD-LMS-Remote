@@ -77,7 +77,7 @@
     img.src = cardUrl;
     img.alt = "Share card";
     frame.appendChild(img);
-    buildActions(blob, input.title, input.artist);
+    buildActions(blob);
   }
 
   async function open(input) {
@@ -114,9 +114,9 @@
    * browser offers no clipboard API and no Web Share: there Copy image is left out rather than drawn and broken, and
    * Share… stands in for it where a browser does have that.
    */
-  function buildActions(blob, title, artist) {
+  function buildActions(blob) {
     actions.innerHTML = "";
-    const name = L.fileName(title, artist);
+    const name = L.fileName(new Date());
     const canCopy = typeof window.ClipboardItem !== "undefined" && navigator.clipboard && typeof navigator.clipboard.write === "function";
     const canShare = (() => {
       try {

@@ -1563,6 +1563,131 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+189. **Android Auto: a Smart Pick tapped in the car didn't play** (owner, 4 Dec: "Android auto random albums on it tap one
+     it plays smart picks tap on one does not play but returns you back to the now playing screen"). A pick the library
+     hasn't reached the car as "pk:<n>", the pick itself kept only in Mallard's memory (`CarPlay.picks`); the car keeps
+     its list while Android restarts Mallard, so a tap found nothing, played nothing, logged nothing, and the car went to
+     Now playing all the same (Random albums carry their offset, so they played). The id now carries the pick (core
+     `CarShelf.pickId`/`pickOf`: artist, album, service, url, cover), and a tap that names nothing is logged (CAR):
+     *On dev (testing).*
+
+188. **Albums added in Qobuz's or TIDAL's own app reach the Library in minutes** (owner, 4 Dec: "Mallard should be going via
+    the Qobuz Plugin app section in LMS and my favourites as this pulls in fresh from qobuz"). Lyrion imports streaming
+    favourites into its library only when its Online Music Library's hourly poll asks each plugin "anything changed?"
+    (onlineLibraryNeedsUpdate), so an album added in the Qobuz app could take an hour to reach Mallard's Library. The
+    Mallard Plugin now asks the same question itself every 10 minutes, and when a Qobuz or TIDAL page is opened in Mallard
+    (at most every 2 minutes), and runs Lyrion's import when one says yes — at most every 20 minutes, so an import that
+    fails can't loop. A plugin with no account (-1) is "no": Lyrion's poll switches the service off for good on that, the
+    plugin never does. Off in "Check for new favourites" checks nothing; the note there says so in both apps.
+    OnlineRescan.pm (lms-plugin/test/onlinerescan.t); checked on a real Lyrion 9.2 with a TIDAL stand-in. — *On dev
+    (testing).*
+187. **Mallard: an album added in Qobuz's own app missing from its favourites page** (owner, 4 Dec: "I add an album in
+    mallard and it shows instantly in the Qobuz native app. But the other way around it isn't showing mallard instantly. It
+    took a force close and reopen"). The plugin's own My Favourites page is fresh from Qobuz each time it is read (TIDAL's
+    My Collection asks TIDAL what changed); Mallard for Android was showing its own kept copy. A plugin's page on screen
+    was never read again when Mallard came back to the front, and a page opened again re-read only its first 100 rows,
+    keeping the rest as they were — on a long favourites list sorted A to Z, an album past row 100 never showed until the
+    app was closed. Now the page is read again on coming back from another app, and a re-read asks for every row shown,
+    as the web page always did (core AppMenuKeep.firstRead, AppMenuKeepTest). — **Fixed.**
+186. **Date added reset by a full rescan** (owner, 4 Dec: "confirm what determines date added for local music files. Where
+    does it come from"). Lyrion keeps two added dates per track: `tracks.added_time`, the time the scan made the row,
+    and `tracks_persistent.added`, when Lyrion first saw the track (the file's date on the very first scan), kept across
+    a clear-and-rescan — the one its own New Music orders by. The plugin read the first, so after "Clear library and
+    rescan everything" every album was added that day and Date added fell back to A–Z. Library.pm `facts` now reads the
+    album's earliest persistent date, the scan's time only for a track Lyrion keeps none for (helper.t). Checked on a
+    real Lyrion 9.2: a clear-and-rescan keeps the order, newest first as New Music's. — **Fixed.**
+185. **The share card's file named SC_<time>_<date>** (owner, 4 Dec: "Share card use the albums name when creating the
+    share card to copy to clipboard. A long track name make the copy to clipboard fail. Just name it SC_time&date … time and
+    date of creation"). Mallard's copy wrote the card to a file named "Artist-Title.png" and cut the name at 96 characters,
+    so a long title lost ".png" and the copy failed. Both apps now name it by when it was made, "SC_14-05-09_2026-12-04.png"
+    (web sharecard-layout.js fileName = core ShareCard.fileName; lib/sharecard.test.js, ShareCardTest). Plugin 1.6.44.
+
+184. **Away Opus made in 64-bit float throughout** (owner, 4 Dec, on the signal path sheet: "The float section is wrong /
+    should be 64 bit float for everything which is what roon and Mandarin does / No note … The -3 DB Headroom does not need
+    the notes … Again the signal path is gospel it must represent fact"). SoX holds samples as 32-bit integers between its
+    steps, so the plugin now has its own program for them: mallarddsp (tools/opusenc/mallarddsp.c, soxr 0.1.3 with only its
+    64-bit engine, built for every platform by opusenc.yml beside opusenc, Bin/<arch>/mallarddsp). SoX only decodes, to
+    64-bit float WAV with no effect; mallarddsp turns it down 3 dB and resamples to 48 kHz at soxr's very high quality, all
+    in 64-bit float, and hands opusenc 32-bit float (the most Opus takes); opusenc marks the file MALLARD=f64 (OpusTags).
+    The signal path reads that mark from the copy the phone played (Mallard reports it, else the plugin's own file): "64-bit
+    float" and "Headroom −3 dB" with no note; the old SoX words only for an unmarked copy. The plugin's Opus files moved to
+    a new folder, so every track is made again the new way. Without mallarddsp the SoX way stays. Plugin 1.6.43.
+
+183. **A Bookmarks row on Home** (owner, 4 Dec: "a new carousel for the bookmarks … the full album art tile with the
+    bookmarks title underneath including the ascending or descending arrow … added to the home screen top of switches and
+    can also be moved up and down as per the others"). Each bookmark is a tile: the first album its view shows with a cover
+    (asked of the Library wall, as the Bookmarks screen's 2 × 2), its name and way under it ("Newest first ↓"; none for a
+    random one, nor twice when the name says it: web bookmarks.js tile = core Bookmarks.tile, one table). A tap opens the
+    Library as it was saved; the title opens the Bookmarks screen; the row hides while there are none. It is the first of
+    Home's switches (`bookmarks` first in HOME_ROW_IDS, Settings.pm, HomeRowsSettings), and a row an older layout lacks now
+    goes in its OWN place (after the row before it in the list, else the top) instead of at the end, both copies
+    (lib/features.js = Settings.pm, the parity test). Web home-bookmarks.js; Mallard HomeKept.bookmarks + "library-view".
+    Plugin 1.6.42 (it carries the web page) — also the owner's test of Lyrion's manual plugin update.
+
+182. **The signal path in the wrong order, and +3 dB read twice** (owner, 4 Dec: "The initial float must be before the
+    first headroom adjustment … it reads that +3dB has been added twice … Signal path process can be shortened … This must
+    be honest and accurate and correct"). Item 180's sheet put "To 32-bit float" after the headroom and the resampling,
+    said the +3 dB once as the plugin's step and again in the phone's ("its header gain +3.0 dB applied"), and named the
+    decoder "libopuslibopus 1.5.2" (media3 joins "libopus" and its version). Now, in the order it is done: Source; To 32-bit,
+    64-bit float maths (SoX holds samples at 32 bits and works the gain and the resampling in 64-bit float, so this is
+    first); Headroom −3 dB; Resampled to 48 kHz; Opus N kbps (SoX hands opusenc 32-bit float); +3 dB (written in the Opus
+    header, the decoder applies it: said once); On the phone: Opus N kbps · 24/48 ✓ (decoded to 32-bit float, 24-bit
+    precision); the output. Both sides name the decoder "libopus 1.5.2". lms-plugin/test/signalpath.t. Plugin 1.6.41.
+
+181. **The plugin-update notice assumed Lyrion downloads updates by itself** (owner, 4 Dec, from an LMS developer: "the
+    text is written assuming that LMS is configured to automatically download plugin updates. That LMS function is
+    configurable and many, me included, have it turned off so that they can check what is in a plugin update before it is
+    installed"). Home's notice said "Plugin updates ready … is ready: restart Lyrion to install it" with Restart LMS, while
+    what Lyrion lists is only ON OFFER, and that button downloads each update first. Now it says "Plugin updates
+    available", "Mallard 1.4.74 is available. Install downloads it and restarts Lyrion.", the button is Install (Restart LMS
+    only for changes already downloaded), and Review opens the Plugins page to see what is in each before installing
+    (web `window.__openPlugins`, Mallard Settings pane "plugins"). Both apps' words: lib/plugintoast.test.js = HomeToastsTest. Plugin 1.6.40 (it carries the web page).
+
+180. **Now playing shows the signal path, confirmed by the phone** (owner, 4 Dec: "do the logs tell us what the quality is,
+    it's signal processing path … I want the plugin to tell the app what the signal path is and display the quality on the
+    now playing screen. Tapping the quality will open to show the signal path. Look at Mandarin … The signal path must be
+    honest, and the phone can verify and confirm this back to the plugin"; and "ensure it works across all albums. Local
+    and downloads … just actual quality will do"). The logs said only part of it ("Opus from flc", "opus96"): never the
+    source's rate and depth, nor what the phone decoded or sent out. Now a few seconds into each track the phone tells
+    the plugin what it did (POST /api/phone/path: its decoder, what came out of it, the Opus header gain the decoder took,
+    its ReplayGain, Android's audio or the USB DAC at its rate and depth; app SignalCheck). The plugin reads what it made
+    from the files themselves (the source FLAC's STREAMINFO, the Opus file's OpusHead gain; SignalPath.pm, ApiSignal.pm)
+    and answers the whole path, ticked (✓) only when the phone's report matches it; a mismatch is a step of its own, and
+    Android's mixer is never called lossless. Shown for the relay's tracks and the phone's own list (Random albums, which
+    showed nothing: OwnPlay.zoneState carried no format), only for a track played from the plugin's own file. Tap the
+    lines: the Signal path sheet, Mandarin's (green unchanged, brass changed on purpose, red lossy, ring not confirmed).
+    Music on Phone and downloads say their actual quality ("FLAC 24/96", "Opus · 24/48", "MP3", never a depth for lossy;
+    core LocalQuality). Plugin 1.6.39. lms-plugin/test/signalpath.t, core SignalPathTest.
+
+179. **Offline Mode switched itself on away from home, with nothing playing** (owner, 4 Dec: "the app appears to be going
+    onto offline mode, through lost connections. It's occurred several times when no music and I'm on another app").
+    Away, off screen and not playing, the phone's Tailscale stops itself (idle, or its CPU guard — on purpose, so that
+    Android doesn't end the app for it). Nothing started it again: every request then knocked on the closed local port,
+    Offline took that for the server lost (30 s), its looks over three minutes hit the same closed port, and the switch
+    was turned on (the owner's logs, 09:37 and 10:45). Now a request that misses while the engine has stopped itself
+    starts it again and is not counted as the server lost (core Offline.resting/wake, Away.resting); the offline look
+    starts it before asking; the relay's channel waits for it quietly (said once, not every 2 s), or starts it at once
+    while the phone plays. A server really lost still goes offline as before. OfflineTest.
+
+178. **Opus kept its peaks: 3 dB of headroom before resampling** (owner, 4 Dec: "Did you apply a 64bit float and did
+    headroom get applied before downsampling?" — then "Yes, do 178"). SoX passes samples between its steps as 32-bit
+    integers, so a true peak that resampling 44.1 → 48 kHz brings over 0 dBFS was cut off (a full-scale test track:
+    "rate clipped 238500 samples", peak 1.000 where it should be 1.414). Now the plugin turns the level down 3 dB before
+    `rate`, and writes +3 dB into the Opus file's own header gain (OpusHead output gain, after opusenc, which has no
+    option for it: Opus.pm RAISE, a small Perl step that rewrites the first page and its CRC). Every Opus decoder applies
+    that gain — Mallard's libopus in float — so the track plays at its own level (RMS the same to 0.05 dB) with its peaks
+    whole (1.45 decoded). Each file says it itself, so tracks cached before play as they were. Not on Windows' Lyrion
+    (no Perl to run the step): there, as before. Downloads made in Opus get it too. Plugin 1.6.38; opus.t.
+
+177. **Lighter Opus away from home: 128 and 96 kbps** (owner, 4 Dec: "Additional transcoding options for Away from
+    Home streaming. Does not affect downloads. Additional Opus support 96kbps 24/48, 128kbps 24/48"). Settings → Away
+    from home → Stream away as: Opus 256 kbps (the default), Opus 128 kbps, Opus 96 kbps (all 24-bit/48 kHz) or
+    Bit-perfect. The phone asks `q=opus&kbps=128|96` (a bare `q=opus` stays 256, as every download asks); the plugin
+    makes that bitrate (Opus.pm) into a file of its own (opus/<id>-128.ogg, -96.ogg; <id>.ogg stays 256) and the phone's
+    cache keeps each as its own entry (t<id>:opus128), so a lighter copy is never served as 256 or the other way. Now
+    playing says the bitrate the phone plays ("Opus 96 kbps · 24/48 · from FLAC 16/44.1"); the cache's note works out
+    the data by it. Downloads unchanged (Opus 256). Plugin 1.6.37; opus.t, phonefiles.t, PhonePlayerTest, parity cases.
+
 176. **The web page's address is /mallard** (owner, 4 Dec: "The /mallard/ is wrong. It only needs to be /mallard").
     README and the website say `http://<your Lyrion>:9000/mallard` (Lyrion sends it on to /mallard/). And a correction
     to the pages now goes live when it reaches main: pages.yml publishes main's pages, with docs/helper still from the

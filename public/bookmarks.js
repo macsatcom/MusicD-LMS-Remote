@@ -24,7 +24,14 @@
     if (v.played && v.played !== "any") n++;
     return sort + (n ? " · " + n + " in Focus" : "");
   }
-  window.__bookmarks = { summary };
+  /** A Home tile's name (item 183; core Bookmarks.tile): the bookmark's name and its way, ↑ or ↓ (none for a random one,
+   *  nor when the name already says it). */
+  function tile(b) {
+    const name = String((b && b.name) || "").trim();
+    const v = (b && b.view) || {};
+    return v.sort === "random" || /[↑↓]/.test(name) ? name : name + (v.dir === "desc" ? " ↓" : " ↑");
+  }
+  window.__bookmarks = { summary, tile };
   const controls = document.getElementById("library-controls");
   if (!controls) return;
 
@@ -87,6 +94,7 @@
     if (shown) paint(shown);
     draw();
   }
+  window.__bookmarks.open = open;   // Home's Bookmarks row title (home-bookmarks.js)
 
   // The button, put back each time app.js draws the row again (renderLibraryControls rebuilds it).
   function place() {

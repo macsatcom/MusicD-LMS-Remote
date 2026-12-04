@@ -5,10 +5,45 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
-## Unreleased
+## v1.6.46
 
-- Changed - Mallard app test builds are 0.7.4-tN, above the v0.7.3 release.
-- Changed - README and the website give the web page as `http://<your Lyrion>:9000/mallard`; the website shows main's pages at once, its versions still the Latest release's.
+Mallard plugin **v1.6.46**
+
+Mallard app **v0.7.4**
+
+Update the plugin from Settings → System (or Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- **Use less data away from home.** Stream Opus at 128 or 96 kbps (still 24-bit/48 kHz) as well as 256 kbps and bit-perfect.
+- **See how each track reaches you.** Away from home, Now playing shows it, for example "Opus 96 kbps · 24/48 · from FLAC 16/44.1 ✓". Tap it for each step. The ✓ means the phone confirmed what it played.
+- **A Bookmarks row on Home.** Each bookmark shows its first album's cover. Tap one to open the Library as you saved it.
+
+### What's fixed
+
+- Opus made away from home no longer clips loud peaks. It is made in 64-bit float with 3 dB of headroom, at the same level.
+- Away from home, Mallard no longer goes into Offline Mode by itself while it sits in the background.
+- Date added now uses the date each album first came into Lyrion, so "Clear library and rescan everything" no longer resets it.
+- An album added in the Qobuz or TIDAL app now shows on Mallard's Qobuz and TIDAL pages when you come back to Mallard, without closing it.
+- Copying a share card works for albums with long names. Cards are now named by when they were made, for example SC_14-05-09_2026-12-04.png.
+- Android Auto: tapping a Smart Pick plays it again.
+
+### What's changed
+
+- Albums you add to your favourites in the Qobuz or TIDAL app reach the Library in about 10 minutes, instead of up to an hour.
+- The plugin-update notice offers Install, and Review to see what's in each update first.
+- The web page is now at `http://<your Lyrion>:9000/mallard`.
+
+## Mallard v0.7.4
+
+- Added - Opus at 128 or 96 kbps away from home, as well as 256 kbps and bit-perfect.
+- Added - Now playing shows how each track reaches you away from home. Tap it for each step.
+- Added - A Bookmarks row on Home.
+- Fixed - Mallard no longer goes into Offline Mode by itself while it sits in the background away from home.
+- Fixed - Qobuz and TIDAL pages show albums added in their own apps when you come back to Mallard.
+- Fixed - Share cards are named by when they were made, so copying one works for any album.
+- Fixed - Android Auto: tapping a Smart Pick plays it again.
+- Changed - The plugin-update notice offers Install and Review.
 
 ## v1.6.36
 

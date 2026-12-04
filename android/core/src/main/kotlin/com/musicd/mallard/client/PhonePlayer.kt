@@ -7,8 +7,8 @@ import java.net.URLEncoder
  * This phone as an LMS player of its own (the server's lib/phoneplayers.js + lib/relayplayer.js), as Mandarin's phone
  * zone: the phone says hello, the server runs its player, LMS streams each track to it as the file's own bytes, and the
  * phone plays them ONE ITEM PER TRACK (PhoneRelay), reporting back. Each track is the file itself — bit-perfect, at home
- * always — or, away from home with Opus chosen (the default, as Mandarin's), its Opus 256 kbps, made by the server per
- * track and played at 24-bit/48 kHz. Its volume is the phone's own (ThisPhone); LMS's ReplayGain is applied on the phone.
+ * always — or, away from home with Opus chosen (the default, as Mandarin's), its Opus at 256, 128 or 96 kbps (item 177),
+ * made by the server per track and played at 24-bit/48 kHz. Its volume is the phone's own (ThisPhone); LMS's ReplayGain is applied on the phone.
  */
 data class PhoneHello(val playerId: String, val name: String, val away: Boolean) {
     companion object { fun parse(j: JSONObject) = PhoneHello(j.optString("player_id"), j.optString("name"), j.optBoolean("away")) }
@@ -16,30 +16,54 @@ data class PhoneHello(val playerId: String, val name: String, val away: Boolean)
 
 object PhoneStream {
     /** How this phone's tracks come away from home (Settings → Audio Devices → This phone): its value and its words. */
-    val QUALITIES = listOf("opus" to "Opus 256 kbps · 24-bit/48 kHz", "exact" to "Bit-perfect (untouched)")
+    // Each value is also the form the phone reports (Now playing says its bitrate) and the cache's name for it (CachePlan.key).
+    val QUALITIES = listOf("opus" to "Opus 256 kbps · 24-bit/48 kHz", "opus128" to "Opus 128 kbps · 24-bit/48 kHz",
+        "opus96" to "Opus 96 kbps · 24-bit/48 kHz", "exact" to "Bit-perfect (untouched)")
     const val DEFAULT = "opus"
-    const val NOTE = "Away from home, each track comes as Opus 256 kbps, made from the file by Mallard in Lyrion and played at 24-bit/48 kHz — " +
-        "under a fifth of a CD's data — or bit-perfect: the file itself, untouched, at its own rate " +
+    const val NOTE = "Away from home, each track comes as Opus — 256 kbps, or 128 or 96 kbps to use less data — made from the file by " +
+        "Mallard in Lyrion and played at 24-bit/48 kHz, or bit-perfect: the file itself, untouched, at its own rate " +
         "and depth (for a USB DAC with USB direct on). At home it is always bit-perfect. Lyrion's volume levelling is applied on the " +
         "phone, and the volume is the phone's own: Lyrion has this player fixed at 100%."
-    /** The setting as kept: "exact" (bit-perfect) or "opus" — an older "flac" (no longer offered) is Opus. */
-    fun quality(v: String?): String = if (v == "exact") "exact" else DEFAULT
-    /** Whether a track queued now comes as Opus: away from home with Opus chosen (Mandarin's rule; at home always the file). */
-    fun opus(away: Boolean, q: String?): Boolean = away && quality(q) == "opus"
+    /** The setting as kept: one of [QUALITIES] — an older "flac" (no longer offered) is Opus 256. */
+    fun quality(v: String?): String = if (QUALITIES.any { it.first == v }) v!! else DEFAULT
+    /**
+     * The form a track queued now comes in: its Opus ("opus" 256 kbps, "opus128", "opus96") away from home with Opus chosen
+     * (Mandarin's rule; at home always the file), or null for the file itself.
+     */
+    fun opus(away: Boolean, q: String?): String? = quality(q).takeIf { away && it != "exact" }
+    /** An Opus form's bitrate as the server is asked for it: 256 needs nothing (a bare q=opus, as every download asks). */
+    private fun kbps(form: String): String = form.removePrefix("opus").let { if (it == "128" || it == "96") "&kbps=$it" else "" }
+    /** The request's form: nothing for the file, `&q=opus[&kbps=128|96]` for its Opus. */
+    fun query(form: String?): String = if (form == null) "" else "&q=opus" + kbps(form)
+    /** The form a [query] names, back: the [QUALITIES] value. */
+    private fun formOf(q: String, k: String): String? = if (q.isEmpty()) null else if (k.isEmpty()) "opus" else "opus$k"
+
+    /**
+     * What [count] tracks cost on mobile data in quality [q], for the cache's note: about 9 MB a track at 256 kbps (a track of
+     * about four and a half minutes), in step with the bitrate; nothing said for bit-perfect, which is the file's own size.
+     */
+    fun mobileWords(count: Int, q: String): String {
+        val f = quality(q).takeIf { it != "exact" } ?: return "Bit-perfect, each track is the size of its file."
+        val kbps = f.removePrefix("opus").toIntOrNull() ?: 256
+        return "On mobile data $count tracks is about ${Math.round(count * 9.0 * kbps / 256)} MB as Opus $kbps."
+    }
 
     /** The player's commands for [playerId] (Server-Sent Events). */
     fun eventsPath(playerId: String): String = "/api/phone/events?player_id=" + enc(playerId)
     /** A track's id as the server names it: a file's LMS id, or a streaming service's track (`qobuz-<n>`/`tidal-<n>`, bug-list item 59). */
     const val TRACK_ID = "\\d+|(?:qobuz|tidal)-\\d+"
     /** A track by its id (lib/phonefiles.js): the file itself, or ([opus]) its Opus — the address the phone's cache keeps it under. */
-    fun filePath(trackId: String, opus: Boolean): String = "/api/phone/file?id=" + enc(trackId) + if (opus) "&q=opus" else ""
+    fun filePath(trackId: String, opus: String?): String = "/api/phone/file?id=" + enc(trackId) + query(opus)
+    /** As above, the Opus a download takes: 256 kbps (item 172; never the away bitrate). */
+    fun filePath(trackId: String, opus: Boolean): String = filePath(trackId, if (opus) "opus" else null)
     /** The cache's name for a [filePath] address (CachePlan.key), or null for any other. */
     fun cacheKey(path: String): String? =
-        Regex("/api/phone/file\\?id=($TRACK_ID)(&q=opus)?$").find(path)?.let { CachePlan.key(it.groupValues[1], it.groupValues[2].isNotEmpty()) }
+        Regex("/api/phone/file\\?id=($TRACK_ID)(?:(&q=opus)(?:&kbps=(128|96))?)?$").find(path)
+            ?.let { CachePlan.key(it.groupValues[1], formOf(it.groupValues[2], it.groupValues[3])) }
 
-    /** One track: the file itself, or ([opus]) its Opus 256 kbps. */
-    fun trackPath(playerId: String, seq: Int, opus: Boolean = false): String =
-        "/api/phone/track?player_id=" + enc(playerId) + "&seq=" + seq + if (opus) "&q=opus" else ""
+    /** One track: the file itself, or its Opus ([opus], a [QUALITIES] form). */
+    fun trackPath(playerId: String, seq: Int, opus: String? = null): String =
+        "/api/phone/track?player_id=" + enc(playerId) + "&seq=" + seq + query(opus)
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 }
 
@@ -99,7 +123,7 @@ fun ServerClient.phoneBye(playerId: String) { post("/api/phone/bye", JSONObject(
 
 /** What the phone plays, for the relay: [ev] started / pos / drained / failed, of track [seq], [ms] into it. */
 fun ServerClient.phoneReport(playerId: String, ev: String, seq: Int, ms: Long, playing: Boolean, form: String? = null) {
-    // [form]: what a started track plays as — "opus" or "orig" (the file) — for Now playing's quality line.
+    // [form]: what a started track plays as — "opus", "opus128", "opus96" or "orig" (the file) — for Now playing's quality line.
     post("/api/phone/report", JSONObject().put("player_id", playerId).put("ev", ev).put("seq", seq).put("ms", ms).put("playing", playing)
         .apply { if (form != null) put("form", form) }, 10_000)
 }
@@ -110,10 +134,10 @@ fun ServerClient.phoneNote(playerId: String, text: String) {
 }
 
 /**
- * The next [count] tracks of this phone's queue after the one playing, by LMS id (for its cache ahead). [opus]: the form
- * the phone keeps them in — Mallard in Lyrion keeps that many READY in that form from then on (item 70, Step 78).
+ * The next [count] tracks of this phone's queue after the one playing, by LMS id (for its cache ahead). [opus]: the Opus form
+ * the phone keeps them in (null: the file) — Mallard in Lyrion keeps that many READY in that form from then on (item 70, Step 78).
  */
-fun ServerClient.phoneAhead(playerId: String, count: Int, opus: Boolean = false): List<String> {
+fun ServerClient.phoneAhead(playerId: String, count: Int, opus: String? = null): List<String> {
     val a = getJson(aheadPath(playerId, count, opus), 15_000).optJSONArray("tracks")
         ?: return emptyList()
     return (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("id")?.takeIf { id -> id.isNotEmpty() } }
@@ -123,7 +147,7 @@ fun ServerClient.phoneAhead(playerId: String, count: Int, opus: Boolean = false)
 data class AheadTrack(val id: String, val title: String = "", val artist: String = "", val album: String = "")
 
 /** As [phoneAhead], each track with its names where the server gives them (Mallard in Lyrion 1.5.33 on). */
-fun ServerClient.phoneAheadTracks(playerId: String, count: Int, opus: Boolean = false): List<AheadTrack> {
+fun ServerClient.phoneAheadTracks(playerId: String, count: Int, opus: String? = null): List<AheadTrack> {
     val a = getJson(aheadPath(playerId, count, opus), 15_000).optJSONArray("tracks") ?: return emptyList()
     return (0 until a.length()).mapNotNull { i ->
         val o = a.optJSONObject(i) ?: return@mapNotNull null
@@ -141,5 +165,5 @@ fun ServerClient.phoneAt(playerId: String, trackId: String, ms: Long, playing: B
 }
 
 /** The ahead request: the player, how many, and the form when it is Opus. */
-fun aheadPath(playerId: String, count: Int, opus: Boolean): String =
-    "/api/phone/ahead?player_id=" + java.net.URLEncoder.encode(playerId, "UTF-8") + "&count=" + count + if (opus) "&q=opus" else ""
+fun aheadPath(playerId: String, count: Int, opus: String?): String =
+    "/api/phone/ahead?player_id=" + java.net.URLEncoder.encode(playerId, "UTF-8") + "&count=" + count + PhoneStream.query(opus)

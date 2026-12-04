@@ -147,7 +147,8 @@ object OwnPlay {
     fun <T> reorder(after: List<T>, on: Boolean, seq: (T) -> Long, shuffle: (List<T>) -> List<T>): List<T> = if (on) shuffle(after) else after.sortedBy(seq)
 
     /** /api/zone-state's answer for this phone's own list ([cur] playing at [positionMs]; [shuffle] 0/1, [repeat] 0 off, 1 track, 2 all). */
-    fun zoneState(playerId: String, name: String, cur: PhoneItem?, positionMs: Long, lengthMs: Long?, playing: Boolean, shuffle: Int, repeat: Int): JSONObject {
+    fun zoneState(playerId: String, name: String, cur: PhoneItem?, positionMs: Long, lengthMs: Long?, playing: Boolean, shuffle: Int, repeat: Int,
+                  quality: SignalNow.Held? = null): JSONObject {
         val z = JSONObject().put("zone_id", playerId).put("display_name", name)
             .put("state", if (cur == null) "stopped" else if (playing) "playing" else "paused")
             .put("shuffle", shuffle).put("repeat", repeat).put("radio", false)
@@ -158,7 +159,9 @@ object OwnPlay {
             z.put("now_playing", JSONObject().put("line1", cur.title).put("line2", cur.artist).put("line3", cur.album)
                 .put("image_key", cur.imageKey ?: JSONObject.NULL).put("length", len ?: JSONObject.NULL)
                 .put("seek_position", positionMs.coerceAtLeast(0) / 1000).put("album_offset", cur.offset ?: JSONObject.NULL)
-                .put("track_id", cur.id.toLongOrNull() ?: JSONObject.NULL))
+                .put("track_id", cur.id.toLongOrNull() ?: JSONObject.NULL)
+                // What it plays as (item 180): the plugin's confirmed path for this track, or a file's own quality
+                .apply { quality?.format?.let { put("format", JSONObject().put("kind", it.kind).put("text", it.text)) }; quality?.signal?.let { put("signal", it.json()) } })
         }
         return JSONObject().put("zone", z)
     }

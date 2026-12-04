@@ -88,7 +88,7 @@ my $run = sub { my $r = MockRequest->new(@_); $dispatch{'mallard favorites'}[3]-
 
 {
 	my $r = MockRequest->new; $dispatch{'mallard version'}[3]->($r);
-	ok('version', $r->{results}{version} eq '1.6.36' && $r->{done} == 1);
+	ok('version', $r->{results}{version} eq '1.6.46' && $r->{done} == 1);
 }
 
 $enabled{'Plugins::Qobuz::Plugin'} = 1;
@@ -253,7 +253,7 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 	my $dbh = DBI->connect('dbi:SQLite:dbname=:memory:', '', '', { RaiseError => 1, PrintError => 0 });
 	$dbh->do($_) for (
 		'CREATE TABLE tracks (id INTEGER PRIMARY KEY, album INT, urlmd5 TEXT, audio INT, content_type TEXT, bitrate INT, vbr_scale INT, samplerate INT, samplesize INT, tracknum INT, disc INT, added_time INT, channels INT)',
-		'CREATE TABLE tracks_persistent (id INTEGER PRIMARY KEY, urlmd5 TEXT, playcount INT, lastplayed INT)',
+		'CREATE TABLE tracks_persistent (id INTEGER PRIMARY KEY, urlmd5 TEXT, playcount INT, lastplayed INT, added INT)',
 		'CREATE TABLE genres (id INTEGER PRIMARY KEY, name TEXT)',
 		'CREATE TABLE genre_track (genre INT, track INT)');
 	my $t = $dbh->prepare('INSERT INTO tracks VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
@@ -266,8 +266,9 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 		[5, 20, 'b2', 1, 'flc', 4608000, undef, 96000, 24, 1, 2, 1710000100, 2],   # numbered beats unnumbered
 		[6, 20, 'b3', 1, 'flc', 4608000, undef, 96000, 24, 1, 1, 1710000200, 6],   # …and disc 1 before disc 2
 		[7, 30, 'c1', 1, 'aac', 256000, 1, 44100, undef, 1, 1, 1720000000, undef]);
-	$dbh->do('INSERT INTO tracks_persistent (urlmd5, playcount, lastplayed) VALUES (?,?,?)', undef, @$_)
-		for (['a1', 3, 1730000000], ['a2', 4, 1731000000], ['b2', 1, 1725000000]);
+	# added (item 186): when Lyrion first saw the track, kept across a clear-and-rescan; tracks.added_time is that scan's time
+	$dbh->do('INSERT INTO tracks_persistent (urlmd5, playcount, lastplayed, added) VALUES (?,?,?,?)', undef, @$_)
+		for (['a1', 3, 1730000000, 1500000500], ['a2', 4, 1731000000, 1500000900], ['a3', undef, undef, 1400000000], ['b2', 1, 1725000000, undef], ['c1', undef, undef, 0]);
 	$dbh->do('INSERT INTO genres VALUES (?,?)', undef, @$_) for ([1, 'Electronic'], [2, 'Ambient'], [3, 'Jazz'], [4, 'Rock'], [5, 'Spoken']);
 	$dbh->do('INSERT INTO genre_track VALUES (?,?)', undef, @$_) for ([2, 2], [1, 2], [3, 6], [3, 7], [4, 1], [4, 2], [5, 3]);   # track 2 Ambient+Electronic: the lowest id
 
@@ -293,7 +294,7 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 	my %by = map { $_->{id} => $_ } @{ $r->{loops}{albums_loop} || [] };
 	ok('its rows as LMS gave them, and the count', $r->{results}{count} == 4 && $by{10}{album} eq 'In Rainbows' && $by{10}{artist} eq 'Radiohead' && $r->{results}{facts} == 1 && $r->{done} == 1);
 	my $a = $by{10}{facts};
-	ok('added: the earliest TRACK (a playlist file in the folder is not one)', $a->{added} == 1700000500);
+	ok('added: Lyrion\'s own date for the earliest TRACK, not the scan\'s (a playlist file in the folder is not one) (' . $a->{added} . ')', $a->{added} == 1500000500);
 	ok('the first track\'s format: track 1, whatever order the rows come in', $a->{type} eq 'flc' && $a->{samplerate} == 44100 && $a->{samplesize} == 16 && $a->{tracknum} == 1 && $a->{bitrate} eq '1411kbps CBR' && $a->{channels} == 2);
 	ok('its genre as Lyrion names a track\'s: the lowest genre id (Electronic, not Ambient)', $a->{genre} eq 'Electronic');
 	ok('every genre of its tracks: the main one, then those on most tracks (Rock on two), never a playlist file\'s (' . join(',', @{ $a->{genres} || [] }) . ')',
@@ -301,8 +302,9 @@ ok('an album that can\'t be read: an error, and the queue NOT touched', $r->{res
 	ok('plays: its tracks\' summed, and the latest', $a->{playcount} == 7 && $a->{lastplayed} == 1731000000);
 	my $b = $by{20}{facts};
 	ok('a numbered track beats an unnumbered one, and disc 1 its disc 2 namesake', $b->{type} eq 'flc' && $b->{samplerate} == 96000 && $b->{samplesize} == 24 && $b->{channels} == 6 && $b->{genre} eq 'Jazz');   # track 6 (disc 1) is Jazz; track 5 (disc 2) has none
-	ok('…an album played once', $b->{playcount} == 1 && $b->{added} == 1710000000);
+	ok('…an album played once; a track Lyrion keeps no date for: the scan\'s', $b->{playcount} == 1 && $b->{added} == 1710000000);
 	my $c = $by{30}{facts};
+	ok('a date of 0 is none: the scan\'s', $c->{added} == 1720000000);
 	ok('never played: 0 plays, no last play; a VBR bitrate', $c->{playcount} == 0 && !defined $c->{lastplayed} && $c->{bitrate} eq '256kbps VBR' && $c->{genre} eq 'Jazz' && !exists $c->{channels});
 	ok('an album with no tracks: facts, empty — never left without', ref $by{40}{facts} eq 'HASH' && !%{ $by{40}{facts} });
 

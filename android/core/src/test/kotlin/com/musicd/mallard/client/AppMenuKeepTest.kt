@@ -34,6 +34,18 @@ class AppMenuKeepTest {
         assertEquals(listOf("A", "B"), rows.map { it.title })
     }
 
+    @Test fun `a page coming back reads every row it shows, so a row added past the first page shows (item 187)`() {
+        assertEquals("a first read: one page", AppMenuKeep.PAGE, AppMenuKeep.firstRead(0))
+        assertEquals("fewer rows shown than a page: a page", AppMenuKeep.PAGE, AppMenuKeep.firstRead(40))
+        assertEquals("150 shown: all 150 read again", 150, AppMenuKeep.firstRead(150))
+        // 150 favourites shown A to Z; one added in the Qobuz app sorts at 120: the re-read (150 of 151) is drawn afresh
+        val shown = (0 until 150).map { row("A%03d".format(it * 2)) }
+        val fresh = (shown.take(120) + row("A239") + shown.drop(120))
+        val rows = shown.toMutableList()
+        AppMenuKeep.merge(rows, fresh.take(AppMenuKeep.firstRead(rows.size)), 0, 151)
+        assertTrue("the added album is there", rows.any { it.title == "A239" })
+    }
+
     @Test fun `kept by token, term and room`() {
         val m = AppMenu("T", 1, 0, "list", null, listOf(row("A")))
         AppMenuKeep.put("tok", "", "kitchen", m, m.rows)

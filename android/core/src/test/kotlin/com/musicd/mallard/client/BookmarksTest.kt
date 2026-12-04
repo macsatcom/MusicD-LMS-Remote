@@ -16,6 +16,16 @@ class BookmarksTest {
         assertEquals("Album name ↑", Bookmarks.summary(v("""{"sort":"nope"}""")))
     }
 
+    /** A Home tile's name (item 183; lib/bookmarksui.test.js, one table): the bookmark's name and its way. */
+    @Test fun aHomeTilesName() {
+        fun t(name: String, j: String) = Bookmarks.tile(Bookmark("b", name, v(j)))
+        assertEquals("Jazz ↓", t("Jazz", """{"sort":"year","dir":"desc"}"""))
+        assertEquals("Jazz ↑", t("Jazz", """{"sort":"year"}"""))
+        assertEquals("New in ↑", t(" New in ", """{}"""))
+        assertEquals("a random one has no way", "Shuffle", t("Shuffle", """{"sort":"random","dir":"desc"}"""))
+        assertEquals("an arrow it already says isn't said twice", "Release year ↓ · 1 in Focus", t("Release year ↓ · 1 in Focus", """{"sort":"year","dir":"desc"}"""))
+    }
+
     @Test fun readAsTheServerSendsThem() {
         val got = Bookmarks.parse(JSONObject("""{"bookmarks":[{"id":"bm_1","name":"Jazz","view":{"sort":"year","dir":"desc","genre":["Jazz"]}},{"id":"x","name":"  "},{"name":"No view"}],"max":50}"""))
         assertEquals(listOf("Jazz", "No view"), got.map { it.name })

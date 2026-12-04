@@ -57,7 +57,9 @@ internal object LocalPlay {
     fun state(id: String): JSONObject? {
         val p = player?.takeIf { on } ?: return null
         val playing = p.isPlaying || (p.playWhenReady && p.playbackState == Player.STATE_BUFFERING)
-        return OwnPlay.zoneState(id, NAME, p.currentMediaItem?.let(::item), p.currentPosition, p.duration.takeIf { it > 0 }, playing, shuffle, repeatOf(p))
+        val cur = p.currentMediaItem?.let(::item)
+        // a file of the phone's own: its actual quality (item 180), no path
+        return OwnPlay.zoneState(id, NAME, cur, p.currentPosition, p.duration.takeIf { it > 0 }, playing, shuffle, repeatOf(p), cur?.let { SignalCheck.local(p, it.id) })
     }
 
     /** /api/queue's answer: the track playing and those after it, the ones before it as played. */

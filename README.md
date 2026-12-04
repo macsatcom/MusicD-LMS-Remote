@@ -30,7 +30,7 @@ keeps it up to date. You use it in three places:
   the Android app does (on an iPhone, add it to the Home Screen).
 - **The wall display**, a TV or tablet as a now-playing screen, at `http://<your Lyrion>:9000/display`.
 
-Away from home, the Android app plays on the phone itself — Opus 256 kbps at 24-bit/48 kHz or bit-perfect, with a USB DAC
+Away from home, the Android app plays on the phone itself — Opus at 24-bit/48 kHz (256, 128 or 96 kbps) or bit-perfect, with a USB DAC
 if you like — over Tailscale, which Mallard fetches for Lyrion's own system when you switch it on. Your music files are
 never written to.
 
