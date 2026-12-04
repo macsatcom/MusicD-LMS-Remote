@@ -1,12 +1,17 @@
 name: Website
 
-# THE WEBSITE FOLLOWS THE RELEASE MARKED LATEST (owner, 4 Dec: "the versions only update when an update is marked
-# latest"). It publishes docs/ AS IT IS IN THAT RELEASE'S TAG, never main's: main can carry a version the owner hasn't
-# marked yet. That covers the pages, the version badges and docs/helper — Lyrion's plugin repository — so Lyrion is
-# offered a new plugin only once it is Latest too. Run by release.yml when a release is marked Latest; Run workflow
-# publishes it again. The repository's Settings → Pages → Source must be "GitHub Actions" (else main's docs/ wins).
+# THE WEBSITE'S VERSIONS FOLLOW THE RELEASE MARKED LATEST (owner, 4 Dec: "the versions only update when an update is
+# marked latest"); ITS WORDS ARE MAIN'S (owner, 4 Dec: a correction to the pages goes live when it reaches main). So the
+# pages are main's docs/, and what carries a version is the Latest release's: docs/helper — Lyrion's plugin
+# repository, so Lyrion is offered a new plugin only once it is Latest — from that release's TAG, and the version
+# texts (data-latest) written to Latest's numbers here; docs/site.js says them again from GitHub and hides What's new
+# sections newer than Latest. Run by release.yml when a release is marked Latest and by every push to main that
+# changes docs/; Run workflow publishes it again. Settings → Pages → Source must be "GitHub Actions".
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['docs/**', '.github/workflows/pages.yml']
 
 concurrency:
   group: pages
@@ -23,18 +28,25 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: The release marked Latest
-        id: latest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           case "$TAG" in v*.*.*) ;; *) echo "Latest is '$TAG', not a plugin release"; exit 1 ;; esac
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "Publishing the website as it is in $TAG."
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.latest.outputs.tag }}
+          APP=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/mallard-latest" --jq .name | sed -n 's/.*app v\{0,1\}\([0-9.]*\).*/\1/p')
+          case "$APP" in [0-9]*.*) ;; *) echo "mallard-latest names no app version"; exit 1 ;; esac
+          # Lyrion's plugin repository as it is in the Latest release, never main's.
+          git fetch --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
+          rm -rf docs/helper
+          git archive "$TAG" docs/helper | tar -x
+          # Every version text says Latest's numbers, script or no script.
+          sed -i -E "s#(<span data-latest=\"plugin\">)[^<]*(</span>)#\1$TAG\2#g; s#(<span data-latest=\"app\">)[^<]*(</span>)#\1v$APP\2#g" docs/*.html
+          grep -ho '<span data-latest="[a-z]*">[^<]*' docs/*.html | sort | uniq -c
+          echo "Publishing main's pages, plugin $TAG (docs/helper from its tag), app v$APP."
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

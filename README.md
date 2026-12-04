@@ -26,7 +26,7 @@ keeps it up to date. You use it in three places:
 
 - **Mallard App** — every screen, lock-screen and notification controls, a widget, your phone as a
   Lyrion player of its own, music on the phone itself, and Android Auto.
-- **The web app**, in any browser, at `http://<your Lyrion>:9000/mallard/`. On a phone or tablet it looks and works as
+- **The web app**, in any browser, at `http://<your Lyrion>:9000/mallard`. On a phone or tablet it looks and works as
   the Android app does (on an iPhone, add it to the Home Screen).
 - **The wall display**, a TV or tablet as a now-playing screen, at `http://<your Lyrion>:9000/display`.
 
@@ -45,7 +45,7 @@ Lyrion 9 or later, on any system it runs on: Linux (PC, Raspberry Pi and other A
 1. In Lyrion's web page, **Settings → Plugins → Additional repositories**: paste
    `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml` and press Apply.
 2. Tick **Mallard** (by MusicD Projects) in the plugin list, press Apply, and let Lyrion restart.
-3. Open `http://<your Lyrion>:9000/mallard/`, or install
+3. Open `http://<your Lyrion>:9000/mallard`, or install
    [the Mallard App](https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-latest/mallard.apk)
    (a 64-bit phone, Android 8.0 or later), which finds Lyrion on your Wi-Fi by itself.
 
