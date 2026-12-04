@@ -1563,6 +1563,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+189. **Android Auto: a Smart Pick tapped in the car didn't play** (owner, 4 Dec: "Android auto random albums on it tap one
+     it plays smart picks tap on one does not play but returns you back to the now playing screen"). A pick the library
+     hasn't reached the car as "pk:<n>", the pick itself kept only in Mallard's memory (`CarPlay.picks`); the car keeps
+     its list while Android restarts Mallard, so a tap found nothing, played nothing, logged nothing, and the car went to
+     Now playing all the same (Random albums carry their offset, so they played). The id now carries the pick (core
+     `CarShelf.pickId`/`pickOf`: artist, album, service, url, cover), and a tap that names nothing is logged (CAR):
+     *On dev (testing).*
+
 188. **Albums added in Qobuz's or TIDAL's own app reach the Library in minutes** (owner, 4 Dec: "Mallard should be going via
     the Qobuz Plugin app section in LMS and my favourites as this pulls in fresh from qobuz"). Lyrion imports streaming
     favourites into its library only when its Online Music Library's hourly poll asks each plugin "anything changed?"

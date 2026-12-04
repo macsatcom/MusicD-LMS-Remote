@@ -25,14 +25,27 @@ class CarShelfTest {
         assertNull(CarShelf.offsetOf("pk:0"))
     }
 
-    @Test fun aPickTheLibraryHasIsItsAlbumAndOneItHasntIsKeptToPlayFromItsService() {
+    @Test fun aPickTheLibraryHasIsItsAlbumAndOneItHasntCarriesItselfInItsId() {
         val sp = SmartPicks.parse(JSONObject("""{"day":"d","picks":[
-            {"artist":"Eivør","album":"Tungl","service":"qobuz","image":"/i.jpg"},
+            {"artist":"Eivør","album":"Tungl","service":"tidal","url":"tidal://album:77","image":"/i.jpg","image_key":"url-t"},
             {"artist":"Massive Attack","album":"Mezzanine (Deluxe)","offset":4,"library_title":"Mezzanine","library_subtitle":"Massive Attack","image_key":"mz"}]}"""))
-        val (items, streamed) = CarShelf.picks(sp)
-        assertEquals(listOf("pk:0", "al:4"), items.map { it.id })
+        val items = CarShelf.picks(sp)
+        assertEquals("al:4", items[1].id)
         assertEquals("Mezzanine", items[1].title)
         assertEquals("/i.jpg", items[0].image)
-        assertEquals("Tungl", streamed["pk:0"]?.album)
+        // item 189: the id alone (no list kept in memory, as after Android restarts Mallard) plays the same album
+        val p = CarShelf.pickOf(items[0].id)!!
+        assertEquals(listOf("Eivør", "Tungl", "tidal", "tidal://album:77", "url-t"), listOf(p.artist, p.album, p.service, p.url, p.imageKey))
+        assertNull(p.offset)
+        assertNull(CarShelf.offsetOf(items[0].id))
+    }
+
+    @Test fun aPickWithOnlyItsNamesStillNamesItAndAnythingElseIsNoPick() {
+        val p = CarShelf.pickOf(CarShelf.pickId(Pick("A / B", "Title: \"x\"", null, null, null, null, null, null, false, null, null)))!!
+        assertEquals(listOf("A / B", "Title: \"x\"", null, null), listOf(p.artist, p.album, p.service, p.url))
+        assertNull(CarShelf.pickOf("pk:0"))   // an older build's id: its pick was in memory only
+        assertNull(CarShelf.pickOf("pk:{broken"))
+        assertNull(CarShelf.pickOf("""pk:{"a":"x"}"""))
+        assertNull(CarShelf.pickOf("al:3"))
     }
 }

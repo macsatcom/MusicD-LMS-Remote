@@ -235,7 +235,7 @@ tags, no automatic releases, no cluttered history.
   it), each album's folder holding album.json (the server's page, read back if the index is lost); `PhoneDownloads`, core
   `Downloads` (keys "dl:<id>", covers "dl-<id>", tiles from `Downloads.BASE` down); Home row "downloads".
 - **Android Auto** (owner, item 36): `CarService`, a FRAMEWORK MediaBrowserService (no media3-session), its lists core
-  `CarShelf` (Random albums, Smart Picks; ids "al:<offset>" / "pk:<n>"), covers sent as bitmaps (the car can't reach the
+  `CarShelf` (Random albums, Smart Picks; ids "al:<offset>" / "pk:{the pick}": the id carries the pick, never memory — item 189), covers sent as bitmaps (the car can't reach the
   server). Its session is NowPlayingService's (`token`), which follows this phone's player while it runs and is held up
   while the car is connected (`CarPlay.held`); a tap (`onPlayFromMediaId`) makes This phone the room, then plays there.
 - **Versioning**: Mallard has its own `versionName`/`versionCode` in
