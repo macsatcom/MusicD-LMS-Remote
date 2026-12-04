@@ -454,6 +454,8 @@ tags, no automatic releases, no cluttered history.
   playing one, ready for the phone to take into its cache — the same for bit-perfect. This must happen.
   LYRION HAS NO OPUS ENCODER (owner): the plugin BRINGS its own, for every platform Lyrion runs on.
   opusenc is BUILT ONLY BY .github/workflows/opusenc.yml (tools/opusenc: Xiph's tarballs, SHA-pinned); the plugin's
+  HEADROOM (item 178): Opus.pm turns the level down 3 dB before `rate` (SoX's steps are 32-bit integers: true peaks over
+  0 dBFS were cut) and RAISE writes +3 dB into the OpusHead output gain after opusenc; decoders apply it. Not on Windows.
   1.4.55 STAYING AHEAD (`PhoneFiles.pm`, `ApiPhone.pm`, `Opus.pm`): /mallard/api/phone/ahead keeps the asked count of tracks past the
   playing one made (Opus in <cachedir>/mallard-phone, 2 GB LRU, or the original), re-kept on every playlist move; phone/file
   serves one (Range). Opus = Lyrion's own decoders + sox (rate -v 48000, float) | opusenc, as lib/relayplayer.js opusArgs.

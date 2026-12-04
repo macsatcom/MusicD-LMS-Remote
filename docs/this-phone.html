@@ -43,7 +43,7 @@
   <ul class="plain">
     <li><b>At home, always the file itself</b> — bit-perfect, at its own rate and depth.</li>
     <li><b>Away, Opus 256 kbps at 24-bit/48 kHz</b> (the default) — made from the file by Mallard inside Lyrion with its own encoder, resampled to
-        48 kHz from 32-bit float, and decoded by the app's own libopus to 24-bit at 48 kHz. Under a fifth of a CD's data.</li>
+        48 kHz from 32-bit float with 3 dB of headroom (given back on playback, so loud peaks aren't clipped), and decoded by the app's own libopus to 24-bit at 48 kHz. Under a fifth of a CD's data.</li>
     <li><b>Or away, Opus 128 or 96 kbps</b> — the same at 24-bit/48 kHz, for less data on a mobile plan.</li>
     <li><b>Or away, Bit-perfect (untouched)</b> — the file itself, for a USB DAC or a good connection.</li>
     <li><b>Gapless</b>, and Lyrion's volume levelling (ReplayGain) applied on the phone.</li>

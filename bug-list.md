@@ -1563,6 +1563,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+178. **Opus kept its peaks: 3 dB of headroom before resampling** (owner, 4 Dec: "Did you apply a 64bit float and did
+    headroom get applied before downsampling?" — then "Yes, do 178"). SoX passes samples between its steps as 32-bit
+    integers, so a true peak that resampling 44.1 → 48 kHz brings over 0 dBFS was cut off (a full-scale test track:
+    "rate clipped 238500 samples", peak 1.000 where it should be 1.414). Now the plugin turns the level down 3 dB before
+    `rate`, and writes +3 dB into the Opus file's own header gain (OpusHead output gain, after opusenc, which has no
+    option for it: Opus.pm RAISE, a small Perl step that rewrites the first page and its CRC). Every Opus decoder applies
+    that gain — Mallard's libopus in float — so the track plays at its own level (RMS the same to 0.05 dB) with its peaks
+    whole (1.45 decoded). Each file says it itself, so tracks cached before play as they were. Not on Windows' Lyrion
+    (no Perl to run the step): there, as before. Downloads made in Opus get it too. Plugin 1.6.38; opus.t.
+
 177. **Lighter Opus away from home: 128 and 96 kbps** (owner, 4 Dec: "Additional transcoding options for Away from
     Home streaming. Does not affect downloads. Additional Opus support 96kbps 24/48, 128kbps 24/48"). Settings → Away
     from home → Stream away as: Opus 256 kbps (the default), Opus 128 kbps, Opus 96 kbps (all 24-bit/48 kHz) or

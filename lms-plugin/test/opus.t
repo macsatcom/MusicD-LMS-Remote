@@ -27,6 +27,34 @@ ok("any other bitrate is 256", join(',', map { Plugins::MallardHelper::Opus::bit
 ok("a request's form: q=opus alone is 256, with kbps 128/96; anything but opus is the file",
 	join(',', map { Plugins::MallardHelper::Opus::kbpsOf(@$_) } ['opus'], ['opus', '128'], ['opus', 96], ['opus', '48'], [undef, 96], ['flac', 128]) eq '256,128,96,256,0,0');
 ok("its name as the phone reports it", join(',', map { Plugins::MallardHelper::Opus::form($_) } 0, undef, 1, 256, 128, 96) eq 'orig,orig,opus,opus,opus128,opus96');
+# HEADROOM (item 178): 3 dB down before the resampler (true peaks over 0 dBFS were cut off in SoX's integer steps), and the
+# Opus header's output gain +3 dB, written after opusenc, so every decoder plays it at its own level with its peaks whole.
+my $room = Plugins::MallardHelper::Opus::chain('flc', 'x', 256, 1);
+ok("with headroom: 3 dB down BEFORE the resampler, then the header gain written last",
+	join(' ', @{ $room->[0] }) eq 'sox -q -t flac x -t wav -e floating-point -b 32 - gain -3 channels 2 rate -v 48000'
+	&& join(',', @{ $bins->($room) }) eq 'sox,opusenc,perl' && $room->[2][3] eq '768');
+ok("…fed as it downloads too", join(',', @{ $bins->(Plugins::MallardHelper::Opus::fedChain('flc', 'a', 'b', 96, 1)) }) eq 'perl,sox,opusenc,perl');
+ok("…and without it (Windows' Lyrion, no Perl to run the last step) as before",
+	join(' ', @{ Plugins::MallardHelper::Opus::chain('flc', 'x', 256, 0)->[0] }) !~ /gain/ && @{ Plugins::MallardHelper::Opus::chain('flc', 'x', 256, 0) } == 2);
+{
+	# opusenc's own first page (OpusHead, output gain 0) through the step, then a page of audio
+	my $page = pack('H*', '4f6767530002000000000000000050909b590000000035cc0a0501134f707573486561640102380180bb0000000000');
+	my $crc = sub {   # Ogg's CRC, written out here on its own
+		my $p = shift; substr($p, 22, 4) = "\0" x 4; my $c = 0;
+		for my $byte (unpack 'C*', $p) { $c ^= $byte << 24; for (1 .. 8) { $c = $c & 0x80000000 ? (($c << 1) ^ 0x04c11db7) & 0xffffffff : ($c << 1) & 0xffffffff } }
+		return $c;
+	};
+	ok("the test's CRC agrees with opusenc's page", $crc->($page) == unpack('V', substr($page, 22, 4)));
+	my $d = tempdir(CLEANUP => 1);
+	open(my $w, '>', "$d/in"); binmode $w; print $w $page, 'OggS-the-rest'; close $w;
+	open(my $pl, '>', "$d/raise.pl"); print $pl Plugins::MallardHelper::Opus::RAISE(); close $pl;
+	my $out = `"$^X" "$d/raise.pl" 768 < "$d/in"`;
+	my $p = substr($out, 0, length $page);
+	ok("the header gain becomes +3 dB (768 in Q7.8)", unpack('v', substr($p, 27 + 1 + 16, 2)) == 768);
+	ok("…the page's CRC made again, right", $crc->($p) == unpack('V', substr($p, 22, 4)) && unpack('V', substr($p, 22, 4)) != unpack('V', substr($page, 22, 4)));
+	ok("…nothing else of the page changed, and the rest passes as it is", substr($p, 0, 22) eq substr($page, 0, 22)
+		&& substr($p, 26, 18) eq substr($page, 26, 18) && substr($p, 46) eq substr($page, 46) && substr($out, length $page) eq 'OggS-the-rest');
+}
 for my $t (qw(mp3 ogg ops wav aif wvp dsf dff)) { ok("$t: sox reads it itself", join(',', @{ $bins->(Plugins::MallardHelper::Opus::chain($t, 'x')) }) eq 'sox,opusenc') }
 for my $t (qw(mp4 aac)) {
 	my $c = Plugins::MallardHelper::Opus::chain($t, 'x.m4a');

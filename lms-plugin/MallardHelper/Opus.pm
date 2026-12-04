@@ -5,12 +5,17 @@ package Plugins::MallardHelper::Opus;
 # Ogg; 128 or 96 kbps when the phone asks for less, item 177): Lyrion's OWN decoders and sox (rate -v, as soxr's very-high quality), then opusenc — the plugin's own
 # (Bin/<arch>/opusenc, built by .github/workflows/opusenc.yml) or one already on the machine; Lyrion's findbin finds
 # either. Measured the same as the server's ffmpeg Opus.
-#   chain($type, $file, $kbps)  the programs, each [bin, args…], in order (pure: lms-plugin/test/opus.t)
+#   chain($type, $file, $kbps, $room)  the programs (with [room], the headroom below), each [bin, args…], in order (pure: lms-plugin/test/opus.t)
 #   make($type, $file, $out, $done, $feed, $kbps)   runs it in the background, $done->(1) once $out is whole, ->(0, why) if
 #                                     not; with [feed] = [part, final], read from a download AS IT ARRIVES (fedChain)
 #   fedChain($type, $part, $final, $kbps)   the same programs fed from a growing download (FLAC, MP3: sox reads a pipe)
 #   bitrate($kbps)  256, 128 or 96 (anything else is 256);  kbpsOf($q, $kbps)  a request's form: 0 the file, else its bitrate
-#   form($kbps)     what the phone calls it: "orig", "opus" (256), "opus128", "opus96" 
+#   form($kbps)     what the phone calls it: "orig", "opus" (256), "opus128", "opus96"
+# HEADROOM (owner, 4 Dec, item 178): SoX carries samples between its steps as 32-bit integers, so a peak between samples
+# that resampling brings over 0 dBFS was CUT OFF (a hot master's true peaks). The level goes down HEADROOM_DB before the
+# resampler and the Opus file's own header gain (OpusHead output gain, which every Opus decoder applies — Mallard's
+# libopus in float) says +HEADROOM_DB, so it plays at its own level with its peaks whole. Written by a small Perl step
+# after opusenc (RAISE; opusenc has no option for it), so only where Perl runs it (canRaise: not Windows' Lyrion).
 
 use strict;
 use Time::HiRes ();
@@ -27,6 +32,21 @@ my %DECODE = (
 	ape  => sub { [ 'mac', $_[0], '-', '-d' ] },
 );
 my @SOX_OUT = ('-t', 'wav', '-e', 'floating-point', '-b', '32', '-', 'channels', '2', 'rate', '-v', '48000');
+use constant HEADROOM_DB => 3;
+sub _soxOut { $_[0] ? (@SOX_OUT[0 .. 6], 'gain', '-' . HEADROOM_DB, @SOX_OUT[7 .. $#SOX_OUT]) : @SOX_OUT }
+# The header gain written: the first Ogg page (OpusHead alone) gets output gain + [arg] (Q7.8 dB) and its CRC again;
+# the rest passes as it is. Anything that isn't Ogg Opus passes untouched.
+use constant RAISE => 'binmode STDIN;binmode STDOUT;my $q=0+$ARGV[0];my $h;exit 1 unless read(STDIN,$h,27)==27;'
+	. 'my $n=ord substr($h,26,1);read(STDIN,my $t,$n);my $l=0;$l+=ord for split //,$t;read(STDIN,my $d,$l);'
+	. 'if(substr($h,0,4) eq "OggS" && length($d)>=19 && substr($d,0,8) eq "OpusHead"){'
+	. 'my $g=unpack("v",substr($d,16,2));$g-=65536 if $g>=32768;$g+=$q;$g=32767 if $g>32767;substr($d,16,2)=pack("v",$g&65535);'
+	. 'my @T=map{my $r=$_<<24;for(1..8){$r=($r&0x80000000)?((($r<<1)^0x04c11db7)&0xffffffff):(($r<<1)&0xffffffff)}$r}0..255;'
+	. 'substr($h,22,4)="\0\0\0\0";my $p=$h.$t.$d;my $c=0;$c=((($c<<8)&0xffffffff)^$T[(($c>>24)^ord $_)&255]) for split //,$p;'
+	. 'substr($p,22,4)=pack("V",$c);print $p}else{print $h,$t,$d}'
+	. 'while(read(STDIN,my $b,65536)){print $b or exit 1}';
+# Whether the header gain can be written here: Perl to run it (every Lyrion but Windows').
+sub canRaise { return 0 if $^O =~ /Win32/ || !$^X || $^X !~ /perl[^\/\\]*$/i; 1 }
+sub _raise { [ 'perl', '-e', RAISE, '' . (HEADROOM_DB * 256) ] }
 # AWAY STREAMING'S BITRATES (owner, 4 Dec, item 177): 256 kbps (the default, and every download's), 128 or 96 — all 24/48.
 sub bitrate { my $k = shift; $k = defined $k && "$k" =~ /^\s*(\d+)/ ? 0 + $1 : 0; ($k == 96 || $k == 128) ? $k : 256 }
 sub _enc { ('--quiet', '--bitrate', '' . bitrate(shift), '--vbr', '-') }
@@ -41,13 +61,14 @@ sub canMake { my $t = lc(shift // ''); exists $SOX{$t} || exists $DECODE{$t} }
 # The programs for [type] from [file], in order: [bin, args…] each; the last writes Ogg Opus to stdout ("-"). Undef when
 # there is no way (a format Lyrion's tools can't read).
 sub chain {
-	my ($type, $file, $kbps) = @_;
+	my ($type, $file, $kbps, $room) = @_;
 	$type = lc($type // '');
 	my @c;
-	if (my $s = $SOX{$type}) { push @c, [ 'sox', '-q', '-t', $s, $file, @SOX_OUT ] }
-	elsif (my $d = $DECODE{$type}) { push @c, $d->($file), [ 'sox', '-q', '-t', 'wav', '-', @SOX_OUT ] }
+	if (my $s = $SOX{$type}) { push @c, [ 'sox', '-q', '-t', $s, $file, _soxOut($room) ] }
+	elsif (my $d = $DECODE{$type}) { push @c, $d->($file), [ 'sox', '-q', '-t', 'wav', '-', _soxOut($room) ] }
 	else { return undef }
 	push @c, [ 'opusenc', _enc($kbps), '-' ];
+	push @c, _raise() if $room;
 	return \@c;
 }
 
@@ -66,10 +87,11 @@ sub canFeed {
 	return ($t eq 'flc' || $t eq 'mp3') ? 1 : 0;
 }
 sub fedChain {
-	my ($type, $part, $final, $kbps) = @_;
+	my ($type, $part, $final, $kbps, $room) = @_;
 	my $s = $SOX{ lc($type // '') };
 	return undef unless $s && (lc $type eq 'flc' || lc $type eq 'mp3');
-	return [ [ 'perl', '-e', FEED, $part, $final ], [ 'sox', '-q', '-t', $s, '-', @SOX_OUT ], [ 'opusenc', _enc($kbps), '-' ] ];
+	return [ [ 'perl', '-e', FEED, $part, $final ], [ 'sox', '-q', '-t', $s, '-', _soxOut($room) ], [ 'opusenc', _enc($kbps), '-' ],
+		$room ? _raise() : () ];
 }
 
 # One argument for the shell: as is when plain, else quoted (sh: single quotes; Windows cmd: double quotes).
@@ -130,7 +152,8 @@ sub make {
 	my ($type, $file, $out, $done, $feed, $kbps) = @_;
 	return $done->(1) if -s $out;
 	if (my $j = $jobs{$out}) { push @{ $j->{done} }, $done; return }
-	my $chain = ($feed ? fedChain($type, @$feed, $kbps) : chain($type, $file, $kbps)) or return $done->(0, "no way to make Opus of $type");
+	my $room = canRaise();
+	my $chain = ($feed ? fedChain($type, @$feed, $kbps, $room) : chain($type, $file, $kbps, $room)) or return $done->(0, "no way to make Opus of $type");
 	my $windows = $^O =~ /Win32/ ? 1 : 0;
 	my $part = "$out.part";
 	my $status = $windows ? undef : "$out.st";
