@@ -56,7 +56,7 @@ use Plugins::MallardHelper::OnlineRescan;
 use Plugins::MallardHelper::Later;
 use Plugins::MallardHelper::Restarts;
 
-use constant VERSION => '1.6.55';
+use constant VERSION => '1.6.56';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({

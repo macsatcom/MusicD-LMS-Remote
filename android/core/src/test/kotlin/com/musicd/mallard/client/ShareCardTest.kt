@@ -99,12 +99,10 @@ class ShareCardTest {
         assertEquals("2006", f.releaseRaw)
         assertEquals("Good. Very good.", f.reviewText)
         assertEquals("Wikipedia", f.reviewSource)
-        assertEquals(8.0, f.score!!, 0.0)
-        assertTrue(f.bestNew)
-        assertEquals("2006|Good. Very good.|Wikipedia|8|true|", f.signature)
+        assertEquals("no score on the card (item 201)", "2006|Good. Very good.|Wikipedia||", f.signature)
         val off = CardFields.parse(JSONObject(j.toString()).put("card", JSONObject().put("review", false)))
         assertEquals("switched off in Settings: no review and no one's words", listOf("", ""), listOf(off.reviewText, off.reviewSource))
-        assertEquals("the rest of the card stays", "2006||8|true", listOf(off.releaseRaw, off.reviewText, off.score!!.toInt(), off.bestNew).joinToString("|"))
+        assertEquals("the rest of the card stays", "2006", off.releaseRaw)
         val on = CardFields.parse(JSONObject(j.toString()).put("card", JSONObject().put("review", true)))
         assertEquals("Good. Very good.", on.reviewText)
         val none = CardFields.parse(JSONObject("""{"year":2006,"album":{"description_source":"Wikipedia"}}"""))
@@ -116,8 +114,7 @@ class ShareCardTest {
     @Test fun `this server's descriptionSource is whose words they are`() {
         val f = CardFields.parse(JSONObject("""{"year":1997,"album":{"description":"Fine.","descriptionSource":"AllMusic","score":null}}"""))
         assertEquals("AllMusic", f.reviewSource)
-        assertNull("a null score is no score", f.score)
-        assertEquals("1997|Fine.|AllMusic||false|", f.signature)
+        assertEquals("1997|Fine.|AllMusic||", f.signature)
     }
 
     @Test fun `the genre line, up to four, centred under everything inside the margins, the card grown at its foot (item 199)`() {
@@ -154,8 +151,29 @@ class ShareCardTest {
         assertEquals("an older answer's card, without the switch: off", emptyList<String>(), CardFields.parse(JSONObject(j.toString()).put("card", JSONObject().put("review", true))).genres)
         val on = CardFields.parse(JSONObject(j.toString()).put("card", JSONObject().put("genres", true)))
         assertEquals(listOf("Alternative & Indie", "Shoegaze", "Dream Pop", "Noise Pop"), on.genres)
-        assertEquals("1991||||false|Alternative & Indie/Shoegaze/Dream Pop/Noise Pop", on.signature)
+        assertEquals("1991|||Alternative & Indie/Shoegaze/Dream Pop/Noise Pop|", on.signature)
         assertEquals(emptyList<String>(), CardFields.NONE.genres)
         assertEquals("the switch's words", "The share card carries the genres", SetupSettings.shareGenresSaid(true))
+    }
+
+    @Test fun `the service's mark on the cover's top right, in a tile's proportion, and no score (item 201)`() {
+        val l = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", "", "", source = "qobuz")
+        assertEquals("qobuz", l.badge)
+        assertEquals("23 in from the cover's top right", listOf(56 + 464 - 23 - 85, 68 + 23), listOf(l.badgeX, l.badgeY))
+        assertEquals("a tile's chip (22 on ~120) at 464", listOf(85, 50, 23), listOf(CardLayout.BADGE, CardLayout.BADGE_ICON, CardLayout.BADGE_R))
+        assertEquals("tidal", CardLayout.measure(font, "T", "A", "", "", "", source = "tidal").badge)
+        assertNull("a file of the library: none", CardLayout.measure(font, "T", "A", "", "", "", source = "library").badge)
+        assertNull(CardLayout.measure(font, "T", "A", "", "", "").badge)
+        val withGenres = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", "", "", listOf("Rock"), "tidal")
+        assertEquals("the line doesn't move it", l.badgeY, withGenres.badgeY)
+        assertEquals("the extras' own service", "tidal", CardFields.parse(JSONObject("""{"source":"tidal"}""")).source)
+        assertEquals("only Qobuz's and TIDAL's", "", CardFields.parse(JSONObject("""{"source":"spotify"}""")).source)
+        assertEquals("||||tidal", CardFields.parse(JSONObject("""{"source":"tidal","album":{"score":8,"isBestNewMusic":true}}""")).signature)
+    }
+
+    @Test fun `Now playing names its track's service`() {
+        val j = JSONObject("""{"zone":{"zone_id":"z","now_playing":{"line1":"T","line2":"A","line3":"B","source":"qobuz"}}}""")
+        assertEquals("qobuz", NowPlayingView.of(ZoneState.parse(j), 0)!!.source)
+        assertNull(NowPlayingView.of(ZoneState.parse(JSONObject("""{"zone":{"zone_id":"z","now_playing":{"line1":"T","source":null}}}""")), 0)!!.source)
     }
 }

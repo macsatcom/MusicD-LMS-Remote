@@ -94,7 +94,8 @@ sub _route {
 			my $svc = $got{service};
 			$year //= 0 + $svc->{year} if $svc && $svc->{year};
 			$done->(200, { year => $year, release_date => ($rec && $rec->{released}) || ($svc && $svc->{released}) || undef, album => $album, artist => undef,
-				genres => [ grep { defined } (@{ $rec ? Plugins::MallardHelper::AlbumGenres::genresOf($rec) : [] })[0 .. 3] ], card => Plugins::MallardHelper::ApiSettings::card() });   # genres: the card's line (item 199)
+				genres => [ grep { defined } (@{ $rec ? Plugins::MallardHelper::AlbumGenres::genresOf($rec) : [] })[0 .. 3] ], source => ($rec && $rec->{source}) || undef,
+				card => Plugins::MallardHelper::ApiSettings::card() });   # the card's genre line (item 199), its cover's mark (201)
 		};
 		Plugins::MallardHelper::Pitchfork::lookup($title, $artist, sub { $got{pf} = shift; $both->() });
 		_deadline(8, sub { Plugins::MallardHelper::ApiStreamingAlbum::byNames($title, $artist, shift) }, sub { $got{service} = shift; $both->() }) if $streamed;

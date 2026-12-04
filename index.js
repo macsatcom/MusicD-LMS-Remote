@@ -2418,7 +2418,7 @@ app.get("/api/album/extras", async (req, res) => {
         isBestNewMusic: pitchfork ? pitchfork.isBestNewMusic : false
       };
     }
-    res.json({ year, release_date: (rec && rec.released) || null, album, artist: null, genres: require("./lib/albumgenres").genresOf(rec).slice(0, 4), card: shareCardPrefs.card() });   // genres: the card's line (item 199)
+    res.json({ year, release_date: (rec && rec.released) || null, album, artist: null, genres: require("./lib/albumgenres").genresOf(rec).slice(0, 4), source: (rec && rec.source) || null, card: shareCardPrefs.card() });   // the card's genre line (item 199), its cover's mark (201)
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

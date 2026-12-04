@@ -1563,6 +1563,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+201. **The share card wears the service's mark; no Pitchfork score** (owner, 4 Dec: "the share card needs to show the
+     source logo of the music being played. So like album tiles in album grids show the Qobuz Q and Tidal logos on the
+     album art, top right corner. I do not want the Pitchfork review score to show anymore"). Both layout copies
+     (sharecard-layout.js = core CardLayout) place a chip at the cover's top right in a tile's proportion (Mallard's
+     TileSource, 22 on a ~120 cover, at the card's 464: an 85 chip 23 in, a 50 glyph, 23 round), drawn by sharecard.js
+     (the tiles' own paths) and ShareCardPainter.kt (src_qobuz / src_tidal); the score and Best New Music are gone from
+     both. The service: what the screen says — Now playing's track by its address (`now_playing.source`, lib/zonesview.js
+     trackSource = Zones.pm: qobuz://, tidal:// or wimp://), the album page's album's `source` — else /api/album/extras'
+     new `source` (the library record's). lib/sharecard.test.js / ShareCardTest.kt, lib/sharecardprefs.test.js, parity in
+     lib/plugin-parity-queue.test.js. On a real Lyrion 9.2: a file's card has no mark, Qobuz's and TIDAL's do, the screen's
+     TIDAL wins over the extras' Qobuz, and a score in the answer draws nothing. *On dev (testing).*
+
 199. **Genres on the share card** (owner, 4 Dec: "optional and added to the appearance settings under review on the
      share card … A max of 4 genres … Main genre first, followed by a max of three sub genres … centred to the centre line
      … must not extend past the left edge … keep that same distance from the edge on the left to the right … the bottom

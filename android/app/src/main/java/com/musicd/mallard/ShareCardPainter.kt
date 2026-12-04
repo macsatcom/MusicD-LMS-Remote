@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import com.musicd.mallard.client.CardLayout
 import com.musicd.mallard.client.CardLayout.ART
@@ -19,18 +20,18 @@ import com.musicd.mallard.client.CardLayout.CONTENT_W
 import com.musicd.mallard.client.CardLayout.INSET
 import com.musicd.mallard.client.CardLayout.PANE_W
 import com.musicd.mallard.client.CardLayout.TEXT_X
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
  * The share card drawn, as public/sharecard.js draws it (its layout measured by core's [CardLayout]): the
  * cover again, softened (drawn 24 wide and scaled back up) and darkened, as the ground; the glass pane on it; the sharp
  * cover with its hairline; the release, the title and the artist beside it; the review under a hairline with whose
- * words they are; Pitchfork's score (and Best New Music) on the cover's corner; the duck tile in the pane's corner; the
+ * words they are; the service's mark on the cover's corner (no Pitchfork score: item 201); the duck tile in the pane's corner; the
  * genre line under it all, when the card carries one (item 199).
  * Manrope, as the page's canvas draws in, and the title in Young Serif (item 123); a word's top where the canvas's "top" baseline puts it (the em box's top).
  */
 internal class ShareCardPainter(context: Context) {
+    private val appContext = context.applicationContext
     private val faces = mapOf(400 to R.font.manrope_regular, 600 to R.font.manrope_semibold, 700 to R.font.manrope_bold, CardLayout.SERIF to R.font.young_serif)
         .mapValues { (_, id) -> runCatching { ResourcesCompat.getFont(context, id) }.getOrNull() ?: Typeface.DEFAULT }
 
@@ -49,10 +50,10 @@ internal class ShareCardPainter(context: Context) {
         drawText(text, if (center) x - p.measureText(text) / 2 else x, baseline, p)
     }
 
-    /** The card for [title] by [artist]: the release, the review and whose words, the score; [cover] and [logo] where there are. */
-    fun draw(title: String, artist: String, releaseRaw: String, review: String, reviewSource: String, score: Double?, bestNew: Boolean,
-             genres: List<String>, cover: Bitmap?, logo: Bitmap?): Bitmap {
-        val l = CardLayout.measure({ t, w, s -> width(t, w, s) }, title, artist, releaseRaw, review, reviewSource, genres)
+    /** The card for [title] by [artist]: the release, the review and whose words, the genres, the service's mark; [cover] and [logo] where there are. */
+    fun draw(title: String, artist: String, releaseRaw: String, review: String, reviewSource: String, genres: List<String>, source: String,
+             cover: Bitmap?, logo: Bitmap?): Bitmap {
+        val l = CardLayout.measure({ t, w, s -> width(t, w, s) }, title, artist, releaseRaw, review, reviewSource, genres, source)
         val h = l.cardH
         val bmp = Bitmap.createBitmap(CARD_W, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -103,24 +104,16 @@ internal class ShareCardPainter(context: Context) {
         }
         // The genres (item 199), centred on the card under everything else.
         l.genreText?.let { g -> c.words(g, CARD_W / 2f, (l.genreY ?: 0).toFloat(), paint(CardLayout.GENRE_WEIGHT, CardLayout.GENRE_SIZE, 0xFFC2CAD3.toInt()), center = true) }
-        // Pitchfork's score on the cover's top-right corner, on its own opaque ground; Best New Music under it.
-        if (score != null && score.isFinite()) {
-            val scoreText = if (score % 1.0 == 0.0) score.toLong().toString() else score.toString()
-            val sp = paint(700, CardLayout.SCORE_SIZE)
-            val sw = ceil(sp.measureText(scoreText)) + 30
-            val sx = ART_X + ART - CardLayout.SCORE_PAD - sw
-            val sy = (l.artY + CardLayout.SCORE_PAD).toFloat()
-            val badge = RectF(sx, sy, sx + sw, sy + CardLayout.SCORE_H)
-            c.drawRoundRect(badge, CardLayout.SCORE_R.toFloat(), CardLayout.SCORE_R.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0C0E12.toInt() })
-            c.drawRoundRect(badge, CardLayout.SCORE_R.toFloat(), CardLayout.SCORE_R.toFloat(), stroke(0x2EFFFFFF))
-            c.words(scoreText, sx + sw / 2, sy + Math.round((CardLayout.SCORE_H - CardLayout.SCORE_SIZE) / 2.0) - 2, sp, center = true)
-            if (bestNew) {
-                val bp = paint(700, CardLayout.BNM_SIZE)
-                val bw = ceil(bp.measureText("BEST NEW MUSIC")) + 22
-                val bx = ART_X + ART - CardLayout.SCORE_PAD - bw
-                val by = sy + CardLayout.SCORE_H + 8
-                c.drawRoundRect(RectF(bx, by, bx + bw, by + CardLayout.BNM_H), 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE8482B.toInt() })
-                c.words("BEST NEW MUSIC", bx + bw / 2, by + Math.round((CardLayout.BNM_H - CardLayout.BNM_SIZE) / 2.0) - 1, bp, center = true)
+        // The service's mark on the cover's top right (item 201), as a tile wears it: a dark rounded chip, the white glyph.
+        l.badge?.let { src ->
+            val icon = if (src == "qobuz") R.drawable.src_qobuz else R.drawable.src_tidal
+            val chip = RectF(l.badgeX.toFloat(), l.badgeY.toFloat(), (l.badgeX + CardLayout.BADGE).toFloat(), (l.badgeY + CardLayout.BADGE).toFloat())
+            c.drawRoundRect(chip, CardLayout.BADGE_R.toFloat(), CardLayout.BADGE_R.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x9E0A0E14.toInt() })
+            ContextCompat.getDrawable(appContext, icon)?.mutate()?.let { d ->
+                val off = (CardLayout.BADGE - CardLayout.BADGE_ICON) / 2
+                d.setBounds(l.badgeX + off, l.badgeY + off, l.badgeX + off + CardLayout.BADGE_ICON, l.badgeY + off + CardLayout.BADGE_ICON)
+                d.setTint(0xEBFFFFFF.toInt())
+                d.draw(c)
             }
         }
         // The duck tile, inside the pane's bottom-right corner, a soft shadow under it — where it is without the genre

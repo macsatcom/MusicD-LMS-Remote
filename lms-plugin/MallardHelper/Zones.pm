@@ -60,6 +60,9 @@ sub zonesOut {
 	} @$players ];
 }
 
+# Which service a playing track streams from, by its address (lib/zonesview.js trackSource): qobuz, tidal, or undef.
+sub trackSource { my $u = defined $_[0] ? '' . $_[0] : ''; $u =~ /^qobuz:/i ? 'qobuz' : $u =~ /^(?:tidal|wimp):/i ? 'tidal' : undef }
+
 # A zone's state for Now playing and the transport bar (lib/zonesview.js zoneStateOut).
 sub zoneStateOut {
 	my ($player, $st, $fixedVol, $radioOn) = @_;
@@ -72,7 +75,7 @@ sub zoneStateOut {
 		outputs => [ { output_id => $player->{id}, display_name => $player->{name}, is_muted => ($st && $st->{muted} && ${ $st->{muted} } ? \1 : \0),
 			volume => (!$fixedVol && $st && defined $st->{volume} ? { value => 0 + $st->{volume}, min => 0, max => 100, step => 1, soft_limit => 100, type => 'number' } : undef) } ],
 		now_playing => ($t ? { line1 => $t->{title} || '', line2 => $t->{artist} || '', line3 => $t->{album} || '', image_key => $t->{coverId} || undef,
-			length => $st->{duration} || undef, seek_position => $st->{time} || undef, fmt => $t->{fmt} || undef } : undef),
+			length => $st->{duration} || undef, seek_position => $st->{time} || undef, fmt => $t->{fmt} || undef, source => trackSource($t->{url}) } : undef),
 	};
 }
 

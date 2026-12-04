@@ -82,10 +82,10 @@ private const val COPY = "Copy image"
  * under it went with item 336.
  */
 @Composable
-internal fun ShareSheet(title: String, artist: String, imageKey: String?, reserve: Dp, client: () -> ServerClient?, onClose: () -> Unit) {
+internal fun ShareSheet(title: String, artist: String, imageKey: String?, reserve: Dp, client: () -> ServerClient?, source: String? = null, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val s = remember(title, artist) { ShareState(title, artist, imageKey, client, scope, context) }
+    val s = remember(title, artist) { ShareState(title, artist, imageKey, client, scope, context, source.orEmpty()) }
     LaunchedEffect(title, artist) { s.load() }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
@@ -161,7 +161,7 @@ private fun ShareButton(words: String, icon: Int, primary: Boolean, modifier: Mo
  * what each says for a moment after, what went wrong.
  */
 internal class ShareState(private val title: String, private val artist: String, private val imageKey: String?, private val client: () -> ServerClient?,
-                          private val scope: CoroutineScope, private val context: Context) {
+                          private val scope: CoroutineScope, private val context: Context, private val source: String = "") {
     var card by mutableStateOf<Bitmap?>(null)
     var failed by mutableStateOf(false)
     var saved by mutableStateOf("Download")
@@ -170,7 +170,7 @@ internal class ShareState(private val title: String, private val artist: String,
     private var png: ByteArray? = null
     private val bridge get() = (context as? Activity)?.let { ShareBridge(it) }
 
-    /** The card at once from what is to hand (title, artist, cover), then again with the year, the review and the score. */
+    /** The card at once from what is to hand (title, artist, cover, the service), then again with the year, the review and the genres. */
     suspend fun load() {
         val c = client() ?: return
         val lib = LibraryClient { c.getJson(it) }
@@ -196,7 +196,7 @@ internal class ShareState(private val title: String, private val artist: String,
     }
 
     private suspend fun paint(painter: ShareCardPainter, f: CardFields, cover: Bitmap?, logo: Bitmap?) {
-        val bmp = painter.draw(title, artist, f.releaseRaw, f.reviewText, f.reviewSource, f.score, f.bestNew, f.genres, cover, logo)
+        val bmp = painter.draw(title, artist, f.releaseRaw, f.reviewText, f.reviewSource, f.genres, source.ifEmpty { f.source }, cover, logo)   // the screen's service first (item 201)
         val bytes = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         withContext(Dispatchers.Main) { png = bytes; card = bmp }
     }

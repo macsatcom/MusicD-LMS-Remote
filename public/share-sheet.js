@@ -6,7 +6,7 @@
  *
  * Mallard's ShareSheet.kt is this sheet natively, and they behave alike: the card is drawn AT ONCE from what is on
  * screen (title, artist, the cover the page already has), then drawn again once /api/album/extras brings the year,
- * the review (LMS's Music & Artist Information plugin, with whose words they are) and Pitchfork's score. That answer
+ * the review (LMS's Music & Artist Information plugin, with whose words they are) and the genres. That answer
  * can take seconds — the review lookup has a 15 s deadline — and a sheet that sat on a spinner for it read as broken.
  */
 (() => {
@@ -53,13 +53,11 @@
 
   /** What the card shows, from an /api/album/extras answer (or none). The twin of CardFields.parse in Mallard. */
   function cardFields(j) {
-    const f = { releaseRaw: "", review: "", reviewSource: "", score: null, bestNewMusic: false, genres: [] };
+    const f = { releaseRaw: "", review: "", reviewSource: "", genres: [], source: "" };
     const a = j && j.album;
     if (j && j.release_date) f.releaseRaw = String(j.release_date);   // the day it came out (item 85), else its year
     else if (j && j.year != null) f.releaseRaw = String(j.year);
     else if (a && a.year != null) f.releaseRaw = String(a.year);
-    if (a && a.score != null) f.score = a.score;
-    if (a && a.isBestNewMusic) f.bestNewMusic = true;
     // The review only while Settings → Artwork & metadata has it on the card (j.card, lib/sharecardprefs.js).
     if (a && a.description && !(j.card && j.card.review === false)) {
       f.review = L.trimReview(a.description);
@@ -67,12 +65,16 @@
     }
     // The genres only while Appearance puts them on the card (j.card.genres, off unless switched on; item 199).
     if (j && j.card && j.card.genres === true && Array.isArray(j.genres)) f.genres = j.genres.map(String).filter(Boolean).slice(0, 4);
-    f.signature = [f.releaseRaw, f.review, f.reviewSource, f.score, f.bestNewMusic, f.genres.join("/")].join("|");
+    // Where the album is from (the cover's mark, item 201): the library's own record's service, when the sheet wasn't told.
+    if (j && (j.source === "qobuz" || j.source === "tidal")) f.source = j.source;
+    f.signature = [f.releaseRaw, f.review, f.reviewSource, f.genres.join("/"), f.source].join("|");
     return f;
   }
 
   async function paint(f, input, mySeq) {
-    const blob = await ShareCard.render(Object.assign({ coverUrl: coverUrlOf(input.image_key), logoUrl: LOGO_URL, title: input.title, artist: input.artist }, f));
+    // the cover's mark (item 201): what the screen knows plays or is shown (Now playing's track, the album page's album) first
+    const blob = await ShareCard.render(Object.assign({ coverUrl: coverUrlOf(input.image_key), logoUrl: LOGO_URL, title: input.title, artist: input.artist }, f,
+      { source: input.source || f.source }));
     if (mySeq !== seq) return;
     if (cardUrl) URL.revokeObjectURL(cardUrl);
     cardUrl = URL.createObjectURL(blob);
@@ -94,7 +96,7 @@
     errEl.textContent = "";
     frame.innerHTML = PLACEHOLDER;
     overlay.classList.remove("hidden");
-    const card = { title, artist, image_key: input.image_key };
+    const card = { title, artist, image_key: input.image_key, source: input.source || "" };
     try {
       const extras = fetch("/api/album/extras?" + new URLSearchParams({ title, artist }), { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -179,9 +181,9 @@
     modalBtn.addEventListener("click", () => {
       const modal = document.getElementById("album-modal");
       const np = modal && modal.classList.contains("np-mode") && window.__getCurrentNp && window.__getCurrentNp();
-      if (np) return open({ title: np.line3 || "", artist: np.line2 || "", image_key: np.image_key });
+      if (np) return open({ title: np.line3 || "", artist: np.line2 || "", image_key: np.image_key, source: np.source || "" });
       const a = window.__currentAlbum;
-      if (a) open({ title: a.title || "", artist: a.subtitle || "", image_key: a.image_key });
+      if (a) open({ title: a.title || "", artist: a.subtitle || "", image_key: a.image_key, source: a.source || "" });
     });
   }
 })();

@@ -9,14 +9,14 @@ import org.json.JSONObject
  * (public/sharecard.js) and this file are TWO COPIES OF ONE LAYOUT — change one, change both (CLAUDE.md, Mallard).
  */
 
-/** What the card shows: the release (raw), the review and whose words they are, Pitchfork's score and flag, the genres. */
-data class CardFields(val releaseRaw: String, val reviewText: String, val reviewSource: String, val score: Double?, val bestNew: Boolean,
-                      val genres: List<String> = emptyList()) {
+/** What the card shows: the release (raw), the review and whose words they are, the genres, the album's service (no
+ *  Pitchfork score: owner, 4 Dec, item 201). */
+data class CardFields(val releaseRaw: String, val reviewText: String, val reviewSource: String, val genres: List<String> = emptyList(), val source: String = "") {
     /** What decides whether the card must be drawn again once the full answer comes. */
-    val signature: String get() = listOf(releaseRaw, reviewText, reviewSource, score?.let(::num).orEmpty(), bestNew.toString(), genres.joinToString("/")).joinToString("|")
+    val signature: String get() = listOf(releaseRaw, reviewText, reviewSource, genres.joinToString("/"), source).joinToString("|")
 
     companion object {
-        val NONE = CardFields("", "", "", null, false)
+        val NONE = CardFields("", "", "")
 
         /** From an extras answer (none: the card with title and artist only); the review where there is one, unless the
          *  server's switch (`card.review`, Settings → Appearance; bug-list item 35) leaves it off the card. */
@@ -24,7 +24,6 @@ data class CardFields(val releaseRaw: String, val reviewText: String, val review
             if (j == null) return NONE
             val a = j.optJSONObject("album")
             val release = text(j, "year") ?: a?.let { text(it, "year") }.orEmpty()
-            val score = a?.takeIf { it.has("score") && !it.isNull("score") }?.optDouble("score")?.takeIf { !it.isNaN() }
             val reviewOn = j.optJSONObject("card")?.optBoolean("review", true) ?: true
             val review = a?.takeIf { reviewOn }?.let { text(it, "description") }?.let(ShareCard::trimReview).orEmpty()
             // This server names it descriptionSource; Mandarin's, description_source.
@@ -34,7 +33,9 @@ data class CardFields(val releaseRaw: String, val reviewText: String, val review
             val list = j.optJSONArray("genres")
             val genres = if (!genresOn || list == null) emptyList()
                 else (0 until list.length()).mapNotNull { i -> list.opt(i)?.takeIf { it != JSONObject.NULL }?.toString()?.ifEmpty { null } }.take(4)
-            return CardFields(release, review, source, score, a?.optBoolean("isBestNewMusic") ?: false, genres)
+            // The album's service (the cover's mark, item 201): the library's record's, when the sheet wasn't told.
+            val service = j.optString("source", "").takeIf { it == "qobuz" || it == "tidal" }.orEmpty()
+            return CardFields(release, review, source, genres, service)
         }
     }
 }
@@ -82,12 +83,13 @@ object CardLayout {
     const val CONTENT_W = PANE_W - PANE_PAD * 2
     const val LOGO_D = 96
     const val LOGO_PAD = 32
-    const val SCORE_PAD = 14
-    const val SCORE_H = 54
-    const val SCORE_R = 12
-    const val SCORE_SIZE = 30
-    const val BNM_H = 26
-    const val BNM_SIZE = 15
+    /** THE SERVICE'S MARK ON THE COVER (owner, 4 Dec, item 201; sharecard-layout.js, the same): Qobuz's Q or TIDAL's diamonds at
+     *  the cover's top right as a tile wears it ([com.musicd.mallard] TileSource: a 22 chip 6 in from a ~120 cover's corner, a
+     *  13 glyph, 6 round), in the same proportion to the card's 464 cover. */
+    const val BADGE = 85
+    const val BADGE_INSET = 23
+    const val BADGE_ICON = 50
+    const val BADGE_R = 23
     const val DESC_SIZE = 33   // 31 until the pane was the whole card (item 387), as the page's sharecard.js
     const val DESC_LH = 49
     const val DESC_MAX = 27
@@ -123,7 +125,10 @@ object CardLayout {
 
     /** Everything measured, and where it goes: the card's height, the pane's, where its block, the cover and the words start. */
     data class Layout(val metaText: String?, val title: Fit, val artist: Fit, val desc: Fit?, val srcText: String, val headerTextH: Int, val headerH: Int,
-                      val contentH: Int, val baseH: Int, val genreText: String? = null) {
+                      val contentH: Int, val baseH: Int, val genreText: String? = null, val badge: String? = null) {
+        /** The mark's chip's top-left corner (only with a [badge]). */
+        val badgeX: Int get() = ART_X + ART - BADGE_INSET - BADGE
+        val badgeY: Int get() = artY + BADGE_INSET
         /** Where the genre line's top is; none without one. */
         val genreY: Int? get() = genreText?.let { contentY + contentH + GENRE_GAP }
         /** The card's height: [baseH], everything but the genre line placed in it, and the line under it. */
@@ -222,7 +227,7 @@ object CardLayout {
 
     /** The card measured: [measure] a width at a weight and a size; the review dropped below two lines' room; the genre line when there are [genres]. */
     fun measure(measure: (String, Int, Int) -> Float, title: String, artist: String, releaseRaw: String, review: String, reviewSource: String,
-                genres: List<String> = emptyList()): Layout {
+                genres: List<String> = emptyList(), source: String = ""): Layout {
         val metaText = releaseDate(releaseRaw)?.let { "Released $it" }
         val t = fit(measure, title, TEXT_W, 4, TITLE_WEIGHT, TITLE_SIZES, 68.0 / 56, phrased = true)
         val a = fit(measure, "by $artist", TEXT_W, 4, ARTIST_WEIGHT, ARTIST_SIZES, 48.0 / 37)
@@ -236,7 +241,8 @@ object CardLayout {
         val descH = if (desc != null) RULE_GAP + 1 + RULE_GAP + desc.lines.size * desc.lh + srcH else 0
         val contentH = headerH + descH
         val baseH = maxOf(MIN_CARD_H, minOf(MAX_CARD_H, contentH + PANE_PAD * 2 + INSET * 2))
-        return Layout(metaText, t, a, desc, if (desc != null) src else "", headerTextH, headerH, contentH, baseH, genreLine(measure, genres))
+        return Layout(metaText, t, a, desc, if (desc != null) src else "", headerTextH, headerH, contentH, baseH, genreLine(measure, genres),
+            source.takeIf { it == "qobuz" || it == "tidal" })
     }
 }
 

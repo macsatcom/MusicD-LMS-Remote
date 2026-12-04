@@ -69,7 +69,9 @@ data class NowPlaying(
     /** The library's track it is, when it is one: the album page marks it. */
     val trackId: Long? = null,
     /** Its signal path, as Mallard in Lyrion says it once the phone confirmed it (item 180). */
-    val signal: Signal? = null
+    val signal: Signal? = null,
+    /** The service it streams from ("qobuz", "tidal"), whose mark its cover wears (items 201/202); null for a file. */
+    val source: String? = null
 )
 
 /** A speaker's volume as the server gives it: its range and step, where it is; `incremental` has no scale, only up and down. */
@@ -168,7 +170,8 @@ data class ZoneState(val revision: Long, val zone: Zone?) {
                             albumId = if (it.isNull("album_offset")) null else it.opt("album_offset")?.toString(),
                             format = it.optJSONObject("format")?.let { f -> Format(f.optString("kind", ""), f.optString("text", "")) },
                             trackId = if (it.isNull("track_id")) null else it.optLong("track_id"),
-                            signal = Signal.of(it.optJSONObject("signal"))
+                            signal = Signal.of(it.optJSONObject("signal")),
+                            source = it.optString("source", "").takeIf { s -> s == "qobuz" || s == "tidal" }
                         )
                     },
                     outputs = outs,

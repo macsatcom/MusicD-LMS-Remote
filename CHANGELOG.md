@@ -8,6 +8,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Changed - The share card wears the Qobuz or TIDAL mark at its cover's top right, as album tiles do, for what plays or
+  the album shown (Mallard plugin 1.6.56), in both apps; it no longer shows the Pitchfork score.
 - Added - Genres on the share card, in both apps (Mallard plugin 1.6.55): Settings → Appearance → Genres on the share
   card, off by default. The album's main genre and up to three more, on one centred line along the foot of the card, as
   many as fit inside its margins. The card grows at the bottom for the line; nothing else on it moves.

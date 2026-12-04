@@ -9,7 +9,7 @@
  * cases ShareCardTest.kt runs, with the same stand-in font. Change one, change both.
  *
  *   +--------------------------------------------------------+
- *   | +--------+   RELEASED 2009                             |
+ *   | +-----[Q]+   RELEASED 2009                             |   [Q]: the service's mark, as the tiles wear it
  *   | | cover  |   Album Title                               |   the cover again, softened, as the ground,
  *   | | 464px  |   by Artist                                 |   under a glass pane that is the whole card
  *   | +--------+                                             |
@@ -64,6 +64,14 @@ const ShareCardLayout = (() => {
   const GENRE_GAP = PANE_PAD;
   const GENRE_WEIGHT = 600;
   const GENRE_SEP = "  ·  ";
+  // THE SERVICE'S MARK ON THE COVER (owner, 4 Dec, item 201): Qobuz's Q or TIDAL's diamonds at the cover's top right, as
+  // an album tile wears it (Mallard's TileSource: a 22 chip 6 in from the corner of a ~120 cover, a 13 glyph, 6 round),
+  // in the same proportion to the card's 464 cover. Only for those two: a file of the library has none.
+  const BADGE = 85;
+  const BADGE_INSET = 23;
+  const BADGE_ICON = 50;
+  const BADGE_R = 23;
+  const BADGE_SOURCES = ["qobuz", "tidal"];
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   /** A release as the card writes it: "20 Nov 2006", "Nov 2006", "2006", or as it came. */
@@ -195,6 +203,8 @@ const ShareCardLayout = (() => {
     return {
       metaText, title, artist, desc, srcText: desc ? src : "", headerTextH, headerH, contentH, baseH, cardH, paneH, contentY,
       genreText, genreY,
+      // the mark's chip: its service and its top-left corner, or null
+      badge: BADGE_SOURCES.includes(String(data.source || "")) ? { source: String(data.source), x: ART_X + ART - BADGE_INSET - BADGE, y: contentY + Math.round((headerH - ART) / 2) + BADGE_INSET } : null,
       // The cover and the words are each centred against the taller of the two.
       artY: contentY + Math.round((headerH - ART) / 2),
       textY: contentY + Math.round((headerH - headerTextH) / 2),
@@ -223,7 +233,7 @@ const ShareCardLayout = (() => {
     measure, fit, wrap, phrases, wrapTitle, genreLine, releaseDate, trimReview, fileName,
     CARD_W, MIN_CARD_H, MAX_CARD_H, INSET, PANE_W, PANE_PAD, ART, ART_X, TEXT_X, TEXT_W, CONTENT_W,
     META_SIZE, META_H, META_GAP, BLOCK_GAP, RULE_GAP, SRC_SIZE, SRC_GAP, SERIF, TITLE_WEIGHT, ARTIST_WEIGHT,
-    GENRE_MAX, GENRE_SIZE, GENRE_H, GENRE_GAP, GENRE_WEIGHT, GENRE_SEP,
+    GENRE_MAX, GENRE_SIZE, GENRE_H, GENRE_GAP, GENRE_WEIGHT, GENRE_SEP, BADGE, BADGE_INSET, BADGE_ICON, BADGE_R,
   };
 })();
 

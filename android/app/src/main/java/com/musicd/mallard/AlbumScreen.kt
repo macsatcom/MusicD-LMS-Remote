@@ -362,7 +362,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 LibraryWall.coverIs(offset, e.album.imageKey)
             } }
             // The Share card, over the screen, above the mini player and the nav when they are shown.
-            if (sharing) album?.let { ShareSheet(it.album.title, it.album.subtitle, it.album.imageKey, if (chrome) 144.dp else 0.dp, client) { sharing = false } }
+            if (sharing) album?.let { ShareSheet(it.album.title, it.album.subtitle, it.album.imageKey, if (chrome) 144.dp else 0.dp, client, it.album.source) { sharing = false } }
             if (chrome) Column(Modifier.align(Alignment.BottomCenter)) {
                 MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
                 TouchNav(lit, onTap = onNav)
