@@ -1563,6 +1563,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+187. **Mallard: an album added in Qobuz's own app missing from its favourites page** (owner, 4 Dec: "I add an album in
+    mallard and it shows instantly in the Qobuz native app. But the other way around it isn't showing mallard instantly. It
+    took a force close and reopen"). The plugin's own My Favourites page is fresh from Qobuz each time it is read (TIDAL's
+    My Collection asks TIDAL what changed); Mallard for Android was showing its own kept copy. A plugin's page on screen
+    was never read again when Mallard came back to the front, and a page opened again re-read only its first 100 rows,
+    keeping the rest as they were — on a long favourites list sorted A to Z, an album past row 100 never showed until the
+    app was closed. Now the page is read again on coming back from another app, and a re-read asks for every row shown,
+    as the web page always did (core AppMenuKeep.firstRead, AppMenuKeepTest). — *On dev (testing).*
 186. **Date added reset by a full rescan** (owner, 4 Dec: "confirm what determines date added for local music files. Where
     does it come from"). Lyrion keeps two added dates per track: `tracks.added_time`, the time the scan made the row,
     and `tracks_persistent.added`, when Lyrion first saw the track (the file's date on the very first scan), kept across

@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Mallard app: an album added to your Qobuz or TIDAL favourites in their own app now shows on Mallard's Qobuz and TIDAL pages when you come back to Mallard, without closing it. The page is read again when Mallard comes back to the front, and every row it shows is read again, not only the first 100.
 - Fixed - Date added follows Lyrion's own date for when each track first came into the library, as Lyrion's New Music does. After "Clear library and rescan everything" every album used to read as added that day, so Date added sorted A–Z and "Added in the last…" matched everything; the real order comes back once Mallard rebuilds its library (on the update's restart).
 - Fixed - Copying a share card failed for an album with a long name. The card is now named by when it was made, for example SC_14-05-09_2026-12-04.png, in both apps.
 - Changed - Away from home, Opus is now made in 64-bit float from start to finish: the plugin's own program (built for every platform Lyrion runs on) does the −3 dB headroom and the resampling to 48 kHz in 64-bit float, where SoX held samples as 32-bit integers. The signal path says "64-bit float" and "Headroom −3 dB" with no notes under them, read from the file the phone actually played. Tracks are made again the new way the next time they're played.

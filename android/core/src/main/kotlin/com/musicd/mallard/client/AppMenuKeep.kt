@@ -10,6 +10,16 @@ package com.musicd.mallard.client
  */
 object AppMenuKeep {
     class Kept(val menu: AppMenu, val rows: List<AppRow>)
+
+    /** Rows asked for a page at a time. */
+    const val PAGE = 100
+
+    /**
+     * How many rows a page's first read asks for, [shown] rows being on screen: every one of them when the page comes back
+     * (item 187) — re-reading only the first [PAGE] kept the rest as they were, so an album added in Qobuz's own app that
+     * sorted past row 100 of a favourites list never showed until the app was closed. The web page does the same.
+     */
+    fun firstRead(shown: Int): Int = maxOf(PAGE, shown)
     private val kept = TimedCache<String, Kept>(capacity = 32, ttlMs = 25 * 60_000L)
     private fun key(token: String, term: String, zone: String) = "$token\u0000$term\u0000$zone"
 
