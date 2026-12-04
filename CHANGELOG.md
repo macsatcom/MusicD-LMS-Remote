@@ -8,6 +8,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Fixed - Long press on tablets and desktops works as in the Mallard app (Mallard plugin 1.6.50): holding an album or a
+  label with a mouse or trackpad no longer undoes itself on release, and a small wobble still counts. Holding an app's
+  album or row opens its menu, holding a Queue track starts selecting, and holding the share card downloads it.
 - Added - The Queue's ⋯ menu, tick boxes and grab pads (Mallard plugin 1.6.49, both apps): ⋯ → Select tracks puts a tick
   box on each track (tap or click to tick), then Play now, Play next, Move to end or Remove from queue; Clear upcoming
   tracks keeps the playing one. Hold a track's grab pad (⠿) and drag it up or down the queue; with tracks ticked, any

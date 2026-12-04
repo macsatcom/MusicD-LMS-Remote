@@ -225,8 +225,10 @@
       li.insertBefore(c, li.firstChild);
       const g = document.createElement("span"); g.className = "q-grip"; g.textContent = "⠿"; g.setAttribute("role", "button");
       g.setAttribute("aria-label", "Hold and drag to move " + (it.title || "this track"));
-      g.addEventListener("pointerdown", (e) => drag(li, e));
+      g.addEventListener("pointerdown", (e) => { e.stopPropagation(); drag(li, e); });   // a pad's hold is a drag, never the row's long press
       li.appendChild(g);
+      // a long press on the row starts choosing with it, as Mallard's (item 194; its click is swallowed, long-press.js)
+      if (w.__addLongPress) w.__addLongPress(li, () => { if (selecting) return; selecting = true; picked.clear(); picked.add(qidOf(li)); paint(); });
     });
     paint();
   };

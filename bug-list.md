@@ -1563,6 +1563,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+194. **Long press on tablets and desktops, as Mallard's** (owner, 4 Dec: "Long press on all screens that the mobile app has
+     long press function. Match webpages on tablets and desktop to the mobile app long press functions on all screens").
+     With a mouse or trackpad the web's long press did nothing on album and label tiles: the click on release undid the
+     selection it had just started, and a 1 px wobble cancelled it. ONE long press for every device, public/long-press.js
+     (window.__addLongPress): pointer events, a finger, a pen or the mouse's left button held half a second, a wobble under
+     10 px still holding, the click that ends it swallowed before any handler (the window's capture phase; heard even when
+     what it opened lies under the finger), never the browser's menu. And the screens Mallard has a long press on that the
+     web lacked: an Apps album tile or row opens the row's menu (Play now, Play next, Add to queue, More…; nothing when it
+     has none, never the album sheet), a Queue row starts choosing with it (never from its grab pad), the share card
+     downloads. lib/longpress.test.js; on a real Lyrion 9.2 with a mouse at 1280×800 and a finger on a tablet: Library
+     album, album page track, Artists wall, Queue row, share card, Apps album and row. *On dev (testing).*
+
 193. **The Queue's ⋯ menu, tick boxes and grab pads** (owner, 4 Dec: "for those who could be struggling with long press on
      the queue screen, add an overflow menu and add select tracks to it … tick boxes to the track lines … Click with a
      mouse or trackpad will add a tick … similar options to what Roon has … Add these same options to the mobile app";

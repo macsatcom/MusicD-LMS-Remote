@@ -4714,3 +4714,6 @@ body.show-quality .album-quality.hidden { display: none; }
 }
 .artists-sort { flex: 0 0 auto; }
 .artists-none { grid-column: 1 / -1; padding: 24px 4px; color: var(--text-dim); }
+
+/* A long press (long-press.js, item 194): no text chosen and no system menu under a held finger. */
+.is-long-press { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

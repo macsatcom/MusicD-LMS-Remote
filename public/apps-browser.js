@@ -246,6 +246,8 @@
     if (r.kind !== "text") {
       b.addEventListener("click", (e) => { if (!e.target.closest(".app-btn")) onTap(r); });
       b.addEventListener("keydown", (e) => { if (e.key === "Enter") onTap(r); });
+      const items = menuItems(r);   // a long press: the row's menu, as Mallard's AppListRow (item 194)
+      if (items.length && window.__addLongPress) window.__addLongPress(b, () => menu(b, items));
     }
     return b;
   }
@@ -272,13 +274,14 @@
 
   /**
    * An album of an album grid: the Library's own tile (window.__buildAlbumTile, its cover the library's where the MPP
-   * knows the album), a tap opening it as a row's tap does, and ⋯ at its corner with the row's menu (the plugin's Move,
-   * Remove). Built without its offset, so a long press doesn't start the Library's choosing under this sheet.
+   * knows the album), a tap opening it as a row's tap does, ⋯ at its corner and a long press (Mallard's AppAlbumTile,
+   * item 194) with the row's menu (the plugin's Move, Remove). Built without its offset: never the Library's choosing.
    * @param {any} r @param {(r: any) => any} [onTap]
    */
   function albumTile(r, onTap = tap) {
     const t = window.__buildAlbumTile({ title: r.title, subtitle: r.subtitle || "", image_key: r.image_key || null, art: r.covers || [] }, () => onTap(r));
     const items = menuItems(r);
+    /** @type {any} */ (t).__longPress = () => { if (items.length) menu(/** @type {HTMLElement} */ (t.querySelector(".app-tile-more")), items); };   // the row's menu, else nothing (Mallard's)
     if (items.length) {
       const m = document.createElement("span"); m.className = "app-tile-more"; m.setAttribute("role", "button"); m.setAttribute("aria-label", "More"); m.innerHTML = MORE;
       m.addEventListener("click", (e) => { e.stopPropagation(); menu(m, items); });

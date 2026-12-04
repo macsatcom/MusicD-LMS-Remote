@@ -2039,23 +2039,8 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     }
   }
 
-  // ----- Long-press utility -----
-  window.__addLongPress = (el, cb) => addLongPress(el, cb);
-  function addLongPress(el, callback) {
-    let timer = null;
-    let moved = false;
-    const onStart = () => { moved = false; timer = setTimeout(() => { if (!moved) { if (navigator.vibrate) navigator.vibrate(25); callback(); } }, 500); };
-    const onMove  = () => { moved = true; clearTimeout(timer); timer = null; };
-    const onEnd   = () => { clearTimeout(timer); timer = null; };
-    el.addEventListener("touchstart",  onStart,  { passive: true });
-    el.addEventListener("touchmove",   onMove,   { passive: true });
-    el.addEventListener("touchend",    onEnd);
-    el.addEventListener("touchcancel", onEnd);
-    el.addEventListener("mousedown",   onStart);
-    el.addEventListener("mousemove",   onMove);
-    el.addEventListener("mouseup",     onEnd);
-    el.addEventListener("contextmenu", e => e.preventDefault());
-  }
+  // ----- Long press: public/long-press.js, the one for every device (item 194) -----
+  function addLongPress(el, callback) { window.__addLongPress(el, callback); }
 
   // ----- Render -----
   // Tile art size matched to the display: tiles render at ~150-220px CSS, so
@@ -2226,6 +2211,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     // Those keep the context sheet, which is the only way to favourite a Qobuz
     // catalogue album from the screen you found it on.
     addLongPress(btn, () => {
+      if (btn.__longPress) return btn.__longPress();   // a screen's own (an app's album: its row menu, apps-browser.js)
       if (albumSelectMode) { handleAlbumTileSelect(btn, a); return; }
       if (a.offset != null && !btn.classList.contains("is-playlist")) {
         enterAlbumSelectMode(); handleAlbumTileSelect(btn, a); return;

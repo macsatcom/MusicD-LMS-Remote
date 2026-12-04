@@ -1103,6 +1103,11 @@ tags, no automatic releases, no cluttered history.
   re-resolves each one to a CURRENT offset by title+artist; a null offset means
   "not in the library right now", which the UI must handle rather than opening
   nothing.
+- THE LONG PRESS IS ONE, FOR EVERY DEVICE (item 194, `public/long-press.js`, `window.__addLongPress`; app.js's
+  `addLongPress` calls it): pointer events, the mouse's LEFT button / a finger / a pen, 500 ms, a 10 px wobble allowed,
+  the release's click SWALLOWED in the window's capture phase (only trusted clicks: a script's own `a.click()` passes).
+  Never add a per-caller click swallow (artists-wall.js had one). Web long presses follow Mallard's screens: an Apps
+  tile/row opens its row menu (a tile's `__longPress` hook overrides buildAlbumTile's), a Queue row starts choosing.
 - Long-press on an album tile ENTERS MULTI-SELECT (v1.0.50, reverting v1.0.45's
   context sheet), and only for a tile with a library `offset` — every batch
   action keys off it, so `handleAlbumTileSelect` returns early without one. A

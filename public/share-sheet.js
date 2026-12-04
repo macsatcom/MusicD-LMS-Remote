@@ -25,6 +25,8 @@
   // Which open is current: what a superseded open would paint is dropped.
   let seq = 0;
   let cardUrl = null;
+  // A long press on the card downloads it, as Mallard's (ShareSheet.kt; item 194): its Download, on every device.
+  if (window.__addLongPress) window.__addLongPress(frame, () => { const a = actions && actions.querySelector("a[download]"); if (cardUrl && a) a.click(); });
 
   // Bounded: a font that never arrives must not hold the card up for ever.
   async function ensureFont() {
