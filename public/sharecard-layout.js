@@ -174,9 +174,12 @@ const ShareCardLayout = (() => {
     return t;
   }
 
-  /** The saved card's name: the artist and the title, anything but letters and digits made "_". */
-  function fileName(title, artist) {
-    return `${(artist || "artist").replace(/[^a-z0-9]+/gi, "_")}-${(title || "card").replace(/[^a-z0-9]+/gi, "_")}.png`;
+  /** The saved card's name: SC_ and the time and date it was made (owner, 4 Dec, item 185: an album's long name made the
+   *  copy fail), "SC_14-05-09_2026-12-04.png". Mallard's ShareCard.fileName is the same. */
+  function fileName(at) {
+    const d = at || new Date();
+    const two = (n) => String(n).padStart(2, "0");
+    return `SC_${two(d.getHours())}-${two(d.getMinutes())}-${two(d.getSeconds())}_${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.png`;
   }
 
   return {

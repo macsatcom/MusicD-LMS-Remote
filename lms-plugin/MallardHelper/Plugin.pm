@@ -55,7 +55,7 @@ use Plugins::MallardHelper::FileTags;
 use Plugins::MallardHelper::OnlineRescan;
 use Plugins::MallardHelper::Later;
 
-use constant VERSION => '1.6.43';
+use constant VERSION => '1.6.44';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({

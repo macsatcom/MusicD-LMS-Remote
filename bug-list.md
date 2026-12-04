@@ -1563,6 +1563,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+185. **The share card's file named SC_<time>_<date>** (owner, 4 Dec: "Share card use the albums name when creating the
+    share card to copy to clipboard. A long track name make the copy to clipboard fail. Just name it SC_time&date … time and
+    date of creation"). Mallard's copy wrote the card to a file named "Artist-Title.png" and cut the name at 96 characters,
+    so a long title lost ".png" and the copy failed. Both apps now name it by when it was made, "SC_14-05-09_2026-12-04.png"
+    (web sharecard-layout.js fileName = core ShareCard.fileName; lib/sharecard.test.js, ShareCardTest). Plugin 1.6.44.
+
 184. **Away Opus made in 64-bit float throughout** (owner, 4 Dec, on the signal path sheet: "The float section is wrong /
     should be 64 bit float for everything which is what roon and Mandarin does / No note … The -3 DB Headroom does not need
     the notes … Again the signal path is gospel it must represent fact"). SoX holds samples as 32-bit integers between its

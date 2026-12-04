@@ -110,7 +110,7 @@ class ShareCardTest {
         val none = CardFields.parse(JSONObject("""{"year":2006,"album":{"description_source":"Wikipedia"}}"""))
         assertEquals("no review: no one's words", listOf("", ""), listOf(none.reviewText, none.reviewSource))
         assertEquals(CardFields.NONE, CardFields.parse(null))
-        assertEquals("Peter_Green-White_Sky.png", ShareCard.fileName("White Sky", "Peter Green"))
+        assertEquals("SC_ and when it was made (item 185)", "SC_09-05-07_2026-12-04.png", ShareCard.fileName(java.time.LocalDateTime.of(2026, 12, 4, 9, 5, 7)))
     }
 
     @Test fun `this server's descriptionSource is whose words they are`() {
