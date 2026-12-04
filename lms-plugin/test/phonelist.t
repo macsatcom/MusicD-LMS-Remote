@@ -100,10 +100,12 @@ ok('what can\'t be played away yet says so', $code == 422 && ${ $a->{unsupported
 ok('no phone named: 400', $code == 400);
 
 ($code, $a) = $post->('phone/keep', { device_id => 'phone-1', ids => [ '12', 'qobuz-777', 'qobuz-999', '../x', (map { "$_" } 100 .. 160) ], opus => 1 });
-ok('kept ahead: library ids and fetchable streams only, at most 50, in Opus', $code == 200 && @{ $kept[0][1] } == 50 && $kept[0][1][1] eq 'qobuz-777'
-	&& !grep({ $_ eq 'qobuz-999' || $_ eq '../x' } @{ $kept[0][1] }) && $kept[0][0]{opus} == 1);
+ok('kept ahead: library ids and fetchable streams only, at most 50, in Opus (256 kbps when the phone names none)', $code == 200 && @{ $kept[0][1] } == 50 && $kept[0][1][1] eq 'qobuz-777'
+	&& !grep({ $_ eq 'qobuz-999' || $_ eq '../x' } @{ $kept[0][1] }) && $kept[0][0]{opus} == 256);
 $post->('phone/keep', { device_id => 'phone-1', ids => ['11'] });
 ok('a newer ask replaces the older (its own generation)', $kept[1][0]{gen} == $kept[0][0]{gen} + 1 && !$kept[1][0]{opus});
+$post->('phone/keep', { device_id => 'phone-1', ids => ['11'], opus => \1, kbps => 96 });
+ok('a lighter Opus is kept at its own bitrate (item 177)', $kept[2][0]{opus} == 96);
 
 %doc = (plays => []);
 my @counted; { no warnings 'redefine'; *Plugins::MallardHelper::LyrionPlays::count = sub { push @counted, @{ $_[0] } } }

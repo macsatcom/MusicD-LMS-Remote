@@ -12,7 +12,8 @@ package Plugins::MallardHelper::Relay;
 # Every socket is non-blocking and registered "idle" (it runs while Lyrion is busy in a scan, as its own players' do);
 # the stream request goes in ONE write (Lyrion reads an HTTP request blocking, 10 s, when it comes in pieces).
 #   new({ mac, name, maxRate, dir, log, send(ev), stalled(), identify(fresh, cb(id|undef, start ms, ready)) })
-#   ->start, ->stop, ->phoneEvent({ ev, seq, ms, playing, form }), ->item(seq, opus), ->whole(seq, opus, ms, cb(ok)),
+#   ->start, ->stop, ->phoneEvent({ ev, seq, ms, playing, form }), ->item(seq, opus), ->whole(seq, opus, ms, cb(ok)) —
+#   [opus] 0 the file, else the Opus bitrate (256, 128, 96: item 177) —
 #   ->quiet (seconds since the phone was heard), ->nowPlaying, ->playing
 
 use strict;
@@ -272,12 +273,13 @@ sub _ended {
 	if ($it->{start} && !$it->{started}) { $it->{held} = 1 } else { $self->_write(Plugins::MallardHelper::Slimproto::dsco(0)); $self->_stat('STMd') }
 }
 
-# Item [n] as Opus 256k (Opus.pm), made once from the whole file and kept beside it.
+# Item [n] as Opus at [kbps] (Opus.pm; 256 unless 128 or 96), made once from the whole file and kept beside it.
 sub _opusOf {
-	my ($self, $n) = @_;
+	my ($self, $n, $kbps) = @_;
 	my $it = $self->{items}{$n} or return undef;
-	return $it->{opus} if $it->{opus};
-	my $a = $it->{opus} = { file => "$it->{file}.opus", mime => 'audio/ogg', size => 0, done => 0, failed => 0, waiters => [] };
+	my $k = Plugins::MallardHelper::Opus::bitrate($kbps);
+	return $it->{opus}{$k} if $it->{opus} && $it->{opus}{$k};
+	my $a = $it->{opus}{$k} = { file => "$it->{file}." . ($k == 256 ? '' : "$k.") . 'opus', mime => 'audio/ogg', size => 0, done => 0, failed => 0, waiters => [] };
 	my $go = sub {
 		my $type = Plugins::MallardHelper::Slimproto::typeFor($it->{fmt}, $it->{pcmSize}, $it->{head});
 		if (!$self->{items}{$n} || $it->{failed} || !$type) { $a->{failed} = $a->{done} = 1; return _wake($a) }
@@ -286,14 +288,14 @@ sub _opusOf {
 			$a->{size} = -s $a->{file} || 0;
 			$a->{done} = 1;
 			_wake($a);
-		});
+		}, undef, $k);
 	};
 	# From the whole file: an MP4 (ALAC) names its frames at its end.
 	if ($it->{done}) { $go->() } else { push @{ $it->{waiters} }, $go }
 	return $a;
 }
 
-sub _art { my ($self, $n, $opus) = @_; $opus ? $self->_opusOf($n) : $self->{items}{$n} }
+sub _art { my ($self, $n, $opus) = @_; $opus ? $self->_opusOf($n, $opus) : $self->{items}{$n} }
 
 # An item, for the route that serves it: { mime, done, size, file }; undef when there is none.
 sub item {
@@ -324,7 +326,7 @@ sub _forget {
 	$it->{done} = $it->{failed} = 1;
 	_wake($it);
 	unlink $it->{file};
-	if (my $a = $it->{opus}) { $a->{done} = $a->{failed} = 1; _wake($a); unlink $a->{file} }
+	for my $a (values %{ $it->{opus} || {} }) { $a->{done} = $a->{failed} = 1; _wake($a); unlink $a->{file} }
 }
 
 sub _dropAll {
@@ -358,7 +360,7 @@ sub phoneEvent {
 	my $ms = ($e->{ms} || 0) > 0 ? $e->{ms} : 0;
 	if ($ev eq 'started' && $it && !$it->{started}) {
 		$it->{started} = 1;
-		$it->{form} = ($e->{form} // '') =~ /^(opus|orig)$/ ? $1 : undef;   # what the phone plays it as (Now playing's quality)
+		$it->{form} = ($e->{form} // '') =~ /^(opus(?:128|96)?|orig)$/ ? $1 : undef;   # what the phone plays it as (Now playing's quality)
 		$self->_forget($_) for grep { $_->{seq} < $it->{seq} } values %{ $self->{items} };
 		$self->{current} = $it;
 		$self->{pos} = { ms => $ms, at => _now(), playing => 1 };
@@ -405,7 +407,8 @@ sub nowPlaying {
 	my $self = shift;
 	if (my $c = $self->{current}) { return { form => $c->{form}, gainDb => $c->{gainDb} } }
 	my ($next) = sort { $b->{seq} <=> $a->{seq} } values %{ $self->{items} };
-	return $next && $next->{opus} ? { form => 'opus', gainDb => $next->{gainDb} } : undef;
+	my ($kbps) = $next && $next->{opus} ? sort { $b <=> $a } keys %{ $next->{opus} } : ();
+	return $kbps ? { form => Plugins::MallardHelper::Opus::form($kbps), gainDb => $next->{gainDb} } : undef;
 }
 
 1;

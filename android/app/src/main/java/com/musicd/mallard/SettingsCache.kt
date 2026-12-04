@@ -31,7 +31,7 @@ import java.util.Locale
 @Composable
 internal fun PhoneStreamRows() {
     val context = LocalContext.current
-    // How the phone's own player is streamed away (the server makes it): Opus 256 kbps, or bit-perfect.
+    // How the phone's own player is streamed away (the server makes it): Opus 256, 128 or 96 kbps (item 177), or bit-perfect.
     var quality by remember { mutableStateOf(Store.awayQuality(context)) }
     val choices = PhoneStream.QUALITIES.map { (v, w) -> Choice(v, w) }
     SetupRow("Stream away as", Modifier, null) {
@@ -40,11 +40,11 @@ internal fun PhoneStreamRows() {
         })
     }
     SetupNote(PhoneStream.NOTE, Modifier)
-    PhoneCacheRows()
+    PhoneCacheRows(quality)
 }
 
 @Composable
-private fun PhoneCacheRows() {
+private fun PhoneCacheRows(quality: String) {
     val context = LocalContext.current
     var wifi by remember { mutableIntStateOf(Store.cacheWifi(context)) }
     var mobile by remember { mutableIntStateOf(Store.cacheMobile(context)) }
@@ -73,7 +73,8 @@ private fun PhoneCacheRows() {
         })
     }
     SetupNote("Playing on this phone, the next tracks in the queue are kept on the phone ahead of time, so they play without the network — " +
-        "through a dead spot, or on mobile data without using any. On mobile data $mobile tracks is about ${Math.round(mobile * 9.0)} MB as Opus 256. " +
+        "through a dead spot, or on mobile data without using any. " +
+        PhoneStream.mobileWords(mobile, quality) + " " +
         "Tracks stay until the space is needed, so one played again is already here.", Modifier)
 }
 

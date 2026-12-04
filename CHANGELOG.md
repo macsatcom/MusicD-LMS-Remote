@@ -8,6 +8,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.4-tN, above the v0.7.3 release.
+- New - Away from home, the phone can stream Opus at 128 or 96 kbps (24-bit/48 kHz) as well as 256 kbps and bit-perfect, to use less data; Now playing says which. Downloads are unchanged.
 - Changed - README and the website give the web page as `http://<your Lyrion>:9000/mallard`; the website shows main's pages at once, its versions still the Latest release's.
 
 ## v1.6.36

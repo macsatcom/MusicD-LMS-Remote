@@ -64,10 +64,12 @@ object CachePlan {
     }
 
     /**
-     * A cached track's name: its LMS track id and its form, so the same track as the file and as Opus are two entries —
-     * and whichever is on the phone can be played wherever the phone is.
+     * A cached track's name: its LMS track id and its form — "orig" (the file), "opus" (256 kbps, as always), "opus128",
+     * "opus96" (item 177) — so each form of a track is its own entry, and whichever is on the phone can be played wherever
+     * the phone is. Always "t<id>:" first (PhoneAhead reads the id back).
      */
-    fun key(trackId: String, opus: Boolean) = "t$trackId:" + if (opus) "opus" else "orig"
+    fun key(trackId: String, opus: String?) = "t$trackId:" + (opus ?: "orig")
+    fun key(trackId: String, opus: Boolean) = key(trackId, if (opus) "opus" else null)
 
     /** How many tracks ahead now: [wifi] on an unmetered network, [mobile] on mobile data. */
     fun count(metered: Boolean, wifi: Int, mobile: Int) = if (metered) mobile else wifi

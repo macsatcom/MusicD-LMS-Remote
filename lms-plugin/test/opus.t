@@ -20,6 +20,13 @@ ok("FLAC: sox reads it, opusenc writes", join(',', @{ $bins->($flac) }) eq 'sox,
 ok("…48 kHz from float, two channels, very-high-quality resampling",
 	join(' ', @{ $flac->[0] }) eq 'sox -q -t flac /m/a b.flac -t wav -e floating-point -b 32 - channels 2 rate -v 48000');
 ok("…256 kbps VBR, Ogg Opus on stdout", join(' ', @{ $flac->[1] }) eq 'opusenc --quiet --bitrate 256 --vbr - -');
+# Away streaming's lighter bitrates (item 177): 128 and 96 as asked, anything else 256 — the downloads' and the default.
+ok("128 and 96 kbps as asked", join(' ', @{ Plugins::MallardHelper::Opus::chain('flc', 'x', 128)->[1] }) eq 'opusenc --quiet --bitrate 128 --vbr - -'
+	&& join(' ', @{ Plugins::MallardHelper::Opus::fedChain('flc', 'a', 'b', 96)->[2] }) eq 'opusenc --quiet --bitrate 96 --vbr - -');
+ok("any other bitrate is 256", join(',', map { Plugins::MallardHelper::Opus::bitrate($_) } undef, '', 1, 64, 320, '96', ' 128') eq '256,256,256,256,256,96,128');
+ok("a request's form: q=opus alone is 256, with kbps 128/96; anything but opus is the file",
+	join(',', map { Plugins::MallardHelper::Opus::kbpsOf(@$_) } ['opus'], ['opus', '128'], ['opus', 96], ['opus', '48'], [undef, 96], ['flac', 128]) eq '256,128,96,256,0,0');
+ok("its name as the phone reports it", join(',', map { Plugins::MallardHelper::Opus::form($_) } 0, undef, 1, 256, 128, 96) eq 'orig,orig,opus,opus,opus128,opus96');
 for my $t (qw(mp3 ogg ops wav aif wvp dsf dff)) { ok("$t: sox reads it itself", join(',', @{ $bins->(Plugins::MallardHelper::Opus::chain($t, 'x')) }) eq 'sox,opusenc') }
 for my $t (qw(mp4 aac)) {
 	my $c = Plugins::MallardHelper::Opus::chain($t, 'x.m4a');

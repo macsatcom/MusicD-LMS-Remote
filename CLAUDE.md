@@ -671,7 +671,7 @@ tags, no automatic releases, no cluttered history.
   phone's id); LMS streams it each track's own bytes, spooled (os.tmpdir(), never data/) and handed to Mallard ONE ITEM
   PER TRACK over SSE (`/api/phone/events`); Mallard plays them as an ExoPlayer playlist (`PhoneRelay.kt`) and reports
   (`/api/phone/report`). Each track (`/api/phone/track`, Range) is the FILE ITSELF (bit-perfect; at home ALWAYS) or,
-  away with Opus chosen (the default), `&q=opus`: Opus 256k made per track from the whole file with Mandarin's
+  away with Opus chosen (the default), `&q=opus`: Opus 256k (or `&kbps=128|96`, item 177: its own file and cache entry; downloads always 256) made per track from the whole file with Mandarin's
   arguments (soxr to 48 kHz, from float; `opusArgs`), decoded by Mallard's own libopus at 24-bit/48 kHz. NO squeezelite,
   NO continuous stream, NO FLAC option (owner: resampled to 48 kHz it isn't lossless). LMS's ReplayGain (strm s) goes
   with the track as `gain_db` and is applied ON THE PHONE (`TrackGain` in WordsSink), as Mandarin's. THE TRAP: no

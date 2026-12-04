@@ -1563,6 +1563,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+177. **Lighter Opus away from home: 128 and 96 kbps** (owner, 4 Dec: "Additional transcoding options for Away from
+    Home streaming. Does not affect downloads. Additional Opus support 96kbps 24/48, 128kbps 24/48"). Settings → Away
+    from home → Stream away as: Opus 256 kbps (the default), Opus 128 kbps, Opus 96 kbps (all 24-bit/48 kHz) or
+    Bit-perfect. The phone asks `q=opus&kbps=128|96` (a bare `q=opus` stays 256, as every download asks); the plugin
+    makes that bitrate (Opus.pm) into a file of its own (opus/<id>-128.ogg, -96.ogg; <id>.ogg stays 256) and the phone's
+    cache keeps each as its own entry (t<id>:opus128), so a lighter copy is never served as 256 or the other way. Now
+    playing says the bitrate the phone plays ("Opus 96 kbps · 24/48 · from FLAC 16/44.1"); the cache's note works out
+    the data by it. Downloads unchanged (Opus 256). Plugin 1.6.37; opus.t, phonefiles.t, PhonePlayerTest, parity cases.
+
 176. **The web page's address is /mallard** (owner, 4 Dec: "The /mallard/ is wrong. It only needs to be /mallard").
     README and the website say `http://<your Lyrion>:9000/mallard` (Lyrion sends it on to /mallard/). And a correction
     to the pages now goes live when it reaches main: pages.yml publishes main's pages, with docs/helper still from the

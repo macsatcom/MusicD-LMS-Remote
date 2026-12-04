@@ -31,7 +31,7 @@ import java.util.concurrent.Executors
 @OptIn(UnstableApi::class)
 internal class PhoneAhead(
     private val c: Context, private val player: ExoPlayer, private val cache: CacheDataSource.Factory,
-    private val client: () -> ServerClient?, private val playerId: String, private val opus: () -> Boolean,
+    private val client: () -> ServerClient?, private val playerId: String, private val opus: () -> String?,
     /** The phone's own list away (item 143, OwnList): the tracks ahead are its own, kept made by the plugin; null: Lyrion's queue. */
     private val upcoming: (() -> List<AheadTrack>)? = null
 ) {
@@ -83,7 +83,8 @@ internal class PhoneAhead(
         fetcher.execute {
             if (given != null) runCatching {   // the plugin keeps the phone's own next tracks made, in the form they're fetched in
                 client()?.post("/api/phone/keep", org.json.JSONObject().put("device_id", com.musicd.mallard.client.ThisPhone.deviceId)
-                    .put("ids", org.json.JSONArray(given.map { it.id })).put("opus", asOpus))
+                    .put("ids", org.json.JSONArray(given.map { it.id })).put("opus", asOpus != null)
+                    .put("kbps", asOpus?.removePrefix("opus")?.toIntOrNull() ?: 256))
             }
             val tracks = given ?: runCatching { client()?.phoneAheadTracks(playerId, count, asOpus) ?: emptyList() }.getOrElse { AppLog.line("CACHE", "the queue ahead didn't come: ${it.message}"); return@execute }
             if (g == gen && at != null) { order = tracks; askedAt = at }   // kept only as answered: offline, the last good one stands
@@ -106,7 +107,7 @@ internal class PhoneAhead(
                 } finally { if (writer === w) writer = null }
             }
             if (missed > 0 && g == gen) main.postDelayed({ if (g == gen) soon() }, 30_000)
-            if (done > 0) AppLog.line("CACHE", "kept $done track(s) ahead on the phone" + (if (asOpus) " as Opus" else "") + (if (missed > 0) ", $missed to try again" else ""))
+            if (done > 0) AppLog.line("CACHE", "kept $done track(s) ahead on the phone" + (asOpus?.let { " as $it" } ?: "") + (if (missed > 0) ", $missed to try again" else ""))
             last = Status(ids.size, ids.count { StreamCache.complete(c, CachePlan.key(it, asOpus)) }, metered())
         }
     }

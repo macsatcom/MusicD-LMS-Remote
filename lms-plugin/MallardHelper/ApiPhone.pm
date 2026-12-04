@@ -5,6 +5,7 @@ package Plugins::MallardHelper::ApiPhone;
 #   POST /mallard/api/phone/bye    {player_id}       → its player stopped (paused first if Lyrion has it playing)
 #   GET  /mallard/api/phone/events?player_id=        → the player's commands for the phone (Server-Sent Events)
 #   POST /mallard/api/phone/report {player_id, ev, seq, ms, playing, form} → what the phone plays
+# [&q=opus[&kbps=128|96]]: the Opus form (256 kbps unless kbps says 128 or 96, item 177; Opus::kbpsOf).
 #   GET  /mallard/api/phone/track?player_id=&seq=[&q=opus] → one track as Lyrion sent it (bit-perfect), or its Opus; sent
 #        once it is all here (a minute at most), Range by Lyrion's own sender
 #   GET  /mallard/api/phone/players                  → the phones' players
@@ -15,6 +16,7 @@ package Plugins::MallardHelper::ApiPhone;
 #        bit-perfect, or its Opus (made here); Range by Lyrion's own sender. Not ready yet: held until it is (3 min at most).
 
 use strict;
+use Plugins::MallardHelper::Opus;
 use Plugins::MallardHelper::PhoneFiles;
 use Plugins::MallardHelper::Phones;
 
@@ -26,6 +28,8 @@ my $ID = qr/^[0-9a-f]{2}(?::[0-9a-f]{2}){5}$/i;
 my $P = 'Plugins::MallardHelper::Phones';
 
 sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
+# The form a request asks for: 0 the file itself, else the Opus bitrate.
+sub _opus { my $q = shift; Plugins::MallardHelper::Opus::kbpsOf(_q($q->{q}), _q($q->{kbps})) }
 
 sub _ahead {
 	my ($q, $done) = @_;
@@ -34,14 +38,14 @@ sub _ahead {
 	return $done->(400, { error => 'player_id required' }) unless length $id;
 	return $done->(404, { error => 'No such player' }) unless $client;
 	my $count = _q($q->{count}) // 0;
-	Plugins::MallardHelper::PhoneFiles::ahead($client, ("$count" =~ /^\s*(\d+)/ ? $1 : 0), ((_q($q->{q}) // '') eq 'opus'),
+	Plugins::MallardHelper::PhoneFiles::ahead($client, ("$count" =~ /^\s*(\d+)/ ? $1 : 0), _opus($q),
 		sub { $done->(200, { tracks => shift }) });
 }
 
 sub _file {
 	my ($q, $done) = @_;
 	my $id = _q($q->{id}) // '';
-	my $opus = (_q($q->{q}) // '') eq 'opus' ? 1 : 0;
+	my $opus = _opus($q);
 	# Not made yet and read from its start: sent AS IT IS MADE (the phone plays every track from the plugin, at once); a
 	# Range (a seek) waits for the whole file, whose length it needs.
 	my $range = $Plugins::MallardHelper::Api::REQUEST ? $Plugins::MallardHelper::Api::REQUEST->header('Range') : undef;
@@ -123,7 +127,7 @@ sub _track {
 	my ($q, $done) = @_;
 	my $id = _q($q->{player_id}) // '';
 	my $seq = _q($q->{seq}) // '';
-	my $opus = (_q($q->{q}) // '') eq 'opus' ? 1 : 0;
+	my $opus = _opus($q);
 	my $relay = $id =~ $ID ? Plugins::MallardHelper::Phones::relayOf($id) : undef;
 	return $done->(404, { error => 'No such track' }) unless $relay && $seq =~ /^\d+$/ && $relay->item($seq, $opus);
 	$relay->whole($seq, $opus, 60, sub {

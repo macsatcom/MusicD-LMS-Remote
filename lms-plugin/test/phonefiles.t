@@ -81,6 +81,16 @@ ok('the whole download kept', -s catfile($D, 'mallard-phone', 'src', 'qobuz-1.fl
 $made->(1, 1);
 ok('then made: answered once, with its Opus', $calls == 1 && ($got[0] // '') =~ /qobuz-1\.ogg$/ && $got[1] eq 'audio/ogg');
 
+# A lighter bitrate (item 177) is its own file, made at that bitrate: never taken for the 256 kbps one, nor the other way.
+ok('the 256 kbps Opus is ready; the 96 not yet', Plugins::MallardHelper::PhoneFiles::ready('qobuz-1', 256) && !Plugins::MallardHelper::PhoneFiles::ready('qobuz-1', 96));
+@makes = (); ($calls, @got) = (0);
+Plugins::MallardHelper::PhoneFiles::prepare('qobuz-1', 96, sub { $calls++; @got = @_ });
+ok('96 kbps: made afresh, at 96, into a file of its own', @makes == 1 && ($makes[0][5] // 0) == 96 && $makes[0][2] =~ /qobuz-1-96\.ogg$/);
+$made->(0, 1);
+ok('…answered with it', $calls == 1 && ($got[0] // '') =~ /qobuz-1-96\.ogg$/ && Plugins::MallardHelper::PhoneFiles::ready('qobuz-1', 96));
+Plugins::MallardHelper::PhoneFiles::prepare('qobuz-1', 1, sub { @got = @_ });
+ok('…and 256 kbps still the one it was (1 is 256, as an older phone asks)', @makes == 1 && ($got[0] // '') =~ /qobuz-1\.ogg$/);
+
 Plugins::MallardHelper::PhoneFiles::_seen('qobuz-2', 'qobuz://2.flac', 'aa');
 ($calls, @got) = (0);
 @downloads = (); @makes = ();

@@ -39,7 +39,7 @@ import com.musicd.mallard.client.PhoneStream
 /**
  * This phone's sound while it is a player ("This phone", away from home or chosen at home), as Mandarin's phone zone:
  * the server's player (lib/phoneplayers.js) hands the phone each track LMS plays, and PhoneRelay plays them one item per
- * track on this player — the file itself, or away with Opus chosen its Opus 256 kbps — and reports back. LMS does the
+ * track on this player — the file itself, or away with Opus chosen its Opus (256, 128 or 96 kbps) — and reports back. LMS does the
  * transport (the app's screens, the lock screen's controls through NowPlayingService); this plays what it is given.
  *
  * With USB direct on and a DAC on the port (Settings → Away from home → USB DAC) the sound goes to the DAC through the
@@ -92,7 +92,8 @@ class PhoneStreamService : Service() {
         val p = ensurePlayer()
         p.stop(); p.clearMediaItems()
         relayFor = playerId
-        // Opus only away with Opus chosen (Mandarin's rule): at home always the file itself. Asked as each track is queued.
+        // Opus only away with Opus chosen (Mandarin's rule): at home always the file itself. Asked as each track is queued;
+        // its bitrate (256, 128 or 96 kbps, item 177) goes with it.
         val opus = { PhoneStream.opus(Store.awayVia, Store.awayQuality(this)) }
         val ahead = PhoneAhead(this, p, cached, client, playerId, opus)
         relay = PhoneRelay(p, client, playerId, opus, DefaultMediaSourceFactory(cached).setLoadErrorHandlingPolicy(retrying),
@@ -160,7 +161,7 @@ class PhoneStreamService : Service() {
                 WordsSink(UsbAudioSink(DefaultAudioSink.Builder(context).setEnableFloatOutput(true)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams).build(), context).also { usbSink = it })
         }.setEnableAudioFloatOutput(true)
-            // The app's own Opus decoder (libopus, float out) ahead of Android's, which gives 16-bit: Opus 256 at 24/48.
+            // The app's own Opus decoder (libopus, float out) ahead of Android's, which gives 16-bit: Opus at 24/48.
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
         // Mandarin's: the playing track fetched whole as fast as the network allows, so leaving the house is heard from
         // what's on the phone. Up to 30 minutes or 48 MB ahead (owner, bug-list item 38: was 5 minutes): a whole track,

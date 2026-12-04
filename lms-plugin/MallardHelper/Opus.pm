@@ -2,13 +2,15 @@ package Plugins::MallardHelper::Opus;
 
 # OPUS FROM THE PLUGIN (bug-list item 70, Step 78; owner: Lyrion has no Opus encoder, the plugin brings its own). A
 # track becomes Opus as the server made it (lib/relayplayer.js opusArgs: 48 kHz from float, two channels, 256 kbps VBR,
-# Ogg): Lyrion's OWN decoders and sox (rate -v, as soxr's very-high quality), then opusenc — the plugin's own
+# Ogg; 128 or 96 kbps when the phone asks for less, item 177): Lyrion's OWN decoders and sox (rate -v, as soxr's very-high quality), then opusenc — the plugin's own
 # (Bin/<arch>/opusenc, built by .github/workflows/opusenc.yml) or one already on the machine; Lyrion's findbin finds
 # either. Measured the same as the server's ffmpeg Opus.
-#   chain($type, $file)  the programs, each [bin, args…], in order (pure: lms-plugin/test/opus.t)
-#   make($type, $file, $out, $done, $feed)   runs it in the background, $done->(1) once $out is whole, ->(0, why) if not;
-#                                     with [feed] = [part, final], read from a download AS IT ARRIVES (fedChain)
-#   fedChain($type, $part, $final)    the same programs fed from a growing download (FLAC, MP3: what sox reads from a pipe)
+#   chain($type, $file, $kbps)  the programs, each [bin, args…], in order (pure: lms-plugin/test/opus.t)
+#   make($type, $file, $out, $done, $feed, $kbps)   runs it in the background, $done->(1) once $out is whole, ->(0, why) if
+#                                     not; with [feed] = [part, final], read from a download AS IT ARRIVES (fedChain)
+#   fedChain($type, $part, $final, $kbps)   the same programs fed from a growing download (FLAC, MP3: sox reads a pipe)
+#   bitrate($kbps)  256, 128 or 96 (anything else is 256);  kbpsOf($q, $kbps)  a request's form: 0 the file, else its bitrate
+#   form($kbps)     what the phone calls it: "orig", "opus" (256), "opus128", "opus96" 
 
 use strict;
 use Time::HiRes ();
@@ -25,7 +27,13 @@ my %DECODE = (
 	ape  => sub { [ 'mac', $_[0], '-', '-d' ] },
 );
 my @SOX_OUT = ('-t', 'wav', '-e', 'floating-point', '-b', '32', '-', 'channels', '2', 'rate', '-v', '48000');
-my @OPUSENC = ('--quiet', '--bitrate', '256', '--vbr', '-');
+# AWAY STREAMING'S BITRATES (owner, 4 Dec, item 177): 256 kbps (the default, and every download's), 128 or 96 — all 24/48.
+sub bitrate { my $k = shift; $k = defined $k && "$k" =~ /^\s*(\d+)/ ? 0 + $1 : 0; ($k == 96 || $k == 128) ? $k : 256 }
+sub _enc { ('--quiet', '--bitrate', '' . bitrate(shift), '--vbr', '-') }
+# A request's form ([q] "opus", [kbps] 96|128|256): 0 for the file itself, else the Opus bitrate. A bare q=opus is 256.
+sub kbpsOf { my ($q, $kbps) = @_; (defined $q && $q eq 'opus') ? bitrate($kbps) : 0 }
+# The form's name, as the phone reports it (Now playing): "orig", "opus" (256), "opus128", "opus96".
+sub form { my $k = shift; return 'orig' unless $k; my $b = bitrate($k); $b == 256 ? 'opus' : "opus$b" }
 
 # Whether a track of [type] can be made Opus here.
 sub canMake { my $t = lc(shift // ''); exists $SOX{$t} || exists $DECODE{$t} }
@@ -33,13 +41,13 @@ sub canMake { my $t = lc(shift // ''); exists $SOX{$t} || exists $DECODE{$t} }
 # The programs for [type] from [file], in order: [bin, args…] each; the last writes Ogg Opus to stdout ("-"). Undef when
 # there is no way (a format Lyrion's tools can't read).
 sub chain {
-	my ($type, $file) = @_;
+	my ($type, $file, $kbps) = @_;
 	$type = lc($type // '');
 	my @c;
 	if (my $s = $SOX{$type}) { push @c, [ 'sox', '-q', '-t', $s, $file, @SOX_OUT ] }
 	elsif (my $d = $DECODE{$type}) { push @c, $d->($file), [ 'sox', '-q', '-t', 'wav', '-', @SOX_OUT ] }
 	else { return undef }
-	push @c, [ 'opusenc', @OPUSENC, '-' ];
+	push @c, [ 'opusenc', _enc($kbps), '-' ];
 	return \@c;
 }
 
@@ -58,10 +66,10 @@ sub canFeed {
 	return ($t eq 'flc' || $t eq 'mp3') ? 1 : 0;
 }
 sub fedChain {
-	my ($type, $part, $final) = @_;
+	my ($type, $part, $final, $kbps) = @_;
 	my $s = $SOX{ lc($type // '') };
 	return undef unless $s && (lc $type eq 'flc' || lc $type eq 'mp3');
-	return [ [ 'perl', '-e', FEED, $part, $final ], [ 'sox', '-q', '-t', $s, '-', @SOX_OUT ], [ 'opusenc', @OPUSENC, '-' ] ];
+	return [ [ 'perl', '-e', FEED, $part, $final ], [ 'sox', '-q', '-t', $s, '-', @SOX_OUT ], [ 'opusenc', _enc($kbps), '-' ] ];
 }
 
 # One argument for the shell: as is when plain, else quoted (sh: single quotes; Windows cmd: double quotes).
@@ -116,12 +124,13 @@ my %jobs;   # out → { proc, done: [subs], started }
 
 # Make [file] (of [type]) into Opus at [out] in the background, once however often asked; [done]->(1) when it is whole
 # there, ->(0, why) when it couldn't be made. Written to "<out>.part" first, renamed when whole. [feed] = [part, final]:
-# read from that download as it arrives instead (fedChain; [file] unused).
+# read from that download as it arrives instead (fedChain; [file] unused). [kbps]: 256 (the default), 128 or 96 — a
+# different bitrate needs a different [out].
 sub make {
-	my ($type, $file, $out, $done, $feed) = @_;
+	my ($type, $file, $out, $done, $feed, $kbps) = @_;
 	return $done->(1) if -s $out;
 	if (my $j = $jobs{$out}) { push @{ $j->{done} }, $done; return }
-	my $chain = ($feed ? fedChain($type, @$feed) : chain($type, $file)) or return $done->(0, "no way to make Opus of $type");
+	my $chain = ($feed ? fedChain($type, @$feed, $kbps) : chain($type, $file, $kbps)) or return $done->(0, "no way to make Opus of $type");
 	my $windows = $^O =~ /Win32/ ? 1 : 0;
 	my $part = "$out.part";
 	my $status = $windows ? undef : "$out.st";
