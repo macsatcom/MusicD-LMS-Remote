@@ -78,6 +78,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
     val coverPx = homeCoverPx(prefs)
     val spin = remember { DiscSpin() }
     var picked by remember { mutableStateOf<AlbumSummary?>(null) }
+    var finding by remember { mutableStateOf(false) }   // a release's match being looked for (item 192): one tap at a time
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     LaunchedEffect(spin) { spin.run() }
     // Each time Home comes on screen, its rows as the page loads them on a visit; today's album asked for every minute while it stays.
@@ -148,8 +149,8 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                             Spacer(Modifier.height(ROW_GAP))
                         }
                     }
-                    // ListenBrainz For You (its LMS plugin): a release the library has opens its album page, any other the
-                    // plugin's page for it, as in Apps; the title the whole list (the page's home-lbforyou.js)
+                    // ListenBrainz For You (its LMS plugin): a release the library has opens its album page, any other its first
+                    // streaming match (item 192), else the plugin's page for it, as in Apps; the title the whole list (home-lbforyou.js)
                     // and New Releases, its This Week (item 39), the same way
                     "lbforyou", "lbnew" -> if ((if (row.id == "lbnew") HomeKept.lbNew else HomeKept.lbForYou).isNotEmpty()) item(row.id) {
                         Column {
@@ -160,7 +161,15 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                                 Box(Modifier.width((144 * prefs.tile).dp)) {
                                     AlbumTile(AlbumSummary(r.albumOffset ?: -1L, r.title, r.subtitle.orEmpty(), r.imageKey, null, null, null, null), prefs, coverPx, client, dl = null, fourLines = true) {
                                         val o = r.albumOffset
-                                        if (o != null) onAlbum(o, zone, NavList(listOf(NavItem(o, r.title)), 0)) else r.go?.let { onPage("app-page", r.title + "\n" + it) }
+                                        val c = client()
+                                        if (o != null) onAlbum(o, zone, NavList(listOf(NavItem(o, r.title)), 0))
+                                        else if (r.release && c != null) { if (!finding) { finding = true   // its first streaming match, else its page (item 192)
+                                            scope.launch { val hit = firstMatchOf(c, r, zone); finding = false
+                                                val ho = hit?.albumOffset; val hg = hit?.go
+                                                if (hit != null && ho != null) onAlbum(ho, zone, NavList(listOf(NavItem(ho, hit.title)), 0))
+                                                else if (hit != null && hg != null) { AppAlbumOpen.row = hit; onPage("app-page", hit.title + "\n" + hg) }
+                                                else r.go?.let { onPage("app-page", r.title + "\n" + it) } } } }
+                                        else r.go?.let { onPage("app-page", r.title + "\n" + it) }
                                     }
                                 }
                             }

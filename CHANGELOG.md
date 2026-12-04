@@ -12,6 +12,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
   backgrounded app's network back, and those misses counted as the server lost (and could have switched Offline Mode
   on). Only misses on screen with the network free count now, a screen coming back looks for the server at once, and
   the log says which request missed and when Android held the network back.
+- Changed - ListenBrainz Fresh Releases (Mallard plugin 1.6.48, both apps): tapping a release the library doesn't have
+  opens it on your streaming service as Mallard's own album page, the first match in the plugin's service order, instead
+  of the plugin's page of matches (that page only when nothing streams it). The plugin's pages no longer show raw HTML.
 - Changed - Mallard plugin 1.6.47: a Lyrion restart is in the diagnostic log. The app's Restart names the players it is
   about to stop; Lyrion stopping keeps who was playing; the next start says why it stopped (asked from the app, or from
   Lyrion's own page, an update or the system) and which players are stopped now, or that it ended without shutting down.

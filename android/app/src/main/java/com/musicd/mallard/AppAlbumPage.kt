@@ -87,6 +87,16 @@ internal object AppAlbumOpen {
     fun take(): AppRow? = row.also { row = null }
 }
 
+/**
+ * A release's first streaming match (ListenBrainz Fresh Releases', item 192: "open the album using the user's preferred
+ * streaming service"): its page read — the plugin orders its matches by its own service priority — and core's
+ * AppRow.firstMatch; null when it has none or wasn't read (then the plugin's page). The web's __openRelease is the same.
+ */
+internal suspend fun firstMatchOf(c: ServerClient, row: AppRow, zone: String): AppRow? {
+    val go = row.go ?: return null
+    return withContext(Dispatchers.IO) { runCatching { AppRow.firstMatch(c.appMenu(go, zone, 0, 100).rows) }.getOrNull() }
+}
+
 @Composable
 internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit,
                           load: (suspend (ServerClient) -> AppMenu)? = null, extra: (@Composable () -> Unit)? = null,

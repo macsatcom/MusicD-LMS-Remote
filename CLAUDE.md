@@ -367,8 +367,10 @@ tags, no automatic releases, no cluttered history.
   "Type · Family (subs)  ★★★", a `link` to the plugin's own page (its streaming matches); a list of them is read WHOLE,
   its week dividers and "Options" header dropped (the count is what is shown), the tile "album / artist · kind". The
   library album is found by the MusicBrainz RELEASE id in its cover url (`/release/<mbid>/`, against records' `mbid`,
-  LMS tag M) before the names. Its top menu's headers (text rows wearing its logo) become FOLDERS, as Listen Later's (`mpp_section`). Home's ListenBrainz For You row (`lib/lbforyou.js`) walks the plugin's OWN For You list through
-  the engine (tokens kept, a release the library lacks opens the plugin's page), never `LBFForYou` (Material's shelf). Its top tiles are named by DATE SPAN (the picture carries the title): named here by
+  LMS tag M) before the names. A release the library lacks is `release` (item 192): a tap reads its page and opens the FIRST
+  streaming match (the plugin's service order) as the album page — web `__openRelease`, core `AppRow.firstMatch` — its page
+  only when none; that page's prose rows lose the plugin's HTML (`plainText`). Its top menu's headers (text rows wearing its logo) become FOLDERS, as Listen Later's (`mpp_section`). Home's ListenBrainz For You row (`lib/lbforyou.js`) walks the plugin's OWN For You list through
+  the engine (tokens kept, a release the library lacks opens its first match), never `LBFForYou` (Material's shelf). Its top tiles are named by DATE SPAN (the picture carries the title): named here by
   picture. Its own diagnostics (`lbf diag|cachestats|…`) and Material shelves (`LBFForYou`…) are not used.
   Its Created for You PLAYLISTS (item 75) are named by picture (`asPlaylist`) and get their first four albums' covers
   (`covers` on the row, a 2 × 2 in both apps' list and sleeve) through the engine's `more` step: a hook may return

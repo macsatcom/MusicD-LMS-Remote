@@ -32,6 +32,29 @@
     covers: r.covers && r.covers.length > 1 ? r.covers : null, year: r.year || null, can_queue: !!r.add, about_artist: r.covers && r.covers.length > 1 ? "" : aboutArtist(r.subtitle) }, { source: "apps" });
 
   /**
+   * A release with its streaming matches on its page (ListenBrainz Fresh Releases', the MPP's `release` rows; owner, 4 Dec,
+   * item 192: "open the album using the user's preferred streaming service"): its page read, its FIRST match — the plugin
+   * orders them by its own service priority — handed to [onMatch] (a library album or an album page); none, or the page
+   * not read: [onNone] (the plugin's page). One tap at a time. Mallard's core AppRow.firstMatch is the same rule.
+   * @param {any} r @param {(m: any) => any} onMatch @param {() => any} onNone
+   */
+  let looking = false;
+  w.__openRelease = async (r, onMatch, onNone) => {
+    if (looking) return;
+    looking = true;
+    const slow = setTimeout(() => toast("Finding " + (r.title || "it") + "…"), 700);   // the plugin may search its services first
+    let hit = null;
+    try {
+      const res = await fetch(`/api/apps/browse?token=${encodeURIComponent(r.go)}&zone=${encodeURIComponent(zone())}&start=0&count=100`, { cache: "no-store" });
+      const j = res.ok ? await res.json() : null;
+      hit = ((j && j.rows) || []).find((/** @type {any} */ m) => !m.line && ((m.album && Number.isInteger(m.album.offset)) || (m.album_page && m.go))) || null;
+    } catch (e) { /* not read: its page */ }
+    clearTimeout(slow);
+    looking = false;
+    return hit ? onMatch(hit) : onNone();
+  };
+
+  /**
    * The artist its About is looked up by (the album's review, through /api/album/extras as a library album's): the
    * subtitle before what a plugin adds to it (Pitchfork Reviews' " · 9.0", ListenBrainz Fresh Releases' " · EP"); none
    * without one (a playlist), and then no About. Mallard's core AppRow.aboutArtist is the same rule.

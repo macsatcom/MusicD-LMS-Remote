@@ -124,4 +124,17 @@ class AppsTest {
         assertEquals(emptyList<String>(), plain.covers)
         assertEquals("Floating Points", plain.aboutArtist)
     }
+
+    @Test fun `a release opens its page's first streaming match (item 192)`() {
+        val r = AppRow.parse(JSONObject("""{"kind":"node","title":"Debut EP","subtitle":"Someone New · EP","go":"g","release":true}"""))
+        assertEquals("release", r.tap)
+        assertEquals("open", r.copy(release = false).tap)
+        val page = AppMenu.parse(JSONObject("""{"rows":[{"kind":"text","title":"Streaming"},{"kind":"playable","title":"Line","go":"l","album_page":true,"line":true},
+            {"kind":"playable","title":"No page","album_page":true},{"kind":"playable","title":"On TIDAL","go":"t","album_page":true,"service":"tidal"},
+            {"kind":"playable","title":"On Qobuz","go":"q","album_page":true}]}"""))
+        assertEquals("On TIDAL", AppRow.firstMatch(page.rows)?.title)
+        val owned = page.rows + AppRow.parse(JSONObject("""{"kind":"node","title":"Mine","album_offset":4}"""))
+        assertEquals("the library's copy, first when it comes first", "Mine", AppRow.firstMatch(owned.reversed())?.title)
+        assertNull(AppRow.firstMatch(page.rows.take(3)))
+    }
 }

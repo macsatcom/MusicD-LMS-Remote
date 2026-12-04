@@ -60,7 +60,10 @@ data class AppRow(
     /** In an album grid, not an album (a plugin's "View: Genre (tap to change)", Refresh): drawn as a line above the grid. */
     val line: Boolean = false,
     /** A playlist's first four albums' covers (ListenBrainz's Created for You, item 75): its picture, a 2 × 2, in the list and as its page's sleeve. */
-    val covers: List<String> = emptyList()
+    val covers: List<String> = emptyList(),
+    /** A release with its streaming matches on its page (ListenBrainz Fresh Releases', item 192): a tap reads the page and
+     *  opens its [firstMatch] as the album page, the page itself only when it has none. */
+    val release: Boolean = false
 ) {
     val hasPicture: Boolean get() = imageKey != null || imagePath != null
     /** The artist an album page's About is looked up by (/api/album/extras, as a library album's): the subtitle before
@@ -72,7 +75,7 @@ data class AppRow(
      *  isn't offered — Mallard's ⊕ and its artist link do the same. The web's apps-browser.js streamingAlbum is the same rule. */
     val streamingAlbum: Boolean get() = albumPage && (service == "qobuz" || service == "tidal" || Regex("^(tidal|wimp|qobuz)://", RegexOption.IGNORE_CASE).containsMatchIn(url.orEmpty()))
     /** What a tap does: "album" (Mallard's own album page), "play", "open", "search", "choose", "link", or nothing. */
-    val tap: String? get() = if (albumOffset != null) "album" else if (albumPage && go != null) "album-page" else when (kind) {
+    val tap: String? get() = if (albumOffset != null) "album" else if (albumPage && go != null) "album-page" else if (release && go != null) "release" else when (kind) {
         "node" -> "open"
         "playable" -> if (tapPlays && play != null) "play" else if (go != null) "open" else if (play != null) "play" else null
         "search" -> "search"
@@ -82,6 +85,10 @@ data class AppRow(
     }
 
     companion object {
+        /** A release page's first streaming match (item 192): the first album on it, the library's or an album page — the
+         *  plugin orders them by its own service priority. The web's app-album.js __openRelease is the same rule. */
+        fun firstMatch(rows: List<AppRow>): AppRow? = rows.firstOrNull { !it.line && (it.albumOffset != null || (it.albumPage && it.go != null)) }
+
         fun parse(j: JSONObject) = AppRow(
             kind = j.optString("kind", "text"), title = j.optString("title"), subtitle = j.str("subtitle"),
             imageKey = j.str("image_key"), imagePath = j.str("image_path"),
@@ -90,7 +97,7 @@ data class AppRow(
             choice = j.str("choice"), selected = j.optBoolean("selected", false), weblink = j.str("weblink"), url = j.str("url"), textkey = j.str("textkey"), service = j.str("service"),
             albumOffset = if (j.has("album_offset")) j.optLong("album_offset") else null, symbol = j.str("symbol"),
             glyph = j.optBoolean("glyph", false), albumPage = j.optBoolean("album_page", false), year = if (j.has("year")) j.optInt("year") else null,
-            line = j.optBoolean("line", false),
+            line = j.optBoolean("line", false), release = j.optBoolean("release", false),
             covers = j.optJSONArray("covers")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { it.isNotEmpty() } }.take(4) }.orEmpty())
     }
 }

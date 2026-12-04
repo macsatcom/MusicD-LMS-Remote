@@ -3,8 +3,9 @@
  * home-lbforyou.js — Home's two ListenBrainz Fresh Releases rows (owner, 2026-11-30; Mallard's Home has the same), through
  * the MPP (lib/lbforyou.js): ListenBrainz For You, the plugin's own For You list (/api/home/lbforyou), and New Releases,
  * its All Releases for this week, which moves with Friday's releases by the plugin's own week settings (/api/home/lbnew;
- * bug-list item 39). A release the library has opens its album page; any other the plugin's page for it (its streaming
- * matches) in the Apps sheet, as Apps opens it; a row's title opens its whole list there. A row hides itself while it has
+ * bug-list item 39). A release the library has opens its album page; any other its first streaming match as the album
+ * page (item 192, app-album.js __openRelease), else the plugin's page for it in the Apps sheet, as Apps opens it; a row's
+ * title opens its whole list there. A row hides itself while it has
  * nothing (or LMS has no plugin); switched off in Settings → Home Screen it isn't asked at all. They join home-later.js's
  * window.__homeExtras, which app.js's showHome calls on each visit.
  */
@@ -20,7 +21,11 @@
   /** @param {any} r a release */
   function open(r) {
     if (r.album && Number.isInteger(r.album.offset)) return w.__openAlbum(r.album, { source: "home", filter: null });
-    if (r.go && w.__openAppPage) w.__openAppPage(r.title, r.go);
+    if (!r.go || !w.__openAppPage) return;
+    // any other: its first streaming match as the album page, else the plugin's page for it (item 192)
+    if (r.release && w.__openRelease) return w.__openRelease(r, (m) => (m.album && Number.isInteger(m.album.offset) ? w.__openAlbum(m.album, { source: "home", filter: null })
+      : w.__openAppAlbum(m)), () => w.__openAppPage(r.title, r.go));
+    w.__openAppPage(r.title, r.go);
   }
 
   /** When each row was last read, and its rows. The plugin's list is walked through Lyrion, so a visit within ten

@@ -209,6 +209,7 @@
     if (r.album && Number.isInteger(r.album.offset) && window.__openAlbum) { close(); return window.__openAlbum(r.album, { source: "apps" }); }
     // any other album or playlist: the app's album page, filled from the plugin (app-album.js), over this sheet
     if (r.album_page && r.go && window.__openAppAlbum) return window.__openAppAlbum(r);
+    if (r.release && r.go && window.__openRelease) return window.__openRelease(r, tap, () => push(r.title, r.go));   // its first match (item 192)
     if (r.kind === "node" && r.go) return push(r.title, r.go);
     if (r.kind === "playable") return r.tap_plays || !r.go ? act(r.play || r.add, "Playing") : push(r.title, r.go);
     if (r.kind === "search" && r.search) {

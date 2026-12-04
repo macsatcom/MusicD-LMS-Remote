@@ -255,6 +255,8 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
         when (row.tap) {
             "album" -> row.albumOffset?.let { onPage("album-over", it.toString()) }
             "album-page" -> albumRow = row
+            "release" -> if (!busy) { val c = client() ?: return; busy = true   // its first streaming match, else its page (item 192)
+                scope.launch { val hit = firstMatchOf(c, row, zone); busy = false; if (hit != null) tap(hit) else row.go?.let { onMenu(it, row.title, "") } } }
             "open" -> row.go?.let { onMenu(it, row.title, "") }
             "play" -> act(row.play, null)
             "search" -> menu?.tag?.let { onPage("search-from", it) } ?: run { asking = row }   // the one search, this app first (item 55)

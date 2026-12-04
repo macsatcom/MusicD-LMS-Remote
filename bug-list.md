@@ -1563,6 +1563,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+192. **A Fresh Release opens on the streaming service, as Mallard's album page** (owner, 4 Dec, with screenshots: "If I tap
+     on an album it opens to the plugin's selections screen for that album … Tapping on one of these albums should open the
+     album using the user's preferred streaming service"; without embedding the plugin, the owner's choice). A release the
+     library lacks is marked `release` (lib/listenbrainzfresh.js asRelease → lib/appalbums.js dressRows, = MppReviews.pm /
+     AppAlbums.pm, plugin 1.6.48): a tap — Home's For You and New Releases, the Apps grids, both apps — reads the plugin's
+     page for it and opens its FIRST streaming match (the plugin orders them by its own service priority) as Mallard's album
+     page (web app-album.js `__openRelease`, Mallard `firstMatchOf` over core `AppRow.firstMatch`), the plugin's page only
+     when it has none. That page's prose comes without the HTML the plugin writes for Material (`plainText`: the raw
+     "<div style='margin-left:72px'>" rows). Choosing the preferred service in Mallard's Settings is next. Tested on a real
+     Lyrion 9.2 with a stand-in plugin: *On dev (testing).*
+
 191. **A Lyrion restart in the diagnostic log, and whom it stopped** (owner, 4 Dec: "Music was playing to a Squeezelite zone
      and stopped randomly. I know why but want you to check the logs to see if it's detectable"). It was the app's Restart
      (18:32:37, after four plugin changes), but the log said so only as a bare `POST /mallard/api/lms/restart` and
