@@ -29,9 +29,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 /**
  * AWAY FROM HOME THE PHONE OWNS ITS QUEUE (owner, 3 Dec, bug-list item 143; core OwnQueue.kt says how): a play request
@@ -88,13 +86,7 @@ internal object OwnList : OwnPlayer {
     private fun mine(c: Context, z: String) = Store.awayVia || (z.isNotEmpty() && z == phone(c))
     private fun opus(c: Context) = PhoneStream.opus(Store.awayVia, Store.awayQuality(c))
 
-    private fun <T> onMain(block: () -> T): T? {
-        if (Looper.myLooper() == Looper.getMainLooper()) return block()
-        val done = CountDownLatch(1)
-        var out: T? = null
-        main.post { try { out = block() } finally { done.countDown() } }
-        return if (done.await(3, TimeUnit.SECONDS)) out else null
-    }
+    private fun <T> onMain(block: () -> T): T? = OwnMove.onMain(main, block)
 
     // ---- the requests (any thread) ------------------------------------------------------------------------------
 
@@ -162,6 +154,9 @@ internal object OwnList : OwnPlayer {
         for (k in places.distinct().sortedDescending()) if (k in 0 until p.mediaItemCount) { byId.remove(p.getMediaItemAt(k.toInt()).mediaId); p.removeMediaItem(k.toInt()) }
         gains(); save(); ahead?.soon()
     }
+
+    override fun move(zoneId: String, places: List<Long>, before: Long?, place: String?, play: Boolean): Boolean =
+        local(zoneId) { LocalPlay.move(places, before, place, play) } ?: act(zoneId) { p -> OwnMove.apply(p, places, before, place, play); gains(); save(); ahead?.soon() }
 
     /** The phone's own music's answer (LocalPlay) for this phone's room, or null when it isn't playing. */
     private fun local(zoneId: String, block: () -> Boolean): Boolean? {

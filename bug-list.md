@@ -1563,6 +1563,22 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+193. **The Queue's ⋯ menu, tick boxes and grab pads** (owner, 4 Dec: "for those who could be struggling with long press on
+     the queue screen, add an overflow menu and add select tracks to it … tick boxes to the track lines … Click with a
+     mouse or trackpad will add a tick … similar options to what Roon has … Add these same options to the mobile app";
+     "On all screen types I want a grab pad … Hold to grab and move up or down the queue … multiple tracks selected …
+     move them together. If selected tracks have tracks in between not selected, they remain where they are and the group
+     moves as one"). The Queue's ⋯ (web public/queue-edit.js + .css, Mallard QueueHead in QueueParts.kt, the album page's
+     outlined disc and menu, one table: queue-edit.js QueueMenu = core QueueMenu.kt): Select tracks, Clear upcoming
+     tracks; selecting, a tick box on each row (a tap or click ticks it), then Play now, Play next, Move to end, Remove
+     from queue, Select all, Done. A ⠿ grab pad on every row but the playing one (Home Screen settings' handle): held, the
+     row — or every chosen row, gathered round it as one block — follows the finger or the pointer and drops where it is
+     let go; the list scrolls at its edges. POST /api/queue/move and /api/queue/clear (lib/queue-routes.js, the plugin's
+     ApiZones.pm, plugin 1.6.49): Lyrion moves one track per `playlist move`, so lib/queuemove.js = QueueMove.pm plans the
+     fewest steps (from the top or the bottom), only after the playing track and never above it, refusing a queue that
+     changed under the screen (409); the phone's own list moves the same way (core QueueMoves, ExoPlayer's moveMediaItem).
+     Long press is left as it is for now (the owner may move to the ⋯'s Select, not confirmed). *On dev (testing).*
+
 192. **A Fresh Release opens on the streaming service, as Mallard's album page** (owner, 4 Dec, with screenshots: "If I tap
      on an album it opens to the plugin's selections screen for that album … Tapping on one of these albums should open the
      album using the user's preferred streaming service"; without embedding the plugin, the owner's choice). A release the

@@ -8,6 +8,10 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Added - The Queue's ⋯ menu, tick boxes and grab pads (Mallard plugin 1.6.49, both apps): ⋯ → Select tracks puts a tick
+  box on each track (tap or click to tick), then Play now, Play next, Move to end or Remove from queue; Clear upcoming
+  tracks keeps the playing one. Hold a track's grab pad (⠿) and drag it up or down the queue; with tracks ticked, any
+  ticked track's pad moves them all together, the tracks between them staying where they are.
 - Fixed - Mallard app: it no longer goes offline while in the background with the server answering. Android holds a
   backgrounded app's network back, and those misses counted as the server lost (and could have switched Offline Mode
   on). Only misses on screen with the network free count now, a screen coming back looks for the server at once, and

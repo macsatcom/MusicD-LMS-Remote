@@ -14,7 +14,7 @@ class PlaybackChangeTest {
     @Test fun `every way of starting music changes what plays`() {
         for (p in listOf("/api/play", "/api/play-track", "/api/play-tracks", "/api/play-multi", "/api/play-from-here", "/api/play-unheard",
             "/api/playlist/play", "/api/playlist/play-track", "/api/qobuz/play", "/api/smart-picks/play", "/api/apps/act", "/api/tags/play",
-            "/api/control", "/api/seek", "/api/radio", "/api/queue/remove", "/api/transfer-zone", "/api/pause-all",
+            "/api/control", "/api/seek", "/api/radio", "/api/queue/remove", "/api/queue/move", "/api/queue/clear", "/api/transfer-zone", "/api/pause-all",
             "/api/lms/player/aa%3Abb/mode", "/api/lms/player/aa%3Abb/power", "/api/play?zone=x"))
             assertTrue(p, PlaybackChange.changes(p))
     }

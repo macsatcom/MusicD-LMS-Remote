@@ -93,6 +93,19 @@ class MallardApiTest {
         assertEquals(listOf(9L, 6L, 4L), r.sent.map { it.third!!.getLong("queue_item_id") })
     }
 
+    @Test fun `a queue move names the tracks, where they go and the queue as drawn, clear names the room (item 193)`() {
+        val r = Recorder(); val c = client(r)
+        c.queueMove("p1", listOf(6, 4), before = 3, count = 8)
+        c.queueMove("p1", listOf(7), place = "next", play = true)
+        c.queueClear("p1")
+        assertEquals(listOf("/api/queue/move", "/api/queue/move", "/api/queue/clear"), r.sent.map { it.second })
+        val a = r.sent[0].third!!; val b = r.sent[1].third!!
+        assertEquals("[6,4]", a.getJSONArray("queue_item_ids").toString()); assertEquals(3, a.getInt("before")); assertEquals(8, a.getInt("count"))
+        assertFalse(a.has("place")); assertFalse(a.has("play"))
+        assertTrue(b.isNull("before")); assertEquals("next", b.getString("place")); assertTrue(b.getBoolean("play")); assertFalse(b.has("count"))
+        assertEquals("p1", r.sent[2].third!!.getString("zone_or_output_id"))
+    }
+
     @Test fun `an album page, the offset asked for, each track its place, lengths added`() {
         val j = JSONObject("""{"album": {"title": "Mezzanine", "subtitle": "Massive Attack", "image_key": "a3f9c210", "year": 1998,
             "merge_id": null, "part_count": null, "quality": "16/44.1", "hires": false},

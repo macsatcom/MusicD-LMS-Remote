@@ -766,6 +766,12 @@ tags, no automatic releases, no cluttered history.
   adding tags.
 - `/api/queue` returns only current + upcoming tracks; `queue_item_id` is
   the REAL LMS playlist index (play-from-here/remove depend on it).
+- THE QUEUE'S ⋯, TICKS AND GRAB PADS (item 193): web `queue-edit.js` (hooked by app.js loadQueue's `__queueDrawn`),
+  Mallard `QueueScreen.kt` + `QueueParts.kt`; the menu's rows are ONE table (queue-edit.js QueueMenu = core `QueueMenu`,
+  lib/queueedit.test.js / QueueMenuTest). A move is `/api/queue/move` (`queue_item_ids`, `before` | `place` next/end,
+  `count` = the length as drawn → 409 when it changed, `play`) and `/api/queue/clear` (lib/queue-routes.js = ApiZones.pm):
+  Lyrion moves ONE track per `playlist move <from> <to>` (out at from, in at to of what is left), so lib/queuemove.js =
+  QueueMove.pm = core `QueueMoves` (the phone's own list, ExoPlayer moveMediaItem) plan the steps — never above the playing one.
 - The music mount is READ-ONLY: never write artwork/metadata back to files or
   LMS. Owner album edits (`lib/albumedits.js`, `data/album-edits.json`) and
   rescued cover art (`lib/albumart.js`, `data/artwork/` + cache) live in the

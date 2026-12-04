@@ -3001,6 +3001,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
       if (!items.length) {
         summary.textContent = "";
         empty.classList.remove("hidden");
+        if (window.__queueDrawn) window.__queueDrawn({ list, items, cur: j.cur_index, zone: currentSourceZoneId, reload: loadQueue });   // its ⋯, ticks and grab pads (queue-edit.js, item 193)
         return;
       }
       // The server returns only the current + upcoming tracks (played ones
@@ -3013,9 +3014,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         if (q) quals.add(q);
       }
       const qualText = quals.size === 1 ? [...quals][0] : (quals.size > 1 ? "Mixed quality" : "");
-      summary.textContent =
-        `${items.length} track${items.length === 1 ? "" : "s"} · ${fmtDuration(totalSec)} remaining` +
-        (qualText ? ` · ${qualText}` : "");
+      summary.textContent = `${items.length} track${items.length === 1 ? "" : "s"} · ${fmtDuration(totalSec)} remaining` + (qualText ? ` · ${qualText}` : "");
 
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
@@ -3091,8 +3090,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
                 window.alert("Couldn't play from here: " + (j.error || `HTTP ${r.status}`));
                 return;
               }
-              // Give Roon a moment, then re-pull the queue so the "now playing"
-              // marker moves and earlier-played tracks fall away.
+              // a moment, then the queue again: the "now playing" marker moves and the played tracks fall away
               setTimeout(loadQueue, 600);
             } catch (e) {
               window.alert("Couldn't play from here: " + e.message);
@@ -3102,6 +3100,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
         list.appendChild(li);
       }
+      if (window.__queueDrawn) window.__queueDrawn({ list, items, cur: j.cur_index, zone: currentSourceZoneId, reload: loadQueue });
     } catch (e) {
       summary.textContent = "Couldn't load queue: " + e.message;
     }
