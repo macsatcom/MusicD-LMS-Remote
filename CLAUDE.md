@@ -50,7 +50,7 @@ tags, no automatic releases, no cluttered history.
   site's from GitHub again (`data-latest`, What's new sections newer than Latest hidden).
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
   publishes Mallard's `mallard-test.apk` on the rolling `mallard-test`
-  PRE-release (`mallard.yml`, `0.7.4-tN`) and, when the plugin changed, the
+  PRE-release (`mallard.yml`, `0.7.5-tN`) and, when the plugin changed, the
   plugin at its own version on `mallard-helper-test` (`helper-test.yml`).
   Neither is ever "latest". No Docker image is built any more (owner, 2 Dec).
 
