@@ -45,6 +45,7 @@ class WordsSink(private val inner: AudioSink) : ForwardingAudioSink(inner) {
         pending = null; pendingFor = null
         if (!pcm) { inner.configure(inputFormat, specifiedBufferSize, outputChannels); return }
         encoding = inputFormat.pcmEncoding
+        SignalCheck.decoded(inputFormat)
         words = takesWords(inputFormat)
         inner.configure(carrier(inputFormat), specifiedBufferSize, outputChannels)
     }

@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- New - Away from home, Now playing shows how the track reaches you (for example "Opus 96 kbps · 24/48 · from FLAC 16/44.1 ✓"). Tap it to see each step of the signal path. The ✓ is shown only when the phone confirms it decoded what the plugin made. Music on Phone and downloads show the file's own quality.
 - Fixed - Away from home, Mallard no longer goes into Offline Mode by itself while nothing plays and the app is in the background: the phone's Tailscale, which stops itself then to save battery, is started again when it is needed.
 - Changed - Mallard app test builds are 0.7.4-tN, above the v0.7.3 release.
 - Fixed - Opus made by the plugin no longer clips loud peaks when resampling to 48 kHz: 3 dB of headroom before the resampler, given back by the file's own header gain, so the level is the same.

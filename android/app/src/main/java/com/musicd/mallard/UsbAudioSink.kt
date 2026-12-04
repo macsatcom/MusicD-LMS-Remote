@@ -60,6 +60,7 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
             // Going on at the rate playing: its stream kept, as Android's own sink keeps its track.
             words = inputFormat.pcmEncoding == C.ENCODING_PCM_32BIT
             drained = false
+            SignalCheck.out(true, rate, UsbDriver.current?.bits)
             return
         }
         val change = usb
@@ -70,11 +71,13 @@ class UsbAudioSink(private val inner: AudioSink, private val context: Context) :
             startSet = false; drained = false; outFor = null
             if (change) settleWith(ByteArray(channels * subslot))
             if (playing) UsbDriver.play()
+            SignalCheck.out(true, rate, UsbDriver.current?.bits)
             AppLog.line("USB", "playing through the DAC: " + (UsbDriver.describe() ?: "$rate Hz"))
             return   // Android's track is left unconfigured: nothing goes to it.
         }
         if (usb) { UsbDriver.close(); usb = false }
         inner.configure(inputFormat, specifiedBufferSize, outputChannels)
+        SignalCheck.out(false, inputFormat.sampleRate, null)
     }
 
     /** Whether the stream open on the DAC is the one [rate] would open: the same DAC, its rate, alive. */

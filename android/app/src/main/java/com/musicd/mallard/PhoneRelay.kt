@@ -13,6 +13,7 @@ import com.musicd.mallard.client.PhoneOwn
 import com.musicd.mallard.client.PhoneStream
 import com.musicd.mallard.client.RelayCommand
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.SignalNow
 import com.musicd.mallard.client.ThisPhone
 import com.musicd.mallard.client.phoneAt
 import com.musicd.mallard.client.phoneNote
@@ -83,7 +84,7 @@ internal class PhoneRelay(
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (LocalNow.on) return   // Music on device has the player (LocalNow): nothing of Lyrion's to report
-            note("now on #${seq()} (${mediaItem?.localConfiguration?.uri})"); gains(); ahead.soon(); if (player.isPlaying) startedNow(); publish()
+            note("now on #${seq()} (${mediaItem?.localConfiguration?.uri})"); gains(); ahead.soon(); if (player.isPlaying) startedNow(); publish(); confirm()
         }
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) { if (!LocalNow.on) publish() }
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -92,7 +93,7 @@ internal class PhoneRelay(
                 (if (isPlaying) ", ${player.audioFormat?.let { "${it.sampleMimeType} ${it.sampleRate} Hz ${it.channelCount} ch" } ?: "no format"}, gain ${"%.2f".format(TrackGain.gain)}, volume ${player.volume}, phone volume ${ThisPhone.volume?.level()}" else "") +
                 (if (!isPlaying && player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) ", suppressed (${player.playbackSuppressionReason})" else ""))
             playingNow = isPlaying
-            if (isPlaying) startedNow(); pos(); publish()
+            if (isPlaying) { startedNow(); confirm() }; pos(); publish()
         }
         // The phone stopped itself (headphones or Bluetooth gone, another app took the sound): Lyrion told, so it doesn't go
         // on thinking this player plays — and resume it when the player next says hello (owner, bug-list item 60).
@@ -165,13 +166,17 @@ internal class PhoneRelay(
     /** The track playing, by its id (Lyrion's or the phone's own item). */
     private fun currentTrackId(): String? = player.currentMediaItem?.mediaId?.toIntOrNull()?.let { trackIds[it] }
 
+    /** The phone tells the plugin what it did with the track it plays from the plugin's file (item 180); then it is shown. */
+    private fun confirm() = SignalCheck.soon(player, { playerId }, { m -> m.mediaId.toIntOrNull()?.let { trackIds[it] } }, client) { publish() }
+
     /** What the screens show of this phone's own player (PhoneNow, item 108); on its own item, that track's names. */
     private fun publish() {
         if (LocalNow.on) return
         val m = player.currentMediaItem?.mediaId?.toIntOrNull()
         val own = m != null && m < 0 && alias[m] == null
         PhoneNow.own = if (player.mediaItemCount == 0) null else PhoneOwn(player.isPlaying, player.currentPosition, System.currentTimeMillis(),
-            player.duration.takeIf { it > 0 }, if (own) ahead.track(trackIds[m]) else null)
+            player.duration.takeIf { it > 0 }, if (own) ahead.track(trackIds[m]) else null,
+            SignalNow.of(m?.let { trackIds[it] }))
     }
 
     /** A play or pause for this phone's room, on any thread: done on the player; what Lyrion is to be told (item 108). */

@@ -58,6 +58,8 @@ sub streamOf {
 sub isStreamId { (shift // '') =~ /^(?:qobuz|tidal)-\d+$/ ? 1 : 0 }
 # Whether streaming track [id] was seen in a phone's queue (only those can be fetched).
 sub known { my $id = shift // ''; isStreamId($id) && $known{$id} ? 1 : 0 }
+# A streaming track's source as fetched here, of [type] (flc, mp3, mp4): its signal path reads it (ApiSignal.pm).
+sub srcFile { my ($id, $type) = @_; defined $dir ? catfile($dir, 'src', "$id.$type") : undef }
 # Track [id]'s Opus file at [kbps] (256 keeps the name it always had: a download asks for 256 too).
 sub opusFile {
 	my ($id, $kbps) = @_;

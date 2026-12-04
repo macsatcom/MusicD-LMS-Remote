@@ -75,7 +75,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
     val answered = room.answered
     var queueTab by remember { mutableStateOf(false) }
     var volumeOpen by remember { mutableStateOf(false) }
-    var signalOpen by remember { mutableStateOf(false) }   // the signal path sheet (item 247)
+    var signalOpen by remember { mutableStateOf(false) }   // the signal path sheet (item 180)
     var sharing by remember { mutableStateOf(false) }   // its Share card open (item 75)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -170,8 +170,12 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                             ?: nowStreamed(client, zoneId)?.let { (ar, al) -> openCatalogueAlbum(scope, client, ar, al, { onPage("album", it.toString()) }, onPage) { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() } }
                             ?: Toast.makeText(context, NowAlbum.NOT_INDEXED, Toast.LENGTH_SHORT).show() } },
                         fontSize = 16.sp, lineHeight = 21.sp, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    // What the room is hearing: the format, centred under the album.
-                    v.infoLines.forEach { line -> Text(line, Modifier.parity("now-playing.format").padding(top = 8.dp), color = dim, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.W500) }
+                    // What the room is hearing: the format, centred under the album; with a confirmed path a tap opens it (item 180).
+                    val path = v.signal?.takeIf { it.steps.isNotEmpty() }
+                    Column(if (path != null) Modifier.clickable { signalOpen = true } else Modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+                        v.infoLines.forEach { line -> Text(line, Modifier.parity("now-playing.format").padding(top = 8.dp), color = dim, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.W500) }
+                    }
+                    SignalPathSheet(path, signalOpen) { signalOpen = false }
                     RoomSeekBar(room, v, client) { to -> act { it.seek(zoneId, to) } }
                     // The transport: shuffle and repeat smaller and dimmer until on, previous and next in brass, play/pause a brass disc.
                     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {

@@ -57,6 +57,9 @@ public final class OpusDecoder
   private final int preSkipSamples;
   private final int seekPreRollSamples;
   private final long nativeDecoderContext;
+
+  /** MALLARD (item 180): the OpusHead output gain (Q7.8 dB) the last decoder made was given, for the signal path. */
+  public static volatile int lastHeaderGain;
   private boolean experimentalDiscardPaddingEnabled;
 
   private int skipSamples;
@@ -136,6 +139,7 @@ public final class OpusDecoder
     if (nativeDecoderContext == 0) {
       throw new OpusDecoderException("Failed to initialize decoder");
     }
+    lastHeaderGain = gain; // MALLARD: only once the decoder took it
     setInitialInputBufferSize(initialInputBufferSize);
 
     this.outputFloat = outputFloat;

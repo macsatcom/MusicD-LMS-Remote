@@ -173,7 +173,7 @@ class PhoneStreamService : Service() {
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
-            .build().also { player = it; it.addListener(localWatch); OwnList.attach(it, DefaultMediaSourceFactory(cached).setLoadErrorHandlingPolicy(retrying), cached); LocalPlay.attach(it, localSources) }
+            .build().also { player = it; it.addListener(localWatch); it.addAnalyticsListener(SignalCheck.analytics); OwnList.attach(it, DefaultMediaSourceFactory(cached).setLoadErrorHandlingPolicy(retrying), cached); LocalPlay.attach(it, localSources) }
     }
 
     private fun foreground(name: String, local: Boolean = false) {

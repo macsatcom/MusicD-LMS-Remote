@@ -19,6 +19,7 @@ use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::Store;
 use Plugins::MallardHelper::Zones;
 use Plugins::MallardHelper::Phones;
+use Plugins::MallardHelper::SignalPath;
 
 use constant STATUS_TAGS => 'aldjyKcorTIYXu';   # lib/lms.js playerStatus's own
 my %CONTROL = (play => ['play'], pause => ['pause', '1'], playpause => ['pause'], stop => ['stop'], previous => ['playlist', 'index', '-1'], next => ['playlist', 'index', '+1']);
@@ -95,6 +96,9 @@ sub _zoneState {
 		my $relay = Plugins::MallardHelper::Phones::relayOf($id);
 		my $phone = $relay ? eval { $relay->nowPlaying } : undef;
 		$np->{format} = Plugins::MallardHelper::Albums::qualityLine({ fmt => $fmt, mode => (0 + ((_pref($client, 'replayGainMode') // 0) || 0)), ($phone ? (phone => $phone) : ()) });
+		# The path the phone confirmed for the track it plays (item 180): its lines and steps, for every screen.
+		my $seen = $phone && defined $phone->{id} ? Plugins::MallardHelper::SignalPath::seen($id) : undef;
+		$np->{signal} = $seen->{signal} if $seen && $seen->{id} eq $phone->{id};
 	}
 	$zone->{dstm} = Plugins::MallardHelper::Radio::dstmPresent() ? \1 : \0;   # Mallard's radio button hidden while Lyrion's DSTM is on
 	my $own = Plugins::MallardHelper::Phones::playerFor($Plugins::MallardHelper::Api::VIA) || _ownHere();   # its own player, to the phone it is: named after the phone there too

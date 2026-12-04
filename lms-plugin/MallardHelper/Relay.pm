@@ -197,6 +197,7 @@ sub _stream {
 		Slim::Utils::Timers::killTimers($it, \&_late);
 		return unless $self->{items}{$n};
 		my ($id, $startMs, $ready) = @_;
+		$it->{tid} = $id;   # which track it is, for its signal path on Now playing (ApiZones, item 180)
 		$startMs = $id ? int($startMs || 0) : 0;
 		$self->_note("→ phone: add #$n, " . ($it->{start} ? 'a fresh start' : 'next') . ', ' . ($id ? "track $id by its id" . ($startMs ? " from $startMs ms" : '') : "as the player's bytes") . " ($it->{mime})");
 		# start_ms: where in the track Lyrion starts it (a seek, or its resume-by-restart); ready: the plugin holds it whole
@@ -405,7 +406,7 @@ sub playing { shift->{pos}{playing} ? 1 : 0 }
 # What the phone plays now, for Now playing's quality line: as Opus or the file ({form}), and Lyrion's gain for it.
 sub nowPlaying {
 	my $self = shift;
-	if (my $c = $self->{current}) { return { form => $c->{form}, gainDb => $c->{gainDb} } }
+	if (my $c = $self->{current}) { return { form => $c->{form}, gainDb => $c->{gainDb}, id => $c->{tid} } }
 	my ($next) = sort { $b->{seq} <=> $a->{seq} } values %{ $self->{items} };
 	my ($kbps) = $next && $next->{opus} ? sort { $b <=> $a } keys %{ $next->{opus} } : ();
 	return $kbps ? { form => Plugins::MallardHelper::Opus::form($kbps), gainDb => $next->{gainDb} } : undef;

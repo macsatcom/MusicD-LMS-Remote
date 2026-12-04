@@ -1563,6 +1563,22 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+180. **Now playing shows the signal path, confirmed by the phone** (owner, 4 Dec: "do the logs tell us what the quality is,
+    it's signal processing path … I want the plugin to tell the app what the signal path is and display the quality on the
+    now playing screen. Tapping the quality will open to show the signal path. Look at Mandarin … The signal path must be
+    honest, and the phone can verify and confirm this back to the plugin"; and "ensure it works across all albums. Local
+    and downloads … just actual quality will do"). The logs said only part of it ("Opus from flc", "opus96"): never the
+    source's rate and depth, nor what the phone decoded or sent out. Now a few seconds into each track the phone tells
+    the plugin what it did (POST /api/phone/path: its decoder, what came out of it, the Opus header gain the decoder took,
+    its ReplayGain, Android's audio or the USB DAC at its rate and depth; app SignalCheck). The plugin reads what it made
+    from the files themselves (the source FLAC's STREAMINFO, the Opus file's OpusHead gain; SignalPath.pm, ApiSignal.pm)
+    and answers the whole path, ticked (✓) only when the phone's report matches it; a mismatch is a step of its own, and
+    Android's mixer is never called lossless. Shown for the relay's tracks and the phone's own list (Random albums, which
+    showed nothing: OwnPlay.zoneState carried no format), only for a track played from the plugin's own file. Tap the
+    lines: the Signal path sheet, Mandarin's (green unchanged, brass changed on purpose, red lossy, ring not confirmed).
+    Music on Phone and downloads say their actual quality ("FLAC 24/96", "Opus · 24/48", "MP3", never a depth for lossy;
+    core LocalQuality). Plugin 1.6.39. lms-plugin/test/signalpath.t, core SignalPathTest.
+
 179. **Offline Mode switched itself on away from home, with nothing playing** (owner, 4 Dec: "the app appears to be going
     onto offline mode, through lost connections. It's occurred several times when no music and I'm on another app").
     Away, off screen and not playing, the phone's Tailscale stops itself (idle, or its CPU guard — on purpose, so that
