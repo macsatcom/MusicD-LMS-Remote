@@ -1,6 +1,8 @@
 package com.musicd.mallard
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -14,6 +16,10 @@ import com.musicd.mallard.client.OfflineRules
  * top, and what needs the server says Offline. Lost, the server is looked for every 30 s; still lost three minutes after
  * going offline, the switch is turned on, and then nothing is looked for until it is switched off. The rules: core
  * [OfflineRules]. On the main thread.
+ *
+ * Only misses the app can trust count (item 190): with the app off screen, or Android holding Mallard's network back
+ * (`onBlockedStatusChanged`), a miss says nothing about the server — Android cuts a backgrounded app off, and on 4 Dec
+ * that took the app offline twice at home with the server answering. Back on screen, it looks at once.
  */
 internal object OfflineMode {
     /** The side menu's switch. */
@@ -28,11 +34,27 @@ internal object OfflineMode {
     private val rules = OfflineRules()
     private val main = Handler(Looper.getMainLooper())
     private var app: Context? = null
+    /** Android holding Mallard's network back (Doze, app standby, background data off). */
+    @Volatile private var held = false
+
+    /** A miss now says something about the server: on screen, the network not held back. */
+    private fun trusted() = NativeShell.onScreen.value && !held
 
     fun init(c: Context) {
         app = c.applicationContext
         rules.switched(Store.offline(c))
+        Offline.trusted = { trusted() }
+        Offline.missed = { why -> main.post { if (rules.mode == OfflineRules.Mode.ONLINE) AppLog.line("OFFLINE", "a request missed: $why; looked for again in 30 s") } }
         Offline.heard = { answered -> main.post { rules.heard(answered, now()); apply() } }
+        runCatching {
+            c.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+                    if (blocked == held) return
+                    held = blocked
+                    AppLog.line("NET", if (blocked) "Android holds Mallard's network back (the app in the background)" else "Android lets Mallard reach the network again")
+                }
+            })
+        }
         // Away, the phone's Tailscale stopped by itself: a miss starts it again, never counts as the server lost (item 179).
         Offline.resting = { Away.resting() }
         Offline.wake = { Away.wake() }
@@ -46,6 +68,9 @@ internal object OfflineMode {
         AppLog.line("OFFLINE", "switched " + if (on) "on" else "off")
         apply()
     }
+
+    /** Back on screen: looked for at once while lost or offline by itself, so a screen never waits on a look made away. */
+    fun resumed() = lookNow()
 
     /** Looked for now, while lost or offline by itself: the phone's network came back, or the way home or away changed. */
     fun lookNow() {
@@ -85,7 +110,7 @@ internal object OfflineMode {
             val r = runCatching { Offline.probe { client.getJson("/api/status", 4000) } }
             val answered = r.isSuccess || (r.exceptionOrNull() as? com.musicd.mallard.client.ServerClient.ServerException)?.let { it.status >= 400 } == true
             main.post {
-                if (rules.looked(answered, now())) { Store.setOffline(c, true); AppLog.line("OFFLINE", "the server lost three minutes more: Offline Mode switched on") }
+                if (rules.looked(answered, now(), trusted())) { Store.setOffline(c, true); AppLog.line("OFFLINE", "the server lost three minutes more: Offline Mode switched on") }
                 apply()
             }
         }, "offline-look").apply { isDaemon = true; start() }

@@ -1563,6 +1563,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+190. **Mallard went offline in the background with the server answering** (owner, 4 Dec, with a log: "I returned to the
+     phone app and it showed offline, a separate issue that shouldn't be happening"). At home on Wi-Fi, off screen,
+     requests stopped reaching the server while Lyrion answered everyone else (17:05 and 18:42): Android holds a
+     backgrounded app's network back, and Offline Mode heard each miss as the server lost — and three minutes of them
+     would have turned its switch on for good. Now a miss counts only on screen with the network free (core
+     `Offline.trusted`, `OfflineRules.looked(…, trusted)`; Android's `onBlockedStatusChanged`), a look off screen never
+     goes offline or turns the switch on, back on screen it looks at once (`OfflineMode.resumed`), and the log names the
+     request that missed and Android holding the network back (NET); "level 20" reads as the screen hidden: *On dev (testing).*
+
 189. **Android Auto: a Smart Pick tapped in the car didn't play** (owner, 4 Dec: "Android auto random albums on it tap one
      it plays smart picks tap on one does not play but returns you back to the now playing screen"). A pick the library
      hasn't reached the car as "pk:<n>", the pick itself kept only in Mallard's memory (`CarPlay.picks`); the car keeps

@@ -72,6 +72,8 @@ class UiTraceTest {
         assertTrue(UiTrace.memoryLow(15))
         // Hidden, in the background: Android's usual notes.
         for (level in listOf(5, 20, 40, 60, 80)) assertFalse(UiTrace.memoryLow(level))
+        assertTrue("level 20 is the screen hidden, never a call for memory", "screen hidden" in UiTrace.trimWords(20) && "asks" !in UiTrace.trimWords(20))
+        assertTrue("background" in UiTrace.trimWords(60))
     }
 
     @Test fun `a stall is a finding, slow frames a count by screen`() {

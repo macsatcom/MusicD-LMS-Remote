@@ -8,6 +8,10 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Fixed - Mallard app: it no longer goes offline while in the background with the server answering. Android holds a
+  backgrounded app's network back, and those misses counted as the server lost (and could have switched Offline Mode
+  on). Only misses on screen with the network free count now, a screen coming back looks for the server at once, and
+  the log says which request missed and when Android held the network back.
 
 ## v1.6.46
 

@@ -79,5 +79,12 @@ class UiTrace(private val flashMs: Long = 300, private val bounceMs: Long = 600,
 
         /** Android's call for memory back a fault: running low, or critically, with the app on screen (10, 15); hidden or in the background, its usual notes. */
         fun memoryLow(level: Int): Boolean = level == 10 || level == 15
+
+        /** Android's onTrimMemory as the log says it: 20 only means the app's screen went out of sight (item 190). */
+        fun trimWords(level: Int): String = when (level) {
+            20 -> "the app's screen hidden (Android's level 20, not a call for memory)"
+            5, 10, 15 -> "Android running low on memory with the app on screen (level $level)"
+            else -> "Android asks for memory back, the app in the background (level $level)"
+        }
     }
 }

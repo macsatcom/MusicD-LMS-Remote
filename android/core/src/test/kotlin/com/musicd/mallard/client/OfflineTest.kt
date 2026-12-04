@@ -91,4 +91,39 @@ class OfflineTest {
             assertEquals(1, woken)
         } finally { Offline.heard = null; Offline.wake = null; Offline.resting = { false } }
     }
+
+    @Test fun `a miss the app can't trust (off screen, the network held back) is not heard, and says why when it is`() {
+        val heard = mutableListOf<Boolean>()
+        val why = mutableListOf<String>()
+        Offline.heard = { heard += it }
+        Offline.missed = { why += it }
+        try {
+            Offline.trusted = { false }
+            assertThrows(IOException::class.java) { Offline.request<Int> { throw IOException("Failed to connect to /192.168.0.249:9000") } }
+            assertThrows(ServerClient.ServerException::class.java) { Offline.request<Int> { throw ServerClient.ServerException(200, "not JSON") } }
+            assertEquals("untrusted misses aren't heard", emptyList<Boolean>(), heard)
+            assertEquals(1, Offline.request { 1 })
+            assertEquals("an answer is always heard", listOf(true), heard)
+            Offline.trusted = { true }
+            assertThrows(IOException::class.java) { Offline.request<Int> { throw IOException("timeout") } }
+            assertEquals(listOf(true, false), heard)
+            assertEquals(listOf("timeout"), why)
+        } finally { Offline.heard = null; Offline.missed = null; Offline.trusted = { true } }
+    }
+
+    @Test fun `looks off screen never go offline and never turn the switch on`() {
+        val r = OfflineRules()
+        r.heard(false, 0)
+        assertFalse(r.looked(false, 30_000, trusted = false))
+        assertEquals("lost, then a look it can't trust: forgotten", OfflineRules.Mode.ONLINE, r.mode)
+        assertNull(r.due())
+        r.heard(false, 40_000)
+        r.looked(false, 70_000)
+        assertTrue(r.offline)
+        var t = 70_000L
+        repeat(20) { t += 30_000; assertFalse(r.looked(false, t, trusted = false)) }   // ten minutes off screen
+        assertEquals("offline stays, the switch untouched", OfflineRules.Mode.OFFLINE, r.mode)
+        repeat(5) { t += 30_000; assertFalse(r.looked(false, t)) }
+        assertTrue("three minutes of trusted misses turn it on", r.looked(false, t + 30_000))
+    }
 }

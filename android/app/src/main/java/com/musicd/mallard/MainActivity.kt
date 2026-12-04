@@ -84,6 +84,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         AppLog.onScreenAt = SystemClock.elapsedRealtime()
         AppLog.line("APP", "on screen")
         reach.resumed()
+        OfflineMode.resumed()
         Away.resumed()
         LocalMusic.foreground(this, true)
         NowPlayingService.start(this)
@@ -118,7 +119,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        AppLog.line("APP", "Android asks for memory back (level $level)", anomaly = com.musicd.mallard.client.UiTrace.memoryLow(level))
+        AppLog.line("APP", com.musicd.mallard.client.UiTrace.trimWords(level), anomaly = com.musicd.mallard.client.UiTrace.memoryLow(level))
         Covers.trim(level)
     }
 
