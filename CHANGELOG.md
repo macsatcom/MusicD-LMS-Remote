@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - The website and README show a new version only once its release is marked Latest; marking it also publishes the website and the Mallard app's release.
 - Added - Mallard app: Offline Mode, a switch at the top of the side menu. Offline, Home shows only Music on Phone and Downloads, a red line runs across the top and what needs Lyrion says Offline. Losing Lyrion for 30 seconds goes offline by itself; it looks again every 30 seconds and turns the switch on after three more minutes.
 - Fixed - Mallard app: while music on the phone plays, the mini player has Play on again; choosing a room stops the phone's music and goes back to that room.
 - Fixed - Mallard app: Play Now on an album on the phone (or a download) plays it at once, not just loads it.

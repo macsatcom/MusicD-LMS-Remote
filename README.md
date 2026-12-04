@@ -7,7 +7,10 @@
 [Website & docs](https://meltface-80.github.io/MusicD-LMS-Remote/) ·
 [Install](https://meltface-80.github.io/MusicD-LMS-Remote/install.html) ·
 [Downloads](https://meltface-80.github.io/MusicD-LMS-Remote/downloads.html) ·
-[What's new in v1.6.34](https://meltface-80.github.io/MusicD-LMS-Remote/whats-new.html)
+[What's new](https://meltface-80.github.io/MusicD-LMS-Remote/whats-new.html)
+
+[![Mallard plugin](https://img.shields.io/github/v/release/meltface-80/MusicD-LMS-Remote?label=Mallard%20plugin&color=b08d57)](https://github.com/meltface-80/MusicD-LMS-Remote/releases/latest)
+[![Mallard App](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgithub.com%2Fmeltface-80%2FMusicD-LMS-Remote%2Freleases%2Fdownload%2Fmallard-latest%2Fmallard.json&query=%24.version&prefix=v&label=Mallard%20App&color=b08d57)](https://github.com/meltface-80/MusicD-LMS-Remote/releases/tag/mallard-latest)
 
 <a href="https://buymeacoffee.com/musicd_projects"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
 

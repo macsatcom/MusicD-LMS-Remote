@@ -1563,6 +1563,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+175. **Versions change only when a release is marked Latest** (owner, 4 Dec: "Update readme.md and GitHub.io so the
+    versions only update when an update is marked latest"). The website is published from the Latest release's tag
+    (pages.yml, started when the Release run marks it Latest), never from main: its pages, its version texts and
+    Lyrion's plugin repository (docs/helper) wait for the marking. That run also releases the Mallard app (mallard.yml
+    stable). README's versions are badges of the Latest releases; the site's pages also ask GitHub (site.js) and hide a
+    What's new section newer than Latest. Once: Settings → Pages → Source "GitHub Actions".
+
 174. **Offline mode** (owner, 4 Dec: "A user can select offline and play locally stored music or downloads on the phone.
     Same UI … Offline mode would be a manual toggle from the side menu … kick in automatically after 30 seconds of a lost
     connection … attempt reconnection every 30 seconds until it does or after 3 minutes will turn offline mode on …

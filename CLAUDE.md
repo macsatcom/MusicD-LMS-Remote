@@ -42,6 +42,11 @@ tags, no automatic releases, no cluttered history.
   owner marks it (Run workflow again with "latest" ticked). The in-app updater reads `releases/latest` FIRST, so a
   version on `main` is invisible to every install until it is marked — if the
   workflow fails, fix it and re-run it.
+  MARKING LATEST RELEASES THE REST (owner, 4 Dec: versions change only when marked Latest): that run starts
+  `pages.yml` (the website, its version texts and `docs/helper` — Lyrion's plugin repository — published from the
+  Latest release's TAG, never main) and `mallard.yml` "stable" (the app's release), so neither moves before it.
+  Pages' Source must be "GitHub Actions". README's versions are badges of the Latest releases; the site's are written
+  at the tag and `docs/site.js` says them from GitHub (`data-latest`, What's new sections newer than Latest hidden).
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
   publishes Mallard's `mallard-test.apk` on the rolling `mallard-test`
   PRE-release (`mallard.yml`, `0.7.3-tN`) and, when the plugin changed, the
@@ -75,11 +80,11 @@ tags, no automatic releases, no cluttered history.
    everywhere it is shown (`package.json`; Mallard `versionName` and
    `mallardBase` in `android/app/build.gradle.kts`, its notes under
    `## Mallard v<version>` in CHANGELOG.md), `## Unreleased` renamed
-   to the version, and README + the Pages site (`docs/index.html`, including
-   the `#version-badge` fallback text) brought fully up to date, so a single
-   merge of `dev` to `main` brings everything up to date. The owner merges
-   `dev` to `main`; then you run the Release workflow for that version, and
-   `mallard.yml` with "stable" for Mallard's (see Mallard below).
+   to the version, and README + the Pages site (`docs/*.html`, the `data-latest`
+   texts and a What's new section with `data-plugin`/`data-app`) brought fully up to
+   date, so a single merge of `dev` to `main` brings everything up to date. The owner merges
+   `dev` to `main`; then you run the Release workflow for that version, UNMARKED. The owner
+   marks it Latest, which publishes the website and Mallard's release (§2).
    The version is the PLUGIN's (install.xml), not v1.0.x (owner, 2 Dec).
 5. Mark a `bug-list.md` item Fixed only when the owner says so.
 
@@ -267,9 +272,9 @@ tags, no automatic releases, no cluttered history.
     publish without one. Only a pull request's build may use the debug key;
     test and release builds share the one private key, or Android refuses
     the update;
-  - a Mallard release is cut BY HAND: Run workflow on `mallard.yml` from main
-    with "stable" ticked (it publishes `mallard-v<version>` and refreshes
-    `mallard-latest`). Straight after, the next PR raises `mallardBase` and
+  - a Mallard release is cut when the owner marks the server release Latest: release.yml runs `mallard.yml`
+    from main with "stable" (by hand only if it warns that main moved on; it publishes `mallard-v<version>` and
+    refreshes `mallard-latest`). Once dev→main is merged, the next PR raises `mallardBase` and
     `versionName` to the next version, or dev's test builds (base*1000+N)
     would sit below the release's code and could never install over it.
 
@@ -409,7 +414,7 @@ tags, no automatic releases, no cluttered history.
   (fixed dates) so the sha1 holds; the address is the Host the app used, else (loopback/tailnet) the server's own on its
   way to LMS. Bump `install.xml`'s version AND Plugin.pm's VERSION together (the test checks) or LMS won't update it.
   THE FIXED PUBLIC ADDRESS (owner): `https://meltface-80.github.io/MusicD-LMS-Remote/helper/repo.xml` — the website
-  (docs/ on main) serves `docs/helper/` with the SAME zip; after changing the plugin run `npm run helper:pack`
+  (docs/ at the Latest release's tag, pages.yml) serves `docs/helper/` with the SAME zip; after changing the plugin run `npm run helper:pack`
   (`tools/helper-pack.js`), or lib/lmshelper.test.js fails (a stale zip's sha1 would make Lyrion refuse it).
   THE TEST CHANNEL (owner, 1 Dec): every dev push that changes the plugin publishes it AT ITS OWN VERSION on the rolling
   PRE-release `mallard-helper-test` (helper-test.yml, `helper-pack.js --test`, lib/lmshelper.js TEST); Lyrion follows dev at
