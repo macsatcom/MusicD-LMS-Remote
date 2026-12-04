@@ -143,6 +143,7 @@ sub _restart {
 	Plugins::MallardHelper::ApiUpdate::forget();   # what Lyrion offers may change: the kept update status read again
 	my ($q, $done) = @_;
 	my $due = Plugins::MallardHelper::LmsPlugins::restartDue();
+	eval { Plugins::MallardHelper::Restarts::asked('the app') };   # and who plays now, whom it is about to stop (item 191)
 	$done->(200, { ok => \1 });   # first: the restart ends this connection
 	_changed();
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 1, sub {

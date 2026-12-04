@@ -54,8 +54,9 @@ use Plugins::MallardHelper::LyrionViews;
 use Plugins::MallardHelper::FileTags;
 use Plugins::MallardHelper::OnlineRescan;
 use Plugins::MallardHelper::Later;
+use Plugins::MallardHelper::Restarts;
 
-use constant VERSION => '1.6.46';
+use constant VERSION => '1.6.47';
 use constant WAIT    => 20;   # seconds a service is given to answer
 
 my $log = Slim::Utils::Log->addLogCategory({
@@ -68,6 +69,7 @@ my $log = Slim::Utils::Log->addLogCategory({
 # lease, when a quick restart may already have started another on the same node (item 70's audit) — and the phones'
 # players let go (their spools away; never resumed by the next start: powerOnResume PauseOff-NoneOn, Phones.pm).
 sub shutdownPlugin {
+	eval { Plugins::MallardHelper::Restarts::stopping() };   # who was playing, first: the next start says what this stopped (item 191)
 	eval { Plugins::MallardHelper::Tailscale::stop() };
 	eval { Plugins::MallardHelper::Phones::stopAll() };
 	eval { Plugins::MallardHelper::Later::shutdown() };
@@ -90,6 +92,7 @@ sub initPlugin {
 	Plugins::MallardHelper::Index::init($log);
 	Plugins::MallardHelper::Api::init($log);
 	Plugins::MallardHelper::ApiDiagnostics::init();
+	eval { Plugins::MallardHelper::Restarts::started() };   # what stopped Lyrion last, and whom it stopped (item 191)
 	Plugins::MallardHelper::PhoneFiles::init($log);   # the phones' tracks kept ahead (Step 78)
 	Plugins::MallardHelper::Phones::init($log);   # the phones as Lyrion's players (Step 78c)
 	Plugins::MallardHelper::Listener::init();   # the tailnet's one way in (Step 79)

@@ -1563,6 +1563,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+191. **A Lyrion restart in the diagnostic log, and whom it stopped** (owner, 4 Dec: "Music was playing to a Squeezelite zone
+     and stopped randomly. I know why but want you to check the logs to see if it's detectable"). It was the app's Restart
+     (18:32:37, after four plugin changes), but the log said so only as a bare `POST /mallard/api/lms/restart` and
+     Lyrion's own start line, never which players it stopped. `Restarts.pm` (plugin 1.6.47): the app's Restart names who
+     plays now; Lyrion stopping (shutdownPlugin) keeps who was playing in <prefs>/plugin/mallard-run.json; the next start
+     says why it stopped — asked from the app, or not (Lyrion's page, an update, the system) — and which players are
+     stopped now, or that it ended without shutting down (a crash). lms-plugin/test/restarts.t: *On dev (testing).*
+
 190. **Mallard went offline in the background with the server answering** (owner, 4 Dec, with a log: "I returned to the
      phone app and it showed offline, a separate issue that shouldn't be happening"). At home on Wi-Fi, off screen,
      requests stopped reaching the server while Lyrion answered everyone else (17:05 and 18:42): Android holds a
