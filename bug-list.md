@@ -1563,6 +1563,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+182. **The signal path in the wrong order, and +3 dB read twice** (owner, 4 Dec: "The initial float must be before the
+    first headroom adjustment … it reads that +3dB has been added twice … Signal path process can be shortened … This must
+    be honest and accurate and correct"). Item 180's sheet put "To 32-bit float" after the headroom and the resampling,
+    said the +3 dB once as the plugin's step and again in the phone's ("its header gain +3.0 dB applied"), and named the
+    decoder "libopuslibopus 1.5.2" (media3 joins "libopus" and its version). Now, in the order it is done: Source; To 32-bit,
+    64-bit float maths (SoX holds samples at 32 bits and works the gain and the resampling in 64-bit float, so this is
+    first); Headroom −3 dB; Resampled to 48 kHz; Opus N kbps (SoX hands opusenc 32-bit float); +3 dB (written in the Opus
+    header, the decoder applies it: said once); On the phone: Opus N kbps · 24/48 ✓ (decoded to 32-bit float, 24-bit
+    precision); the output. Both sides name the decoder "libopus 1.5.2". lms-plugin/test/signalpath.t. Plugin 1.6.41.
+
 181. **The plugin-update notice assumed Lyrion downloads updates by itself** (owner, 4 Dec, from an LMS developer: "the
     text is written assuming that LMS is configured to automatically download plugin updates. That LMS function is
     configurable and many, me included, have it turned off so that they can check what is in a plugin update before it is

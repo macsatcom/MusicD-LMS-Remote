@@ -34,16 +34,19 @@ ok('…−1.5 dB, and none', $S->can('opusGain')->(put('b.ogg', opushead(-384)))
 ok('not an Ogg Opus: nothing said', !defined $S->can('opusGain')->(put('d.ogg', 'OggS' . ("\0" x 22) . "\1\x13OpusTags" . ("\0" x 11))));
 
 my $src = { type => 'flc', rate => 44100, bits => 16, ch => 2, service => 'Qobuz', read => 'file' };
-my $phone = { decoder => 'libopus', pcm => 'float', rate => 48000, ch => 2, headerGainDb => 3, gainDb => -3.2, out => 'android', outRate => 48000 };
+my $phone = { decoder => 'libopuslibopus 1.5.2', pcm => 'float', rate => 48000, ch => 2, headerGainDb => 3, gainDb => -3.2, out => 'android', outRate => 48000 };
 my $r = $S->can('build')->({ form => 'opus96', source => $src, made => { gainDb => 3 }, phone => $phone });
 my @k = map { $_->{kind} } @{ $r->{signal}{steps} };
 ok('Opus 96 confirmed: the tick, and the source it is made from', $r->{signal}{lines}[0] eq "Opus 96 kbps \x{b7} 24/48 \x{b7} from FLAC 16/44.1 \x{2713}" && $r->{confirmed});
-ok('…every step in order', join(',', @k) eq 'source,decode,headroom,resample,float,encode,gain,phone,replaygain,output');
-ok('…how: the headroom given back, the levelling', $r->{signal}{lines}[1] eq "Headroom \x{2212}3 dB \x{b7} +3 dB header gain \x{b7} ReplayGain \x{2212}3.2 dB");
+ok('…every step in order', join(',', @k) eq 'source,decode,headroom,resample,encode,gain,phone,replaygain,output');
+ok('…SoX\'s precision BEFORE the headroom (owner, item 182)', $r->{signal}{steps}[1]{title} eq 'To 32-bit, 64-bit float maths' && $r->{signal}{steps}[2]{title} eq "Headroom \x{2212}3 dB");
+ok('…the +3 dB said ONCE', (grep { /\+3/ } map { ($_->{title}, $_->{detail}) } @{ $r->{signal}{steps} }) == 1);
+ok('…how: the headroom given back, the levelling', $r->{signal}{lines}[1] eq "Headroom \x{2212}3 dB \x{b7} +3 dB in the header \x{b7} ReplayGain \x{2212}3.2 dB");
 ok('…the source as read from the file', $r->{signal}{steps}[0]{detail} eq "Qobuz \x{b7} FLAC 16-bit 44.1 kHz 2ch, read from the file itself");
-ok('…Opus is lossy, said so', (grep { $_->{kind} eq 'encode' && $_->{quality} eq 'lossy' && $_->{detail} =~ /^96 kbps VBR/ } @{ $r->{signal}{steps} }) == 1);
-ok("…the phone's steps say the phone reported them",
-	(grep { $_->{kind} eq 'phone' && $_->{detail} eq "libopus: 32-bit float, 48 kHz, 2ch, its header gain +3.0 dB applied \x{2014} as the phone reports it" } @{ $r->{signal}{steps} }) == 1);
+ok('…Opus is lossy, said so', (grep { $_->{kind} eq 'encode' && $_->{quality} eq 'lossy' && $_->{title} eq 'Opus 96 kbps' } @{ $r->{signal}{steps} }) == 1);
+ok("…the phone confirms what was sent, its decoder named once, its report said to be its own",
+	(grep { $_->{kind} eq 'phone' && $_->{title} eq "On the phone: Opus 96 kbps \x{b7} 24/48 \x{2713}"
+		&& $_->{detail} eq "Decoded by libopus 1.5.2 to 32-bit float (24-bit precision), 48 kHz, 2ch, as the phone reports it" } @{ $r->{signal}{steps} }) == 1);
 ok("…Android's mixer never called untouched", (grep { $_->{kind} eq 'output' && $_->{quality} eq 'pending' } @{ $r->{signal}{steps} }) == 1);
 ok('…the format line as before', $r->{format}{text} eq "Opus 96 kbps \x{b7} 24/48 \x{b7} from FLAC 16/44.1" && $r->{format}{kind} eq 'opus');
 

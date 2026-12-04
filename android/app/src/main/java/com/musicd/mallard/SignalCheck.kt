@@ -42,7 +42,7 @@ internal object SignalCheck {
     /** The decoder Android chose for the track being decoded. */
     val analytics = object : AnalyticsListener {
         override fun onAudioDecoderInitialized(eventTime: AnalyticsListener.EventTime, decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long) {
-            decoder = decoderName
+            decoder = if (decoderName.startsWith("libopuslibopus")) decoderName.removePrefix("libopus") else decoderName   // media3: "libopus" + "libopus 1.5.2"
         }
     }
 

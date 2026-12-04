@@ -70,7 +70,10 @@ sub _source {
 	return ($short, $long);
 }
 
-# { format, signal } for one track: [f] { form, source, made, phone } (see the top).
+# { format, signal } for one track: [f] { form, source, made, phone } (see the top). Short, in the order it is done (owner,
+# 4 Dec, item 182): what the plugin did, each step once — SoX's own working precision first (it holds samples at 32 bits and
+# works its gain and resampling in 64-bit float), the headroom, the rate, the Opus, the level given back in the file's
+# header — then the phone confirming what it received. The +3 dB is said ONCE: the plugin writes it, the decoder applies it.
 sub build {
 	my $f = shift;
 	my $kbps = _kbps($f->{form});
@@ -78,40 +81,41 @@ sub build {
 	my ($short, $long) = _source($src);
 	my $ph = $f->{phone};
 	my @steps = (_step('source', 'Source', length $long ? $long : 'Not known', $short && $short->{kind} eq 'lossy' ? 'lossy' : 'lossless'));
-	my ($ok, $line0, @how);
-	my $said = " \x{2014} as the phone reports it";
+	my ($ok, $sent, @how);
 	if ($kbps) {
 		# What the plugin made: the file's own header gain says whether the headroom went in (Opus.pm makes the two together).
 		my $gain = defined $f->{made} && defined $f->{made}{gainDb} ? $f->{made}{gainDb} : ($ph && defined $ph->{headerGainDb} ? $ph->{headerGainDb} : undef);
-		# Opus.pm: SoX reads a FLAC itself; anything else comes through Lyrion's own decoder, as for its own players.
-		push @steps, ($src->{type} // '') =~ /^(?:flc|flac)$/ ? _step('decode', 'Read', 'The FLAC read by SoX', 'lossless')
-			: _step('decode', 'Read', "Decoded by Lyrion's own decoder, as for its own players", 'lossless');
 		my $room = defined $gain && $gain > 0.01 ? $gain : 0;
-		push @steps, _step('headroom', 'Headroom', "${MINUS}" . sprintf('%g', $room) . ' dB before resampling, so peaks between samples aren' . "\x{2019}" . 't clipped', 'enhanced') if $room;
+		my $db = sprintf('%g', $room);
+		# Opus.pm: SoX reads a FLAC itself; anything else comes through Lyrion's own decoder first, as for its own players.
+		push @steps, _step('decode', 'To 32-bit, 64-bit float maths', (($src->{type} // '') =~ /^(?:flc|flac)$/ ? 'SoX reads the FLAC'
+			: "Lyrion's own decoder, then SoX") . ': 32-bit samples, its headroom and resampling worked in 64-bit float', 'lossless');
+		push @steps, _step('headroom', "Headroom ${MINUS}$db dB", "Before resampling, so peaks between samples aren\x{2019}t clipped", 'enhanced') if $room;
 		my $rate = $src->{rate} || 0;
-		push @steps, $rate == 48000 ? _step('resample', 'Sample rate', '48 kHz already: not resampled', 'lossless')
-			: _step('resample', 'Resampling', ($rate ? _kHz($rate) . ' ' : '') . "\x{2192} 48 kHz, by SoX at its very high quality", 'enhanced');
-		push @steps, _step('float', 'To 32-bit float', 'For the encoder, by SoX', 'enhanced');
-		push @steps, _step('encode', 'Opus', "$kbps kbps VBR, by opusenc: lossy, as every Opus is", 'lossy');
-		push @steps, _step('gain', 'Level given back', '+' . sprintf('%g', $room) . " dB in the file's own header (OpusHead output gain), applied by the decoder", 'enhanced') if $room;
-		push @how, "Headroom ${MINUS}" . sprintf('%g', $room) . ' dB' . $DOT . '+' . sprintf('%g', $room) . ' dB header gain' if $room;
+		push @steps, $rate == 48000 ? _step('resample', '48 kHz', 'Already 48 kHz: not resampled', 'lossless')
+			: _step('resample', 'Resampled to 48 kHz', ($rate ? 'From ' . _kHz($rate) . ', ' : '') . 'by SoX at its very high quality', 'enhanced');
+		push @steps, _step('encode', "Opus $kbps kbps", 'SoX hands opusenc 32-bit float; VBR, lossy, as every Opus is', 'lossy');
+		push @steps, _step('gain', "+$db dB", "Written in the Opus file\x{2019}s header, giving the level back; the decoder applies it", 'enhanced') if $room;
+		push @how, "Headroom ${MINUS}$db dB${DOT}+$db dB in the header" if $room;
 		my $bits = $ph ? _bitsOf($ph->{pcm}) : 24;
 		$ok = $ph && ($ph->{rate} // 0) == 48000 && _pcm($ph->{pcm}) ne '' && (!$room || (defined $ph->{headerGainDb} && abs($ph->{headerGainDb} - $room) < 0.01));
-		$line0 = "Opus $kbps kbps$DOT" . ($bits || 24) . '/48' . ($short ? "${DOT}from $short->{text}" : '');
+		$sent = "Opus $kbps kbps$DOT" . ($bits || 24) . '/48';
 	} else {
 		push @steps, _step('sent', 'Sent as it is', 'The file itself, untouched by Lyrion or the plugin', 'lossless');
 		my $bits = $ph ? _bitsOf($ph->{pcm}) : 0;
 		$ok = $ph && $src->{rate} && ($ph->{rate} // 0) == $src->{rate} && (!$src->{bits} || $bits >= $src->{bits});
-		$line0 = ($short ? $short->{text} : 'The file') . "${DOT}as it is";
+		$sent = $short ? $short->{text} : 'The file';
 	}
+	my $line0 = $sent . ($kbps ? ($short ? "${DOT}from $short->{text}" : '') : "${DOT}as it is");
+	my $said = ', as the phone reports it';
 	if ($ph) {
 		my $pcm = _pcm($ph->{pcm});
-		my $out = ($pcm eq 'float' ? '32-bit float' : $pcm ne '' ? "$pcm-bit" : 'samples') . ($ph->{rate} ? ', ' . _kHz($ph->{rate}) : '') . ($ph->{ch} ? ", $ph->{ch}ch" : '');
-		my $hg = $kbps && defined $ph->{headerGainDb} && abs($ph->{headerGainDb}) >= 0.01 ? ', its header gain ' . _db($ph->{headerGainDb}) . ' applied' : '';
-		push @steps, _step('phone', 'Decoded on the phone', ($ph->{decoder} ? "$ph->{decoder}: " : '') . $out . $hg . $said, $ok ? ($kbps ? 'enhanced' : 'lossless') : 'lossy');
-		push @steps, _step('mismatch', 'Not what was made', $kbps ? 'The phone decoded something other than the 48 kHz Opus the plugin made' : 'The phone decoded something other than the file', 'lossy') unless $ok;
+		(my $dec = $ph->{decoder} // '') =~ s/^libopus(?=libopus)//;   # media3 names it "libopus" + its version, "libopus 1.5.2"
+		my $out = ($pcm eq 'float' ? '32-bit float (24-bit precision)' : $pcm ne '' ? "$pcm-bit" : 'samples') . ($ph->{rate} ? ', ' . _kHz($ph->{rate}) : '') . ($ph->{ch} ? ", $ph->{ch}ch" : '');
+		push @steps, _step('phone', 'On the phone: ' . ($ok ? "$sent \x{2713}" : 'not confirmed'), ($dec ne '' ? "Decoded by $dec to " : 'Decoded to ') . $out . $said, $ok ? 'lossless' : 'lossy');
+		push @steps, _step('mismatch', 'Not what was sent', $kbps ? 'The phone decoded something other than the 48 kHz Opus the plugin made' : 'The phone decoded something other than the file', 'lossy') unless $ok;
 		if (defined $ph->{gainDb} && abs($ph->{gainDb}) >= 0.05) {
-			push @steps, _step('replaygain', 'Volume levelling', 'ReplayGain ' . _db($ph->{gainDb}) . ', on each sample in double precision' . $said, 'enhanced');
+			push @steps, _step('replaygain', 'ReplayGain ' . _db($ph->{gainDb}), 'Volume levelling on the phone, each sample in double precision' . $said, 'enhanced');
 			push @how, 'ReplayGain ' . _db($ph->{gainDb});
 		}
 		if (($ph->{out} // '') eq 'usb') {
