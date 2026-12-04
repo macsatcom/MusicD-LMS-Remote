@@ -9,7 +9,8 @@ package Plugins::MallardHelper::ApiDiagnostics;
 #            alone (1-10) — every line through Scrub.pm, a few thousand at a time so Lyrion answers meanwhile (item 111)
 #   GET      /mallard/api/diagnostics/files  { files: [{ file, name, size, modified }] } the live file (0) and the archives
 # While on, the plugin keeps ITS OWN log (<prefs>/plugin/mallard-diagnostics.log: the live file and ten archives, 8 MB each): the apps' lines,
-# each API request with its time, and a [snapshot] every five minutes. LYRION'S OWN LOG LEVELS ARE NEVER CHANGED: they are
+# each API request with its time, a [snapshot] every five minutes with Lyrion's memory, CPU and timer lateness, the
+# machine's load and what Lyrion runs, and each of Mallard's heavy jobs with how long it took (Perf.pm, item 170). LYRION'S OWN LOG LEVELS ARE NEVER CHANGED: they are
 # the owner's settings, and Lyrion writes them back to its log.conf.
 
 use strict;
@@ -19,6 +20,7 @@ use Time::HiRes ();
 use POSIX ();
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::Scrub;
+use Plugins::MallardHelper::Perf;
 
 use constant APP_MAX => 512 * 1024;
 use constant SERVER_MAX => 1024 * 1024;    # Lyrion's server.log in a download: its newest 1 MB
@@ -33,7 +35,7 @@ my ($pageWindow, $pageCount) = (0, 0);
 sub routes { ('diagnostics' => \&_get, 'diagnostics/log' => \&_log, 'diagnostics/files' => \&_files) }
 sub posts { ('diagnostics' => \&_set, 'diagnostics/app' => \&_app, 'diagnostics/page' => \&_page) }
 
-sub init { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + SNAPSHOT, \&_tick) }
+sub init { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + SNAPSHOT, \&_tick); Plugins::MallardHelper::Perf::start() }
 sub _tick { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + SNAPSHOT, \&_tick); snapshot() if on() }
 
 sub on { my ($s) = Plugins::MallardHelper::Store::view('settings'); Plugins::MallardHelper::Settings::enabled($s, 'diagnostics') }
@@ -67,6 +69,7 @@ sub snapshot {
 	my @players = map { $_->name . ' (' . ($_->model || '?') . ($_->connected ? '' : ', offline') . ')' } grep { $_ } Slim::Player::Client::clients();
 	line('info', 'diagnostics', '[snapshot] Mallard helper v' . Plugins::MallardHelper::Plugin::VERSION() . ', Lyrion ' . ($::VERSION // '?')
 		. '; players: ' . (@players ? join(', ', @players) : 'none'));
+	line('info', 'diagnostics', "[snapshot] $_") for Plugins::MallardHelper::Perf::snapshot();
 }
 
 sub _get { $_[1]->(200, { enabled => (on() ? \1 : \0) }) }
@@ -161,6 +164,7 @@ sub _log {
 		'Mallard helper v' . Plugins::MallardHelper::Plugin::VERSION() . ", Lyrion $::VERSION, Perl " . sprintf('%vd', $^V) . ", $^O",
 		'Diagnostic logging: ' . (on() ? 'on' : 'off (switch it on in Settings → System for a fuller log)'),
 		'Players: ' . (@players ? join('; ', @players) : 'none'),
+		Plugins::MallardHelper::Perf::header(),
 		'Lines are without what is yours alone: keys, passwords, emails, internet and Tailscale addresses. Read it before you send it.', '');
 	my $text = _tail($name, FILE_MAX);
 	my $label = (split m{[/\\]}, $name)[-1];

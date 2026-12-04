@@ -73,7 +73,6 @@ internal fun HomeScreenPane(client: () -> ServerClient?, onBack: () -> Unit) {
     var prefs by remember { mutableStateOf(pagePrefs(context)) }
     // As last seen (this run's Home, else the last answer kept), then the server's (item 198).
     val rows = remember { mutableStateListOf<HomeRow>().apply { addAll(HomeKept.layout.ifEmpty { keptRows() }) } }
-    var downloaded by remember { mutableStateOf(0) }
     var dragging by remember { mutableStateOf<String?>(null) }
     var dy by remember { mutableFloatStateOf(0f) }
     val heights = remember { mutableStateMapOf<String, Int>() }
@@ -99,7 +98,7 @@ internal fun HomeScreenPane(client: () -> ServerClient?, onBack: () -> Unit) {
     fun drag(id: String, by: Float) {
         dy += by
         while (true) {
-            val listed = HomeRowsSettings.listed(rows, downloaded)
+            val listed = HomeRowsSettings.listed(rows)
             val at = listed.indexOfFirst { it.id == id }
             val prev = listed.getOrNull(at - 1)?.let { heights[it.id] } ?: Int.MAX_VALUE
             val next = listed.getOrNull(at + 1)?.let { heights[it.id] } ?: Int.MAX_VALUE
@@ -135,7 +134,7 @@ internal fun HomeScreenPane(client: () -> ServerClient?, onBack: () -> Unit) {
         Block {
             SetupNote("Hold the handle to drag a row into a new position. A row switched off is not fetched at all — it does no work in the background.", Modifier.parity("settings-homescreen.note"))
             Column(Modifier.padding(top = 8.dp)) {
-                val listed = HomeRowsSettings.listed(rows, downloaded)
+                val listed = HomeRowsSettings.listed(rows)
                 for ((i, row) in listed.withIndex()) key(row.id) {
                     val held = dragging == row.id
                     HomeRowItem(row, i == listed.lastIndex, held, if (held) dy else 0f,
@@ -163,7 +162,7 @@ internal fun HomeScreenPane(client: () -> ServerClient?, onBack: () -> Unit) {
 @Composable
 private fun HomeRowItem(row: ListedRow, last: Boolean, held: Boolean, dy: Float, measure: Modifier, grip: Modifier, switch: Modifier) {
     val shape = RoundedCornerShape(8.dp)
-    val off = row.why != null && row.why != HomeRowsSettings.HELD
+    val off = row.why != null
     Column(measure.zIndex(if (held) 1f else 0f).graphicsLayer { translationY = dy }
         .let { if (held) it.shadow(10.dp, shape).background(paletteColor(Palette.BG_ELEV_2), shape) else it.background(paletteColor(Palette.BG_ELEV)) }) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

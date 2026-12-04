@@ -61,7 +61,7 @@ internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> Se
         val zone = entry.arguments?.getString(ShellRoute.ZONE).orEmpty().ifEmpty { NativeShell.zone }
         AppsScreen(entry.arguments?.getString(ShellRoute.KIND).orEmpty(), zone, client,
             onBack = { nav.popBackStack() },
-            onOpen = { e -> nav.navigate(ShellRoute.appMenu(e.go, e.name, NativeShell.zone)) },
+            onOpen = { e -> if (OfflineMode.on.value) OfflineToast.show() else nav.navigate(ShellRoute.appMenu(e.go, e.name, NativeShell.zone)) },   // offline: a service says so (item 174)
             onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
             onRoom = NativeShell::roomChosen,
             onNav = { what -> navTap(nav, what) },
@@ -106,7 +106,10 @@ internal fun handOver(nav: NavHostController, what: String, arg: String?) {
         what == "album-over" && arg != null && arg.toLongOrNull() != null -> nav.navigate(ShellRoute.album(arg.toLong(), NativeShell.zone, ""))
         // a plugin's page by its token ("title\ntoken"; Home's ListenBrainz For You row): over Home, Back returns to it
         what == "app-page" && arg != null && arg.contains('\n') -> nav.navigate(ShellRoute.appMenu(arg.substringAfter('\n'), arg.substringBefore('\n'), NativeShell.zone))
-        what == "phone-album" && !arg.isNullOrEmpty() -> nav.navigate(ShellRoute.phoneAlbum(arg, NativeShell.zone))   // Music on device's album (item 47)
+        // Music on device's album (item 47); from Now playing in its place, as a library album opens from it (item 173)
+        what == "phone-album" && !arg.isNullOrEmpty() -> if (nav.currentDestination?.route == ShellRoute.NOW_PLAYING) inPlace(nav, ShellRoute.phoneAlbum(arg, NativeShell.zone))
+            else nav.navigate(ShellRoute.phoneAlbum(arg, NativeShell.zone))
+        what == "now-playing" && !arg.isNullOrEmpty() -> nav.navigate(ShellRoute.nowPlaying(arg)) { launchSingleTop = true }   // the phone's own music (item 173)
         what == "search-from" -> { SearchKept.reset(""); SearchKept.first = arg; nav.navigate(ShellRoute.search("", NativeShell.zone)) }   // a plugin's Search row (item 55)
         what == "tag" && !arg.isNullOrEmpty() -> nav.navigate(com.musicd.mallard.client.CollectionRoute.tag(arg, NativeShell.zone))   // a tag pill (item 165): over the page, Back returns
         what == "bookmarks" -> nav.navigate(com.musicd.mallard.client.CollectionRoute.bookmarks(NativeShell.zone))   // the Library's bookmark button (item 153): over it, Back returns

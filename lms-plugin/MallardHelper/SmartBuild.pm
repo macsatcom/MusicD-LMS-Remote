@@ -16,6 +16,7 @@ use File::Spec::Functions qw(catfile);
 use JSON::XS ();
 use POSIX ();
 use Time::HiRes ();
+use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::MusicBrainz;
 use Plugins::MallardHelper::Search;
@@ -207,7 +208,9 @@ sub build {
 	return if $building;
 	$building = 1;
 	my $t0 = time();
+	my $hr = Time::HiRes::time();
 	my $end = sub {
+		Plugins::MallardHelper::Perf::job('Smart Picks build', Time::HiRes::time() - $hr);
 		$building = 0; $tuned = 0;
 		if ($again) { my $t = $again eq 'tuned'; $again = ''; changePicks(sub { Plugins::MallardHelper::SmartStore::deleteDay($_[0], $day, $_[1]) }); $tuned = $t ? 1 : 0; kick($day, 1) }
 	};

@@ -59,6 +59,7 @@ internal class ServerReach(private val a: MainActivity) {
 
     private val look = Runnable {
         if (!onScreen) return@Runnable
+        if (OfflineMode.on.value) { state.value = Reach.Up; return@Runnable }   // offline (item 174): its own looks find the server again
         val client = Store.client(a) ?: return@Runnable
         Thread({
             val health = runCatching { Health.parse(client.getJson("/api/status", 4000)) }
@@ -85,7 +86,7 @@ internal class ServerReach(private val a: MainActivity) {
     }
 
     private val netWatch = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) { main.post { if (onScreen) lookSoon(500) } }
+        override fun onAvailable(network: Network) { main.post { OfflineMode.lookNow(); if (onScreen) lookSoon(500) } }
         override fun onLost(network: Network) { main.post { if (onScreen) lookSoon(1500) } }
     }
 
@@ -101,7 +102,7 @@ internal class ServerReach(private val a: MainActivity) {
 @Composable
 internal fun ReachBanner(onTryAgain: () -> Unit, onChangeServer: () -> Unit) {
     val s = ServerReach.state.value
-    if (s == ServerReach.Reach.Up) return
+    if (s == ServerReach.Reach.Up || OfflineMode.on.value) return   // offline, the red line says it (item 174)
     val c = ::paletteColor
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Column(

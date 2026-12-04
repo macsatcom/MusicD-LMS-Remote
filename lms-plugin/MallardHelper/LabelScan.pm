@@ -18,6 +18,7 @@ use strict;
 use utf8;
 use File::Spec::Functions qw(catfile);
 use Time::HiRes ();
+use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::Gate;
 use Plugins::MallardHelper::JS;
@@ -37,7 +38,7 @@ use constant SAVE_EVERY => 10;
 our $ITUNES_BASE = $ENV{MDR_ITUNES_BASE} || 'https://itunes.apple.com';
 my $itunes = Plugins::MallardHelper::Gate->new(0.5);
 my $lms = Plugins::MallardHelper::Gate->new(LMS_GAP);
-my ($log, $scanning, $progress, $builtAt, $timer) = (undef, 0, 0, undef, 0);
+my ($log, $scanning, $progress, $builtAt, $timer, $started) = (undef, 0, 0, undef, 0, 0);
 
 sub init { $log = shift; Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 3600, \&_hourly) }
 sub _hourly { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 3600, \&_hourly); maybe() }
@@ -104,7 +105,7 @@ sub start {
 		my @all = @{ $ix->{shown} || $ix->{records} };
 		my @todo = grep { my $k = Plugins::MallardHelper::Labels::albumKey($_->{title}, $_->{subtitle}); !exists $src->{overrides}{$k} && !exists $src->{names}{$k} && !$tried->{$k} } @all;
 		unless (@todo) { note('[labels] scan: all albums already cached'); return _finish(0, {}, $tried) }
-		$scanning = 1; $progress = 0;
+		$scanning = 1; $progress = 0; $started = Time::HiRes::time();
 		note('[labels] scan started: ' . (0 + @todo) . ' albums to look up (' . (@all - @todo) . ' already cached or tried)');
 		my %new;
 		my ($found, $done, $itunesOff) = (0, 0, 0);
@@ -135,6 +136,7 @@ sub _finish {
 	my (undef, $rev) = Plugins::MallardHelper::Store::doc('labels-scan');
 	Plugins::MallardHelper::Store::put('labels-scan', { builtAt => $builtAt }, $rev);
 	note("[labels] scan complete: $found labels found") if $scanning;
+	Plugins::MallardHelper::Perf::job('Label scan', Time::HiRes::time() - $started, "$found found") if $scanning;
 	$scanning = 0;
 }
 

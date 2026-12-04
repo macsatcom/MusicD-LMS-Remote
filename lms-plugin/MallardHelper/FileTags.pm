@@ -24,6 +24,8 @@ package Plugins::MallardHelper::FileTags;
 # lms-plugin/test/filetags.t holds the pure half.
 
 use strict;
+use Time::HiRes ();
+use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::Tags;
 use Plugins::MallardHelper::Favourites;
 
@@ -225,6 +227,7 @@ sub look {
 	my (%a, %t, %seen);
 	my $i = 0;
 	$running = 1; @state{qw(read files)} = (0, 0 + @$rows);
+	my $t0 = Time::HiRes::time();
 	my $step; $step = sub {
 		my ($n, $reads) = (0, 0);
 		while ($i < @$rows && $reads < BATCH && $n < 2000) {
@@ -248,6 +251,7 @@ sub look {
 		if ($canon->encode([\%a, \%t]) ne $canon->encode([\%albumTags, \%trackTags])) { %albumTags = %a; %trackTags = %t; $gen++ }
 		_save();
 		$running = 0; $state{at} = time(); undef $step;
+		Plugins::MallardHelper::Perf::job('File tags read', Time::HiRes::time() - $t0, "$state{read} of $state{files} files read");
 		$log->info('mallard file tags: ' . (0 + keys %a) . ' albums, ' . (0 + keys %t) . " tracks, $state{read} files read") if $log;
 		if ($again) { $again = 0; return look() }
 		Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + AGAIN, \&look);

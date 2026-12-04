@@ -14,6 +14,7 @@ package Plugins::MallardHelper::ReleaseDates;
 
 use strict;
 use Time::HiRes ();
+use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::Favourites;
 use Plugins::MallardHelper::Search;
@@ -144,7 +145,9 @@ sub start {
 	(my $base = $Plugins::MallardHelper::MusicBrainz::ARTIST_BASE) =~ s{/artist\z}{/release};
 	my (%new, %groups);
 	my ($fails, $n) = (0, 0);
-	my $end = sub { _save(\%new, 'dates', \%groups); stampFromStore($records); $scanning = 0; _askQobuz($records) };
+	my $t0 = Time::HiRes::time();
+	my $end = sub { _save(\%new, 'dates', \%groups); stampFromStore($records); $scanning = 0;
+		Plugins::MallardHelper::Perf::job('Release dates from MusicBrainz', Time::HiRes::time() - $t0, "$n asked"); _askQobuz($records) };
 	my $next; $next = sub {
 		my $mbid = shift @todo;
 		if (!defined $mbid || !_can() || _lyrionScanning()) { undef $next; return $end->() }
@@ -171,7 +174,9 @@ sub _askQobuz {
 	$log->info('mallard release dates: ' . (0 + @todo) . ' to find on Qobuz') if $log;
 	my ($client) = eval { Slim::Player::Client::clients() };
 	my (%new, $n);
-	my $end = sub { _save(\%new, 'qobuz'); stampFromStore($records); $scanning = 0 };
+	my $t0 = Time::HiRes::time();
+	my $end = sub { _save(\%new, 'qobuz'); stampFromStore($records); $scanning = 0;
+		Plugins::MallardHelper::Perf::job('Release dates from Qobuz', Time::HiRes::time() - $t0, ($n || 0) . ' asked') };
 	my $next; $next = sub {
 		my $rec = shift @todo;
 		if (!$rec || !_can() || _lyrionScanning()) { undef $next; return $end->() }

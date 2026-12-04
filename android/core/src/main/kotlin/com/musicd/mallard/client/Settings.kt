@@ -16,6 +16,7 @@ object SettingsLists {
     /** The Settings list, in the server page's order, then Mallard's own (the server it talks to). */
     val HOME = listOf(
         SettingsRow("playback", "Audio Devices", "Every player: power, radio & Lyrion's settings"),
+        SettingsRow("downloads", "Downloads & Local", "Albums kept on this phone"),
         SettingsRow("labels", "Labels", "Record labels on Home and in search"),
         SettingsRow("homescreen", "Home Screen", "Which rows show, and in what order"),
         SettingsRow("smartpicks", "Smart Picks", "Daily discoveries & schedule"),
@@ -25,6 +26,12 @@ object SettingsLists {
         SettingsRow("appearance", "Appearance", "Text, grids, tiles & the share card"),
         SettingsRow("backup", "Backup & restore", "Back up, schedule & restore"),
         SettingsRow("system", "System", "Lyrion's address, updates & version"))
+
+    /** The panes that are all the server's: offline they say Offline (item 174). The rest keep what is the phone's own. */
+    val NEEDS_SERVER = setOf("labels", "homescreen", "smartpicks", "lms", "display", "backup")
+
+    /** Pane [id]'s name in the list. */
+    fun title(id: String): String = HOME.firstOrNull { it.pane == id }?.title ?: id
 
     const val REPO = "https://github.com/meltface-80/MusicD-LMS-Remote"
 

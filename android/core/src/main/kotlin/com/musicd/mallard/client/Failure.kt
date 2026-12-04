@@ -9,8 +9,10 @@ import java.io.IOException
  */
 object Failure {
     const val UNREACHABLE = "Couldn't reach the server"
+    /** Said for what needs the server while the app is offline (item 174). */
+    const val OFFLINE = "Offline"
 
-    fun said(t: Throwable, otherwise: String): String = if (unreachable(t)) UNREACHABLE else t.message ?: otherwise
+    fun said(t: Throwable, otherwise: String): String = if (t is Offline.Refused) OFFLINE else if (unreachable(t)) UNREACHABLE else t.message ?: otherwise
 
     /** The server not reached at all (worth asking again in a while), not an answer of its own. */
     fun unreachable(t: Throwable): Boolean = t is IOException && t !is ServerClient.ServerException

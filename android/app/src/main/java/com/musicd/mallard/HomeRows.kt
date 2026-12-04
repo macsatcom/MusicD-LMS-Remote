@@ -58,7 +58,7 @@ internal object HomeKept {
 
     /** The rows in the owner's order, each on or off (/api/settings/home-rows), the app's own at the top where the server doesn't know them. */
     val layout = mutableStateListOf<HomeRow>()
-    val rows: Map<String, RowKept> = listOf("unplayed", "favourites", "phone", "history", "random", "library", "lotw", "later", "wishlist").associateWith { RowKept() }
+    val rows: Map<String, RowKept> = listOf("unplayed", "favourites", "phone", "downloads", "history", "random", "library", "lotw", "later", "wishlist").associateWith { RowKept() }
     /** Label of the week's label, for its row's title. */
     var lotwLabel by mutableStateOf<String?>(null)
     val picks = mutableStateListOf<Pick>()
@@ -95,7 +95,7 @@ internal object HomeKept {
     }
 
     /** Whether a row hides itself when it has nothing to show (the page's rowHidesWhenEmpty). */
-    fun hidesWhenEmpty(id: String) = id in setOf("unplayed", "history", "picks", "favourites", "phone", "lotw", "later", "wishlist")
+    fun hidesWhenEmpty(id: String) = id in setOf("unplayed", "history", "picks", "favourites", "phone", "downloads", "lotw", "later", "wishlist")
 
     /** Music on device's row (item 47): the phone's own albums (LocalMusic), read from the phone, no server asked. */
     fun loadPhone() {
@@ -104,17 +104,27 @@ internal object HomeKept {
         same(row.albums, got); row.at = System.currentTimeMillis()
     }
 
-    /** The phone album a tile's offset stands for (its place among LocalMusic's), or null for the server's. */
-    fun phoneKey(offset: Long): String? = if (offset >= 0) null else LocalMusic.albums.getOrNull((-1L - offset).toInt())?.key
+    /** Downloads' row (item 172): the albums whole on the phone (PhoneDownloads), shown only once there is one. */
+    fun loadDownloads() {
+        val row = rows["downloads"]!!
+        same(row.albums, PhoneDownloads.whole().mapIndexed { i, a -> com.musicd.mallard.client.Downloads.summary(a, i) }); row.at = System.currentTimeMillis()
+    }
+
+    /** The phone album a tile's offset stands for (its place among LocalMusic's, or a download's: "dl:<id>"), or null for the server's. */
+    fun phoneKey(offset: Long): String? = when {
+        offset >= 0 -> null
+        offset <= com.musicd.mallard.client.Downloads.BASE -> com.musicd.mallard.client.Downloads.idAt(PhoneDownloads.whole(), offset)?.let { "dl:$it" }
+        else -> LocalMusic.albums.getOrNull((-1L - offset).toInt())?.key
+    }
 
     /** Whether [row] is on. */
     fun on(row: HomeRow): Boolean = row.unavailable == null && row.on
 
     /** Every row loaded as the page loads it on a visit: at once from what is kept, the rest behind. */
     fun refresh(scope: CoroutineScope, context: Context, client: ServerClient?, libraryView: String) {
-        loadPhone()
-        if (client == null) return
+        loadPhone(); loadDownloads()
         failed = false
+        if (client == null || OfflineMode.on.value) return   // offline (item 174): the phone's rows alone, the server's kept as they were
         val lib = LibraryClient { client.getJson(it) }
         val now = System.currentTimeMillis()
         // The page's rowsTtlFresh: within five minutes, Not played answered, and Random holding tiles.

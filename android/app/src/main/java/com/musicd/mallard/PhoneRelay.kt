@@ -275,6 +275,8 @@ internal class PhoneRelay(
     /** The relay's event channel, held open; taken up again after a moment if it drops. */
     private fun listen() {
         while (running) {
+            // Offline (item 174): not asked for until the app is online again; the phone plays on from its cache meanwhile (item 107).
+            if (com.musicd.mallard.client.Offline.gate) { main.post { channelDown() }; runCatching { Thread.sleep(2_000) }; continue }
             runCatching {
                 // Where the server is now (home, or away through the phone's Tailscale): looked up again at each connection.
                 val base = client()?.address?.baseUrl ?: throw IllegalStateException("no server")

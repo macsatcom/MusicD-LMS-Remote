@@ -1563,6 +1563,80 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+175. **Versions change only when a release is marked Latest** (owner, 4 Dec: "Update readme.md and GitHub.io so the
+    versions only update when an update is marked latest"). The website is published from the Latest release's tag
+    (pages.yml, started when the Release run marks it Latest), never from main: its pages, its version texts and
+    Lyrion's plugin repository (docs/helper) wait for the marking. That run also releases the Mallard app (mallard.yml
+    stable). README's versions are badges of the Latest releases; the site's pages also ask GitHub (site.js) and hide a
+    What's new section newer than Latest. Once: Settings → Pages → Source "GitHub Actions".
+
+174. **Offline mode** (owner, 4 Dec: "A user can select offline and play locally stored music or downloads on the phone.
+    Same UI … Offline mode would be a manual toggle from the side menu … kick in automatically after 30 seconds of a lost
+    connection … attempt reconnection every 30 seconds until it does or after 3 minutes will turn offline mode on …
+    a redline across the top of the UI"). Mallard only. The side menu's first row is Offline Mode - On/Off with a switch,
+    where Mandarin has it. Offline, by the switch or 30 s without an answer from Lyrion (a look at the end of the 30 s
+    missed too), nothing is asked of the server: core `Offline` stops every request before it goes and says "Offline"
+    where a screen says why something failed. Home shows only Music on Phone and Downloads; a red line runs across the
+    top; the Settings panes that are all the server's (LMS server, Labels, Home Screen, Smart Picks, Wall display,
+    Backup) say Offline; Qobuz, TIDAL and Radio in the side menu, and any service in Apps, show a brass "Offline" pill.
+    Lost, Lyrion is looked for every 30 s (and when the phone's network comes back); an answer brings everything back,
+    read afresh. Still lost three minutes after going offline, the switch turns on, and nothing is looked for (Away's
+    home-or-away looks and the away player's event channel too) until it is switched off. The rules: core
+    `OfflineRules`, OfflineTest.
+
+173. **Phone music: the mini player opened the album again, and Back needed many taps** (owner, 3 Dec: "The back < on
+    both local and download is very unresponsive"; "on the downloaded album when it plays and I tap on the mini
+    transport bar it isn't opening the now playing screen"). The log showed one cause: while Music on Phone or a download
+    played, the mini player's tap opened the album's page again, one more on every tap, so Back went through each copy.
+    The tap now opens Now playing on This phone, answered from the phone's own player in the server's shapes (LocalPlay,
+    as OwnList answers the list away): the track, cover, place, queue, play/pause, next, seek, shuffle and repeat. Its
+    album name opens the phone's album page in Now playing's place.
+    Then (owner, t763): Play Now loaded the album but didn't play. Starting the phone's music pauses Lyrion's player for
+    this phone, and that pause now went through the phone's own player first, pausing what had just started. It goes to
+    Lyrion alone (ServerClient.lyrionControl; OwnQueueTest).
+    Then (owner, t767): the mini player for the phone's music had no Play on, so there was no way back to a room but
+    closing Mallard. It has Play on now; choosing a room stops the phone's music and the bar is that room's again (this
+    phone can't play to a room, and the phone's music left playing would have nothing on screen to control it).
+
+172. **Download library albums to the phone** (owner, 3 Dec: "download music from the server. Local files only. Never
+    streaming services. Option to download on opus 256kbps at 24bit 48khz. And as the are in original format. Each local
+    album will have a Download option in their overflow menu on the album view page. A 'Download' carousel on the home
+    screen only to appear when an album is downloaded … Downloads will use the same folder as local music. Albums
+    downloaded are to look no different to music on the server"). Mallard app: an album of the library's own files has
+    Download in its ⋯ (Downloading… 3/12 while it comes, Remove download once it is on the phone; never on a Qobuz or
+    TIDAL album, nor on the phone's own). Each track comes from the plugin as the phone's own player takes it
+    (/api/phone/list for its Lyrion id, /api/phone/file for the bytes): the file itself, or Opus 256 kb/s made at 48 kHz
+    from 24-bit float, as chosen in Settings → Downloads & Local (Download as, at the top, above Music on Phone). They go
+    into "Mallard Downloads" in Music on Phone's folder (the folder is now taken with permission to save; one taken
+    before asks to be chosen again), an album a folder with its tracks, cover.jpg and album.json (the server's album page
+    kept whole), each track kept only when it came whole, tried three times; a "data sync" foreground service with its
+    progress in a notification. Home's Downloads row (only once one is on the phone; moved and switched in Home Screen
+    as any row, plugin 1.6.36 knows its id) and its wall open them on the server's album page, played on this phone with
+    no server. Music on Phone leaves "Mallard Downloads" out. Core `Downloads` (DownloadsTest), app `PhoneDownloads`,
+    `DownloadService`, `AlbumDownload.kt`.
+
+171. **Music on Phone looks as the server's albums do** (owner, 3 Dec: "local music on the phone is to be playable through
+    the app. An option to select where the music is stored in the phone. Albums will/must show like albums do from the
+    server. Not negotiable … Both settings are to be located on one screen in settings 'Downloads & Local'"). Music on
+    device (item 47) played and had its folder, but its albums opened a page of their own (Play Now, Shuffle, Queue, the
+    tracks). Now the album page itself draws them (AlbumScreen's `phone`, AlbumPhoneSource.kt): the same head, Play Now,
+    Queue and ⋯ (Play next, Go to the artist), Tracks, Discs and About tabs, the three columns on a tablet, Share; played on
+    this phone's own player as before. Shuffle takes the heart's place (the phone keeps no favourites); Versions, Edit, tags
+    and selecting stay the server's albums'. The row and its wall are "Music on Phone" (still shown only once the folder
+    has music, kept apart from the library, moved and switched in Home Screen as any row), and the folder is chosen in a
+    new Settings → Downloads & Local (downloads to come above it, item 172).
+
+170. **The diagnostic log says what Lyrion and its machine were doing** (owner, 3 Dec: "in case of users saying they have
+    issues and point a finger to Mallard"). It told what Mallard asked and how long each request took, but nothing of
+    Lyrion's load. Plugin 1.6.35 (`Perf.pm`): every five-minute snapshot now adds Lyrion's memory (and peak) and CPU since
+    the last one, how late Lyrion's own timers fired (one thread: a stall there is everyone's wait; average, worst with
+    its time, stalls of 250 ms or more), the programs Lyrion runs (opusenc, sox, the Tailscale engine…), the machine's
+    cores, free memory, load and uptime, and the library (albums, Mallard rebuilding, Lyrion scanning, Opus being made).
+    A downloaded log's header names the machine and every other plugin Lyrion runs, with its version. Mallard's heavy jobs
+    each write how long they took (index build, Smart Picks, labels, release dates, file tags, library views, each Opus
+    track). Only while diagnostic logging is on; Linux reads /proc, macOS asks ps for memory, elsewhere a reading it
+    can't make says "unknown". lms-plugin/test/perf.t.
+
 169. **Artists: every other Sort tap showed nothing** (owner, 3 Dec, with a log: "Tap it again to show Z-A and nothing
     shows and overflow menu disappears … Random shows all … A-Z then shows nothing"). Mallard's Artists screen ran two
     effects keyed on the order: one cleared the wall, and clearing changed the other's key, which cancelled the new

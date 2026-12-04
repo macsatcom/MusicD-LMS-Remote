@@ -9,7 +9,7 @@ use strict;
 use Plugins::MallardHelper::JS;
 
 our @FEATURE_IDS = qw(labels smartPicks shelf diagnostics);
-our @HOME_ROW_IDS = qw(unplayed history favourites phone picks random library lotw genres later wishlist lbforyou lbnew);
+our @HOME_ROW_IDS = qw(unplayed history favourites phone downloads picks random library lotw genres later wishlist lbforyou lbnew);
 
 sub _isFalse { my $v = shift; ref $v && "$v" =~ /^(?:0|false)$/ ? 1 : 0 }   # a JSON false (JavaScript's === false)
 sub _isTrue { my $v = shift; ref $v && !_isFalse($v) && "$v" =~ /^(?:1|true)$/ ? 1 : 0 }

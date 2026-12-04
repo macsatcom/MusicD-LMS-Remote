@@ -269,11 +269,13 @@ private fun Shell(client: () -> ServerClient?) {
                 onAlbum = { id, zone -> nav.navigate(ShellRoute.album(id, zone, lit)) }
             )
         }
-        // One of the phone's own albums (Music on device, item 47): its page, played on this phone.
+        // One of the phone's own albums (Music on Phone, items 47 and 171): the album page as the server's, played on this phone.
         composable(ShellRoute.PHONE_ALBUM, arguments = listOf(navArgument(ShellRoute.KEY) { type = NavType.StringType }, navArgument(ShellRoute.ZONE) { type = NavType.StringType; defaultValue = "" })) { entry ->
-            PhoneAlbumScreen(entry.arguments?.getString(ShellRoute.KEY).orEmpty(), entry.arguments?.getString(ShellRoute.ZONE).orEmpty(), client, onBack = { nav.popBackStack() },
+            val zone = entry.arguments?.getString(ShellRoute.ZONE).orEmpty()
+            AlbumScreen(-1L, zone, "", client, list = null, onStepTo = { _, _, _ -> }, onBack = { nav.popBackStack() },
                 onPage = { what, arg -> handOver(nav, what, arg) }, onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
-                onRoom = NativeShell::roomChosen, onNav = { what -> navTap(nav, what) })
+                onRoom = NativeShell::roomChosen, onNav = { what -> navTap(nav, what) }, onAlbum = { id, z -> nav.navigate(ShellRoute.album(id, z, "")) },
+                phone = entry.arguments?.getString(ShellRoute.KEY).orEmpty())
         }
     }
     MenuOver(nav, client)   // the side menu over whichever screen is on (item 67)
@@ -283,5 +285,6 @@ private fun Shell(client: () -> ServerClient?) {
         ReachBanner(onTryAgain = { (ctx as? MainActivity)?.lookForServer() }, onChangeServer = { (ctx as? MainActivity)?.openConnect() })
     }
     RoomAskOver(client); PlaylistAddOver(client); TagsOver(client)   // the question whether to move what's playing (item 68); Add to playlist's sheet; an album's and a selection's Tags (item 83)
+    OfflineToastOver(); OfflineLine()   // offline (item 174): "Offline" for a streaming service, the red line across the top
     }
 }

@@ -5,6 +5,37 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
+## v1.6.36
+
+Mallard plugin **v1.6.36**
+
+Mallard app **v0.7.3**
+
+Update the plugin from Settings → System (or Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- **Your music, in your pocket.** Music on Phone is now a first-class part of Mallard. Its albums look and play exactly like your Lyrion library: the same album page with its sleeve, Play Now, Queue, Tracks, Discs and About, and three columns on a tablet. Now playing, the queue, shuffle, repeat and the lock-screen controls all work, and all of it plays on the phone itself. Choose the folder in the new Settings → Downloads & Local, and put the Music on Phone row anywhere on Home.
+- **Download any album from your library.** Tap ⋯ → Download on an album page and it's on your phone to take anywhere. Choose the original files, bit for bit, or Opus 256 kbps at 24-bit/48 kHz to fit far more in less space. Downloaded albums get their own Downloads row on Home and look just like the albums on your server. They play with no server, no Wi-Fi and no signal: on a plane, underground, or anywhere off the map. Only your own files are downloaded, never Qobuz or TIDAL.
+- **Offline Mode.** A new switch at the top of the side menu. Switch it on and Mallard stops talking to Lyrion:
+  - Home shows just your Music on Phone and Downloads.
+  - A red line runs across the top of the screen, so you always know.
+  - Anything that needs Lyrion says "Offline". Qobuz, TIDAL, Radio and Apps show a brass Offline note.
+  - Everything else stays where it is, and share cards still work.
+  - Switch it off and it all comes back.
+- **When the connection drops.** You don't have to do anything:
+  - Lose Lyrion for 30 seconds and Mallard goes offline by itself, with the red line and your phone's music on Home. The switch stays off.
+  - It looks for Lyrion again every 30 seconds, and as soon as the phone's network comes back. The moment Lyrion answers, everything comes back.
+  - Still nothing three minutes later? Mallard turns Offline Mode on and stops looking until you switch it off, saving battery and data.
+- **A diagnostic log that tells the whole story.** It now records Lyrion's memory and CPU, its delays, its other plugins and how long Mallard's own jobs took, so a slow day can be explained.
+
+## Mallard v0.7.3
+
+- Added - Your music, in your pocket: Music on Phone looks and plays like your library: the same album page, Now playing, queue, shuffle and repeat. Choose its folder in Settings → Downloads & Local.
+- Added - Download any library album from its ⋯, as the original files bit for bit or Opus 256 kbps 24-bit/48 kHz. Downloads get a Home row of their own and play with no server, no Wi-Fi and no signal.
+- Added - Offline Mode, a switch at the top of the side menu. Home shows your phone's music, a red line runs across the top, and anything that needs Lyrion says Offline.
+- Added - Lose Lyrion for 30 seconds and Mallard goes offline by itself. It looks again every 30 seconds, comes back the moment Lyrion answers, and turns Offline Mode on after three more minutes.
+
 ## Mallard v0.7.2
 
 - Fixed - Artist screen rendering and sort order glitch.

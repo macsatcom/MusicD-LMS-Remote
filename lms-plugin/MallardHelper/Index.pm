@@ -9,6 +9,7 @@ package Plugins::MallardHelper::Index;
 # Rescued covers (ArtStore.pm) are laid on after the edits, as the server's buildIndex does.
 
 use strict;
+use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::DiscSets;
 use Time::HiRes;
 use Slim::Control::Request;
@@ -80,9 +81,11 @@ sub ready {
 	build($now) unless $building;
 }
 
+my $buildStarted = 0;
 sub build {
 	my $want = shift // signature();
 	$building = 1;
+	$buildStarted = Time::HiRes::time();
 	$progress = 0;
 	my $count = eval { Slim::Control::Request::executeRequest(undef, ['albums', 0, 1])->getResult('count') } // 0;
 	my (@rows, %facts);
@@ -130,6 +133,7 @@ sub _finish {
 		Plugins::MallardHelper::Layers::applyVersions($ix, $versions || {});
 		$ix;
 	};
+	Plugins::MallardHelper::Perf::job('Library index build', Time::HiRes::time() - $buildStarted, $built ? (0 + @{ $built->{records} }) . ' albums' : 'failed');
 	if ($built) { $built->{builtAt} = int(Time::HiRes::time() * 1000); $index = $built; $sig = $want; $log->info('mallard index: ' . (0 + @{ $built->{records} }) . ' albums') if $log }
 	else { $log->error("mallard index: the build failed: $@") if $log }
 	$building = 0;

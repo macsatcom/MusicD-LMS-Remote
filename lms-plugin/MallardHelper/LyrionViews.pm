@@ -15,6 +15,7 @@ package Plugins::MallardHelper::LyrionViews;
 
 use strict;
 use Time::HiRes ();
+use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::Favourites;
 
 use constant LOOK => 60;           # seconds between looks at whether the tags, bookmarks or library moved
@@ -122,6 +123,7 @@ sub sync {
 	my ($tagDoc) = Plugins::MallardHelper::ApiTags::view();
 	my ($bmDoc) = Plugins::MallardHelper::Store::view('bookmarks');
 	my $n = 0;
+	my $t0 = Time::HiRes::time();
 	my $plan = plan($ix, $tagDoc->{albums},
 		Plugins::MallardHelper::Bookmarks::rowsOf($bmDoc, sub { 'new' . ++$n }, int(time() * 1000)), _viewOf($ix));
 	my %want = map { ($_->{id} => $_) } @$plan;
@@ -147,6 +149,7 @@ sub sync {
 	# changes what its pages show, or a view would say its old count
 	eval { Slim::Control::Queries->wipeCaches } if $made || $built || $gone;
 	$force = 0;
+	Plugins::MallardHelper::Perf::job('Library views for tags and bookmarks', Time::HiRes::time() - $t0, "$made made, $built rebuilt") if $made || $built;
 	$log->info("mallard library views: " . (0 + @$plan) . " ($made made, $built rebuilt)") if $log && ($made || $built);
 	return 1;
 }

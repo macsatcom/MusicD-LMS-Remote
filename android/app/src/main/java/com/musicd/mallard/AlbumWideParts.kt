@@ -87,7 +87,7 @@ internal fun WideHead(a: Album, cover: ImageBitmap?, extras: AlbumExtras?, onPag
 @Composable
 internal fun WideButtons(favourite: Boolean, enabled: Boolean, later: Boolean, onPlayNow: () -> Unit, onQueue: () -> Unit,
                          onLater: (String) -> Unit, onLike: () -> Unit,
-                         serviceAdd: String? = null, onServiceAdd: () -> Unit = {},
+                         serviceAdd: String? = null, onServiceAdd: () -> Unit = {}, shuffle: (() -> Unit)? = null,
                          more: @Composable (trigger: @Composable (onOpen: () -> Unit) -> Unit) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -100,7 +100,9 @@ internal fun WideButtons(favourite: Boolean, enabled: Boolean, later: Boolean, o
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // the service hasn't it: its Add in the favourite's place (AlbumHeart's ⊕), the heart once added
-            if (serviceAdd != null) Pill(serviceAdd, R.drawable.np_plus, QUIET, Modifier.parity("album.service-add").weight(1f), onClick = onServiceAdd)
+            // a phone album (item 171): Shuffle in the heart's place, the phone keeping no favourites of its own
+            if (shuffle != null) Pill("Shuffle", R.drawable.np_shuffle, QUIET, Modifier.parity("album.shuffle", "Shuffle").weight(1f), onClick = shuffle)
+            else if (serviceAdd != null) Pill(serviceAdd, R.drawable.np_plus, QUIET, Modifier.parity("album.service-add").weight(1f), onClick = onServiceAdd)
             else Pill("Favourite", if (favourite) R.drawable.np_heart_on else R.drawable.np_heart, QUIET,
                 Modifier.parity("album.favourite", Contract.label("album.favourite", if (favourite) 1 else 0)).weight(1f),
                 tint = if (favourite) paletteColor(Palette.HEART) else null, onClick = onLike)

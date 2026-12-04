@@ -131,7 +131,7 @@ internal object ContractLabels1 {
         "home.update-later" to listOf("Dismiss"),
         "home.random-album" to listOf("Random Album"),
         "home.downloads-title" to listOf("Downloaded albums"),
-        "home.phone-title" to listOf("Music on device"),
+        "home.phone-title" to listOf("Music on Phone"),
         "home.unplayed-title" to listOf("Not played in 6 months"),
         "home.later-title" to listOf("Listen later"),
         "home.favourites-title" to listOf("Favourites"),

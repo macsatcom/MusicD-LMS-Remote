@@ -12,6 +12,7 @@ package Plugins::MallardHelper::Opus;
 
 use strict;
 use Time::HiRes ();
+use Plugins::MallardHelper::Perf;
 
 # What sox reads itself, by Lyrion's content type; the rest have a decoder in front.
 my %SOX = (flc => 'flac', mp3 => 'mp3', ogg => 'ogg', ops => 'opus', wav => 'wav', aif => 'aiff', wvp => 'wv', dsf => 'dsf', dff => 'dff');
@@ -130,7 +131,7 @@ sub make {
 	unlink map { "$status$_" } 1 .. @$chain, 'err' if $status;
 	my $proc = eval { require Proc::Background; $windows ? Proc::Background->new("cmd /c \"$line\"") : Proc::Background->new('/bin/sh', '-c', $line) };
 	return $done->(0, "couldn't start: " . ($@ || 'no process')) unless $proc;
-	my $j = $jobs{$out} = { proc => $proc, done => [$done], started => time() };
+	my $j = $jobs{$out} = { proc => $proc, done => [$done], started => time(), hr => Time::HiRes::time() };
 	my $check; $check = sub {
 		return Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.5, $check) if $proc->alive && time() - $j->{started} < 30 * 60;
 		$proc->die if $proc->alive;
@@ -143,6 +144,7 @@ sub make {
 		unlink map { "$status$_" } 1 .. @$chain, 'err' if $status;
 		delete $jobs{$out};
 		undef $check;
+		Plugins::MallardHelper::Perf::job('Opus from ' . lc($type // '?'), Time::HiRes::time() - $j->{hr}, $ok ? int((-s $out || 0) / 1024) . ' KB' : $why);
 		$_->($ok, $ok ? undef : $why) for @{ $j->{done} };
 	};
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.5, $check);

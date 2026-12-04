@@ -36,7 +36,7 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * Settings → Audio Devices → Music on device (owner, bug-list item 47; Mandarin's PhoneFolder): no folder and Choose a
+ * Settings → Downloads & Local → Music on Phone (owner, bug-list items 47 and 171; Mandarin's PhoneFolder): no folder and Choose a
  * folder, or the folder (its name, its albums and tracks, when it was read), what went wrong, Read again, Change folder
  * and Forget. The folder is chosen with Android's own picker and its read permission kept: no permission is asked for.
  */
@@ -56,12 +56,14 @@ internal fun PhoneMusicBlock(info: (String) -> Unit) {
     }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            // reading and saving (downloads go into it, item 172); a folder Android lets Mallard only read is still read
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, DownloadFiles.GRANT) }
+                .onFailure { runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
             scope.launch(Dispatchers.IO) { LocalMusic.setFolder(context, uri) }
         }
     }
     if (asking) ConfirmDialog(LocalFolder.FORGET_QUESTION) { yes -> asking = false; if (yes) scope.launch(Dispatchers.IO) { LocalMusic.forget(context) } }
-    SetupRow("Music on device", Modifier, Modifier.clickable { info(LocalFolder.INFO) }) {
+    SetupRow("Music on Phone", Modifier, Modifier.clickable { info(LocalFolder.INFO) }) {
         if (local == null) SetupButton("Choose", false, Modifier.clickable { pick.launch(null) })
     }
     val l = local

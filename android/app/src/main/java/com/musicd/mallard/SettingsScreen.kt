@@ -109,7 +109,7 @@ internal fun SettingsNavRow(row: SettingsRow, modifier: Modifier) {
     }
 }
 
-private val ICONS = mapOf("playback" to R.drawable.st_audio, "player" to R.drawable.np_device, "labels" to R.drawable.st_scanner,
+private val ICONS = mapOf("playback" to R.drawable.st_audio, "player" to R.drawable.np_device, "downloads" to R.drawable.st_downloads, "labels" to R.drawable.st_scanner,
     "homescreen" to R.drawable.st_homescreen, "smartpicks" to R.drawable.st_smartpicks, "lms" to R.drawable.st_setup, "display" to R.drawable.st_display, "away" to R.drawable.st_away,
     "appearance" to R.drawable.st_ui, "backup" to R.drawable.st_backup, "system" to R.drawable.st_updates)
 

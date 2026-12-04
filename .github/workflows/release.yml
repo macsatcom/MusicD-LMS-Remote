@@ -14,6 +14,9 @@ name: Release
 # release Latest (a pushed tag does both at once). The in-app updater
 # (lib/updater.js) reads releases/latest FIRST, so no install is offered a
 # version until it is marked.
+# MARKING IT LATEST RELEASES EVERYTHING ELSE TOO (owner, 4 Dec): the website (pages.yml publishes docs/ from the
+# Latest release's tag: its versions, and Lyrion's plugin repository) and the Mallard app (mallard.yml "stable" on
+# main, unless that version's mallard-v<version> is already out). Until then neither moves.
 on:
   push:
     tags: ['v*.*.*']
@@ -57,6 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write    # to start pages.yml and mallard.yml once the release is Latest
     env:
       LATEST: ${{ (github.event_name == 'push' || inputs.latest) && 'true' || 'false' }}
     steps:
@@ -103,4 +107,23 @@ jobs:
             --title "Mallard plugin $TAG" \
             --notes-file /tmp/notes.md \
             --latest="$LATEST"
+
+      - name: Once Latest, the website and the Mallard app follow
+        if: env.LATEST == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          echo "Website: publishing docs/ from v$(jq -r .version package.json)."
+          # The app's version at this release, and at main's head (the stable build is main's).
+          VN=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' android/app/build.gradle.kts | head -1)
+          MAIN=$(git show origin/main:android/app/build.gradle.kts | sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' | head -1)
+          if gh release view "mallard-v$VN" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Mallard app v$VN is already released."
+          elif [ "$VN" != "$MAIN" ]; then
+            echo "::warning::Mallard app v$VN is this release's, main is at v$MAIN: run mallard.yml (stable) by hand."
+          else
+            gh workflow run mallard.yml --repo "$GITHUB_REPOSITORY" --ref main -f stable=true
+            echo "Mallard app: releasing v$VN."
+          fi
 

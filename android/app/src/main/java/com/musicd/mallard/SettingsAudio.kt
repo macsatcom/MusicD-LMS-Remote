@@ -93,8 +93,6 @@ private fun DeviceListPane(client: () -> ServerClient?, onBack: () -> Unit, onOp
                 for (r in list) DeviceRowView(r, r.id == zone) { onOpen(r.id) }
             }
         }
-        SettingsDivider(18, 18)
-        Block { PhoneMusicBlock(info) }   // Music on device (SettingsPhoneMusic.kt, item 47)
     }
 }
 
