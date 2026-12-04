@@ -46,8 +46,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Home's notices: a newer Mallard (AppUpdate: the up_icon, Update Now and Not Now), Lyrion's plugin updates (Restart LMS
- * and Not Now; core HomeToasts), and, from a Mallard server, a newer server (/api/update/status). Not Now hides a toast
+ * Home's notices: a newer Mallard (AppUpdate: the up_icon, Update Now and Not Now), Lyrion's plugin updates (Install,
+ * Review and Not Now; core HomeToasts), and, from a Mallard server, a newer server (/api/update/status). Not Now hides a toast
  * on this phone for 24 hours (owner, items 12 and 13); Settings → System and the Plugins page are left as they are.
  */
 internal object Notices {
@@ -97,7 +97,7 @@ internal fun NoticeBanners(zoom: Double, client: () -> ServerClient?, onPage: (S
         app?.takeIf { it.newerThan(BuildConfig.VERSION_CODE) && !appLater }?.let { r ->
             AppOffer(r, onUpdate = { context.activity()?.let { AppUpdate.installNow(it) } }, onLater = { Notices.snooze(context, "app"); appLater = true })
         }
-        // Lyrion's plugin updates (Mallard's own among them): Restart LMS downloads each and restarts Lyrion
+        // Lyrion's plugin updates (Mallard's own among them): Install downloads each and restarts Lyrion
         val pu = plugins
         if (pu != null) {
             if (pu.shows && !pluginsLater && !restarting) PluginsOffer(pu, onRestart = {
@@ -128,7 +128,7 @@ internal fun NoticeBanners(zoom: Double, client: () -> ServerClient?, onPage: (S
     }
 }
 
-/** Lyrion's plugin updates (item 12): what is ready, Restart LMS and Not Now, in the app toast's look. */
+/** Lyrion's plugin updates (item 12): what is on offer, Install (or Restart LMS), Review and Not Now, in the app toast's look. */
 @Composable
 private fun PluginsOffer(p: PluginUpdates, onRestart: () -> Unit, onLater: () -> Unit) {
     val border = MaterialTheme.colorScheme.outline
@@ -144,9 +144,14 @@ private fun PluginsOffer(p: PluginUpdates, onRestart: () -> Unit, onLater: () ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
             androidx.compose.foundation.layout.Box(Modifier.height(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable(onClick = onRestart)
                 .padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                Text("Restart LMS", color = MaterialTheme.colorScheme.onPrimary, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, maxLines = 1)
+                Text(p.button, color = MaterialTheme.colorScheme.onPrimary, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, maxLines = 1)
             }
             val later = RoundedCornerShape(10.dp)
+            // Review: the Plugins page, to see what is in each update before it is installed (item 181)
+            if (p.updates.isNotEmpty()) androidx.compose.foundation.layout.Box(Modifier.height(36.dp).clip(later).background(MaterialTheme.colorScheme.surfaceVariant).border(1.dp, border, later)
+                .clickable { NativeShell.open(com.musicd.mallard.client.ShellRoute.settings("plugins")) }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                Text("Review", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1)
+            }
             androidx.compose.foundation.layout.Box(Modifier.height(36.dp).clip(later).background(MaterialTheme.colorScheme.surfaceVariant).border(1.dp, border, later)
                 .clickable(onClick = onLater).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                 Text("Not Now", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1)

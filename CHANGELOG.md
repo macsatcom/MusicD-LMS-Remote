@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Home's plugin-update notice no longer assumes Lyrion downloads updates by itself. It says updates are available, its button is Install (it downloads them and restarts Lyrion), and Review opens the Plugins page so you can see what is in each update first.
 - New - Away from home, Now playing shows how the track reaches you (for example "Opus 96 kbps · 24/48 · from FLAC 16/44.1 ✓"). Tap it to see each step of the signal path. The ✓ is shown only when the phone confirms it decoded what the plugin made. Music on Phone and downloads show the file's own quality.
 - Fixed - Away from home, Mallard no longer goes into Offline Mode by itself while nothing plays and the app is in the background: the phone's Tailscale, which stops itself then to save battery, is started again when it is needed.
 - Changed - Mallard app test builds are 0.7.4-tN, above the v0.7.3 release.

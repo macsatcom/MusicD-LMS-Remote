@@ -1563,6 +1563,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+181. **The plugin-update notice assumed Lyrion downloads updates by itself** (owner, 4 Dec, from an LMS developer: "the
+    text is written assuming that LMS is configured to automatically download plugin updates. That LMS function is
+    configurable and many, me included, have it turned off so that they can check what is in a plugin update before it is
+    installed"). Home's notice said "Plugin updates ready … is ready: restart Lyrion to install it" with Restart LMS, while
+    what Lyrion lists is only ON OFFER, and that button downloads each update first. Now it says "Plugin updates
+    available", "Mallard 1.4.74 is available. Install downloads it and restarts Lyrion.", the button is Install (Restart LMS
+    only for changes already downloaded), and Review opens the Plugins page to see what is in each before installing
+    (web `window.__openPlugins`, Mallard Settings pane "plugins"). Both apps' words: lib/plugintoast.test.js = HomeToastsTest. Plugin 1.6.40 (it carries the web page).
+
 180. **Now playing shows the signal path, confirmed by the phone** (owner, 4 Dec: "do the logs tell us what the quality is,
     it's signal processing path … I want the plugin to tell the app what the signal path is and display the quality on the
     now playing screen. Tapping the quality will open to show the signal path. Look at Mandarin … The signal path must be
