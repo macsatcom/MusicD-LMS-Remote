@@ -6,6 +6,5 @@ html.zone-playing .t-now svg { animation-play-state: running; }
 @keyframes now-disc-turn { to { transform: rotate(360deg); } }
 /* an album page's row: placed by now-disc.js where the number's box ends, on the name's first line */
 .track-list li.t-row.has-now { position: relative; }
-/* the Queue's playing row: its number 16px left (a number wider than its room grows leftwards), the disc in the gap */
-.queue-list .q-num.has-now { position: relative; display: flex; justify-content: flex-end; padding-right: 16px; min-width: 0; }
-.queue-list .q-num .t-now { right: -5px; top: 50%; margin-top: -7px; }
+/* the Queue's playing row: the disc in the place every number's box keeps after it (style.css .q-num, item 198) */
+.queue-list .q-num .t-now { right: 0; top: 50%; margin-top: -7px; }

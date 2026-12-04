@@ -6,7 +6,7 @@
  * QueueParts.kt, NowDisc.kt): 14 px, brass, turning while the room plays, still while it is paused.
  *  - an album page (the library's, a service's, a plugin's, works and movements; every screen's layout): the row of the
  *    album playing whose name is the track playing's (the first of that name), found by names as Mallard finds it;
- *  - the Queue: its playing row, the number moved left to make room (queue-edit.css .q-num.has-now).
+ *  - the Queue: its playing row, in the place every row's number box keeps after the number (style.css .q-num, item 198).
  * app.js's poll hands each answer to window.__zoneNow(zone); a list drawn again is seen by a MutationObserver.
  */
 (() => {
@@ -66,7 +66,6 @@
       num = document.createElement("span"); num.className = "q-num";
       li.insertBefore(num, li.querySelector(".q-text"));
     }
-    num.classList.add("has-now");
     num.appendChild(disc());
   }
 

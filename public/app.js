@@ -2974,7 +2974,7 @@ window.__qualityBadge = function (a) {
         tx.appendChild(tt); tx.appendChild(ts);
         const len = document.createElement("span"); len.className = "q-len";
         if (it.length) len.textContent = fmtDuration(it.length);
-        li.appendChild(art); if (it.tracknum) li.appendChild(Object.assign(document.createElement("span"), { className: "q-num", textContent: String(it.tracknum) })); li.appendChild(tx); li.appendChild(len);   // its number on its album (#345)
+        li.appendChild(art); li.appendChild(Object.assign(document.createElement("span"), { className: "q-num", textContent: it.tracknum ? String(it.tracknum) : "" })); li.appendChild(tx); li.appendChild(len);   // its number on its album (#345), its place kept without one (item 198)
 
         if (i !== 0) {   // no ✕ on a row (owner, item 196: Mallard's has none; ⋯ → Select tracks removes)
           li.addEventListener("click", async () => {

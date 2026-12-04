@@ -1656,8 +1656,13 @@ main {
   flex: 0 0 auto;
 }
 .queue-list .q-text { flex: 1; min-width: 0; }
-/* A track's number on its album, left of its title as on the album page (issue #345): dim, two figures wide. */
-.queue-list .q-num { flex: 0 0 22px; text-align: right; font-size: 13px; color: var(--text-faint, var(--text-dim)); font-variant-numeric: tabular-nums; }
+/* A track's number on its album, left of its title as on the album page (issue #345): dim, right-aligned in two figures'
+   width (20), then 8 and the playing disc's place (14, now-disc.css), then 8 to the name — every row, so the numbers stand
+   in one column and every name starts at one place (owner, 4 Dec, item 198; Mallard's QueueRow). */
+.queue-list .q-num {
+  flex: 0 0 42px; box-sizing: border-box; padding-right: 22px; margin-right: -4px; position: relative;
+  text-align: right; font-size: 13px; color: var(--text-faint, var(--text-dim)); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
 .queue-list .q-title {
   font-size: 14px; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -4365,6 +4370,7 @@ body.show-quality .album-quality.hidden { display: none; }
 /* Roon's queue rows are taller, with a bold title over the artist and a
    larger square thumbnail. */
 #tab-queue .queue-list li { padding-block: 10px; gap: 14px; }
+#tab-queue .queue-list .q-num { margin-right: -6px; }   /* 8 to the name, under the row's 14 */
 #tab-queue .queue-list .q-art { width: 52px; height: 52px; border-radius: 3px; }
 #tab-queue .queue-list .q-title { font-size: 15px; font-weight: 600; }
 

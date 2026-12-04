@@ -1563,6 +1563,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+198. **The Queue's numbers in one column** (owner, 4 Dec, after item 196: "The play indicator is showing but pushes the
+     track number to the left … Align all track numbers to the track being played. Move the track name details over
+     slightly as room for double digits is needed. Keep spacing between album art, track number, playing indicator and
+     track name/details the same"). Item 196 moved the playing row's number 16 left to fit the disc. Now every row, in
+     both apps, has the same places: 14 from the cover, the number right-aligned in two figures' width (20), 8, the
+     disc's 14 (the disc only on the track playing), 8, the name (web style.css .q-num, a row without a number keeps its
+     box; Mallard QueueParts QueueRow). The names moved 14 over. lib/nowdisc.test.js holds both apps' measures. On a
+     real Lyrion 9.2 at 393×852, 1024×1366, 1280×800 and 1366×1024: every number ends at one x (1, 8, 10, 12 alike),
+     the disc 8 after it, every name 8 after the disc, the lengths in line. *On dev (testing).*
+
 197. **The web's Appearance is Mallard's; the Mallard theme the only one** (owner, 4 Dec: "The mobile app has the 1st
      images appearance settings options … Webpage versions on all screen types must have the same options and page
      layout. Remove all themes from the webpage screens for all screen types and apply the mallard theme as default.
