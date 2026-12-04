@@ -22,6 +22,12 @@ class MenuRowsTest {
         assertEquals(ids.indexOf("lbforyou") + 1, ids.indexOf("lbnew"))
     }
 
+    /** Home's Bookmarks row (item 183): the first of the switches, as the server's HOME_ROW_IDS. */
+    @Test fun bookmarksIsHomesFirstRow() {
+        assertEquals("bookmarks", HomeRowsSettings.TITLES.keys.first())
+        assertEquals("Bookmarks", HomeRowsSettings.TITLES["bookmarks"])
+    }
+
     @Test fun listeningHistoryIsKnownByItsTag() {
         val list = AppList.parse(JSONObject("""{"apps":[{"tag":"listeninghistory","name":"Listening History","go":"t1"}]}"""))
         assertEquals("t1", list.app(AppList.LISTENING_HISTORY)?.go)

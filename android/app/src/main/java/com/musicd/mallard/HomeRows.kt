@@ -19,6 +19,9 @@ import com.musicd.mallard.client.lbFeed
 import com.musicd.mallard.client.lbForYou
 import com.musicd.mallard.client.listenLaterRow
 import com.musicd.mallard.client.LibraryView
+import com.musicd.mallard.client.Bookmarks
+import com.musicd.mallard.client.bookmarks
+import com.musicd.mallard.client.markCovers
 import com.musicd.mallard.client.Pick
 import com.musicd.mallard.client.ServerClient
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +49,9 @@ internal class RowKept {
     var at = 0L
 }
 
+/** A bookmark's tile on Home (item 183): its first album's [cover], its name and way ([title]), the Library [view] it opens. */
+internal data class BookmarkTile(val id: String, val title: String, val cover: String?, val view: LibraryView)
+
 internal object HomeKept {
     /** Home's Random albums row: as many as a phone's random wall shows ([randomWallCount]), so the row is the wall's head (item 537). */
     const val RANDOM_ROW = 24
@@ -62,6 +68,8 @@ internal object HomeKept {
     /** Label of the week's label, for its row's title. */
     var lotwLabel by mutableStateOf<String?>(null)
     val picks = mutableStateListOf<Pick>()
+    /** The Library's bookmarks (item 183; the page's home-bookmarks.js), the first of Home's switches. */
+    val bookmarks = mutableStateListOf<BookmarkTile>()
     /** ListenBrainz For You's releases (its LMS plugin, through the MPP; the page's home-lbforyou.js), and its whole list's token. */
     val lbForYou = mutableStateListOf<AppRow>()
     var lbForYouPage by mutableStateOf<String?>(null)
@@ -89,7 +97,7 @@ internal object HomeKept {
     /** Everything kept forgotten, for the rows to be read afresh: the app gone offline, or back online (item 109). */
     fun reset() {
         rows.values.forEach { it.albums.clear(); it.note = null; it.at = 0 }
-        picks.clear(); genres.clear(); genresNote = null; aotd = null; lbForYou.clear(); lbForYouPage = null; lbNew.clear(); lbNewPage = null
+        picks.clear(); bookmarks.clear(); genres.clear(); genresNote = null; aotd = null; lbForYou.clear(); lbForYouPage = null; lbNew.clear(); lbNewPage = null
         lotwLabel = null
         rowsAt = 0; unplayedLoaded = false; genresLoaded = false
     }
@@ -144,6 +152,13 @@ internal object HomeKept {
             // as many as a phone's wall shows; new only on the wall's Refresh (or Android Auto's), or after a day.
             scope.launch { plainRow("random", lib) { it.randomAlbums(RANDOM_ROW).albums } }
             scope.launch { hidingRow("favourites", lib) { it.favourites(30).albums } }
+            // The bookmarks: each one's first album with a cover, asked of the Library wall as the Bookmarks screen's 2 × 2 is
+            scope.launch {
+                val got = withContext(Dispatchers.IO) {
+                    runCatching { client.bookmarks().map { b -> BookmarkTile(b.id, Bookmarks.tile(b), runCatching { client.markCovers(b.view).firstOrNull() }.getOrNull(), b.view) } }
+                }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null }
+                if (got != null) same(bookmarks, got)
+            }
             scope.launch { hidingRow("history", lib) { it.history(30).albums } }
             // Listen Later's two lists (its LMS plugin, through the MPP): read every visit, so an album just added shows
             // (a saved album the library hasn't: the plugin's artwork, opening its page — laterApps, owner 2 Dec)

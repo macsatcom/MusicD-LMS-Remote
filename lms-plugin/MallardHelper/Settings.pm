@@ -9,7 +9,7 @@ use strict;
 use Plugins::MallardHelper::JS;
 
 our @FEATURE_IDS = qw(labels smartPicks shelf diagnostics);
-our @HOME_ROW_IDS = qw(unplayed history favourites phone downloads picks random library lotw genres later wishlist lbforyou lbnew);
+our @HOME_ROW_IDS = qw(bookmarks unplayed history favourites phone downloads picks random library lotw genres later wishlist lbforyou lbnew);
 
 sub _isFalse { my $v = shift; ref $v && "$v" =~ /^(?:0|false)$/ ? 1 : 0 }   # a JSON false (JavaScript's === false)
 sub _isTrue { my $v = shift; ref $v && !_isFalse($v) && "$v" =~ /^(?:1|true)$/ ? 1 : 0 }
@@ -27,7 +27,14 @@ sub repairHomeRows {
 			push @out, { id => $id, on => (_isFalse($r->{on}) ? \0 : \1) };
 		}
 	}
-	push @out, map { { id => $_, on => \1 } } grep { !$seen{$_} } @HOME_ROW_IDS;
+	# A missing row in its own place (lib/features.js): after the nearest row before it that the layout has, else the top.
+	for my $i (0 .. $#HOME_ROW_IDS) {
+		my $id = $HOME_ROW_IDS[$i];
+		next if $seen{$id}++;
+		my $at = 0;
+		J: for (my $j = $i - 1; $j >= 0; $j--) { for my $k (0 .. $#out) { if ($out[$k]{id} eq $HOME_ROW_IDS[$j]) { $at = $k + 1; last J } } }
+		splice @out, $at, 0, { id => $id, on => \1 };
+	}
 	return \@out;
 }
 

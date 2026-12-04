@@ -367,7 +367,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
    * things. `id` matches each section's data-row attribute in index.html.
    */
   const HOME_ROW_TITLES = {
-    unplayed: "Not played in 6 months",
+    bookmarks: "Bookmarks", unplayed: "Not played in 6 months",   // bookmarks: home-bookmarks.js (item 183)
     history:  "Recently played", favourites: "Favourites",   // favourites: home-later.js
     picks:    "Smart Picks",
     random:   "Random albums",
@@ -387,7 +387,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   const homeRowEl = (id) => homeSections && homeSections.querySelector('[data-row="' + id + '"]');
   // Rows that hide themselves when they have nothing in them — re-showing a
   // row the layout enables must not un-hide one that is simply empty.
-  const rowHidesWhenEmpty = (id) => id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist" || id === "lbforyou" || id === "lbnew";
+  const rowHidesWhenEmpty = (id) => id === "bookmarks" || id === "picks" || id === "lotw" || id === "history" || id === "later" || id === "wishlist" || id === "lbforyou" || id === "lbnew";
   const rowHasAnyContent = (el) => !!(el && el.querySelector(".album, .pick-card, .home-genre-card"));
 
   function applyHomeLayout() {

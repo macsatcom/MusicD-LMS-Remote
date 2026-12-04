@@ -112,6 +112,7 @@ internal fun handOver(nav: NavHostController, what: String, arg: String?) {
         what == "now-playing" && !arg.isNullOrEmpty() -> nav.navigate(ShellRoute.nowPlaying(arg)) { launchSingleTop = true }   // the phone's own music (item 173)
         what == "search-from" -> { SearchKept.reset(""); SearchKept.first = arg; nav.navigate(ShellRoute.search("", NativeShell.zone)) }   // a plugin's Search row (item 55)
         what == "tag" && !arg.isNullOrEmpty() -> nav.navigate(com.musicd.mallard.client.CollectionRoute.tag(arg, NativeShell.zone))   // a tag pill (item 165): over the page, Back returns
+        what == "library-view" && arg != null -> nav.navigate(ShellRoute.library(arg, NativeShell.prefs.orEmpty(), NativeShell.zone))   // a bookmark on Home (item 183)
         what == "bookmarks" -> nav.navigate(com.musicd.mallard.client.CollectionRoute.bookmarks(NativeShell.zone))   // the Library's bookmark button (item 153): over it, Back returns
         what == "qobuz" -> nav.navigate(com.musicd.mallard.client.CollectionRoute.qobuz(NativeShell.zone))   // a search's Qobuz album (QobuzOpen)
         what == "library-changed" && arg != null -> nav.popBackStack()   // a streamed album taken out of the favourites: its page closes

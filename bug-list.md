@@ -1563,6 +1563,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+183. **A Bookmarks row on Home** (owner, 4 Dec: "a new carousel for the bookmarks … the full album art tile with the
+    bookmarks title underneath including the ascending or descending arrow … added to the home screen top of switches and
+    can also be moved up and down as per the others"). Each bookmark is a tile: the first album its view shows with a cover
+    (asked of the Library wall, as the Bookmarks screen's 2 × 2), its name and way under it ("Newest first ↓"; none for a
+    random one, nor twice when the name says it: web bookmarks.js tile = core Bookmarks.tile, one table). A tap opens the
+    Library as it was saved; the title opens the Bookmarks screen; the row hides while there are none. It is the first of
+    Home's switches (`bookmarks` first in HOME_ROW_IDS, Settings.pm, HomeRowsSettings), and a row an older layout lacks now
+    goes in its OWN place (after the row before it in the list, else the top) instead of at the end, both copies
+    (lib/features.js = Settings.pm, the parity test). Web home-bookmarks.js; Mallard HomeKept.bookmarks + "library-view".
+    Plugin 1.6.42 (it carries the web page) — also the owner's test of Lyrion's manual plugin update.
+
 182. **The signal path in the wrong order, and +3 dB read twice** (owner, 4 Dec: "The initial float must be before the
     first headroom adjustment … it reads that +3dB has been added twice … Signal path process can be shortened … This must
     be honest and accurate and correct"). Item 180's sheet put "To 32-bit float" after the headroom and the resampling,

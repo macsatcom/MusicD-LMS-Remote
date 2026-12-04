@@ -422,6 +422,11 @@
           <h2 class="home-section-title">Recently played</h2>
           <div id="home-history" class="home-carousel"></div>
         </div>
+        <!-- Bookmarks (bug-list item 183): each bookmark's first album, its name and way under it; the title opens them all (home-bookmarks.js). -->
+        <div class="home-section home-section-bookmarks hidden" data-row="bookmarks">
+          <h2 class="home-section-title home-section-link" id="home-bookmarks-title" role="button" tabindex="0">Bookmarks</h2>
+          <div id="home-bookmarks" class="home-carousel"></div>
+        </div>
         <!-- Favourites (bug-list item 44): this app's own; the title opens them as an album grid (home-later.js). -->
         <div class="home-section home-section-favourites hidden" data-row="favourites">
           <h2 class="home-section-title home-section-link" id="home-favourites-title" role="button" tabindex="0">Favourites</h2>
@@ -1904,6 +1909,7 @@
   <script src="/app-album.js"></script>
   <script src="/glyph.js"></script>
   <script src="/home-later.js"></script>
+  <script src="/home-bookmarks.js"></script>
   <script src="/home-lbforyou.js"></script>
   <script src="/home-picks.js"></script>
   <script src="/smart-pick-album.js"></script>

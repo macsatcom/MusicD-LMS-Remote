@@ -35,6 +35,15 @@ object Bookmarks {
         return sort + way + if (n > 0) " · $n in Focus" else ""
     }
 
+    /**
+     * A Home tile's name (owner, 4 Dec, item 183: "the bookmarks title underneath including the ascending or descending
+     * arrow"): the bookmark's name and its way, ↑ or ↓ (none for a random one, nor when the name already says it).
+     */
+    fun tile(b: Bookmark): String {
+        val name = b.name.trim()
+        return if (b.view.sort == "random" || name.contains('↑') || name.contains('↓')) name else name + if (b.view.dir == "desc") " ↓" else " ↑"
+    }
+
     /** What Save sends: [id] renames that one in place; a name that exists is saved over. */
     fun body(name: String, view: LibraryView, id: String? = null): JSONObject =
         JSONObject().put("name", name).put("view", view.copy(prefix = "").json()).apply { if (id != null) put("id", id) }
