@@ -1563,6 +1563,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+184. **Away Opus made in 64-bit float throughout** (owner, 4 Dec, on the signal path sheet: "The float section is wrong /
+    should be 64 bit float for everything which is what roon and Mandarin does / No note … The -3 DB Headroom does not need
+    the notes … Again the signal path is gospel it must represent fact"). SoX holds samples as 32-bit integers between its
+    steps, so the plugin now has its own program for them: mallarddsp (tools/opusenc/mallarddsp.c, soxr 0.1.3 with only its
+    64-bit engine, built for every platform by opusenc.yml beside opusenc, Bin/<arch>/mallarddsp). SoX only decodes, to
+    64-bit float WAV with no effect; mallarddsp turns it down 3 dB and resamples to 48 kHz at soxr's very high quality, all
+    in 64-bit float, and hands opusenc 32-bit float (the most Opus takes); opusenc marks the file MALLARD=f64 (OpusTags).
+    The signal path reads that mark from the copy the phone played (Mallard reports it, else the plugin's own file): "64-bit
+    float" and "Headroom −3 dB" with no note; the old SoX words only for an unmarked copy. The plugin's Opus files moved to
+    a new folder, so every track is made again the new way. Without mallarddsp the SoX way stays. Plugin 1.6.43.
+
 183. **A Bookmarks row on Home** (owner, 4 Dec: "a new carousel for the bookmarks … the full album art tile with the
     bookmarks title underneath including the ascending or descending arrow … added to the home screen top of switches and
     can also be moved up and down as per the others"). Each bookmark is a tile: the first album its view shows with a cover

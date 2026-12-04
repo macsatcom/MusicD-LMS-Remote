@@ -25,6 +25,16 @@ class SignalPathTest {
         assertEquals("usb", usb.getString("out"))
         assertEquals(24, usb.getInt("out_bits"))
         assertEquals("no ReplayGain, none said", false, usb.has("gain_db"))
+        assertEquals("not an Opus file: no mark said", false, usb.has("made"))
+    }
+
+    @Test fun `how the Opus copy the phone plays was made, from its own comments (item 184)`() {
+        assertEquals("f64", PhoneSeen.markOf(listOf("ENCODER=opusenc from opus-tools 0.2", "MALLARD=f64", "ENCODER_OPTIONS=--bitrate 96 --vbr")))
+        assertEquals("an older copy, unmarked", "", PhoneSeen.markOf(listOf("ENCODER=opusenc from opus-tools 0.2")))
+        assertEquals("", PhoneSeen.markOf(emptyList()))
+        val j = PhoneSeen("libopus 1.5.2", "float", 48000, 2, 3.0, null, false, 48000, null, made = "f64").json()
+        assertEquals("f64", j.getString("made"))
+        assertEquals("", PhoneSeen("libopus 1.5.2", "float", 48000, 2, 3.0, null, false, 48000, null, made = "").json().getString("made"))
     }
 
     @Test fun `the plugin's answer held for its track, and shown on Now playing`() {

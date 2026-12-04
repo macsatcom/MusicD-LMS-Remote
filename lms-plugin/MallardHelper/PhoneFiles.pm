@@ -29,6 +29,9 @@ use constant MAX_BYTES => 2 * 1024 * 1024 * 1024;
 use constant KNOWN_MAX => 500;
 use constant WANT_FOR  => 6 * 3600;   # a phone's ask holds this long without being repeated
 use constant WAIT_MAKE => 180;        # a fetch waits this long for its track to be ready
+# THE OPUS FILES' FOLDER (item 184): "opus-f64" since they are made in 64-bit float (Opus.pm); the old "opus" folder's files,
+# made the SoX way, are let go at start, so every track is made again the new way when it is next asked for.
+use constant OPUS_DIR => 'opus-f64';
 
 my $log;
 my (%known, @knownOrder);   # stream id → { url, player }
@@ -41,7 +44,7 @@ my $dir;
 sub init {
 	$log = shift;
 	my $base = preferences('server')->get('cachedir') || Slim::Utils::Prefs::dir();
-	if (defined $base && length $base) { $dir = catdir($base, 'mallard-phone'); mkdir $dir; mkdir catdir($dir, 'opus'); mkdir catdir($dir, 'src') }
+	if (defined $base && length $base) { $dir = catdir($base, 'mallard-phone'); mkdir $dir; mkdir catdir($dir, OPUS_DIR); mkdir catdir($dir, 'src'); _retire() }
 	# Whatever moves the window: a new track (newsong; open when Lyrion starts streaming one), a jump, and the queue's own
 	# changes (what comes next after the playing one is a different list then).
 	Slim::Control::Request::subscribe(\&_moved, [['playlist'], [qw(newsong open jump index move delete addtracks loadtracks inserttracks shuffle clear zap)]]);
@@ -64,7 +67,14 @@ sub srcFile { my ($id, $type) = @_; defined $dir ? catfile($dir, 'src', "$id.$ty
 sub opusFile {
 	my ($id, $kbps) = @_;
 	my $b = Plugins::MallardHelper::Opus::bitrate($kbps);
-	return catfile($dir, 'opus', $b == 256 ? "$id.ogg" : "$id-$b.ogg");
+	return catfile($dir, OPUS_DIR, $b == 256 ? "$id.ogg" : "$id-$b.ogg");
+}
+sub _retire {
+	my $old = catdir($dir, 'opus');
+	opendir(my $dh, $old) or return;
+	unlink map { catfile($old, $_) } grep { !/^\.\.?$/ } readdir $dh;
+	closedir $dh;
+	rmdir $old;
 }
 sub _key { my ($id, $opus) = @_; "$id:" . Plugins::MallardHelper::Opus::form($opus) }
 # Its Lyrion address, when seen (item 144: the phone's list handed to a room).
@@ -431,7 +441,7 @@ sub stream {
 # The kept files within MAX_BYTES, the least recently used first out.
 sub _prune {
 	my @f;
-	for my $sub (qw(opus src)) {
+	for my $sub (OPUS_DIR, 'src') {
 		my $d = catdir($dir, $sub);
 		opendir(my $dh, $d) or next;
 		for my $n (readdir $dh) { next if $n =~ /^\.|\.part$/; my $p = catfile($d, $n); my @s = stat $p or next; push @f, [ $p, $s[7], $s[9] ] }

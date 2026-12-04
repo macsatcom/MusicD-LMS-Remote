@@ -26,12 +26,20 @@ $f = $S->can('flacInfo')->(put('b.flac', streaminfo(96000, 2, 24)));
 ok('…96 kHz 24-bit', $f && $f->{rate} == 96000 && $f->{bits} == 24);
 ok('not a FLAC: nothing said', !defined $S->can('flacInfo')->(put('c.mp3', 'ID3' . ("\0" x 40))) && !defined $S->can('flacInfo')->("$d/none"));
 
-# An Ogg Opus first page: the OpusHead's output gain (Q7.8) at byte 16 of its payload.
-sub opushead { my $g = shift; my $p = 'OpusHead' . pack('C', 1) . pack('C', 2) . pack('v', 312) . pack('V', 48000) . pack('v', $g & 0xffff) . pack('C', 0);
-	'OggS' . pack('C', 0) . pack('C', 2) . ("\0" x 20) . pack('C', 1) . pack('C', length $p) . $p }
-ok('the Opus header gain: +3 dB', $S->can('opusGain')->(put('a.ogg', opushead(768))) == 3);
-ok('…−1.5 dB, and none', $S->can('opusGain')->(put('b.ogg', opushead(-384))) == -1.5 && $S->can('opusGain')->(put('c.ogg', opushead(0))) == 0);
-ok('not an Ogg Opus: nothing said', !defined $S->can('opusGain')->(put('d.ogg', 'OggS' . ("\0" x 22) . "\1\x13OpusTags" . ("\0" x 11))));
+# An Ogg Opus file's first two pages: the OpusHead's output gain (Q7.8) at byte 16 of its payload; then OpusTags, its
+# comments as opusenc writes them (the vendor string, a count, each comment's length and text).
+sub page { my $p = shift; my @lace = ((255) x int(length($p) / 255), length($p) % 255);
+	'OggS' . pack('C', 0) . pack('C', 2) . ("\0" x 20) . pack('C', 0 + @lace) . pack('C*', @lace) . $p }
+sub opushead { my ($g, @tags) = @_; my $p = 'OpusHead' . pack('C', 1) . pack('C', 2) . pack('v', 312) . pack('V', 48000) . pack('v', $g & 0xffff) . pack('C', 0);
+	my $v = 'libopus 1.5.2'; my $t = 'OpusTags' . pack('V', length $v) . $v . pack('V', 0 + @tags) . join('', map { pack('V', length $_) . $_ } @tags);
+	page($p) . page($t . ("\0" x 300)) }
+my $m = $S->can('opusMade')->(put('a.ogg', opushead(768)));
+ok('the Opus header gain: +3 dB, no mark', $m->{gainDb} == 3 && $m->{mark} eq '');
+ok('…−1.5 dB, and none', $S->can('opusMade')->(put('b.ogg', opushead(-384)))->{gainDb} == -1.5 && $S->can('opusMade')->(put('c.ogg', opushead(0)))->{gainDb} == 0);
+$m = $S->can('opusMade')->(put('e.ogg', opushead(768, 'ENCODER=opusenc from opus-tools 0.2', 'MALLARD=f64', 'ENCODER_OPTIONS=--bitrate 96 --vbr')));
+ok('…made in 64-bit float: its MALLARD comment read from the file (item 184)', $m->{gainDb} == 3 && $m->{mark} eq 'f64');
+ok('not an Ogg Opus: nothing said', !defined $S->can('opusMade')->(put('d.ogg', 'OggS' . ("\0" x 22) . "\1\x13OpusTags" . ("\0" x 11))));
+ok('…nor a file cut short in its comments', $S->can('opusMade')->(put('f.ogg', substr(opushead(768, 'MALLARD=f64'), 0, 90)))->{mark} eq '');
 
 my $src = { type => 'flc', rate => 44100, bits => 16, ch => 2, service => 'Qobuz', read => 'file' };
 my $phone = { decoder => 'libopuslibopus 1.5.2', pcm => 'float', rate => 48000, ch => 2, headerGainDb => 3, gainDb => -3.2, out => 'android', outRate => 48000 };
@@ -71,6 +79,23 @@ $r = $S->can('build')->({ form => 'orig', source => { type => 'flc', rate => 960
 ok('the phone decoded another rate: no tick', !$r->{confirmed} && $r->{signal}{lines}[0] !~ /\x{2713}/);
 $r = $S->can('build')->({ form => 'orig', source => { type => 'mp3', bitrate => 320000, read => 'lyrion' }, phone => { %$usb, pcm => '16', rate => 44100 } });
 ok("an MP3: lossy at the source, from Lyrion's library", $r->{signal}{steps}[0]{quality} eq 'lossy' && $r->{signal}{steps}[0]{detail} =~ /as Lyrion's library has it$/);
+# 64-BIT FLOAT FOR EVERYTHING (owner, 4 Dec, item 184): the float and headroom steps say what they are and nothing under
+# them; resampling, the codec, the +3 dB and the phone's two as before; which way it was made is the file's own word.
+my $f64 = { gainDb => 3, mark => 'f64' };
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $f64, phone => { %$phone, made => 'f64' } });
+my %st = map { $_->{kind} => $_ } @{ $r->{signal}{steps} };
+ok('64-bit float: the same steps in the same order', join(',', map { $_->{kind} } @{ $r->{signal}{steps} }) eq 'source,decode,headroom,resample,encode,gain,phone,replaygain,output' && $r->{confirmed});
+ok('…"64-bit float", no note', $st{decode}{title} eq '64-bit float' && $st{decode}{detail} eq '' && $st{decode}{quality} eq 'lossless');
+ok("…\"Headroom \x{2212}3 dB\", no note", $st{headroom}{title} eq "Headroom \x{2212}3 dB" && $st{headroom}{detail} eq '');
+ok("…resampled by SoX's resampler (soxr, in mallarddsp)", $st{resample}{title} eq 'Resampled to 48 kHz' && $st{resample}{detail} eq "From 44.1 kHz, by SoX\x{2019}s resampler at its very high quality");
+ok('…the plugin hands opusenc 32-bit float', $st{encode}{detail} eq 'The plugin hands opusenc 32-bit float, all Opus takes; VBR, lossy, as every Opus is');
+ok('…the +3 dB and the summary as before', $st{gain}{title} eq '+3 dB' && $r->{signal}{lines}[1] eq "Headroom \x{2212}3 dB \x{b7} +3 dB in the header \x{b7} ReplayGain \x{2212}3.2 dB");
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $f64, phone => { %$phone, made => '' } });
+ok("the phone played a copy made SoX's way: SoX's way said, whatever the plugin's own copy is", $r->{signal}{steps}[1]{title} eq 'To 32-bit, 64-bit float maths');
+$r = $S->can('build')->({ form => 'opus96', source => $src, made => $f64, phone => $phone });
+ok('an older Mallard says nothing of it: the plugin\'s own copy decides', $r->{signal}{steps}[1]{title} eq '64-bit float');
+$r = $S->can('build')->({ form => 'opus', source => $src, made => { gainDb => 0, mark => 'f64' }, phone => { %$phone, headerGainDb => 0, made => 'f64' } });
+ok('64-bit float without headroom (Windows): no headroom step', join(',', map { $_->{kind} } @{ $r->{signal}{steps} }) =~ /^source,decode,resample,encode,phone/);
 ok('"bit-perfect" is never said', !grep { /bit-perfect/i } map { ($_->{title}, $_->{detail}) } map { @{ $S->can('build')->({ form => $_, source => $src, phone => $phone })->{signal}{steps} } } qw(orig opus));
 
 
@@ -83,7 +108,7 @@ require Plugins::MallardHelper::ApiSignal;
 my %post = Plugins::MallardHelper::ApiSignal::posts();
 sub path { my $q = shift; my @a; $post{'phone/path'}->($q, sub { @a = @_ }); @a }
 $Plugins::MallardHelper::PhoneFiles::F{'s:qobuz-5:flc'} = put('q5.flc', streaminfo(44100, 2, 16));
-$Plugins::MallardHelper::PhoneFiles::F{'o:qobuz-5:96'} = put('q5.ogg', opushead(768));
+$Plugins::MallardHelper::PhoneFiles::F{'o:qobuz-5:96'} = put('q5.ogg', opushead(768, 'MALLARD=f64'));
 my $said = { decoder => 'libopus', pcm => 'float', rate => 48000, ch => 2, header_gain_db => 3, out => 'android', out_rate => 48000 };
 my ($code, $a) = path({ player_id => '02:6d:00:00:00:01', id => 'qobuz-5', form => 'opus96', phone => $said });
 ok('a Qobuz track as Opus 96, the phone agreeing: ticked, its source read from the fetched file', $code == 200 && ${ $a->{confirmed} }
@@ -96,6 +121,10 @@ ok('the phone\'s decoder without the header gain the file carries: no tick', $co
 	&& (grep { $_->{kind} eq 'mismatch' } @{ $a->{signal}{steps} }) == 1);
 ($code) = path({ id => '../etc', form => 'opus96' });
 ok('an id that names no track: refused', $code == 400);
+($code, $a) = path({ player_id => 'p2', id => 'qobuz-5', form => 'opus96', phone => $said });
+ok('the plugin\'s file made in 64-bit float, an older Mallard: "64-bit float"', $code == 200 && $a->{signal}{steps}[1]{title} eq '64-bit float');
+($code, $a) = path({ player_id => 'p2', id => 'qobuz-5', form => 'opus96', phone => { %$said, made => '' } });
+ok('…the phone playing an older copy, unmarked: SoX\'s way', $code == 200 && $a->{signal}{steps}[1]{title} eq 'To 32-bit, 64-bit float maths');
 
 print "\n$pass/" . ($pass + $fail) . " signal path tests passed.\n";
 exit($fail ? 1 : 0);

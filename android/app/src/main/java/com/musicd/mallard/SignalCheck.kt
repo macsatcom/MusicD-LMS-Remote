@@ -61,12 +61,18 @@ internal object SignalCheck {
     /** Where the sound went (UsbAudioSink.configure): the DAC's stream at [r]/[bits], or Android's audio at [r]. */
     fun out(toUsb: Boolean, r: Int?, bits: Int?) { usb = toUsb; outRate = r?.takeIf { it > 0 }; outBits = if (toUsb) bits else null }
 
-    /** What the phone did with what it plays now. */
-    fun seen(): PhoneSeen {
+    /** What the phone did with what [p] plays now; for Opus, the MALLARD comment of the very copy it plays (item 184). */
+    fun seen(p: Player): PhoneSeen {
         val d = decoder
         val opus = d != null && d.contains("opus", ignoreCase = true)
         return PhoneSeen(d, pcm, rate, channels, if (opus) androidx.media3.decoder.opus.OpusDecoder.lastHeaderGain / 256.0 else null,
-            PhoneSeen.db(TrackGain.gain), usb, outRate, outBits)
+            PhoneSeen.db(TrackGain.gain), usb, outRate, outBits, if (opus) PhoneSeen.markOf(comments(p)) else null)
+    }
+
+    /** The Ogg comments ("KEY=value") of what [p] plays, as Media3's Ogg reader passes them up in the format's metadata. */
+    private fun comments(p: Player): List<String> {
+        val m = (p as? androidx.media3.exoplayer.ExoPlayer)?.audioFormat?.metadata ?: return emptyList()
+        return (0 until m.length()).mapNotNull { (m.get(it) as? androidx.media3.extractor.metadata.vorbis.VorbisComment)?.let { c -> "${c.key}=${c.value}" } }
     }
 
     /** A file of the phone's own (Music on Phone, a download): its actual quality, no path (item 180). */
@@ -99,7 +105,7 @@ internal object SignalCheck {
         if (p.duration > 0 && p.duration - p.currentPosition < 1_500) return   // its last moment: the decoders are on the next
         val player = playerId() ?: return
         val c = client() ?: return
-        val seen = seen()
+        val seen = seen(p)
         asked = key
         io.execute {
             runCatching { SignalNow.take(tid, c.phonePath(player, tid, form, seen)) }

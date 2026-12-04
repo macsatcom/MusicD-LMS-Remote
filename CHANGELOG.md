@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Away from home, Opus is now made in 64-bit float from start to finish: the plugin's own program (built for every platform Lyrion runs on) does the −3 dB headroom and the resampling to 48 kHz in 64-bit float, where SoX held samples as 32-bit integers. The signal path says "64-bit float" and "Headroom −3 dB" with no notes under them, read from the file the phone actually played. Tracks are made again the new way the next time they're played.
 - New - A Bookmarks row on Home, first in Settings → Home Screen and moved like the others: each bookmark shows its first album's cover, with its name and ↑ or ↓ under it. Tap one to open the Library as it was saved; the row's title opens Bookmarks.
 - Fixed - The signal path is shorter and in the order it is done: 32-bit samples with 64-bit float maths first, then the −3 dB headroom, 48 kHz, Opus, and +3 dB in the file's header (said once). The phone's step confirms what was sent, for example "Opus 96 kbps · 24/48 ✓", and the decoder is named "libopus 1.5.2".
 - Changed - Home's plugin-update notice no longer assumes Lyrion downloads updates by itself. It says updates are available, its button is Install (it downloads them and restarts Lyrion), and Review opens the Plugins page so you can see what is in each update first.

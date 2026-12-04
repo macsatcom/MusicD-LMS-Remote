@@ -1,8 +1,9 @@
 package Plugins::MallardHelper::ApiSignal;
 
 # THE SIGNAL PATH, CONFIRMED BY THE PHONE (item 180; SignalPath.pm says what is said):
-#   POST /mallard/api/phone/path { player_id, id, form, phone: { decoder, pcm, rate, ch, header_gain_db, gain_db, out,
+#   POST /mallard/api/phone/path { player_id, id, form, phone: { decoder, pcm, rate, ch, header_gain_db, made, gain_db, out,
 #        out_rate, out_bits } } → { format, signal, confirmed }
+# [made]: the MALLARD comment of the Opus file the phone played ("f64", "" for none; absent from an older Mallard).
 # The phone says what it did with track [id] in [form] ("orig", "opus", "opus128", "opus96"); the plugin reads what it made
 # from the files themselves and answers the whole path. Kept per player for Now playing on the other screens (ApiZones).
 
@@ -48,6 +49,7 @@ sub _phone {
 	my $pcm = _str($p->{pcm});
 	return { decoder => substr(_str($p->{decoder}), 0, 60), pcm => ($pcm =~ /^(?:float|8|16|24|32)$/ ? $pcm : ''), rate => _num($p->{rate}),
 		ch => _num($p->{ch}), headerGainDb => _num($p->{header_gain_db}), gainDb => _num($p->{gain_db}),
+		made => (defined $p->{made} && !ref $p->{made} ? (_str($p->{made}) =~ /^(\w{1,16})$/ ? $1 : '') : undef),
 		out => (_str($p->{out}) eq 'usb' ? 'usb' : 'android'), outRate => _num($p->{out_rate}), outBits => _num($p->{out_bits}) };
 }
 
@@ -57,8 +59,8 @@ sub _path {
 	return $done->(400, { error => 'id and form required' }) unless $id =~ /^(?:\d+|(?:qobuz|tidal)-\d+)$/ && $form =~ /^(?:orig|opus|opus128|opus96)$/;
 	my $kbps = $form eq 'orig' ? 0 : Plugins::MallardHelper::Opus::bitrate($form eq 'opus' ? 256 : substr($form, 4));
 	my $file = $kbps ? Plugins::MallardHelper::PhoneFiles::opusFile($id, $kbps) : undef;
-	my $gain = $file && -s $file ? $SP->can('opusGain')->($file) : undef;
-	my $r = $SP->can('build')->({ form => $form, source => source($id), made => defined $gain ? { gainDb => $gain } : undef, phone => _phone($q->{phone}) });
+	my $made = $file && -s $file ? $SP->can('opusMade')->($file) : undef;
+	my $r = $SP->can('build')->({ form => $form, source => source($id), made => $made, phone => _phone($q->{phone}) });
 	if (length $player) {
 		my $was = $SP->can('seen')->($player);
 		$SP->can('seen')->($player, { id => $id, form => $form, %$r });

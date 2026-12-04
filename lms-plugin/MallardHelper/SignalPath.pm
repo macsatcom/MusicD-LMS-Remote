@@ -32,24 +32,46 @@ sub flacInfo {
 	return $rate ? { rate => 0 + $rate, bits => 0 + $bits, ch => 0 + $ch } : undef;
 }
 
-# An Ogg Opus file's own header gain (OpusHead output gain, Q7.8 dB), or undef.
-sub opusGain {
+# One Ogg page's payload from [fh] (its header, lacing and body), or undef.
+sub _page {
+	my $fh = shift;
+	my $h = '';
+	my $n = read($fh, $h, 27);
+	return undef unless defined $n && $n == 27 && substr($h, 0, 4) eq 'OggS';
+	my $t = '';
+	read($fh, $t, ord(substr($h, 26, 1)));
+	my $l = 0; $l += ord for split //, $t;
+	my $p = '';
+	read($fh, $p, $l);
+	return $p;
+}
+# How an Ogg Opus file was made, from the file itself: { gainDb: its header gain (OpusHead output gain, Q7.8 dB), mark: its
+# MALLARD comment (OpusTags; "f64" when made in 64-bit float, Opus.pm), "" if none }, or undef (not an Ogg Opus).
+sub opusMade {
 	my $path = shift;
 	open(my $fh, '<', $path) or return undef;
 	binmode $fh;
-	my $h = '';
-	my $n = read($fh, $h, 27);
-	if (!defined $n || $n != 27 || substr($h, 0, 4) ne 'OggS') { close $fh; return undef }
-	my $segs = ord(substr($h, 26, 1));
-	my $t = '';
-	read($fh, $t, $segs);
-	my $p = '';
-	read($fh, $p, 19);
+	my $head = _page($fh);
+	my $tags = _page($fh);
 	close $fh;
-	return undef unless length($p) == 19 && substr($p, 0, 8) eq 'OpusHead';
-	my $g = unpack('v', substr($p, 16, 2));
+	return undef unless defined $head && length($head) >= 19 && substr($head, 0, 8) eq 'OpusHead';
+	my $g = unpack('v', substr($head, 16, 2));
 	$g -= 65536 if $g >= 32768;
-	return $g / 256;
+	my $mark = '';
+	if (defined $tags && length($tags) >= 16 && substr($tags, 0, 8) eq 'OpusTags') {
+		my $at = 12 + unpack('V', substr($tags, 8, 4));   # past the vendor string
+		my $count = $at + 4 <= length $tags ? unpack('V', substr($tags, $at, 4)) : 0;
+		$at += 4;
+		for (1 .. $count) {
+			last if $at + 4 > length $tags;
+			my $len = unpack('V', substr($tags, $at, 4));
+			last if $at + 4 + $len > length $tags;
+			my $c = substr($tags, $at + 4, $len);
+			$at += 4 + $len;
+			if ($c =~ /^MALLARD=(.*)$/si) { $mark = $1; last }
+		}
+	}
+	return { gainDb => $g / 256, mark => $mark };
 }
 
 sub _kHz { my $r = shift; my $s = $A->can('rateShort')->($r); defined $s ? "$s kHz" : '' }
@@ -71,9 +93,11 @@ sub _source {
 }
 
 # { format, signal } for one track: [f] { form, source, made, phone } (see the top). Short, in the order it is done (owner,
-# 4 Dec, item 182): what the plugin did, each step once — SoX's own working precision first (it holds samples at 32 bits and
-# works its gain and resampling in 64-bit float), the headroom, the rate, the Opus, the level given back in the file's
-# header — then the phone confirming what it received. The +3 dB is said ONCE: the plugin writes it, the decoder applies it.
+# 4 Dec, item 182): what the plugin did, each step once — its working precision first, the headroom, the rate, the Opus,
+# the level given back in the file's header — then the phone confirming what it received. The +3 dB is said ONCE: the
+# plugin writes it, the decoder applies it. WHICH WAY it was made is read from the file the phone played (its MALLARD
+# comment, as the phone reports it; else the plugin's own copy): "f64", 64-bit float for everything (owner, 4 Dec, item 184:
+# "64 bit float", the float and headroom steps with no note: they explain themselves), else SoX's way as it was.
 sub build {
 	my $f = shift;
 	my $kbps = _kbps($f->{form});
@@ -87,14 +111,21 @@ sub build {
 		my $gain = defined $f->{made} && defined $f->{made}{gainDb} ? $f->{made}{gainDb} : ($ph && defined $ph->{headerGainDb} ? $ph->{headerGainDb} : undef);
 		my $room = defined $gain && $gain > 0.01 ? $gain : 0;
 		my $db = sprintf('%g', $room);
-		# Opus.pm: SoX reads a FLAC itself; anything else comes through Lyrion's own decoder first, as for its own players.
-		push @steps, _step('decode', 'To 32-bit, 64-bit float maths', (($src->{type} // '') =~ /^(?:flc|flac)$/ ? 'SoX reads the FLAC'
-			: "Lyrion's own decoder, then SoX") . ': 32-bit samples, its headroom and resampling worked in 64-bit float', 'lossless');
-		push @steps, _step('headroom', "Headroom ${MINUS}$db dB", "Before resampling, so peaks between samples aren\x{2019}t clipped", 'enhanced') if $room;
+		my $mark = $ph && defined $ph->{made} ? $ph->{made} : $f->{made} && defined $f->{made}{mark} ? $f->{made}{mark} : '';
+		my $f64 = $mark eq 'f64';
 		my $rate = $src->{rate} || 0;
+		if ($f64) {   # Opus.pm's 64-bit float way: decoded to 64-bit float, mallarddsp's headroom and soxr resampling in it
+			push @steps, _step('decode', '64-bit float', '', 'lossless');
+			push @steps, _step('headroom', "Headroom ${MINUS}$db dB", '', 'enhanced') if $room;
+		} else {   # SoX's way: SoX reads a FLAC itself; anything else comes through Lyrion's own decoder first
+			push @steps, _step('decode', 'To 32-bit, 64-bit float maths', (($src->{type} // '') =~ /^(?:flc|flac)$/ ? 'SoX reads the FLAC'
+				: "Lyrion's own decoder, then SoX") . ': 32-bit samples, its headroom and resampling worked in 64-bit float', 'lossless');
+			push @steps, _step('headroom', "Headroom ${MINUS}$db dB", "Before resampling, so peaks between samples aren\x{2019}t clipped", 'enhanced') if $room;
+		}
 		push @steps, $rate == 48000 ? _step('resample', '48 kHz', 'Already 48 kHz: not resampled', 'lossless')
-			: _step('resample', 'Resampled to 48 kHz', ($rate ? 'From ' . _kHz($rate) . ', ' : '') . 'by SoX at its very high quality', 'enhanced');
-		push @steps, _step('encode', "Opus $kbps kbps", 'SoX hands opusenc 32-bit float; VBR, lossy, as every Opus is', 'lossy');
+			: _step('resample', 'Resampled to 48 kHz', ($rate ? 'From ' . _kHz($rate) . ', ' : '') . ($f64 ? "by SoX\x{2019}s resampler" : 'by SoX') . ' at its very high quality', 'enhanced');
+		push @steps, _step('encode', "Opus $kbps kbps", ($f64 ? 'The plugin hands opusenc 32-bit float, all Opus takes' : 'SoX hands opusenc 32-bit float')
+			. '; VBR, lossy, as every Opus is', 'lossy');
 		push @steps, _step('gain', "+$db dB", "Written in the Opus file\x{2019}s header, giving the level back; the decoder applies it", 'enhanced') if $room;
 		push @how, "Headroom ${MINUS}$db dB${DOT}+$db dB in the header" if $room;
 		my $bits = $ph ? _bitsOf($ph->{pcm}) : 24;

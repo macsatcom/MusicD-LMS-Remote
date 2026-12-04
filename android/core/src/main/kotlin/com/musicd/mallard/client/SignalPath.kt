@@ -35,19 +35,25 @@ data class Signal(val lines: List<String>, val steps: List<SignalStep>) {
  * What the phone itself did with the track it plays, measured where it happens (item 180): the decoder Android chose
  * ([decoder]), what came out of it ([pcm] "float" or its bits, [rate], [channels]), the Opus header gain that decoder was
  * given ([headerGainDb]), the ReplayGain applied ([gainDb]), and where the sound went — Android's audio, or the USB DAC at
- * [outRate]/[outBits]. Sent to the plugin, which says whether it is what was made.
+ * [outRate]/[outBits]; and for an Opus file, its own MALLARD comment ([made]: "f64" when the plugin made it in 64-bit float,
+ * "" for none, item 184), so the path says how THIS copy was made. Sent to the plugin, which says whether it is what was made.
  */
 data class PhoneSeen(val decoder: String?, val pcm: String?, val rate: Int?, val channels: Int?, val headerGainDb: Double?,
-                     val gainDb: Double?, val usb: Boolean, val outRate: Int?, val outBits: Int?) {
+                     val gainDb: Double?, val usb: Boolean, val outRate: Int?, val outBits: Int?, val made: String? = null) {
     fun json(): JSONObject = JSONObject().apply {
         decoder?.let { put("decoder", it) }; pcm?.let { put("pcm", it) }; rate?.let { put("rate", it) }; channels?.let { put("ch", it) }
         headerGainDb?.let { put("header_gain_db", it) }; gainDb?.let { put("gain_db", it) }
         put("out", if (usb) "usb" else "android"); outRate?.let { put("out_rate", it) }; outBits?.let { put("out_bits", it) }
+        made?.let { put("made", it) }
     }
 
     companion object {
         /** A decoder's PCM as the plugin names it: "float", or its bits. */
         fun pcmOf(floatOut: Boolean, bits: Int?): String? = if (floatOut) "float" else bits?.takeIf { it > 0 }?.toString()
+
+        /** An Opus file's MALLARD comment from its comments ("KEY=value"): "f64", or "" when it carries none. */
+        fun markOf(comments: List<String>): String =
+            comments.firstNotNullOfOrNull { Regex("^MALLARD=(\\w{1,16})$", RegexOption.IGNORE_CASE).find(it)?.groupValues?.get(1) } ?: ""
 
         /** A ReplayGain multiplier as dB (null at 1: none). */
         fun db(multiplier: Double): Double? = if (multiplier <= 0 || Math.abs(multiplier - 1.0) < 1e-9) null else 20 * Math.log10(multiplier)
