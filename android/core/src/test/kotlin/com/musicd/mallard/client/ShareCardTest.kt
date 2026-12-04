@@ -94,27 +94,27 @@ class ShareCardTest {
     }
 
     @Test fun `what the card says, from the extras answer, the review where there is one and the switch has it`() {
-        val j = JSONObject("""{"year":2006,"album":{"score":8,"isBestNewMusic":true,"description":"Good. Very good.","description_source":"Wikipedia"}}""")
+        val j = JSONObject("""{"year":2006,"album":{"score":8,"isBestNewMusic":true,"description":"Good. Very good.","descriptionSource":"Music & Artist Information (LMS)","descriptionOrigin":"Wikipedia"}}""")
         val f = CardFields.parse(j)
         assertEquals("2006", f.releaseRaw)
         assertEquals("Good. Very good.", f.reviewText)
-        assertEquals("Wikipedia", f.reviewSource)
-        assertEquals("no score on the card (item 201)", "2006|Good. Very good.|Wikipedia||", f.signature)
+        assertEquals("the words' own source alone, not the plugin (item 200)", "(Source: Wikipedia)", f.reviewSource)
+        assertEquals("no score on the card (item 201)", "2006|Good. Very good.|(Source: Wikipedia)||", f.signature)
         val off = CardFields.parse(JSONObject(j.toString()).put("card", JSONObject().put("review", false)))
         assertEquals("switched off in Settings: no review and no one's words", listOf("", ""), listOf(off.reviewText, off.reviewSource))
         assertEquals("the rest of the card stays", "2006", off.releaseRaw)
         val on = CardFields.parse(JSONObject(j.toString()).put("card", JSONObject().put("review", true)))
         assertEquals("Good. Very good.", on.reviewText)
-        val none = CardFields.parse(JSONObject("""{"year":2006,"album":{"description_source":"Wikipedia"}}"""))
+        val none = CardFields.parse(JSONObject("""{"year":2006,"album":{"descriptionOrigin":"Wikipedia"}}"""))
         assertEquals("no review: no one's words", listOf("", ""), listOf(none.reviewText, none.reviewSource))
         assertEquals(CardFields.NONE, CardFields.parse(null))
         assertEquals("SC_ and when it was made (item 185)", "SC_09-05-07_2026-12-04.png", ShareCard.fileName(java.time.LocalDateTime.of(2026, 12, 4, 9, 5, 7)))
     }
 
-    @Test fun `this server's descriptionSource is whose words they are`() {
-        val f = CardFields.parse(JSONObject("""{"year":1997,"album":{"description":"Fine.","descriptionSource":"AllMusic","score":null}}"""))
-        assertEquals("AllMusic", f.reviewSource)
-        assertEquals("1997|Fine.|AllMusic||", f.signature)
+    @Test fun `the card names only the words' own source, never the plugin that fetched them (item 200)`() {
+        val f = CardFields.parse(JSONObject("""{"year":1997,"album":{"description":"Fine.","descriptionSource":"Music & Artist Information (LMS)","score":null}}"""))
+        assertEquals("none said: no line", "", f.reviewSource)
+        assertEquals("1997|Fine.|||", f.signature)
     }
 
     @Test fun `the genre line, up to four, centred under everything inside the margins, the card grown at its foot (item 199)`() {

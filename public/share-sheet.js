@@ -61,7 +61,7 @@
     // The review only while Settings → Artwork & metadata has it on the card (j.card, lib/sharecardprefs.js).
     if (a && a.description && !(j.card && j.card.review === false)) {
       f.review = L.trimReview(a.description);
-      f.reviewSource = String(a.descriptionSource || a.description_source || "");
+      f.reviewSource = a.descriptionOrigin ? "(Source: " + a.descriptionOrigin + ")" : "";   // where its words are from, not the plugin (item 200)
     }
     // The genres only while Appearance puts them on the card (j.card.genres, off unless switched on; item 199).
     if (j && j.card && j.card.genres === true && Array.isArray(j.genres)) f.genres = j.genres.map(String).filter(Boolean).slice(0, 4);

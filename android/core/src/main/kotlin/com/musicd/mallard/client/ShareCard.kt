@@ -26,8 +26,8 @@ data class CardFields(val releaseRaw: String, val reviewText: String, val review
             val release = text(j, "year") ?: a?.let { text(it, "year") }.orEmpty()
             val reviewOn = j.optJSONObject("card")?.optBoolean("review", true) ?: true
             val review = a?.takeIf { reviewOn }?.let { text(it, "description") }?.let(ShareCard::trimReview).orEmpty()
-            // This server names it descriptionSource; Mandarin's, description_source.
-            val source = if (review.isNotEmpty()) a?.let { text(it, "descriptionSource") ?: text(it, "description_source") }.orEmpty() else ""
+            // Under the review, only where its words are from, "(Source: Wikipedia)" (owner, item 200: not the plugin)
+            val source = if (review.isNotEmpty()) Credits.line(a?.let { text(it, "descriptionOrigin") }).orEmpty() else ""
             // The genres only while Appearance puts them on the card (`card.genres`, off unless switched on; item 199), four at most.
             val genresOn = j.optJSONObject("card")?.optBoolean("genres", false) ?: false
             val list = j.optJSONArray("genres")

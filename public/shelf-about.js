@@ -41,7 +41,7 @@
       const from = al && al.description && al.description_source && al.description_source !== al.source;
       const got = {
         review: al && (al.description || (al.url && al.source)) ? { text: al.description || "", source: al.source || null, url: al.url || null,
-          from: from ? al.description_source : null, fromUrl: from ? al.description_url || null : null } : null,
+          from: from ? al.description_source : null, fromUrl: from ? al.description_url || null : null, origin: (al.description && al.descriptionOrigin) || null } : null,
         more: more && Array.isArray(more.by) ? more.by.slice(0, 24) : [],
         artist: (more && more.artist) || a.a,
       };
@@ -62,7 +62,7 @@
         // Pitchfork's own words never leave the server (UK law): its link says so, as the remote's does.
         const link = r.url && r.source ? `<a class="ov-src" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source === "Pitchfork" ? "Read the full review on Pitchfork" : "View on " + r.source)}</a>` : "";
         out += `<section class="ov-review"><h3 class="ov-label">About this album</h3>${r.text ? `<p class="ov-text">${esc(r.text)}</p>` : ""}`
-          + `${r.from ? `<p class="ov-from">From ${r.fromUrl ? `<a href="${esc(r.fromUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.from)}</a>` : esc(r.from)}</p>` : ""}${link}</section>`;
+          + `${r.origin ? `<p class="ov-from">(Source: ${esc(r.origin)})</p>` : ""}${r.from ? `<p class="ov-from">From ${r.fromUrl ? `<a href="${esc(r.fromUrl)}" target="_blank" rel="noopener noreferrer">${esc(r.from)}</a>` : esc(r.from)}</p>` : ""}${link}</section>`;
       }
       if (got.more.length) {
         out += `<section class="ov-more"><h3 class="ov-label">More by ${esc(got.artist)}</h3><div class="ov-grid">`

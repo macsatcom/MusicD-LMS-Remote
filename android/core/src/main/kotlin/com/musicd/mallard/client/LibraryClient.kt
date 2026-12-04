@@ -85,7 +85,8 @@ class LibraryClient(private val get: (String) -> JSONObject) {
         val b = j.optJSONObject("bio") ?: return null
         val text = b.optString("text", "")
         if (text.isEmpty()) return null
-        return ArtistBio(text, b.optString("attribution", "").ifEmpty { null }, j.optString("photo", "").takeIf { it.isNotEmpty() && !j.isNull("photo") })
+        return ArtistBio(text, b.optString("attribution", "").ifEmpty { null }, j.optString("photo", "").takeIf { it.isNotEmpty() && !j.isNull("photo") },
+            if (b.isNull("origin")) null else b.optString("origin", "").ifEmpty { null })   // where the words are from (item 200)
     }
 
     /** Who an act is, as far as LMS's artist-information plugin knows: their photo, their members or bands. */

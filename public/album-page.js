@@ -274,7 +274,7 @@
     const h = document.createElement("h3"); h.className = "section-label"; h.textContent = "About " + c.lead;
     const p = document.createElement("div"); p.className = "bio-text"; p.textContent = text;
     box.append(h, p);
-    if (j.bio.attribution) { const s = document.createElement("div"); s.className = "album-bio-attrib"; s.textContent = "Bio: " + j.bio.attribution; box.appendChild(s); }
+    if (j.bio.attribution) { const s = document.createElement("div"); s.className = "album-bio-attrib"; s.textContent = (j.bio.origin ? "(Source: " + j.bio.origin + ")\n" : "") + "Bio: " + j.bio.attribution; box.appendChild(s); }
     box.classList.remove("hidden");
   }
 

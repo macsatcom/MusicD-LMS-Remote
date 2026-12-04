@@ -12,6 +12,7 @@ use utf8;
 use Time::HiRes ();
 use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::ArtistInfo;
+use Plugins::MallardHelper::MaiSource;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::MusicBrainz;
 use Plugins::MallardHelper::Search;
@@ -111,16 +112,16 @@ sub artistInfo {
 	}, $cb);
 }
 
-# { name, text, attribution } of [name], or undef, to [cb].
+# { name, text, attribution, origin, originUrl } of [name], or undef, to [cb].
 sub artistBio {
 	my ($name, $cb) = @_;
 	_kept('bios', _key($name), sub {
 		my $done = shift;
 		available(sub {
 			return $done->(undef) unless shift;
-			Plugins::MallardHelper::Ask::ask(undef, ['musicartistinfo', 'biography', "artist:$name"], sub {
-				my $text = Plugins::MallardHelper::ArtistInfo::maiText(shift, 'biography');
-				$done->(defined $text ? { name => $name, text => $text, attribution => ATTRIBUTION } : undef);
+			Plugins::MallardHelper::Ask::ask(undef, ['musicartistinfo', 'biography', "artist:$name", 'html:1'], sub {   # html:1: its source (item 200)
+				my $got = Plugins::MallardHelper::MaiSource::maiRead(shift, 'biography');
+				$done->($got ? { name => $name, text => $got->{text}, attribution => ATTRIBUTION, origin => $got->{origin}, originUrl => $got->{originUrl} } : undef);
 			});
 		});
 	}, $cb);
@@ -146,7 +147,7 @@ sub _route {
 		return if --$left;
 		my ($info, $bio) = @got{qw(info bio)};
 		$done->(200, { artist => $artist, photo => ($info ? $info->{photo} : undef), photos => ($info ? $info->{photos} : []),
-			bio => ($bio ? { text => $bio->{text}, attribution => $bio->{attribution} } : undef),
+			bio => ($bio ? { text => $bio->{text}, attribution => $bio->{attribution}, origin => $bio->{origin}, originUrl => $bio->{originUrl} } : undef),
 			members => ($info ? $info->{members} : []), memberOf => ($info ? $info->{memberOf} : []) });
 	};
 	_deadline(25, sub { artistInfo($artist, shift) }, sub { $got{info} = shift; $both->() });

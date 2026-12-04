@@ -3521,7 +3521,7 @@ window.__qualityBadge = function (a) {
         text.insertAdjacentElement("afterend", attrib);
       }
       const showAttrib = !!(extras.album.description && extras.album.descriptionSource);
-      attrib.textContent = showAttrib ? "Review: " + extras.album.descriptionSource : "";
+      attrib.textContent = showAttrib ? (extras.album.descriptionOrigin ? "(Source: " + extras.album.descriptionOrigin + ")\n" : "") + "Review: " + extras.album.descriptionSource : "";   // its source, then the plugin (item 200)
       attrib.style.display = showAttrib ? "" : "none";
 
       if (extras.album.url && extras.album.source) {
@@ -7358,7 +7358,7 @@ window.__qualityBadge = function (a) {
       bio.textContent = info.bio.text;
       const attrib = document.createElement("div");
       attrib.className = "artist-head-attrib";
-      attrib.textContent = "Bio: " + (info.bio.attribution || "");
+      attrib.textContent = (info.bio.origin ? "(Source: " + info.bio.origin + ")\n" : "") + "Bio: " + (info.bio.attribution || "");   // item 200
       const toggle = document.createElement("button");
       toggle.type = "button";
       toggle.className = "artist-head-toggle";

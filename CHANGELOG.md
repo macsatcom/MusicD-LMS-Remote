@@ -8,6 +8,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Changed - Album reviews and artist biographies name where their words are from, as Lyrion's Material skin does
+  (Mallard plugin 1.6.57): "(Source: Wikipedia)", or Last.fm, over the "Music & Artist Information (LMS)" line on every
+  screen of both apps; the share card shows only the source.
 - Changed - The share card wears the Qobuz or TIDAL mark at its cover's top right, as album tiles do, for what plays or
   the album shown (Mallard plugin 1.6.56), in both apps; it no longer shows the Pitchfork score.
 - Added - Genres on the share card, in both apps (Mallard plugin 1.6.55): Settings → Appearance → Genres on the share

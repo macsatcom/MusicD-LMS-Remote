@@ -1563,6 +1563,23 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+200. **Reviews and biographies name their real source** (owner, 4 Dec, from Lyrion's developer: "the current attribution
+     lines on album reviews and artist reviews saying they are from MAI isn't right it should be the actual source of the
+     material … Under Wiki licence this needs to read as per the 1st image [Material: "(Source: Wikipedia)"]. For all but
+     the share card, show both. For the share card show what's in the 1st image only"). The Music & Artist Information
+     plugin says where its words are from only in its web answer, so both the server (lib/albuminfo.js) and the plugin
+     (ApiExtras.pm, ApiArtistInfo.pm) now ask it with `html:1`, as Material does, and read that answer with one rule
+     (lib/maisource.js = MaiSource.pm): its last "(Source: X)" line (translated words, either colon) is taken out and X is
+     the source, with its page from the plugin's "More online sources" list; a Last.fm biography is Last.fm's by its own
+     "Read more on Last.fm" link, which stays in the text; the list and the style sheet link are dropped; a paragraph's
+     end stays a paragraph. A file beside the music or a generated biography says no source and shows none. The answers
+     carry it (`descriptionOrigin`/`descriptionOriginUrl`, a bio's `origin`/`originUrl`, the wall's review and bios);
+     words kept before this are asked again. Every screen shows "(Source: Wikipedia)" over the plugin's own line (web
+     album About, artist page, album page's artist bio, the Shelf, the wall display; Mallard's About, wide album page and
+     artist page: core `Credits.line`, `Review.attribution`, `ArtistBio.credit`); the share card shows "(Source:
+     Wikipedia)" alone, or nothing. lib/maisource.test.js (cases shaped as the plugin's own code writes them, the Perl
+     held to them, both apps' words), ShareCardTest / AlbumExtrasTest, lib/sharecardprefs.test.js. *On dev (testing).*
+
 201. **The share card wears the service's mark; no Pitchfork score** (owner, 4 Dec: "the share card needs to show the
      source logo of the music being played. So like album tiles in album grids show the Qobuz Q and Tidal logos on the
      album art, top right corner. I do not want the Pitchfork review score to show anymore"). Both layout copies

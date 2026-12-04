@@ -2336,7 +2336,7 @@ app.get("/api/artist-info", async (req, res) => {
       artist,
       photo:    info ? info.photo  : null,
       photos:   info ? info.photos : [],
-      bio:      bio ? { text: bio.text, attribution: bio.attribution } : null,
+      bio:      bio ? { text: bio.text, attribution: bio.attribution, origin: bio.origin || null, originUrl: bio.originUrl || null } : null,
       members:  info ? info.members  : [],
       memberOf: info ? info.memberOf : []
     });
@@ -2409,9 +2409,9 @@ app.get("/api/album/extras", async (req, res) => {
     if (label != null || year != null || pitchfork || review) {
       album = {
         description:        review ? review.text        : null,
-        descriptionSource:  review ? review.attribution : null,
-        year,
-        label,
+        descriptionSource:  review ? review.attribution : null,   // the plugin; then the words' own source (item 200)
+        descriptionOrigin: review ? review.origin || null : null, descriptionOriginUrl: review ? review.originUrl || null : null,
+        year, label,
         url:            pitchfork ? pitchfork.url            : null,
         source:         pitchfork ? "Pitchfork"              : null,
         score:          pitchfork ? pitchfork.score          : null,
@@ -2419,9 +2419,7 @@ app.get("/api/album/extras", async (req, res) => {
       };
     }
     res.json({ year, release_date: (rec && rec.released) || null, album, artist: null, genres: require("./lib/albumgenres").genresOf(rec).slice(0, 4), source: (rec && rec.source) || null, card: shareCardPrefs.card() });   // the card's genre line (item 199), its cover's mark (201)
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // Home section: random albums NOT played in the last N months (default 6).
@@ -2877,7 +2875,7 @@ app.get("/api/display/content", async (req, res) => {
     ]);
     const artistPhotos = artistPhotoInfo && artistPhotoInfo.photos ? artistPhotoInfo.photos.slice(0, 4) : [];
     const bios = bioResults.filter(Boolean)
-      .map(b => ({ name: b.name, text: b.text, attribution: b.attribution }));
+      .map(b => ({ name: b.name, text: b.text, attribution: b.attribution, origin: b.origin || null }));
     // More by this artist — from the in-memory album index (no API keys).
     // Matches on the per-record artistNames identity keys, so any credited
     // position ("Panda Bear & Sonic Boom", "X feat. Y") counts and stylized
@@ -2911,7 +2909,7 @@ app.get("/api/display/content", async (req, res) => {
     }
     const data = {
       artistPhotos,
-      review: review ? { text: review.text, attribution: review.attribution } : null,
+      review: review ? { text: review.text, attribution: review.attribution, origin: review.origin || null } : null,
       bio:    bios.length ? bios[0] : null,   // legacy single-bio field
       bios,
       video,

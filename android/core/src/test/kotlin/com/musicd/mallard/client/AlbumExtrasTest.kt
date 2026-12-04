@@ -78,6 +78,12 @@ class AlbumExtrasTest {
         assertEquals("a link alone is a section", "View on Qobuz", AlbumExtras.parse(JSONObject("""{"album": {"source": "Qobuz", "url": "https://q/x"}}""")).review!!.linkText)
         assertNull("nothing to show", AlbumExtras.parse(JSONObject("""{"album": {"label": "RCA", "description": null, "url": null}}""")).review)
         assertNull(AlbumExtras.parse(JSONObject("{}")).review)
+        val mai = AlbumExtras.parse(JSONObject("""{"album": {"description": "Words.", "descriptionSource": "Music & Artist Information (LMS)", "descriptionOrigin": "Wikipedia"}}""")).review!!
+        assertEquals("the words' own source, then the plugin (item 200)", "(Source: Wikipedia)\nFrom Music & Artist Information (LMS)", mai.attribution)
+        val bio = ArtistBio("Words.", "Music & Artist Information (LMS)", null, "Last.fm")
+        assertEquals("(Source: Last.fm)\nBio: Music & Artist Information (LMS)", bio.credit)
+        assertEquals("none said: the plugin alone", "Bio: Music & Artist Information (LMS)", bio.copy(origin = null).credit)
+        assertEquals(listOf("(Source: Wikipedia)", null), listOf(Credits.line(" Wikipedia "), Credits.line("")))
     }
 
     @Test fun `the album's length, and its marks`() {
