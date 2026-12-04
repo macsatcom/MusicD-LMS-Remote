@@ -1563,6 +1563,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+188. **Albums added in Qobuz's or TIDAL's own app reach the Library in minutes** (owner, 4 Dec: "Mallard should be going via
+    the Qobuz Plugin app section in LMS and my favourites as this pulls in fresh from qobuz"). Lyrion imports streaming
+    favourites into its library only when its Online Music Library's hourly poll asks each plugin "anything changed?"
+    (onlineLibraryNeedsUpdate), so an album added in the Qobuz app could take an hour to reach Mallard's Library. The
+    Mallard Plugin now asks the same question itself every 10 minutes, and when a Qobuz or TIDAL page is opened in Mallard
+    (at most every 2 minutes), and runs Lyrion's import when one says yes — at most every 20 minutes, so an import that
+    fails can't loop. A plugin with no account (-1) is "no": Lyrion's poll switches the service off for good on that, the
+    plugin never does. Off in "Check for new favourites" checks nothing; the note there says so in both apps.
+    OnlineRescan.pm (lms-plugin/test/onlinerescan.t); checked on a real Lyrion 9.2 with a TIDAL stand-in. — *On dev
+    (testing).*
 187. **Mallard: an album added in Qobuz's own app missing from its favourites page** (owner, 4 Dec: "I add an album in
     mallard and it shows instantly in the Qobuz native app. But the other way around it isn't showing mallard instantly. It
     took a force close and reopen"). The plugin's own My Favourites page is fresh from Qobuz each time it is read (TIDAL's

@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Albums you add to your favourites in the Qobuz or TIDAL app reach Mallard's Library within about 10 minutes, where Lyrion's own check could take an hour. Mallard asks Qobuz and TIDAL whether your favourites changed every 10 minutes, and when you open their pages in Mallard, and has Lyrion import them only when they have. Off in Settings → LMS server → "Check for new favourites" turns this off too.
 - Fixed - Mallard app: an album added to your Qobuz or TIDAL favourites in their own app now shows on Mallard's Qobuz and TIDAL pages when you come back to Mallard, without closing it. The page is read again when Mallard comes back to the front, and every row it shows is read again, not only the first 100.
 - Fixed - Date added follows Lyrion's own date for when each track first came into the library, as Lyrion's New Music does. After "Clear library and rescan everything" every album used to read as added that day, so Date added sorted A–Z and "Added in the last…" matched everything; the real order comes back once Mallard rebuilds its library (on the update's restart).
 - Fixed - Copying a share card failed for an album with a long name. The card is now named by when it was made, for example SC_14-05-09_2026-12-04.png, in both apps.

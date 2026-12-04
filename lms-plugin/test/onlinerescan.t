@@ -73,5 +73,57 @@ $prefs{settings} = 0; $prefs{'plugin.mallardhelper:onlineRescanAt'} = time() - 9
 $R->can('_look')->();
 ok('off: never on the schedule', !@asked && @timers == 1);
 
+# a change made in Qobuz's or TIDAL's own app (item 188): each plugin's own "anything changed?", as Lyrion's hourly poll
+# asks it, every 10 minutes and when a Qobuz or TIDAL page is opened; the import only when one says yes
+my (%said, @checked, %data);
+{ no warnings 'once';
+	for my $m (qw(Plugins::Qobuz::Plugin Plugins::TIDAL::Plugin)) {
+		no strict 'refs';
+		*{"${m}::onlineLibraryNeedsUpdate"} = sub { my ($class, $cb) = @_; push @checked, $class; my $v = $said{$class};
+			die "no account\n" if defined $v && $v eq 'die'; $cb->($v) if defined $v && $v ne 'never' };
+	}
+	*Slim::Utils::PluginManager::enabledPlugins = sub { qw(Plugins::Qobuz::Plugin Plugins::TIDAL::Plugin Plugins::Other::Plugin Slim::Plugin::Base) };
+	*Slim::Utils::PluginManager::dataForPlugin = sub { $data{ $_[1] } };
+}
+%data = ('Plugins::Qobuz::Plugin' => { name => 'PLUGIN_QOBUZ', onlineLibrary => 'true' }, 'Plugins::TIDAL::Plugin' => { name => 'PLUGIN_TIDAL', onlineLibrary => 'true' });
+my $peek = sub { my ($q, $t) = @_; %said = ('Plugins::Qobuz::Plugin' => $q, 'Plugins::TIDAL::Plugin' => $t); @checked = (); @asked = (); @timers = ();
+	no warnings 'once'; $Plugins::MallardHelper::OnlineRescan::foundAt = 0 };
+$prefs{settings} = 3; $prefs{'plugin.onlinelibrary:enable_PLUGIN_QOBUZ'} = 1; $prefs{'plugin.onlinelibrary:enable_PLUGIN_TIDAL'} = 1;
+my $got;
+$peek->(0, 1); $R->can('check')->(sub { $got = shift });
+ok('Qobuz says nothing changed, TIDAL that it did: both asked, in turn, the answer yes', "@checked" eq 'Plugins::Qobuz::Plugin Plugins::TIDAL::Plugin' && $got == 1);
+ok('…its time-out let go once answered', !grep { ref $_->{code} eq 'CODE' } @timers);
+$peek->(1, 1); $R->can('check')->(sub { $got = shift });
+ok('a yes from the first: the next not asked', "@checked" eq 'Plugins::Qobuz::Plugin' && $got == 1);
+$peek->(-1, 0); $R->can('check')->(sub { $got = shift });
+ok('-1 (no account) is "no", and the service is NEVER switched off (Lyrion\'s poll does that, for good)',
+	$got == 0 && $prefs{'plugin.onlinelibrary:enable_PLUGIN_QOBUZ'} == 1);
+$peek->('die', 1); $R->can('check')->(sub { $got = shift });
+ok('a plugin that dies: the next asked', "@checked" eq 'Plugins::Qobuz::Plugin Plugins::TIDAL::Plugin' && $got == 1);
+$peek->('never', 0); $got = undef; $R->can('check')->(sub { $got = shift });
+ok('a plugin that never answers: nothing yet, a time-out 20 s away', !defined $got && @timers == 1 && $timers[0]{at} - Time::HiRes::time() > 18);
+fire();
+ok('…the time-out: "no", and the next check can run', defined $got && $got == 0 && do { $peek->(1, 0); my $g; $R->can('check')->(sub { $g = shift }); $g });
+$prefs{'plugin.onlinelibrary:enable_PLUGIN_TIDAL'} = 0;
+$peek->(0, 1); $R->can('check')->(sub { $got = shift });
+ok('a service switched off in Lyrion\'s Online Music Library is not asked', "@checked" eq 'Plugins::Qobuz::Plugin' && $got == 0);
+$prefs{'plugin.onlinelibrary:enable_PLUGIN_TIDAL'} = 1;
+
+$peek->(1, 0); $prefs{'plugin.mallardhelper:onlineRescanAt'} = time() - 60;
+$R->can('_look')->();
+ok('the 10-minute look: a change in Qobuz\'s own app imported at once', "@checked" eq 'Plugins::Qobuz::Plugin' && "@asked" eq 'rescan onlinelibrary');
+@checked = (); @asked = (); $R->can('_look')->();
+ok('…another change within 20 minutes: not imported again (an import that fails can\'t loop)', !@checked && !@asked);
+$peek->(1, 0); $prefs{settings} = 0; $R->can('_look')->();
+ok('Off: nothing checked', !@checked && !@asked);
+$prefs{settings} = 3;
+{ no warnings 'once'; $Plugins::MallardHelper::OnlineRescan::checkedAt = 0; }
+$R->can('looked')->();
+ok('a Qobuz or TIDAL page opened: checked, imported', "@checked" eq 'Plugins::Qobuz::Plugin' && "@asked" eq 'rescan onlinelibrary');
+$peek->(1, 0); $R->can('looked')->();
+ok('…opened again within 2 minutes: not asked again', !@checked && !@asked);
+$peek->(0, 0); { no warnings 'once'; $Plugins::MallardHelper::OnlineRescan::checkedAt = 0; } $R->can('looked')->();
+ok('nothing changed: nothing imported', "@checked" eq 'Plugins::Qobuz::Plugin Plugins::TIDAL::Plugin' && !@asked);
+
 print "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

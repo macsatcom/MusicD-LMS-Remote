@@ -1,7 +1,8 @@
 /*
  * online-rescan.js — Settings → LMS server's "Check for new favourites" (owner, bug-list item 147): how many times a day
  * the Mallard Plugin has Lyrion import the albums favourited in Qobuz or TIDAL (Off, once, 3 or 6 times; 3 unless
- * chosen), besides a minute after each add or remove made in Mallard. The plugin's /api/settings/online-rescan;
+ * chosen), besides a minute after each add or remove made in Mallard, and a change in the Qobuz or TIDAL app looked for every
+ * 10 minutes (item 188). The plugin's /api/settings/online-rescan;
  * Mallard's Settings → LMS server reads the same one. A file of its own because app.js only shrinks (tools/quality).
  *
  * Copyright (c) 2026 Lewis Menzies (Music Duck / MusicD)
@@ -12,7 +13,7 @@
   const note = document.getElementById("online-rescan-note");
   if (!pick) return;
   const row = pick.closest(".settings-row");
-  const AFTER = "Lyrion also checks a minute after you add or remove an album in Mallard.";
+  const AFTER = "Mallard also looks for albums added in the Qobuz and TIDAL apps every 10 minutes, and has Lyrion check a minute after you add or remove an album in Mallard.";
 
   /** The setting as the plugin has it; hidden where nothing answers (a Lyrion without the Mallard Plugin). */
   async function load() {

@@ -21,6 +21,7 @@ use Plugins::MallardHelper::Browse;
 use Plugins::MallardHelper::Index;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::MppHooks;
+use Plugins::MallardHelper::OnlineRescan;
 
 use constant TOKEN_TTL => 30 * 60;
 use constant TOKEN_CAP => 20000;
@@ -127,6 +128,7 @@ sub run {
 			return $cb->(undef, 403, "That action isn't available");
 		}
 		my $tag = $act->{cmd}[0];
+		Plugins::MallardHelper::OnlineRescan::looked() if $tag =~ /^(?:qobuz|tidal)(?:_|\z)/;   # added in their own app? (item 188)
 		# a plugin's own reshaping (the MPP's, per plugin: Listen Later's lists as folders): what to send, its answer redrawn
 		my $hook = Plugins::MallardHelper::MppHooks::reshape($tag, $act, $start, $count);
 		my $words = $hook ? Plugins::MallardHelper::Apps::commandWords($hook->{send}, $hook->{start}, $hook->{count}) : Plugins::MallardHelper::Apps::commandWords($act, $start, $count);

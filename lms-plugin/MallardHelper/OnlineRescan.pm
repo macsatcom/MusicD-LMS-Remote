@@ -8,6 +8,10 @@ package Plugins::MallardHelper::OnlineRescan;
 #   changed()        a favourite was added or removed through Mallard: the rescan a minute later (several changes, one)
 #   the schedule     settings.onlineRescans times a day (0 off, 1, 3, 6; 3 when unset), the last run kept in the
 #                    plugin's prefs (onlineRescanAt), looked at every 10 minutes
+#   a change made in Qobuz's or TIDAL's own app (item 188): every 10 minutes, and when a Qobuz or TIDAL page is opened in
+#                    Mallard (looked(), at most every 2 minutes), each plugin's own onlineLibraryNeedsUpdate is asked —
+#                    the one cheap question Lyrion's own poll asks only hourly — and the import runs when one says yes
+#                    (at most every 20 minutes, so an import that fails can't loop). Off (0) checks nothing.
 # Never while Lyrion scans (asked again 5 minutes later), and only while Lyrion's Online Music Library is on with Qobuz
 # or TIDAL switched on in it. Everything stays in Lyrion: without Mallard its library is as complete.
 #   perDay($settings)               the schedule's runs a day
@@ -20,9 +24,14 @@ use constant AFTER => 60;          # a change, then the rescan this many seconds
 use constant LOOK => 600;          # the schedule looked at this often
 use constant BUSY => 300;          # Lyrion scanning: asked again this much later
 use constant DEFAULT => 3;
+use constant GAP => 1200;          # a change seen in Qobuz or TIDAL: imported at most this often
+use constant PEEK => 120;          # a Qobuz or TIDAL page opened: asked at most this often
+use constant WAIT => 20;           # a plugin that doesn't answer: given up after this long
 our @CHOICES = (0, 1, 3, 6);
 
 my $log;
+my $checking = 0;
+our ($checkedAt, $foundAt) = (0, 0);   # when last asked, when a change was last imported (the test resets them)
 
 sub perDay {
 	my $s = shift;
@@ -66,6 +75,61 @@ sub run {
 }
 sub _retry { my (undef, $why) = @_; run($why) }
 
+# The plugins Lyrion imports from, switched on in its Online Music Library: found as Lyrion's poll finds them (an enabled
+# plugin with onlineLibraryNeedsUpdate, its install.xml's onlineLibrary, the pref enable_<name> exactly 1).
+sub _importers {
+	my $ol = eval { Slim::Utils::Prefs::preferences('plugin.onlinelibrary') } or return ();
+	my @mods;
+	for my $m (eval { Slim::Utils::PluginManager->enabledPlugins() }) {
+		next unless defined $m && $m =~ /^Plugins::/ && $m->can('onlineLibraryNeedsUpdate');
+		my $data = eval { Slim::Utils::PluginManager->dataForPlugin($m) };
+		next unless ref $data eq 'HASH' && $data->{onlineLibrary} && $data->{name};
+		push @mods, $m if (($ol->get('enable_' . $data->{name}) // 0) . '') eq '1';
+	}
+	return @mods;
+}
+
+# [cb]->(1) when a plugin says its favourites changed since Lyrion last imported them, else (0): each plugin's own check,
+# one after another, each answered once, all given up after WAIT seconds. A plugin with no account answers -1: "no" here —
+# Lyrion's poll switches the service off for good on it; Mallard never touches that pref.
+my $late;
+sub check {
+	my $cb = shift || sub {};
+	return $cb->(0) if $checking || !usable();
+	my @left = _importers() or return $cb->(0);
+	($checking, $checkedAt) = (1, time());
+	my ($said, $over, $next) = (0, 0);
+	my $finish = sub {
+		return if $over++;
+		$checking = 0; undef $next;
+		Slim::Utils::Timers::killTimers(undef, $late) if $late;
+		$cb->($said);
+	};
+	$late = sub { $log->info('online library: a plugin didn\'t say whether its favourites changed') if $log; $finish->() };
+	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + WAIT, $late);
+	$next = sub {
+		my $m = shift @left or return $finish->();
+		my $once = 0;
+		my $answer = sub {
+			return if $once++ || $over;
+			my $r = shift;
+			$said = 1 if $r && "$r" ne '-1';
+			$said ? $finish->() : $next->();
+		};
+		eval { $m->onlineLibraryNeedsUpdate($answer); 1 } or do { $log->warn("online library: $m: $@") if $log; $answer->(0) };
+	};
+	$next->();
+}
+
+# A change in Qobuz's or TIDAL's own app looked for: imported when one says so (never while off, never twice in GAP).
+sub _changes {
+	return if perDay(_settings()) == 0 || time() - $foundAt < GAP;
+	check(sub { return unless shift; $foundAt = time(); run('a change in Qobuz or TIDAL') });
+}
+
+# A Qobuz or TIDAL page opened in Mallard (ApiApps): looked for now, unless asked in the last PEEK seconds.
+sub looked { _changes() if time() - $checkedAt >= PEEK }
+
 sub changed {
 	Slim::Utils::Timers::killTimers(undef, \&_afterChange);
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + AFTER, \&_afterChange);
@@ -77,6 +141,7 @@ sub _look {
 	my $last = _prefs()->get('onlineRescanAt');
 	if (!defined $last || $last !~ /^\d+$/ || $last > time()) { _prefs()->set('onlineRescanAt', time()) }   # the clock starts
 	elsif (due(time(), $last, perDay(_settings()))) { run('schedule') }
+	else { _changes() }
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + LOOK, \&_look);
 }
 
