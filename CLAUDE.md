@@ -1160,11 +1160,12 @@ tags, no automatic releases, no cluttered history.
   reconnect layer, cut work instead.
 - "Date added" has NO album-level LMS tag, and `sort:new` is capped by the
   server's `browseagelimit` pref (default 100 albums — rows AND count), so it
-  cannot drive a full-library sort. `addedAt` is derived by sweeping the TRACK
-  table (`titles` tags `e`+`D`) and taking the EARLIEST added time per album,
-  mirroring LMS's own MIN(tracks_persistent.added). The sweep runs in the
-  BACKGROUND (never blocks first paint) and is cached in `data/added-times.json`
-  under the same signature as the index cache. Unknown `addedAt` is held out of
+  cannot drive a full-library sort. The plugin reads it from Lyrion's database
+  (Library.pm `facts`, item 186): the album's earliest `tracks_persistent.added`
+  (when Lyrion first saw the track, kept across a clear-and-rescan; on the very
+  first scan the file's date), as LMS's own New Music orders — NOT
+  `tracks.added_time`, which is only when this scan made the row (and tag `D`,
+  which the old server's track sweep read). Unknown `addedAt` is held out of
   the ordering exactly like an unknown `year`.
 - Album of the Day / Label of the Week are PERSISTED (`lib/homepicks.js`,
   `data/home-picks.json`) keyed by date / ISO week. Both used to be positional

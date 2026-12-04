@@ -1563,6 +1563,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+186. **Date added reset by a full rescan** (owner, 4 Dec: "confirm what determines date added for local music files. Where
+    does it come from"). Lyrion keeps two added dates per track: `tracks.added_time`, the time the scan made the row,
+    and `tracks_persistent.added`, when Lyrion first saw the track (the file's date on the very first scan), kept across
+    a clear-and-rescan — the one its own New Music orders by. The plugin read the first, so after "Clear library and
+    rescan everything" every album was added that day and Date added fell back to A–Z. Library.pm `facts` now reads the
+    album's earliest persistent date, the scan's time only for a track Lyrion keeps none for (helper.t). Checked on a
+    real Lyrion 9.2: a clear-and-rescan keeps the order, newest first as New Music's. — *On dev (testing).*
 185. **The share card's file named SC_<time>_<date>** (owner, 4 Dec: "Share card use the albums name when creating the
     share card to copy to clipboard. A long track name make the copy to clipboard fail. Just name it SC_time&date … time and
     date of creation"). Mallard's copy wrote the card to a file named "Artist-Title.png" and cut the name at 96 characters,
