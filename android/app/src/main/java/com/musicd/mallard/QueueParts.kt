@@ -12,12 +12,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -96,7 +99,8 @@ internal fun QueueHead(summary: String, picked: Int?, upcoming: Int, onRun: (Str
  * but the playing one.
  */
 @Composable
-internal fun QueueRow(client: () -> ServerClient?, imageKey: String?, title: String, sub: String, length: String, tick: Modifier?, picked: Boolean, trackNum: Int?, grip: Modifier?, modifier: Modifier) {
+internal fun QueueRow(client: () -> ServerClient?, imageKey: String?, title: String, sub: String, length: String, tick: Modifier?, picked: Boolean, trackNum: Int?, grip: Modifier?, modifier: Modifier,
+                      now: Boolean = false, playing: Boolean = false, tickSpace: Boolean = false) {
     var cover by remember(imageKey) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(imageKey) {
         val c = client() ?: return@LaunchedEffect
@@ -105,18 +109,24 @@ internal fun QueueRow(client: () -> ServerClient?, imageKey: String?, title: Str
     }
     // The page's row (.queue-list li): 10 of padding round a 52 cover with corners of 3, 14 to the words, the title 15px at 600 over the rest at 12, the length 12 faint.
     Row(modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (tick != null) Tick(picked, tick)
+        if (tick != null) Tick(picked, tick) else if (tickSpace) Spacer(Modifier.width(28.dp))   // the playing row, selecting: its place kept
         Box(Modifier.size(52.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
             cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp)) }
         }
         // its number on its album, left of the title as on the album page (issue #345): dim, the width of two figures
-        if (trackNum != null) Text("$trackNum", Modifier.width(22.dp), fontSize = 13.sp, lineHeight = 21.sp, color = paletteColor(Palette.TEXT_FAINT), textAlign = TextAlign.End, maxLines = 1)
+        // The track playing (item 196): the disc between its number and its name, as the album page's — the number moved 16
+        // left to make room for it, its name where every row's is.
+        if (trackNum != null || now) Box(Modifier.width(22.dp), contentAlignment = Alignment.CenterEnd) {
+            if (trackNum != null) Text("$trackNum", Modifier.offset(x = if (now) (-16).dp else 0.dp).wrapContentWidth(Alignment.End, unbounded = true),
+                fontSize = 13.sp, lineHeight = 21.sp, color = paletteColor(Palette.TEXT_FAINT), textAlign = TextAlign.End, maxLines = 1, softWrap = false)
+            if (now) NowDisc(playing, Modifier.offset(x = 6.dp), "queue.track-playing")
+        }
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.W600, color = paletteColor(Palette.MODAL_TEXT), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(sub, fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(length, fontSize = 12.sp, lineHeight = 17.sp, color = paletteColor(Palette.TEXT_FAINT))
-        if (grip != null) Grip(grip)
+        if (grip != null) Grip(grip) else Spacer(Modifier.width(32.dp))   // the playing row has no pad: its length in line with the rest's
     }
 }
 

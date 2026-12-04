@@ -119,7 +119,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                 // The Share card of what plays (the album, by the track's artist, as the page's): no mini player here, so no room kept.
                 if (sharing) view?.let { ShareSheet(it.album, it.artist, it.imageKey, 0.dp, client) { sharing = false } }
                 if (queueTab) {
-                    QueueScreen(zoneId, client, changed = view?.answeredAtMs, modifier = Modifier.weight(1f).padding(horizontal = 18.dp))
+                    QueueScreen(zoneId, client, changed = view?.answeredAtMs, modifier = Modifier.weight(1f).padding(horizontal = 18.dp), playing = view?.playing == true)
                     return@Column
                 }
                 val v = view

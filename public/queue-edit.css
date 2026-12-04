@@ -31,7 +31,6 @@
 .queue-list .q-check svg { position: relative; width: 14px; height: 14px; opacity: 0; }
 .queue-list.is-selecting .q-check { display: inline-flex; }
 .queue-list.is-selecting li { cursor: pointer; }
-.queue-list.is-selecting .q-remove { display: none; }
 .queue-list li.is-picked .q-check::before { background: var(--accent); border-color: var(--accent); }
 .queue-list li.is-picked .q-check svg { opacity: 1; }
 #tab-queue .queue-list li.is-picked { background: var(--accent-soft); }
@@ -48,3 +47,6 @@
   box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
 }
 .queue-list li.is-dragging .q-grip { cursor: grabbing; color: var(--text); }
+
+/* The playing row's tick and pad: their places only (item 196), so every row's length stands in one column */
+.queue-list .q-blank { visibility: hidden; pointer-events: none; }

@@ -62,7 +62,7 @@ import kotlinx.coroutines.withContext
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: Any?, modifier: Modifier = Modifier) {
+internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: Any?, modifier: Modifier = Modifier, playing: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var view by remember(zoneId) { mutableStateOf<QueueView?>(null) }
@@ -201,7 +201,7 @@ internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: A
                                     act(null) { c -> c.playFromHere(zoneId, it.id) }
                                 }
                             }
-                        }))
+                        }), now = i == 0, playing = playing, tickSpace = p != null && i == 0)
             }
         }
     }

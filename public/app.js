@@ -3030,35 +3030,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
         if (it.length) len.textContent = fmtDuration(it.length);
         li.appendChild(art); if (it.tracknum) li.appendChild(Object.assign(document.createElement("span"), { className: "q-num", textContent: String(it.tracknum) })); li.appendChild(tx); li.appendChild(len);   // its number on its album (#345)
 
-        if (i !== 0) {
-          const rm = document.createElement("button");
-          rm.className = "q-remove";
-          rm.type = "button";
-          rm.setAttribute("aria-label", "Remove from queue");
-          rm.textContent = "✕";
-          rm.addEventListener("click", async (ev) => {
-            ev.stopPropagation();
-            try {
-              const r = await fetch("/api/queue/remove", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  zone_or_output_id: currentSourceZoneId,
-                  queue_item_id: it.queue_item_id
-                })
-              });
-              if (!r.ok) {
-                const j = await r.json().catch(() => ({}));
-                window.alert("Couldn't remove: " + (j.error || `HTTP ${r.status}`));
-                return;
-              }
-              loadQueue();
-            } catch (e) {
-              window.alert("Couldn't remove: " + e.message);
-            }
-          });
-          li.appendChild(rm);
-
+        if (i !== 0) {   // no ✕ on a row (owner, item 196: Mallard's has none; ⋯ → Select tracks removes)
           li.addEventListener("click", async () => {
             const trackName = it.title || "this track";
             if (!window.confirm(`Play from "${trackName}"?`)) return;
@@ -5574,7 +5546,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   }
 
   function renderZone(zone) {
-    currentZone = zone;
+    currentZone = zone; if (window.__zoneNow) window.__zoneNow(zone);   // the disc on the track playing (now-disc.js, item 196)
     const np = zone && zone.now_playing;
     // Ahead of the bail below: a STOPPED zone still has shuffle/repeat/radio
     // state, and skipping this left the previous zone's modes lit.

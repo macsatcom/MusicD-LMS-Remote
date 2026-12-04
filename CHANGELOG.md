@@ -8,6 +8,12 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Added - The turning disc on the track playing, everywhere (Mallard plugin 1.6.52): on every album page in the web page,
+  on every screen (the library's, a streaming service's, a plugin's, classical works), and in the Mallard app on a
+  streaming service's album page too. The Queue in both apps marks its playing track the same way, between the track's
+  number and its name. It turns while the music plays and stands still when paused.
+- Changed - The web page's Queue has no ✕ on each track any more, as in the Mallard app (⋯ → Select tracks removes), and
+  in both apps the playing track's time lines up with the rest.
 - Changed - The zone picker looks the same everywhere (Mallard plugin 1.6.51): the Mallard app's Play on menu is now the
   web page's, with All zones' Pause, Mute and Unmute as boxed buttons, then Play on with the playing room as a brass
   pill, and Group zones and Device power as boxed buttons below. The web page's Now playing picker is now left-aligned like

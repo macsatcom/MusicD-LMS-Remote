@@ -135,7 +135,7 @@
       for (const m of ms) {
         const li = /** @type {HTMLElement} */ (byIdx.get(m.track));
         li.classList.add("t-movement");
-        const t = li.querySelector(".t-title"); if (t) t.textContent = m.title;
+        const t = li.querySelector(".t-title"); if (t) { if (!li.dataset.name) li.dataset.name = t.textContent || ""; t.textContent = m.title; }   // its own name kept: the disc on the track playing (now-disc.js)
       }
     }
   }

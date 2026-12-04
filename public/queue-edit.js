@@ -219,7 +219,10 @@
     rows().forEach((li, i) => {
       const it = drawn.items[i] || {};
       li.dataset.qid = String(it.queue_item_id);
-      if (i === 0) return;   // the playing track: no tick, no pad
+      if (i === 0) {   // the playing track: no tick, no pad — their places kept, so its length lines up with the rest (item 196)
+        for (const [k, at] of [["q-check", li.firstChild], ["q-grip", null]]) { const b = document.createElement("span"); b.className = k + " q-blank"; b.setAttribute("aria-hidden", "true"); li.insertBefore(b, at); }
+        return;
+      }
       const c = document.createElement("button"); c.type = "button"; c.className = "q-check"; c.innerHTML = TICK;
       c.setAttribute("aria-label", "Select " + (it.title || "this track")); c.setAttribute("aria-pressed", "false");
       li.insertBefore(c, li.firstChild);
@@ -233,7 +236,7 @@
     paint();
   };
 
-  // Selecting, a tap or click on a row ticks it; a grab pad never plays or removes (caught before app.js's own handlers).
+  // Selecting, a tap or click on a row ticks it; a grab pad never plays (caught before app.js's own handlers).
   document.addEventListener("click", (e) => {
     const t = /** @type {HTMLElement} */ (e.target);
     if (!q || !t || !t.closest || !q.list.contains(t)) return;

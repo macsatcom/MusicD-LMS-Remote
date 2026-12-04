@@ -56,6 +56,9 @@ internal class RoomState(val id: String = "") {
  */
 private val kept = HashMap<String, RoomState>()
 
+/** The room as the screen under this one follows it (followRoom), not followed again here: an album page's playing track. */
+internal fun keptRoom(zoneId: String): RoomState = kept.getOrPut(zoneId) { RoomState(zoneId) }
+
 /** Asked again soon: a tap's change shows in a moment, not at the next turn of the poll. */
 internal object RoomPoke {
     val count = mutableStateOf(0)

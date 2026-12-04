@@ -1563,6 +1563,22 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+196. **The disc on the track playing, everywhere; the Queue's ✕ gone and its times in line** (owner, 4 Dec: "The mobile
+     app has an animated indicator that indicates which track is playing on an album … Ensure this indicator is enabled
+     for all screen types, all album view types … Add the same indicator to the queue screens on all screen types …
+     Between the track number and track name. … Webpage queue screens … have a X on the right of each track. I don't want
+     these there … All track times are to be in line. All webpages on all screen types and the mobile app"). The web had
+     no disc at all; public/now-disc.js (+ .css) draws Mallard's (14, brass, turning while the room plays; app.js's poll
+     hands each answer to `__zoneNow`, a redrawn list is seen by a MutationObserver): on the album page's row (every view:
+     library, service, plugin, works and movements, a movement found by its own name kept as `data-name`) found by names
+     as Mallard finds it (core NowTrack = `__nowRow`, lib/nowdisc.test.js = NowTrackTest), placed where Mallard's sits;
+     and on the Queue's playing row, its number moved 16 left to make room. Mallard: NowDisc.kt, now also on a plugin or
+     service album page (AppAlbumTracks, the room as the screen under it follows it: `keptRoom`) and the Queue's playing
+     row (QueueParts). The web's per-row ✕ is gone (Mallard never had it). The playing row has no tick or grab pad, so its
+     length sat further right: both apps keep their places (web `.q-blank`, Mallard spacers). On a real Lyrion 9.2 at
+     393×852, 1024×1366, 1280×800 and 1366×1024: the disc on the album page (and a work's movement), the Queue's disc
+     between number and name, every length in one column, also while selecting, no ✕. *On dev (testing).*
+
 195. **The zone picker's look in Mallard and on every screen** (owner, 4 Dec: "The first two images are of the zone selector
      and all zone pause, mute and unmute control. I want that style applied to all screen types and android app. 3rd
      image shows current android app version. Not very good"). Mallard's Play on was a Material list of brass text

@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.AlbumExtras
 import com.musicd.mallard.client.AlbumWords
 import com.musicd.mallard.client.AppMenu
+import com.musicd.mallard.client.NowTrack
 import com.musicd.mallard.client.AppRow
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.LibraryClient
@@ -103,6 +104,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
                           libraryRef: Map<String, String>? = com.musicd.mallard.client.ServiceLibraryRef.app(row), onArtist: ((String) -> Unit)? = null,
                           onPage: ((String, String?) -> Unit)? = null) {
     var tracks by remember(row.go) { mutableStateOf<AppMenu?>(null) }
+    val now = NowTrack.of(keptRoom(zone).view, row.title)   // the track playing, if it is from this album: its disc (item 196)
     var failed by remember(row.go) { mutableStateOf<String?>(null) }
     LaunchedEffect(row.go, zone) {
         val c = client() ?: return@LaunchedEffect
@@ -208,7 +210,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
                     Text("TRACKS", Modifier.padding(bottom = 8.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 11.sp, fontWeight = FontWeight.W600, letterSpacing = 0.16.em)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 }
-                appTrackLines(rows, secs, row, note, onAct, onMore)
+                appTrackLines(rows, secs, row, note, onAct, onMore, now)
             }
         }
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -226,7 +228,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
             when {
                 about != null && tab == "about" -> aboutLines(extras, told, client, ::openUrl, facts)
                 about != null && tab == "versions" -> versionLines()   // never the tracks again under a Versions tab
-                else -> appTrackLines(rows, secs, row, note, onAct, onMore)
+                else -> appTrackLines(rows, secs, row, note, onAct, onMore, now)
             }
         }
         if (about != null) HeldTabs(held, topPx, 64.dp, tab, versions?.size ?: 0) { tab = it }

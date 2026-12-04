@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,12 +26,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +44,7 @@ import com.musicd.mallard.client.AppAlbumFacts
 import com.musicd.mallard.client.AppAlbumWorks
 import com.musicd.mallard.client.AppRow
 import com.musicd.mallard.client.NowPlayingView
+import com.musicd.mallard.client.NowTrack
 import com.musicd.mallard.client.Palette
 
 /**
@@ -50,7 +55,8 @@ import com.musicd.mallard.client.Palette
  * album has several, who plays its movements and its length; the movements under it, indented. The web's app-album.js
  * draws the same (core AppAlbumWorks = app-album-rules.js works).
  */
-internal fun LazyListScope.appTrackLines(rows: List<AppRow>, secs: List<Double?>, album: AppRow, note: String?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
+internal fun LazyListScope.appTrackLines(rows: List<AppRow>, secs: List<Double?>, album: AppRow, note: String?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit, now: NowTrack? = null) {
+    val nowAt = now?.rowOf(rows.map { it.title }) ?: -1   // the disc's row (item 196): the first of that name
     note?.let { item { Text(it, Modifier.padding(vertical = 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
     val numbers = AppAlbumFacts.numbers(rows)   // a track is numbered, a heading isn't
     val lines = AppAlbumWorks.lines(rows) ?: rows.indices.map { AppAlbumWorks.Line.Row(it, false) }
@@ -68,19 +74,27 @@ internal fun LazyListScope.appTrackLines(rows: List<AppRow>, secs: List<Double?>
         is AppAlbumWorks.Line.Row -> item {
             val t = rows[l.i]
             TrackRow(t, numbers[l.i], if (l.movement) null else AppAlbumFacts.trackLine(t, album), secs.getOrNull(l.i)?.let { NowPlayingView.clock(it) },
-                l.movement, album, onAct, onMore)
+                l.movement, album, onAct, onMore, if (l.i == nowAt) now?.playing else null)
         }
     }
 }
 
 @Composable
-private fun TrackRow(t: AppRow, number: Int?, line: String?, length: String?, movement: Boolean, album: AppRow, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit) {
+private fun TrackRow(t: AppRow, number: Int?, line: String?, length: String?, movement: Boolean, album: AppRow, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit, playing: Boolean? = null) {
     var open by remember { mutableStateOf(false) }
     Column {
         Row(Modifier.fillMaxWidth().clickable(enabled = t.play != null || t.add != null) { onAct(t.play ?: t.add, "Playing ${t.title}") }
             .padding(start = if (movement) 38.dp else 4.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(number?.toString().orEmpty(), Modifier.width(22.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 20.sp)
+            // the number in a box of 22; the track playing wears the disc where the library page's does (AlbumTracks.kt TrackRow)
+            var figures by remember { mutableIntStateOf(0) }
+            Box(Modifier.width(22.dp).height(20.dp)) {
+                Text(number?.toString().orEmpty(), color = paletteColor(Palette.TEXT_FAINT), fontSize = 12.sp, lineHeight = 20.sp, onTextLayout = { figures = it.size.width })
+                if (playing != null) {
+                    val w = with(LocalDensity.current) { figures.toDp() }
+                    NowDisc(playing, Modifier.align(Alignment.CenterEnd).offset(x = 13.dp - (22.dp - w.coerceAtMost(22.dp)) / 2), "album.track-playing")
+                }
+            }
             Column(Modifier.weight(1f)) {
                 Text(t.title, color = paletteColor(Palette.MODAL_TEXT), fontSize = 14.sp, lineHeight = 19.sp, maxLines = if (movement) 2 else 1, overflow = TextOverflow.Ellipsis)
                 line?.let { Text(it, Modifier.padding(top = 1.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
