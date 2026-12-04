@@ -48,9 +48,10 @@ object ShareCard {
         return t
     }
 
-    /** The saved card's name: the artist and the title, anything but letters and digits made "_". */
-    fun fileName(title: String, artist: String): String =
-        artist.ifEmpty { "artist" }.replace(Regex("[^a-zA-Z0-9]+"), "_") + "-" + title.ifEmpty { "card" }.replace(Regex("[^a-zA-Z0-9]+"), "_") + ".png"
+    /** The saved card's name: SC_ and the time and date it was made (owner, 4 Dec, item 185: an album's long name made the
+     *  copy fail), "SC_14-05-09_2026-12-04.png"; sharecard-layout.js fileName is the same. */
+    fun fileName(at: java.time.LocalDateTime): String =
+        "SC_" + at.format(java.time.format.DateTimeFormatter.ofPattern("HH-mm-ss_yyyy-MM-dd", java.util.Locale.ROOT)) + ".png"
 }
 
 /**

@@ -206,7 +206,7 @@ internal class ShareState(private val title: String, private val artist: String,
         val b = png ?: return
         val br = bridge ?: return
         scope.launch {
-            val ok = withContext(Dispatchers.IO) { br.copyImage(b, ShareCard.fileName(title, artist)) }
+            val ok = withContext(Dispatchers.IO) { br.copyImage(b, ShareCard.fileName(java.time.LocalDateTime.now())) }
             if (!ok) { err = "Couldn’t copy the card"; return@launch }
             err = null; copied = "Copied!"
             delay(2000)
@@ -219,7 +219,7 @@ internal class ShareState(private val title: String, private val artist: String,
         val b = png ?: return
         val br = bridge ?: return
         scope.launch {
-            val ok = withContext(Dispatchers.IO) { br.save(b, ShareCard.fileName(title, artist), "image/png") }
+            val ok = withContext(Dispatchers.IO) { br.save(b, ShareCard.fileName(java.time.LocalDateTime.now()), "image/png") }
             saved = if (ok) "Saved to Pictures" else "Couldn’t save"
             delay(2500)
             saved = "Download"
