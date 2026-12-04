@@ -2783,7 +2783,7 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
   padding: 10px;
 }
 .np-popover.hidden { display: none; }
-.np-device-popover { left: 0; width: 230px; }
+.np-device-popover { left: 0; width: 230px; text-align: left; }   /* Now playing centres its text: the picker is the mini player's, left (item 195) */
 .np-vol-popover    { right: 0; min-width: 210px; display: flex; align-items: center; }
 
 .np-popover-title {

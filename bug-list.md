@@ -1563,6 +1563,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+195. **The zone picker's look in Mallard and on every screen** (owner, 4 Dec: "The first two images are of the zone selector
+     and all zone pause, mute and unmute control. I want that style applied to all screen types and android app. 3rd
+     image shows current android app version. Not very good"). Mallard's Play on was a Material list of brass text
+     rows. It is now drawn as the web's popover (PlayOnParts.kt, from style.css .np-popover-title, .zone-all-row,
+     .zone-all-btn, .np-device-item): 230 wide on the veil with the brass glass edge and 14 corners; ALL ZONES' three
+     boxed buttons (the web's own outlined icons, zone_pause/zone_mute/zone_unmute), a hairline, PLAY ON's rooms with the
+     one playing here a brass pill on the soft fill, then Mallard's Group zones and Device power as boxed buttons too.
+     On the web, the Now playing picker inherited the screen's centred text; it is left-aligned now, as the mini player's.
+     Checked on a real Lyrion 9.2 at 393×852, 1024×1366 and 1280×800 (mini player and Now playing). *On dev (testing).*
+
 194. **Long press on tablets and desktops, as Mallard's** (owner, 4 Dec: "Long press on all screens that the mobile app has
      long press function. Match webpages on tablets and desktop to the mobile app long press functions on all screens").
      With a mouse or trackpad the web's long press did nothing on album and label tiles: the click on release undid the

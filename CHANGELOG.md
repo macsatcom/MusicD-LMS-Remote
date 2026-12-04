@@ -8,6 +8,10 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Changed - The zone picker looks the same everywhere (Mallard plugin 1.6.51): the Mallard app's Play on menu is now the
+  web page's, with All zones' Pause, Mute and Unmute as boxed buttons, then Play on with the playing room as a brass
+  pill, and Group zones and Device power as boxed buttons below. The web page's Now playing picker is now left-aligned like
+  the mini player's.
 - Fixed - Long press on tablets and desktops works as in the Mallard app (Mallard plugin 1.6.50): holding an album or a
   label with a mouse or trackpad no longer undoes itself on release, and a small wobble still counts. Holding an app's
   album or row opens its menu, holding a Queue track starts selecting, and holding the share card downloads it.
