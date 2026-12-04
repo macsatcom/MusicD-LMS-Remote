@@ -1563,6 +1563,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+176. **The web page's address is /mallard** (owner, 4 Dec: "The /mallard/ is wrong. It only needs to be /mallard").
+    README and the website say `http://<your Lyrion>:9000/mallard` (Lyrion sends it on to /mallard/). And a correction
+    to the pages now goes live when it reaches main: pages.yml publishes main's pages, with docs/helper still from the
+    Latest release's tag and the version texts written to Latest's numbers, so versions still wait for the marking.
+
 175. **Versions change only when a release is marked Latest** (owner, 4 Dec: "Update readme.md and GitHub.io so the
     versions only update when an update is marked latest"). The website is published from the Latest release's tag
     (pages.yml, started when the Release run marks it Latest), never from main: its pages, its version texts and
