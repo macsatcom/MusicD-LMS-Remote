@@ -1563,6 +1563,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+179. **Offline Mode switched itself on away from home, with nothing playing** (owner, 4 Dec: "the app appears to be going
+    onto offline mode, through lost connections. It's occurred several times when no music and I'm on another app").
+    Away, off screen and not playing, the phone's Tailscale stops itself (idle, or its CPU guard — on purpose, so that
+    Android doesn't end the app for it). Nothing started it again: every request then knocked on the closed local port,
+    Offline took that for the server lost (30 s), its looks over three minutes hit the same closed port, and the switch
+    was turned on (the owner's logs, 09:37 and 10:45). Now a request that misses while the engine has stopped itself
+    starts it again and is not counted as the server lost (core Offline.resting/wake, Away.resting); the offline look
+    starts it before asking; the relay's channel waits for it quietly (said once, not every 2 s), or starts it at once
+    while the phone plays. A server really lost still goes offline as before. OfflineTest.
+
 178. **Opus kept its peaks: 3 dB of headroom before resampling** (owner, 4 Dec: "Did you apply a 64bit float and did
     headroom get applied before downsampling?" — then "Yes, do 178"). SoX passes samples between its steps as 32-bit
     integers, so a true peak that resampling 44.1 → 48 kHz brings over 0 dBFS was cut off (a full-scale test track:

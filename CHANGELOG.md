@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Away from home, Mallard no longer goes into Offline Mode by itself while nothing plays and the app is in the background: the phone's Tailscale, which stops itself then to save battery, is started again when it is needed.
 - Changed - Mallard app test builds are 0.7.4-tN, above the v0.7.3 release.
 - Fixed - Opus made by the plugin no longer clips loud peaks when resampling to 48 kHz: 3 dB of headroom before the resampler, given back by the file's own header gain, so the level is the same.
 - New - Away from home, the phone can stream Opus at 128 or 96 kbps (24-bit/48 kHz) as well as 256 kbps and bit-perfect, to use less data; Now playing says which. Downloads are unchanged.

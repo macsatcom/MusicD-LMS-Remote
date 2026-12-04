@@ -50,6 +50,10 @@ internal object PhoneEngine {
 
     fun alive() = process?.isAlive == true
 
+    /** It ended by itself (idle, or its CPU guard: 3 or 4), not stopped by the app or failed; until it starts again. */
+    @Volatile var stoppedItself = false
+        private set
+
     /** Forwarding the port to the server, this app's own engine holding it (until then the port is anyone's). */
     fun forwarding() = alive() && readyFor != null
 
@@ -72,12 +76,14 @@ internal object PhoneEngine {
         port = line.removePrefix("CONTROL ").trim().toInt()
         process = p
         readyFor = null
+        stoppedItself = false
         // Its error output kept flowing (a full pipe would stall it); its end said in the app's log.
         Thread({
             runCatching { p.errorStream.bufferedReader().forEachLine { stderrTail.addLast(it); while (stderrTail.size > 30) stderrTail.pollFirst() } }
             val code = runCatching { p.waitFor() }.getOrDefault(-1)
             if (process === p) {
                 process = null; readyFor = null
+                stoppedItself = code == 3 || code == 4
                 // 3: stopped itself unused; 4: its CPU guard (Mandarin's EngineExit). Anything else is worth a line.
                 AppLog.line("REACH", "the phone's Tailscale engine ended ($code)" + if (code == 3 || code == 4) "" else ": " + stderrTail.toList().takeLast(3).joinToString(" | "), anomaly = code != 3 && code != 4)
             }

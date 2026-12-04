@@ -33,6 +33,9 @@ internal object OfflineMode {
         app = c.applicationContext
         rules.switched(Store.offline(c))
         Offline.heard = { answered -> main.post { rules.heard(answered, now()); apply() } }
+        // Away, the phone's Tailscale stopped by itself: a miss starts it again, never counts as the server lost (item 179).
+        Offline.resting = { Away.resting() }
+        Offline.wake = { Away.wake() }
         apply()
     }
 
@@ -78,6 +81,7 @@ internal object OfflineMode {
         val c = app ?: return@Runnable
         val client = Store.client(c) ?: return@Runnable
         Thread({
+            if (Away.resting()) Away.wakeNow()   // the way started again first: a stopped engine isn't a lost server (item 179)
             val r = runCatching { Offline.probe { client.getJson("/api/status", 4000) } }
             val answered = r.isSuccess || (r.exceptionOrNull() as? com.musicd.mallard.client.ServerClient.ServerException)?.let { it.status >= 400 } == true
             main.post {

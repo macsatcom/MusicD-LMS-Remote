@@ -18,6 +18,14 @@ object Offline {
     /** Told of each request to the server: true when it answered, false when it couldn't be reached. Not of the looks. */
     @Volatile var heard: ((Boolean) -> Unit)? = null
 
+    /**
+     * The way to the server stopped on purpose: away, the phone's Tailscale ended by itself (idle, or its CPU guard) with
+     * the app off screen. A request that misses then is not the server lost — the way is started again ([wake]).
+     */
+    @Volatile var resting: () -> Boolean = { false }
+    /** Told of a request that missed while [resting]: start the way again. */
+    @Volatile var wake: (() -> Unit)? = null
+
     private val probing = ThreadLocal<Boolean>()
 
     /** [block] run past the [gate]: the look that finds the server again. */
@@ -37,7 +45,8 @@ object Offline {
             tell?.invoke(e.status >= 400)   // a 200 that isn't JSON is a captive portal, not the server
             throw e
         } catch (e: IOException) {
-            tell?.invoke(false)
+            // The way resting (the phone's Tailscale stopped itself): started again, and not the server lost.
+            if (!look && resting()) wake?.invoke() else tell?.invoke(false)
             throw e
         }
     }

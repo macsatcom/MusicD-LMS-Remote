@@ -78,6 +78,7 @@ internal class PhoneRelay(
     private var resyncId: String? = null
     private var resyncPlaying = true
     @Volatile private var playingNow = false
+    private var waiting = false   // the channel waiting for the phone's Tailscale, said once (the channel's thread)
 
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -277,6 +278,14 @@ internal class PhoneRelay(
         while (running) {
             // Offline (item 174): not asked for until the app is online again; the phone plays on from its cache meanwhile (item 107).
             if (com.musicd.mallard.client.Offline.gate) { main.post { channelDown() }; runCatching { Thread.sleep(2_000) }; continue }
+            // The phone's Tailscale stopped itself (off screen, item 179): the channel waits for it, said once, rather than
+            // knocking on a closed port every 2 s; while the phone plays, the way is started again at once.
+            if (Away.resting()) {
+                if (playingNow) Away.wake()
+                else if (!waiting) { waiting = true; AppLog.line("AWAY", "the phone's Tailscale stopped itself: the relay's channel waits for it") }
+                main.post { channelDown() }; runCatching { Thread.sleep(2_000) }; continue
+            }
+            waiting = false
             runCatching {
                 // Where the server is now (home, or away through the phone's Tailscale): looked up again at each connection.
                 val base = client()?.address?.baseUrl ?: throw IllegalStateException("no server")
