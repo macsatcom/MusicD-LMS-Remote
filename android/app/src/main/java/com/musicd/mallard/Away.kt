@@ -103,6 +103,7 @@ internal object Away {
     private fun checkNow() {
         val c = app ?: return
         if (Store.server(c) == null) { set(false); return }
+        if (OfflineMode.switchedOn) return   // Offline Mode on (item 174): nothing looked for until it is switched off
         val net = wifi(c)
         val onVpn = net == null && vpn(c)
         var answers = false

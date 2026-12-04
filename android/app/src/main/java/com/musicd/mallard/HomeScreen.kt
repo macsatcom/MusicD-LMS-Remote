@@ -81,8 +81,8 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     LaunchedEffect(spin) { spin.run() }
     // Each time Home comes on screen, its rows as the page loads them on a visit; today's album asked for every minute while it stays.
-    // Read again when the app goes offline or comes back (item 109): the phone's answers, or the server's.
-    val offline: String? = null
+    // Read again when the app goes offline or comes back (items 109, 174): offline, only the phone's own rows are shown.
+    val offline = OfflineMode.on.value
     LaunchedEffect(offline) { HomeKept.refresh(scope, context, client(), NativeShell.libraryView) }
     // Whether the row along the foot offers Shelf (item 210), as the server says it now.
     // A row that failed asked again: at once when the server answers again, else in a while (item 157).
@@ -90,12 +90,12 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
     // Today's album while the app is on screen (item 120: every minute all night too).
     val onScreen by NativeShell.onScreen
     LaunchedEffect(offline, onScreen, prefs.aotd) {
-        if (!onScreen || !prefs.aotd) return@LaunchedEffect   // switched off (item 236): not asked for
+        if (!onScreen || !prefs.aotd || offline) return@LaunchedEffect   // switched off (item 236), or offline: not asked for
         while (true) { delay(60_000); client()?.let { HomeKept.refreshAotd(it) } }
     }
     // The server's albums moved while Home is on screen (item 232, LibraryLive): the Library row read again at once.
     val movesSeen = remember { LibraryLive.moves }
-    LaunchedEffect(LibraryLive.moves) { if (LibraryLive.moves != movesSeen && offline == null) HomeKept.libraryRow(scope, client(), NativeShell.libraryView) }
+    LaunchedEffect(LibraryLive.moves) { if (LibraryLive.moves != movesSeen && !offline) HomeKept.libraryRow(scope, client(), NativeShell.libraryView) }
     LaunchedEffect(HomeKept.toTop) { if (HomeKept.toTop) { HomeKept.list.scrollToItem(0); HomeKept.toTop = false } }
     // Random Album (the page's playUnheard): the disc turns fast for two seconds, then the album chosen is offered.
     fun randomAlbum() {
@@ -121,12 +121,12 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(Modifier.fillMaxSize(), state = HomeKept.list, contentPadding = PaddingValues(top = 14.dp, bottom = 164.dp)) {
             // The notices (the server's, the update offer; items 112 and 111), at Home's head as on the page's.
-            item("notices") { NoticeBanners(prefs.menu, client) { what, arg -> handOn(what, arg) } }
+            if (!offline) item("notices") { NoticeBanners(prefs.menu, client) { what, arg -> handOn(what, arg) } }
             // The greeting at the top; the side menu is the row's first along the foot (item 296: it was here from item 210).
-            if (prefs.greeting) item("greeting") { Greeting() }
+            if (prefs.greeting && !offline) item("greeting") { Greeting() }
             // The strip under the greeting: Random Album, then today's album; gone with both.
             val aotd = HomeKept.aotd.takeIf { prefs.aotd }
-            if (prefs.random || aotd != null) item("today") {
+            if (!offline && (prefs.random || aotd != null)) item("today") {
                 Column {
                     LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (prefs.random) item("random") { RandomAlbumTile(prefs, spin, ::randomAlbum) }
@@ -135,8 +135,8 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                     Spacer(Modifier.height(ROW_GAP))
                 }
             }
-            for (row in HomeKept.layout) {
-                if (!HomeKept.on(row)) continue
+            // Offline (item 174): Music on Phone and Downloads only, in the owner's order, whatever else is switched on.
+            for (row in if (offline) offlineRows() else HomeKept.layout.filter { HomeKept.on(it) }) {
                 when (row.id) {
                     "picks" -> if (HomeKept.picks.isNotEmpty()) item(row.id) {
                         Column {
@@ -202,6 +202,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                 }
             }
         }
+        if (offline && OFFLINE_ROWS.all { HomeKept.rows[it]?.albums.isNullOrEmpty() }) OfflineNote(Modifier.padding(bottom = 164.dp))
         Column(Modifier.align(Alignment.BottomCenter)) {
             MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
             // Home, tapped where it is already: its top, as the page's row does.
@@ -255,3 +256,10 @@ private fun AlbumRowItems(row: RowKept, prefs: WallPrefs, coverPx: Int, client: 
     }
     Spacer(Modifier.height(ROW_GAP))
 }
+
+/** Home's rows while offline (item 174): only the phone's own. */
+private val OFFLINE_ROWS = listOf("phone", "downloads")
+
+/** [OFFLINE_ROWS] in the owner's order. */
+private fun offlineRows(): List<com.musicd.mallard.client.HomeRow> =
+    OFFLINE_ROWS.sortedBy { id -> HomeKept.layout.indexOfFirst { it.id == id }.let { if (it < 0) Int.MAX_VALUE else it } }.map { com.musicd.mallard.client.HomeRow(it, true, null) }

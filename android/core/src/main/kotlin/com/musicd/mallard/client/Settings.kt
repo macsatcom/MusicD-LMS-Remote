@@ -27,6 +27,12 @@ object SettingsLists {
         SettingsRow("backup", "Backup & restore", "Back up, schedule & restore"),
         SettingsRow("system", "System", "Lyrion's address, updates & version"))
 
+    /** The panes that are all the server's: offline they say Offline (item 174). The rest keep what is the phone's own. */
+    val NEEDS_SERVER = setOf("labels", "homescreen", "smartpicks", "lms", "display", "backup")
+
+    /** Pane [id]'s name in the list. */
+    fun title(id: String): String = HOME.firstOrNull { it.pane == id }?.title ?: id
+
     const val REPO = "https://github.com/meltface-80/MusicD-LMS-Remote"
 
     /** LMS's rescan choices, as the server page offers them (its value, its words): Lyrion's own Settings → Basic list. */

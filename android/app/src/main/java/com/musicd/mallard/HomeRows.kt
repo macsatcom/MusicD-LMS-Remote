@@ -123,8 +123,8 @@ internal object HomeKept {
     /** Every row loaded as the page loads it on a visit: at once from what is kept, the rest behind. */
     fun refresh(scope: CoroutineScope, context: Context, client: ServerClient?, libraryView: String) {
         loadPhone(); loadDownloads()
-        if (client == null) return
         failed = false
+        if (client == null || OfflineMode.on.value) return   // offline (item 174): the phone's rows alone, the server's kept as they were
         val lib = LibraryClient { client.getJson(it) }
         val now = System.currentTimeMillis()
         // The page's rowsTtlFresh: within five minutes, Not played answered, and Random holding tiles.

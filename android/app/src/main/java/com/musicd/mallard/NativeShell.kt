@@ -285,5 +285,6 @@ private fun Shell(client: () -> ServerClient?) {
         ReachBanner(onTryAgain = { (ctx as? MainActivity)?.lookForServer() }, onChangeServer = { (ctx as? MainActivity)?.openConnect() })
     }
     RoomAskOver(client); PlaylistAddOver(client); TagsOver(client)   // the question whether to move what's playing (item 68); Add to playlist's sheet; an album's and a selection's Tags (item 83)
+    OfflineToastOver(); OfflineLine()   // offline (item 174): "Offline" for a streaming service, the red line across the top
     }
 }

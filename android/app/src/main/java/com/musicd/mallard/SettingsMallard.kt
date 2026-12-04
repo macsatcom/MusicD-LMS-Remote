@@ -3,6 +3,7 @@ package com.musicd.mallard
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -40,18 +41,24 @@ internal fun SettingsPane(pane: String, client: () -> ServerClient?, onBack: () 
     LaunchedEffect(info) { val t = info ?: return@LaunchedEffect; delay(minOf(25_000L, 4_000L + t.split(Regex("\\s+")).size * 220L)); info = null }
     val showInfo = { t: String -> info = t }
     Box(Modifier.fillMaxSize()) {
-        when (pane) {
-            "playback" -> AudioDevicesPane(client, onBack, showInfo)   // SettingsAudio.kt: Audio Devices, as Mandarin's
-            "downloads" -> DownloadsLocalPane(onBack, showInfo)   // SettingsDownloads.kt (item 171)
-            "labels" -> LabelsPane(client, onBack, showInfo)
-            "homescreen" -> HomeScreenPane(client, onBack)
-            "smartpicks" -> PicksPane(client, onBack, showInfo)
-            "lms" -> LmsPane(client, onBack, showInfo)
-            "display" -> DisplayPane(client, onBack, showInfo)
-            "away" -> AwayPane(client, onBack, showInfo)   // SettingsAway.kt
-            "appearance" -> AppearancePane(client, onBack, showInfo)
-            "backup" -> BackupPane(client, onBack, showInfo)   // SettingsBackup.kt (item 158)
-            else -> SystemPane(client, onBack, showInfo)   // "system"; the server's address is here too (owner: Mallard's own pane folded in)
+        when {
+            // offline (item 174): a pane that is all the server's says so; the rest keep what is the phone's own
+            OfflineMode.on.value && pane in com.musicd.mallard.client.SettingsLists.NEEDS_SERVER -> SettingsFrame {
+                PaneHead(com.musicd.mallard.client.SettingsLists.title(pane), onBack); OfflineNote(Modifier.height(240.dp))
+            }
+            else -> when (pane) {
+                "playback" -> AudioDevicesPane(client, onBack, showInfo)   // SettingsAudio.kt: Audio Devices, as Mandarin's
+                "downloads" -> DownloadsLocalPane(onBack, showInfo)   // SettingsDownloads.kt (item 171)
+                "labels" -> LabelsPane(client, onBack, showInfo)
+                "homescreen" -> HomeScreenPane(client, onBack)
+                "smartpicks" -> PicksPane(client, onBack, showInfo)
+                "lms" -> LmsPane(client, onBack, showInfo)
+                "display" -> DisplayPane(client, onBack, showInfo)
+                "away" -> AwayPane(client, onBack, showInfo)   // SettingsAway.kt
+                "appearance" -> AppearancePane(client, onBack, showInfo)
+                "backup" -> BackupPane(client, onBack, showInfo)   // SettingsBackup.kt (item 158)
+                else -> SystemPane(client, onBack, showInfo)   // "system"; the server's address is here too (owner: Mallard's own pane folded in)
+            }
         }
         info?.let { InfoTip(it, Modifier) }
     }

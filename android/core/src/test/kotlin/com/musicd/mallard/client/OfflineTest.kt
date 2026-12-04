@@ -1,0 +1,75 @@
+package com.musicd.mallard.client
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.IOException
+
+class OfflineTest {
+    @Test fun `lost 30 s is offline, the switch untouched, looked for every 30 s, on after 3 minutes`() {
+        val r = OfflineRules()
+        assertNull(r.due())
+        r.heard(false, 1_000)
+        assertEquals(OfflineRules.Mode.LOST, r.mode)
+        assertFalse(r.offline)
+        assertEquals(31_000L, r.due())
+        r.heard(false, 20_000)   // another miss doesn't move the clock
+        assertEquals(31_000L, r.due())
+        assertFalse(r.looked(false, 31_000))
+        assertTrue(r.offline)
+        assertEquals(OfflineRules.Mode.OFFLINE, r.mode)
+        var t = 31_000L
+        repeat(5) { t += 30_000; assertEquals(t, r.due()); assertFalse(r.looked(false, t)) }
+        assertEquals(211_000L, r.due())
+        assertTrue(r.looked(false, 211_000))   // three minutes after going offline
+        assertEquals(OfflineRules.Mode.SWITCHED, r.mode)
+        assertNull("no looking while the switch is on", r.due())
+    }
+
+    @Test fun `an answer brings it back, but never past the switch`() {
+        val r = OfflineRules()
+        r.heard(false, 0)
+        r.heard(true, 5_000)   // a request answered inside the 30 s
+        assertEquals(OfflineRules.Mode.ONLINE, r.mode)
+        r.heard(false, 10_000)
+        r.looked(false, 40_000)
+        assertTrue(r.offline)
+        assertFalse(r.looked(true, 70_000))
+        assertFalse(r.offline)
+        r.switched(true)
+        r.heard(true, 80_000)
+        assertTrue(r.offline)
+        assertFalse(r.looked(true, 90_000))
+        assertTrue(r.offline)
+        r.switched(false)
+        assertFalse(r.offline)
+        assertNull(r.due())
+    }
+
+    @Test fun `offline, the server's own Settings panes say so, the phone's stay`() {
+        assertTrue("lms" in SettingsLists.NEEDS_SERVER)
+        for (p in listOf("downloads", "appearance", "system", "away", "playback")) assertFalse(p, p in SettingsLists.NEEDS_SERVER)
+        assertEquals("LMS server", SettingsLists.title("lms"))
+    }
+
+    @Test fun `the gate stops requests but not the look, and tells what it heard`() {
+        val heard = mutableListOf<Boolean>()
+        Offline.heard = { heard += it }
+        try {
+            assertEquals(1, Offline.request { 1 })
+            assertThrows(IOException::class.java) { Offline.request<Int> { throw IOException("refused") } }
+            assertThrows(ServerClient.ServerException::class.java) { Offline.request<Int> { throw ServerClient.ServerException(503, "busy") } }
+            assertEquals(listOf(true, false, true), heard)
+            Offline.gate = true
+            var went = false
+            val refused = assertThrows(IOException::class.java) { Offline.request { went = true } }
+            assertFalse(went)
+            assertEquals("Offline", Failure.said(refused, "?"))
+            assertEquals(2, Offline.probe { Offline.request { 2 } })
+            assertEquals("the gate's refusals and the looks aren't heard", listOf(true, false, true), heard)
+        } finally { Offline.gate = false; Offline.heard = null }
+    }
+}

@@ -61,7 +61,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         askForNotificationPermission()
         reach = ServerReach(this)
         reach.start()
-        Away.changed = { reach.lookNow() }   // home or away through the phone's Tailscale (Away.kt): the server looked at again
+        Away.changed = { reach.lookNow(); OfflineMode.lookNow() }   // home or away through the phone's Tailscale (Away.kt): the server looked at again
         Away.watch(this)
         // Music on device (item 47): its index read, its folder watched, Home's row redrawn when it changes
         if (!phoneRowListened) { phoneRowListened = true; LocalMusic.listen { android.os.Handler(android.os.Looper.getMainLooper()).post { HomeKept.loadPhone() } } }

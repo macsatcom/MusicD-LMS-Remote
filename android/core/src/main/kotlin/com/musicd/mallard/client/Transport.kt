@@ -20,13 +20,17 @@ interface Transport {
         throw ServerClient.ServerException(503, "Only with the server")
 }
 
-/** The server, over HTTP at [baseUrl]. Plain HttpURLConnection, no library. Lyrion's password, when it has one: [ServerLogin]. */
+/** The server, over HTTP at [baseUrl]. Plain HttpURLConnection, no library. Lyrion's password, when it has one: [ServerLogin]. Offline, nothing goes ([Offline]). */
 class HttpTransport(private val baseUrl: String) : Transport {
     override fun json(method: String, path0: String, body0: JSONObject?, timeout: Int): JSONObject {
         // Away, every screen's room is this phone's (AwayRooms, Mandarin's AwayRoom).
         val own = ThisPhone.awayRoom()
         val path = if (own.isNullOrEmpty()) path0 else AwayRooms.path(path0, own)
         val body = if (own.isNullOrEmpty()) body0 else AwayRooms.body(path0, body0, own)
+        return Offline.request { send(method, path, body, timeout) }
+    }
+
+    private fun send(method: String, path: String, body: JSONObject?, timeout: Int): JSONObject {
         val c = open(baseUrl + path, timeout)
         try {
             if (method != "GET") method(c, method)
@@ -41,7 +45,7 @@ class HttpTransport(private val baseUrl: String) : Transport {
         }
     }
 
-    override fun upload(path: String, bytes: ByteArray, type: String, timeout: Int): JSONObject {
+    override fun upload(path: String, bytes: ByteArray, type: String, timeout: Int): JSONObject = Offline.request {
         val c = open(baseUrl + path, timeout)
         try {
             c.requestMethod = "POST"
@@ -49,14 +53,17 @@ class HttpTransport(private val baseUrl: String) : Transport {
             c.setRequestProperty("Content-Type", type)
             c.setFixedLengthStreamingMode(bytes.size)
             c.outputStream.use { it.write(bytes) }
-            return readJson(c)
+            readJson(c)
         } finally {
             c.disconnect()
         }
     }
 
-    override fun bytes(path: String, timeout: Int): ByteArray {
-        val c = open(if (path.startsWith("http://") || path.startsWith("https://")) path else baseUrl + path, timeout)
+    override fun bytes(path: String, timeout: Int): ByteArray =
+        if (path.startsWith("http://") || path.startsWith("https://")) fetch(path, timeout) else Offline.request { fetch(baseUrl + path, timeout) }   // a service's cover isn't the server's
+
+    private fun fetch(url: String, timeout: Int): ByteArray {
+        val c = open(url, timeout)
         try {
             if (c.responseCode != 200) throw ServerClient.ServerException(c.responseCode, "HTTP ${c.responseCode}")
             return c.inputStream.use { it.readBytes() }

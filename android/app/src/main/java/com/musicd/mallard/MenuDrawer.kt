@@ -64,6 +64,7 @@ import com.musicd.mallard.client.CollectionRoute
 import com.musicd.mallard.client.services
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.Features
+import com.musicd.mallard.client.Menu
 import com.musicd.mallard.client.features
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
@@ -148,6 +149,7 @@ internal object MenuKept {
     private fun save() = store?.let { Store.setMenuServices(it, org.json.JSONObject().put("qobuz", qobuz.value ?: "").put("tidal", tidal.value ?: "").put("history", history.value).put("radio", radio.value).toString()) }
 
     suspend fun refresh(c: ServerClient, force: Boolean = false) {
+        if (OfflineMode.on.value) return   // offline (item 174): the rows as kept, read again once online (OfflineMode.back)
         val now = System.currentTimeMillis()
         val all = force || now - at >= FRESH_MS
         if (busy || (!all && now - servicesAt < SERVICES_FRESH_MS)) return
@@ -179,6 +181,7 @@ internal object MenuKept {
 /** An item of the menu chosen ([what]): the menu closes and, as the row's buttons do, the screen opens over Home. */
 internal fun menuTap(nav: NavHostController, what: String, context: android.content.Context) {
     AppLog.line("MENU", "item $what")
+    if (OfflineMode.on.value && what in STREAMING) { OfflineToast.show(); return }   // offline, a streaming service says so; the menu stays (item 174)
     NativeShell.menuOpen.value = false
     val z = NativeShell.zone
     when (what) {
@@ -199,6 +202,9 @@ internal fun menuTap(nav: NavHostController, what: String, context: android.cont
         "settings" -> overHome(nav, ShellRoute.settings())
     }
 }
+
+/** The side menu's streaming services: offline, a tap on one says "Offline" (item 174). */
+private val STREAMING = setOf("qobuz", "tidal", "radio")
 
 /** The page's slide (menuSlideIn: .24s, cubic-bezier(.2,.8,.2,1)); out, the same curve in .2s. */
 private val SLIDE = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
@@ -266,6 +272,8 @@ private fun MenuHead() {
 @Composable
 private fun MenuList(features: Features, qobuz: String?, tidal: String?, history: Boolean, onItem: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        OfflineRow()
+        MenuSep()
         if (qobuz != null) MenuItem(Modifier.clip(ITEM).clickable { onItem("qobuz") }, R.drawable.mn_qobuz, qobuz)
         if (tidal != null) MenuItem(Modifier.clip(ITEM).clickable { onItem("tidal") }, R.drawable.mn_tidal, tidal)
         if (features.on("smartPicks")) MenuItem(Modifier.clip(ITEM).clickable { onItem("picks") }, R.drawable.mn_picks, "Smart Picks")
@@ -283,6 +291,19 @@ private fun MenuList(features: Features, qobuz: String?, tidal: String?, history
         MenuSep()
         MenuItem(Modifier.parity("menu.rescan", Contract.label("menu.rescan")).clip(ITEM).clickable { onItem("rescan") }, R.drawable.mn_rescan, Contract.label("menu.rescan"))
         MenuItem(Modifier.parity("menu.settings", Contract.label("menu.settings")).clip(ITEM).clickable { onItem("settings") }, R.drawable.mn_settings, Contract.label("menu.settings"))
+    }
+}
+
+/** Offline Mode's switch (item 174), first under the head where Mandarin has it: its icon, "Offline Mode - On/Off", the switch. */
+@Composable
+private fun OfflineRow() {
+    val context = LocalContext.current
+    val on = OfflineMode.switch.value
+    Row(Modifier.parity("menu.offline", Contract.label("menu.offline")).fillMaxWidth().clip(ITEM).clickable { OfflineMode.set(context, !on) }.padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(R.drawable.mn_offline), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Text(Menu.offlineSub(on), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 1)
+        OfflineSwitch(on)
     }
 }
 

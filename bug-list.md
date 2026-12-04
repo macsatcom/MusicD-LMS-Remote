@@ -1563,6 +1563,20 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+174. **Offline mode** (owner, 4 Dec: "A user can select offline and play locally stored music or downloads on the phone.
+    Same UI … Offline mode would be a manual toggle from the side menu … kick in automatically after 30 seconds of a lost
+    connection … attempt reconnection every 30 seconds until it does or after 3 minutes will turn offline mode on …
+    a redline across the top of the UI"). Mallard only. The side menu's first row is Offline Mode - On/Off with a switch,
+    where Mandarin has it. Offline, by the switch or 30 s without an answer from Lyrion (a look at the end of the 30 s
+    missed too), nothing is asked of the server: core `Offline` stops every request before it goes and says "Offline"
+    where a screen says why something failed. Home shows only Music on Phone and Downloads; a red line runs across the
+    top; the Settings panes that are all the server's (LMS server, Labels, Home Screen, Smart Picks, Wall display,
+    Backup) say Offline; Qobuz, TIDAL and Radio in the side menu, and any service in Apps, show a brass "Offline" pill.
+    Lost, Lyrion is looked for every 30 s (and when the phone's network comes back); an answer brings everything back,
+    read afresh. Still lost three minutes after going offline, the switch turns on, and nothing is looked for (Away's
+    home-or-away looks and the away player's event channel too) until it is switched off. The rules: core
+    `OfflineRules`, OfflineTest.
+
 173. **Phone music: the mini player opened the album again, and Back needed many taps** (owner, 3 Dec: "The back < on
     both local and download is very unresponsive"; "on the downloaded album when it plays and I tap on the mini
     transport bar it isn't opening the now playing screen"). The log showed one cause: while Music on Phone or a download

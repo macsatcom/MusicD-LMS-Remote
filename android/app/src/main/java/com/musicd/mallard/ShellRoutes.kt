@@ -61,7 +61,7 @@ internal fun NavGraphBuilder.moreRoutes(nav: NavHostController, client: () -> Se
         val zone = entry.arguments?.getString(ShellRoute.ZONE).orEmpty().ifEmpty { NativeShell.zone }
         AppsScreen(entry.arguments?.getString(ShellRoute.KIND).orEmpty(), zone, client,
             onBack = { nav.popBackStack() },
-            onOpen = { e -> nav.navigate(ShellRoute.appMenu(e.go, e.name, NativeShell.zone)) },
+            onOpen = { e -> if (OfflineMode.on.value) OfflineToast.show() else nav.navigate(ShellRoute.appMenu(e.go, e.name, NativeShell.zone)) },   // offline: a service says so (item 174)
             onNowPlaying = { id -> nav.navigate(ShellRoute.nowPlaying(id)) { launchSingleTop = true } },
             onRoom = NativeShell::roomChosen,
             onNav = { what -> navTap(nav, what) },
