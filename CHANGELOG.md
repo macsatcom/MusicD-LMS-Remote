@@ -8,6 +8,12 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Changed - The web page's Settings → Appearance is the Mallard app's (Mallard plugin 1.6.53): Album & artist text,
+  Grid screen title, Menu & Home Screen text, Grid layout (Auto, 3 or 2 columns, or a list), Tile size, Under album
+  tiles, and the Opening animation, which the web page now plays too; then Review on the share card. Each is saved on
+  the device.
+- Removed - The web page's theme picker and its "Show sample rate on artwork" switch: the web page always wears the
+  Mallard look (Under album tiles → Artist · Year · Quality shows the sample rate).
 - Added - The turning disc on the track playing, everywhere (Mallard plugin 1.6.52): on every album page in the web page,
   on every screen (the library's, a streaming service's, a plugin's, classical works), and in the Mallard app on a
   streaming service's album page too. The Queue in both apps marks its playing track the same way, between the track's

@@ -1563,6 +1563,21 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+197. **The web's Appearance is Mallard's; the Mallard theme the only one** (owner, 4 Dec: "The mobile app has the 1st
+     images appearance settings options … Webpage versions on all screen types must have the same options and page
+     layout. Remove all themes from the webpage screens for all screen types and apply the mallard theme as default.
+     Once it is applied as default, and the others removed their is no need to display the mallard theme"). The web
+     pane had the Theme list, "Show sample rate on artwork", Under album tiles and the share card's review. It now has
+     Mallard's rows in Mallard's order and words (lib/uiprefs.test.js reads them from SettingsMallard.kt and
+     SetupSettings.kt): Album & artist text, Grid screen title, Menu & Home Screen text, Grid layout, Tile size
+     (public/ui-prefs.js + .css: zooms, and the columns of WallPrefs.cols, or one row per album; saved on the device),
+     Under album tiles, Opening animation (public/splash.js over splash-plan.js = core SplashPlan, SplashPlanTest's cases
+     in lib/splashplan.test.js, the pieces in public/splash written by make-icons.py --splash), "Saved on this device
+     only.", a line, then Review on the share card. The theme picker, its THEMES table and the sample-rate switch are
+     gone; app.js always applies Mallard (hifi dark), whatever an install chose before. On a real Lyrion 9.2 at 393×852,
+     1024×1366 and 1280×800: every label level with its control, 2 columns / 6, 10, 18 at −50% / List, text and menu
+     sizes, kept on reload, the animation as Mallard's and off when switched off, no page errors. *On dev (testing).*
+
 196. **The disc on the track playing, everywhere; the Queue's ✕ gone and its times in line** (owner, 4 Dec: "The mobile
      app has an animated indicator that indicates which track is playing on an album … Ensure this indicator is enabled
      for all screen types, all album view types … Add the same indicator to the queue screens on all screen types …

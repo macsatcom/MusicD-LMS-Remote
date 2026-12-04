@@ -14,25 +14,8 @@ function esc(s) {
     c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-// Sample rate / bit depth on artwork. Top-level for the same reason as esc():
-// tiles are built in one IIFE and the album modal paints in another, and both
-// need the identical badge.
-//
-// The VALUE is always in the payload; the switch is one class on <body>, not a
-// refetch. Server omits `quality` when it doesn't know, so the badge is never a
-// guess.
-const QUALITY_KEY = "musicd-show-quality";
-let showQuality = false;
-try { showQuality = localStorage.getItem(QUALITY_KEY) === "1"; }
-catch (e) { /* private browsing — the default (off) stands */ }
-function applyShowQuality() { document.body.classList.toggle("show-quality", showQuality); }
-window.__showQuality = () => showQuality;
-window.__setShowQuality = (on) => {
-  showQuality = !!on;
-  try { localStorage.setItem(QUALITY_KEY, showQuality ? "1" : "0"); }
-  catch (e) { /* still applies for this session */ }
-  applyShowQuality();
-};
+// Sample rate / bit depth on artwork: the badge, built on every tile, shown only where a page's CSS asks for it. Its
+// Appearance switch went (owner, 4 Dec, item 197: the Appearance pane is Mallard's, whose Under album tiles says it).
 window.__qualityBadge = function (a) {
   if (!a || !a.quality) return null;
   const el = document.createElement("span");
@@ -46,8 +29,6 @@ window.__qualityBadge = function (a) {
   el.setAttribute("aria-label", words);
   return el;
 };
-if (document.body) applyShowQuality();
-else document.addEventListener("DOMContentLoaded", applyShowQuality);
 
 (() => {
   // Disable pinch-zoom on iOS Safari (which ignores user-scalable=no since iOS 10)
@@ -131,49 +112,14 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   function filterQS() { return filterQSOf(activeFilter); }
 
   // ----- Theme -----
-  // Four themes across two axes (see the header comment in style.css):
-  // data-theme picks the family, data-palette picks the colours. Exposed on
-  // window.__themes so the Settings pane can render the picker without
-  // duplicating the list.
-  const THEMES = [
-    { id: "mallard", label: "Mallard", note: "Graphite and brass — the Mallard app's look", theme: "dark", palette: "hifi" },
-    { id: "dark",         label: "Dark",         note: "The original — cool grey and cyan",
-      theme: "dark",  palette: "classic" },
-    { id: "light",        label: "Light",        note: "The original — bright and neutral",
-      theme: "light", palette: "classic" },
-    { id: "copper-dark",  label: "Copper dark",  note: "Charcoal and copper, from the MusicD site",
-      theme: "dark",  palette: "copper" },
-    { id: "brass-light",  label: "Brass light",  note: "Warm parchment with a brass accent",
-      theme: "light", palette: "copper" },
-  ];
-  // v3: Mallard became the default (owner: the web app looks as the Mallard app does), so every install lands on it
-  // once; a theme chosen after that is kept.
-  const THEME_KEY = "rra-theme-v3";
-  window.__themes = THEMES;
-
-  function applyTheme(id) {
-    const t = THEMES.find(x => x.id === id) || THEMES[0];
-    const root = document.documentElement;
-    root.dataset.theme = t.theme;
-    root.dataset.palette = t.palette;
-    // Keep the iOS/Android status-bar tint in step with the actual painted
-    // background — read it back rather than hardcoding a per-theme literal.
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
-      if (bg) meta.setAttribute("content", bg);
-    }
-    window.__currentTheme = t.id;
-    return t.id;
-  }
-  window.__applyTheme = (id) => { applyTheme(id); localStorage.setItem(THEME_KEY, id); };
-  window.__currentThemeId = () => window.__currentTheme;
-  window.__setTheme = (id) => window.__applyTheme(id);
-
+  // The Mallard theme, the only one (owner, 4 Dec, item 197: "Remove all themes … apply the mallard theme as default"):
+  // index.html carries it on <html>; the status bar's tint is read back from what is painted.
   (function initTheme() {
-    let id = localStorage.getItem(THEME_KEY);
-    if (!THEMES.some(t => t.id === id)) { id = "mallard"; localStorage.setItem(THEME_KEY, id); }
-    applyTheme(id);
+    const root = document.documentElement;
+    root.dataset.theme = "dark"; root.dataset.palette = "hifi";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
+    if (meta && bg) meta.setAttribute("content", bg);
   })();
 
   // ----- Sizing -----
@@ -240,7 +186,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
   }
 
   function computeAlbumCount() {
-    const w = window.innerWidth;
+    const w = window.innerWidth; if (window.__uiCount && window.__uiCount()) return window.__uiCount();   // Grid layout / Tile size chosen (ui-prefs.js, item 197)
     const h = window.innerHeight;
     const isLandscape = w > h;
     const minDim = Math.min(w, h);  // smallest dimension identifies phones vs tablets
@@ -6265,99 +6211,6 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     });
   }
 
-  // Theme picker — four themes (dark/light x classic/copper). The list comes
-  // from window.__themes so it can't drift from the CSS token blocks. Each row
-  // shows a two-tone swatch rendered by momentarily resolving that theme's
-  // tokens, so the preview can never disagree with the real stylesheet.
-  // Appearance -> Show sample rate on artwork. A pure class flip on <body>:
-  // every tile already carries its badge, so nothing is refetched or rebuilt.
-  {
-    const qt = document.getElementById("quality-toggle");
-    if (qt) {
-      qt.checked = !!(window.__showQuality && window.__showQuality());
-      qt.addEventListener("change", () => {
-        if (window.__setShowQuality) window.__setShowQuality(qt.checked);
-      });
-    }
-  }
-
-  // ----- Theme picker -----
-  // A single-select list plus Apply, rather than the old instant toggle. The
-  // rows are built from app.js's THEMES table so the list can never offer a
-  // theme the palettes don't define, or miss one they do.
-  //
-  // "Pending" is the row the user has tapped; "current" is what is actually
-  // applied. Apply is disabled while they match, so the button always means
-  // something. Reopening Settings discards a pending choice — the sheet should
-  // never reopen mid-decision.
-  const themeList  = document.getElementById("theme-list");
-  const themeApply = document.getElementById("theme-apply");
-  const themeHint  = document.getElementById("theme-apply-hint");
-  let pendingThemeId = null;
-
-  function renderThemeList() {
-    if (!themeList || !window.__themes) return;
-    const current = window.__currentThemeId();
-    const chosen  = pendingThemeId || current;
-    themeList.innerHTML = "";
-    for (const t of window.__themes) {
-      const on = t.id === chosen;
-      const row = document.createElement("button");
-      row.type = "button";
-      row.className = "theme-row" + (on ? " is-on" : "");
-      row.setAttribute("role", "radio");
-      row.setAttribute("aria-checked", on ? "true" : "false");
-
-      // A swatch pair — the theme's own background and accent — so the choice
-      // can be made by eye rather than by reading four colour names. The
-      // nested data attributes re-declare that palette locally, so the preview
-      // reads the same tokens as the real thing and can't drift from it.
-      const sw = document.createElement("span");
-      sw.className = "theme-swatch";
-      sw.dataset.theme = t.theme;
-      sw.dataset.palette = t.palette;
-      sw.setAttribute("aria-hidden", "true");
-      row.appendChild(sw);
-
-      const txt = document.createElement("span");
-      txt.className = "theme-row-text";
-      const lab = document.createElement("span");
-      lab.className = "theme-row-label";
-      lab.textContent = t.label + (t.id === current ? " · in use" : "");
-      const note = document.createElement("span");
-      note.className = "theme-row-note";
-      note.textContent = t.note;
-      txt.appendChild(lab); txt.appendChild(note);
-      row.appendChild(txt);
-
-      const tick = document.createElement("span");
-      tick.className = "theme-row-check";
-      tick.setAttribute("aria-hidden", "true");
-      tick.textContent = on ? "\u2713" : "";
-      row.appendChild(tick);
-
-      row.addEventListener("click", () => {
-        pendingThemeId = t.id;
-        renderThemeList();
-      });
-      themeList.appendChild(row);
-    }
-    const dirty = !!pendingThemeId && pendingThemeId !== current;
-    if (themeApply) themeApply.disabled = !dirty;
-    if (themeHint) themeHint.textContent = dirty ? "Not applied yet" : "";
-  }
-
-  if (themeApply) {
-    themeApply.addEventListener("click", () => {
-      if (!pendingThemeId || !window.__setTheme) return;
-      window.__setTheme(pendingThemeId);
-      pendingThemeId = null;
-      renderThemeList();
-      if (window.__showToast) window.__showToast("Theme applied");
-    });
-  }
-  renderThemeList();
-
   // Don't Stop The Music is configured in Settings → Player settings (per
   // player, LMS-backed) — deliberately NOT duplicated on this pane.
 
@@ -6988,9 +6841,7 @@ else document.addEventListener("DOMContentLoaded", applyShowQuality);
     renderHomeRowsList();
   }
 
-  // pendingThemeId is cleared on every open: the sheet should never reopen
-  // mid-decision, showing a tick against a theme that isn't applied.
-  const open = () => { showView("home"); pendingThemeId = null; renderThemeList();
+  const open = () => { showView("home");
     loadVersion(); loadDiscogsToken(); loadFanartKey(); loadDisplaySettings(); loadLabelFolderDepth();
     loadLabelsEnabled(); loadHomeRowsSettings(); overlay.classList.remove("hidden"); };
   const close = () => {

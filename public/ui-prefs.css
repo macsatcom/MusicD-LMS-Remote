@@ -1,0 +1,35 @@
+/*
+ * ui-prefs.css — Settings → Appearance's sizes and layout (ui-prefs.js; owner, 4 Dec, item 197: Mallard's options on
+ * every screen). Each size is a ZOOM of what it names, as Mallard multiplies its sizes, so every screen's own sizes keep
+ * their proportions: the words under a tile, a grid's heading, the side menu's insides (its width not) and Home's
+ * greeting and row headings. Tile size on Home is hifi.css's --ui-tile. Loaded after touch-layout.css: it wins.
+ */
+html.ui-text .album-meta { zoom: var(--ui-text); }
+html.ui-title .wall-head,
+html.ui-title .topbar .album-count,
+html.ui-title .content-count .count-text { zoom: var(--ui-title); }
+html.ui-menu .menu-list,
+html.ui-menu .home-greeting,
+html.ui-menu .home-section-title { zoom: var(--ui-menu); }
+
+/* Grid layout 3 / 2 columns, or Auto at another tile size: the columns WallPrefs.cols says, every album grid. */
+html.ui-cols .album-grid { grid-template-columns: repeat(var(--ui-cols, 3), minmax(0, 1fr)); justify-content: stretch; }
+
+/* List: one row per album, as Mallard's AlbumRow — a 52 cover, the title and its line, a chevron, a hairline under. */
+html.ui-list .album-grid { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+html.ui-list .album-grid .album {
+  flex-direction: row; align-items: center; gap: 12px; padding: 7px 2px; position: relative;
+  border-bottom: 1px solid var(--border); border-radius: 0;
+}
+html.ui-list .album-grid .album-art-wrap { width: 52px; height: 52px; flex: 0 0 52px; }
+html.ui-list .album-grid .album-meta { margin: 0; flex: 1 1 auto; padding-right: 18px; }
+html.ui-list .album-grid .album-title { font-size: 12px; line-height: 15px; font-weight: 600; -webkit-line-clamp: 1; }
+html.ui-list .album-grid .album-artist { font-size: 10.5px; line-height: 13.6px; margin-top: 1px; }
+html.ui-list .album-grid .album::after {
+  content: ""; position: absolute; right: 6px; top: 50%; width: 7px; height: 7px; margin-top: -4px;
+  border-right: 2px solid var(--text-faint); border-top: 2px solid var(--text-faint); transform: rotate(45deg);
+}
+html.ui-list .album-grid .album:hover .album-art-wrap { transform: none; }
+
+/* The Appearance pane's choices one width, so their edges line up as Mallard's do. */
+.settings-pane[data-pane="appearance"] .settings-select { min-width: 120px; }

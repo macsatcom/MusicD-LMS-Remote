@@ -3930,54 +3930,6 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
 .lib-facet-note { font-size: 11.5px; color: var(--text-faint); margin-top: 8px; line-height: 1.5; }
 
 /* ------------------------------------------------------------------ */
-/*  Theme picker (Settings → Appearance)                               */
-/*  A single-select list confirmed with Apply, in the same visual      */
-/*  language as the Library Sort sheet and the filter list: the        */
-/*  selected row carries the accent wash and a tick.                   */
-/* ------------------------------------------------------------------ */
-.theme-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 14px; }
-.theme-row {
-  display: flex; align-items: center; gap: 12px;
-  width: 100%; text-align: left;
-  padding: 11px 12px; border-radius: 12px;
-  background: var(--bg-elev-2); border: 1px solid var(--border);
-  color: var(--text); font-family: inherit; cursor: pointer;
-}
-.theme-row:hover { border-color: var(--text-faint); }
-.theme-row.is-on { border-color: var(--accent); background: var(--accent-soft); }
-.theme-row-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
-.theme-row-label { font-size: 15px; font-weight: 600; }
-.theme-row.is-on .theme-row-label { color: var(--accent-text); font-weight: 700; }
-.theme-row-note { font-size: 12px; color: var(--text-faint); margin-top: 2px; }
-.theme-row-check {
-  flex: 0 0 16px; text-align: center;
-  color: var(--accent-text); font-weight: 700; font-size: 15px;
-}
-
-/* Each swatch previews its OWN theme, not the one currently applied — that is
-   the point of a picker. The nested [data-theme]/[data-palette] attributes on
-   the swatch re-declare that palette's tokens locally, so these two colours
-   come from the same source of truth as the real thing and can never drift
-   from it. */
-.theme-swatch {
-  flex: 0 0 auto;
-  width: 40px; height: 28px; border-radius: 7px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  position: relative; overflow: hidden;
-}
-.theme-swatch::after {
-  content: ""; position: absolute;
-  right: 5px; top: 50%; transform: translateY(-50%);
-  width: 12px; height: 12px; border-radius: 50%;
-  background: var(--accent);
-}
-
-.theme-apply-row { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
-.theme-apply-hint { font-size: 12.5px; color: var(--text-faint); }
-.theme-apply-row .action-btn { flex: 0 0 auto; min-width: 110px; }
-
-/* ------------------------------------------------------------------ */
 /*  Track multi-select (v1.0.40). Long-press a track row in the album  */
 /*  modal to enter select mode; tapping then picks rows instead of     */
 /*  expanding them. Deliberately does NOT reuse .album.is-selected —   */

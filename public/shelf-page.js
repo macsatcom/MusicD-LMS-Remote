@@ -11,11 +11,8 @@
 (() => {
   "use strict";
 
-  /** @param {string} k */
-  function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }   // private browsing: the defaults
-
-  // ---- The remote's theme, as this device chose it -------------------------
-  document.documentElement.dataset.theme = storeGet("rra-theme-v2") === "brass-light" ? "light" : "dark";
+  // ---- The remote's theme: dark, the only one (item 197) -------------------
+  document.documentElement.dataset.theme = "dark";
   {
     const meta = document.querySelector('meta[name="theme-color"]');
     const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();

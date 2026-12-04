@@ -22,7 +22,8 @@ Run again only when the mark changes; the outputs are committed. What it writes,
     72/108 on its ground, since a launcher shows only the middle 72dp of the 108dp layer (colors.xml's icon_background
     is the same ground, so the layers meet without a seam).
   * android drawables: menu_brand (the side menu's badge) and duck_tile (the share card, as the page's).
-  * --splash: only the opening animation's pieces (splash_wave, splash_duck, splash_lyrion; see splash() below).
+  * --splash: only the opening animation's pieces (splash_wave, splash_duck, splash_lyrion; see splash() below), for
+    Mallard (drawable-nodpi) and the web page (public/splash, item 197) alike.
 """
 import os
 import sys
@@ -75,6 +76,12 @@ def save(img, *parts):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     img.save(path, optimize=True)
     print("wrote", os.path.relpath(path, ROOT))
+
+
+def save_splash(img, name):
+    """An opening animation piece, for Mallard and the web page: the same picture."""
+    save(img, RES, "drawable-nodpi", name)
+    save(img, ROOT, "public", "splash", name)
 
 
 def main(src):
@@ -130,13 +137,13 @@ def splash(src):
     n = mark.width
     wave = Image.new("RGB", (n, n), GROUND)
     wave.paste(mark.crop((0, 0, WAVE_END, n)), (0, 0))
-    save(alpha_of(wave), RES, "drawable-nodpi", "splash_wave.png")
+    save_splash(alpha_of(wave), "splash_wave.png")
     half = mark.crop((FACE, 0, n, n))   # the duck's right half, from its first engraved column outwards
     duck = Image.new("RGB", (n, n), GROUND)
     axis = n // 2
     duck.paste(half.crop((0, 0, axis, n)), (axis, 0))
     duck.paste(half.crop((0, 0, axis, n)).transpose(Image.FLIP_LEFT_RIGHT), (0, 0))
-    save(solid(alpha_of(duck)), RES, "drawable-nodpi", "splash_duck.png")
+    save_splash(solid(alpha_of(duck)), "splash_duck.png")
     # Lyrion's own logo (the owner's upload, tools/brand/lyrion-logo.png): its waveform and its word, green on
     # transparency, at the upload's own size and place (Splash.kt places it by its centre bar, columns 191-196).
     logo = Image.open(os.path.join(ROOT, "tools", "brand", "lyrion-logo.png")).convert("RGB")
@@ -147,7 +154,7 @@ def splash(src):
             r, g, b = src[x, y]
             a = max(0, min(255, (g - b) * 4)) if g > r - 10 else 0   # Lyrion's green; the pill's black and rim fall away
             px[x, y] = (LYRION[0], LYRION[1], LYRION[2], a)
-    save(out, RES, "drawable-nodpi", "splash_lyrion.png")
+    save_splash(out, "splash_lyrion.png")
 
 
 LYRION = (219, 247, 191)   # Lyrion's green, as the mark's waveform wears it

@@ -57,6 +57,8 @@
   <link rel="stylesheet" href="/smart-picks-tune.css">
   <link rel="stylesheet" href="/tags.css">
   <link rel="stylesheet" href="/touch-layout.css">
+  <link rel="stylesheet" href="/ui-prefs.css">
+  <script src="/ui-prefs.js"></script>
 </head>
 <body>
   <!-- Phone landscape blocker: hidden on portrait / tablet / desktop via CSS -->
@@ -1550,31 +1552,43 @@
           <h2>Appearance</h2>
         </div>
 
-        <div class="settings-block">
-          <span class="settings-label">Theme</span>
-          <!-- Rows are built by app.js from its THEMES table, so the list and
-               the palettes can never drift apart. -->
-          <div id="theme-list" class="theme-list" role="radiogroup" aria-label="Theme"></div>
-          <div class="theme-apply-row">
-            <span id="theme-apply-hint" class="theme-apply-hint"></span>
-            <button id="theme-apply" class="action-btn primary" type="button" disabled>Apply</button>
-          </div>
-        </div>
-
+        <!-- Mallard's Appearance, row for row (owner, 4 Dec, item 197; SettingsMallard.kt AppearancePane): five sizes and
+             the layout (ui-prefs.js fills each select with Mallard's choices), Under album tiles, the opening animation
+             (splash.js), then the share card. The Theme picker went: the page is Mallard's look, the only one. -->
         <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label">Show sample rate on artwork <button class="settings-info-btn" data-info="Puts the bit depth and sample rate on every album cover — 24/96, 16/44.1, or the file type for a lossy one. Hi-res albums are picked out in the accent colour. The value comes from each album's first track, read during the background library sweep, so it may take a few minutes to appear on a fresh install." aria-label="Info">ⓘ</button></span>
-            <label class="switch">
-              <input type="checkbox" id="quality-toggle" aria-label="Show sample rate on artwork">
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>
+            <span class="settings-label">Album & artist text <button class="settings-info-btn" data-info="The size of the album name and artist name under every tile." aria-label="Info">ⓘ</button></span>
+            <div class="settings-select-wrap"><select id="ui-text-select" class="settings-select" aria-label="Album & artist text"></select></div>
           </div>
         </div>
-
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label">Grid screen title <button class="settings-info-btn" data-info="The size of the title at the top of a grid screen." aria-label="Info">ⓘ</button></span>
+            <div class="settings-select-wrap"><select id="ui-title-select" class="settings-select" aria-label="Grid screen title"></select></div>
+          </div>
+        </div>
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label">Menu &amp; Home Screen text <button class="settings-info-btn" data-info="The size of the side menu, Home's greeting and row headings." aria-label="Info">ⓘ</button></span>
+            <div class="settings-select-wrap"><select id="ui-menu-select" class="settings-select" aria-label="Menu &amp; Home Screen text"></select></div>
+          </div>
+        </div>
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label">Grid layout <button class="settings-info-btn" data-info="How album grids are laid out. Auto fits as many columns as the screen suits; 3 or 2 columns fixes the count; List shows one row per album." aria-label="Info">ⓘ</button></span>
+            <div class="settings-select-wrap"><select id="ui-layout-select" class="settings-select" aria-label="Grid layout"></select></div>
+          </div>
+        </div>
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label">Tile size <button class="settings-info-btn" data-info="The size of album tiles on every screen." aria-label="Info">ⓘ</button></span>
+            <div class="settings-select-wrap"><select id="ui-tile-select" class="settings-select" aria-label="Tile size"></select></div>
+          </div>
+        </div>
         <!-- What the line under every album tile says (tile-line.js; Mallard's Appearance; owner, 2 Dec, item 77). -->
         <div class="settings-block">
           <div class="settings-row">
-            <span class="settings-label">Under album tiles <button class="settings-info-btn" data-info="What the line under each album's title says on every album grid: its artist, the artist and the year, or the artist, the year and the sample rate. Saved on this device." aria-label="Info">ⓘ</button></span>
+            <span class="settings-label">Under album tiles <button class="settings-info-btn" data-info="What the line under each album's title says on every album grid: its artist, the artist and the year, or the artist, the year and the sample rate." aria-label="Info">ⓘ</button></span>
             <div class="settings-select-wrap">
               <select id="tile-line-select" class="settings-select" aria-label="Under album tiles">
                 <option value="artist">Artist</option>
@@ -1584,6 +1598,19 @@
             </div>
           </div>
         </div>
+
+        <!-- The opening animation (splash.js; Mallard's Store.splash). -->
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label">Opening animation <button class="settings-info-btn" data-info="The Mallard mark being made — Lyrion's waveform and the brass duck meeting — for two and a half seconds when the page opens, and when it comes back after ten minutes or more away, while it finds Lyrion behind it." aria-label="Info">ⓘ</button></span>
+            <label class="switch">
+              <input type="checkbox" id="splash-toggle" aria-label="Opening animation" checked>
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+        </div>
+        <div class="settings-note">Saved on this device only.</div>
+        <div class="settings-divider" role="separator"></div>
 
         <!-- The share card's review on or off (lib/sharecardprefs.js; share-card-prefs.js; Mallard's Appearance; owner, 2 Dec: moved here when Artwork & metadata went). -->
         <div class="settings-block">
@@ -1877,6 +1904,8 @@
   <script src="/play-watch.js"></script>
   <script src="/moved.js"></script>
   <script src="/source-badge.js"></script>
+  <script src="/splash-plan.js"></script>
+  <script src="/splash.js"></script>
   <script src="/tile-line.js"></script>
   <script src="/screen-keep.js"></script>
   <script src="/wall-tablet.js"></script>
