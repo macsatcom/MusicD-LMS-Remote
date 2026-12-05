@@ -14,7 +14,7 @@ use Plugins::MallardHelper::Nested;
 use constant DSTM_PREF => 'plugin.dontstopthemusic:provider';
 use constant TICK => 3;   # seconds between looks (the server looked on its 2.5 s poll)
 
-my ($log, %busy);
+my ($log, %busy, %waiting);   # %waiting: a player whose look waits for the library index (item 225)
 
 sub _n { my $v = shift; defined $v && !ref $v && "$v" =~ /^\s*-?\d+(?:\.\d+)?\s*$/ ? 0 + $v : undef }
 
@@ -62,16 +62,20 @@ sub _tick {
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + TICK, \&_tick);
 }
 
-# One look at [id] (lib/radio.js's runRadioFor): one album at a time, never two at once for the same player.
+# One look at [id] (lib/radio.js's runRadioFor): one album at a time, never two at once for the same player — nor a
+# second look while the first waits for the index (item 225).
 sub runFor {
 	my ($id, $allowPlay) = @_;
 	return if $busy{$id} && $busy{$id} > time();
+	return if $waiting{$id};   # one look at a time: every 3 s tick while the index built used to wait again, each adding an album
 	my $client = Slim::Player::Client::getClient($id) or return;
 	my $st = Plugins::MallardHelper::ApiZones::statusOf($client) or return;
 	my $dstm = dstmIsOn(Plugins::MallardHelper::ApiPlayers::pref($client, DSTM_PREF));
 	my $want = radioDecision($st, 1, $dstm) or return;
 	return if $want eq 'play' && !$allowPlay && $st->{mode} ne 'stop';
+	$waiting{$id} = 1;
 	Plugins::MallardHelper::Index::ready(sub {
+		delete $waiting{$id};
 		my $ix = shift;
 		my $shown = $ix->{shown} || $ix->{records};
 		return unless @$shown;

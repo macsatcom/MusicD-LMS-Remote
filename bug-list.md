@@ -1575,6 +1575,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+225. **Random album radio queues one album at a time, however long the library index takes** (owner, 5 Dec: "Fix the
+     other race conditions too"; found looking over the code after item 223). Radio.pm looks at each radio player every
+     3 s and, when its queue is on its last track, waits for the library index and queues a random album. It held the
+     player (4 s) only once the index answered. While the index was being built (after a scan or a restart, minutes on a
+     big library), every look waited again, and when the build ended each of them queued an album: five looks, five
+     albums. Now a player whose look is waiting for the index is skipped until that look is answered (`%waiting`). New
+     lms-plugin/test/radio.t (6; 3 failing before). *On dev (testing).*
+
 226. **A change made while the library index is being built is answered by a build that saw it; a bad row never leaves
      it building for good** (owner, 5 Dec: "Fix the other race conditions too"; found looking over the code after item
      223). Index.pm built in steps, reading Lyrion's albums a page at a time. A write here (an edit, a merge, Reindex)
