@@ -1575,6 +1575,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+222. **Split Screen Mode in landscape only** (owner, 5 Dec: "If split mode is turned on, this is for landscape only, for
+     portrait it automatically switches to the single screen UI"). Item 218 split an opened fold upright (nearly square)
+     and any computer window 1000 across, whatever its shape. Now the screen must be wider than tall (core
+     `SplitScreen.kind` = split-layout.js `kind`: h < 500 or w ≤ h is NONE, then tablet/desktop from 1000 across, fold from
+     600 up to 4:3); turned upright, the ordinary page comes back by itself and the switch stays on for turning back. So a
+     Pixel Pro Fold opened upright (791 × 820) is one screen, and splits held sideways (820 × 791). The words say so in both
+     apps (NOTE, NOTE_PHONE, INFO; index.html's row). SplitScreenTest's table (lib/splitlayout.test.js runs it on the
+     web's copy) gains the upright iPad, the portrait computer window and the fold turned sideways. *On dev (testing).*
+
 221. **Coming home: the trip's queue is This phone's, and a playing zone is named** (owner, 5 Dec: "Going from mobile data
      to WiFi was odd. The queue didn't transfer but the phone showed the queue from before the transfer … Does the phone
      zone have two queue systems"). It has: away, the phone's own list (OwnList); at home, Lyrion's queue for This phone's

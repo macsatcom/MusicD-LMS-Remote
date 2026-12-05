@@ -2,11 +2,12 @@
 /*
  * split-layout.js — WHERE SPLIT SCREEN MODE APPLIES (owner, 5 Dec, bug-list item 218), the rule Mallard's core
  * SplitScreen.kt holds (lib/splitlayout.test.js runs SplitScreenTest's table on both):
- *   - an opened FOLD: nearly square (3:4 to 4:3) and 600 to 999 across — half and half;
+ * IN LANDSCAPE ONLY (wider than tall; owner, 5 Dec: portrait switches to the single screen by itself):
+ *   - an opened FOLD held sideways: no more than 4:3, 600 to 999 across — half and half;
  *   - a TABLET held sideways: 1000 across or more — the left side a phone's width (430);
  *   - a DESKTOP (a fine pointer): 1000 across or more — the divider where the person left it, kept between 360 and the
  *     width less 400;
- *   - anything else (a phone, a tablet upright) the ordinary page.
+ *   - anything else (a phone, any screen upright) the ordinary page.
  * Loaded in <head>, before everything: in the left frame (?split=left, split-screen.js makes it) it marks <html>
  * split-left and makes screen.width/height the frame's own, so every "is this a tablet?" test in the page (app.js,
  * wall-tablet.js) sees the phone it is laid out as. The device's real screen is kept as __realScreen.
@@ -17,15 +18,15 @@
 
   const PHONE = 430, MIN_LEFT = 360, MIN_RIGHT = 400, MIN_HEIGHT = 500;
   const NAME = "Split Screen Mode";
-  const NOTE = "Needs a wide screen: a tablet held sideways, a fold opened or a computer.";
-  const NOTE_PHONE = "Needs a wider screen than this: a tablet held sideways, a fold opened or a computer.";
-  const INFO = "Search and build the queue at once: the page as on a phone on the left, without its mini player, and Now playing with its Queue tab on the right, always there. On a tablet held sideways the left side is a phone's width, on a fold opened the screen is shared half and half, and on a computer the line between them can be dragged. A tablet upright keeps the ordinary page.";
+  const NOTE = "In landscape only: a tablet or an opened fold held sideways, or a computer.";
+  const NOTE_PHONE = "Needs a wider screen than this: a tablet or an opened fold held sideways, or a computer.";
+  const INFO = "Search and build the queue at once: the page as on a phone on the left, without its mini player, and Now playing with its Queue tab on the right, always there. On a tablet held sideways the left side is a phone's width, on an opened fold held sideways the screen is shared half and half, and on a computer the line between them can be dragged. In portrait the ordinary page comes back by itself.";
 
   /** What a screen w by h is: "none" | "fold" | "tablet" | "desktop". @param {number} wd @param {number} h @param {boolean} [fine] */
   function kind(wd, h, fine) {
-    if (h < MIN_HEIGHT) return "none";
+    if (h < MIN_HEIGHT || wd <= h) return "none";   // landscape only
     if (wd >= 1000) return fine ? "desktop" : "tablet";
-    if (wd >= 600 && 4 * wd >= 3 * h && 3 * wd <= 4 * h) return "fold";
+    if (wd >= 600 && 3 * wd <= 4 * h) return "fold";
     return "none";
   }
   /** The left side's width. @param {string} k @param {number} wd @param {number} [chosen] where the divider was left (0: never moved) */
