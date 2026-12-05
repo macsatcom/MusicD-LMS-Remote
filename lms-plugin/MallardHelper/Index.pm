@@ -30,6 +30,10 @@ my ($log, $index, $sig, $checkedAt, $building, @waiters) = (undef, undef, '', 0,
 my $progress = 0;   # how far the build is, 0..1 (/api/search-status)
 
 my $mustWait = 0;   # a write here changed what it is built from: the next answer waits for the build (they see their change)
+# WHICH WRITE A BUILD SAW (item 226): every write here (invalidate, rebuild) is one more; a build answers only those who
+# waited for a write it started after, and another build is made at once for the rest — a build already running when the
+# write came read Lyrion's rows before it, so its answer would be the old library to the one who just changed it.
+my $gen = 0;
 
 sub init {
 	$log = shift;
@@ -62,9 +66,9 @@ sub regroup {
 sub building { $building }
 sub progress { $progress }
 # Something the index is built from was just written here: the next ready() looks at the signature at once.
-sub invalidate { $checkedAt = 0; $mustWait = 1 }
+sub invalidate { $gen++; $checkedAt = 0; $mustWait = 1 }
 # Built again, whatever the signature says (the apps' Reindex).
-sub rebuild { $sig = ''; $checkedAt = 0; $mustWait = 1; ready(sub {}) }
+sub rebuild { $gen++; $sig = ''; $checkedAt = 0; $mustWait = 1; ready(sub {}) }
 
 # [cb] called with the index once it is current (at once when it is).
 sub ready {
@@ -78,13 +82,14 @@ sub ready {
 	# built (the owner's sluggish screens, 1 Dec: a whole build waited by whichever screen asked first); a change written
 	# here waits, so whoever made it sees it.
 	if ($index && !$mustWait) { build($now) unless $building; return $cb->($index) }
-	push @waiters, $cb;
+	push @waiters, [$cb, $gen];
 	build($now) unless $building;
 }
 
 my $buildStarted = 0;
 sub build {
 	my $want = shift // signature();
+	my $saw = $gen;
 	$building = 1;
 	$buildStarted = Time::HiRes::time();
 	$progress = 0;
@@ -93,23 +98,29 @@ sub build {
 	my $start = 0;
 	my $step; $step = sub {
 		return if Plugins::MallardHelper::Nested::later($step);
-		my $q = eval { Slim::Control::Request::executeRequest(undef, ['albums', $start, PAGE, 'tags:' . TAGS, 'sort:album']) };
-		my $loop = ($q && $q->getResult('albums_loop')) || [];
-		my $f = eval { Plugins::MallardHelper::Library::facts([ map { $_->{id} } @$loop ]) } || {};
-		@facts{ keys %$f } = values %$f;
-		push @rows, Plugins::MallardHelper::Rows::albumRecord($loop->[$_], $start + $_) for 0 .. $#$loop;
-		$start += @$loop;
-		$progress = $count ? ($start < $count ? $start / $count : 1) : 1;
-		if (@$loop && $start < $count) { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.01, $step); return }
+		# a row that can't be read ends the build as a failure, never leaves it "building" for good (item 226)
+		my $more = eval {
+			my $q = eval { Slim::Control::Request::executeRequest(undef, ['albums', $start, PAGE, 'tags:' . TAGS, 'sort:album']) };
+			my $loop = ($q && $q->getResult('albums_loop')) || [];
+			my $f = eval { Plugins::MallardHelper::Library::facts([ map { $_->{id} } @$loop ]) } || {};
+			@facts{ keys %$f } = values %$f;
+			push @rows, Plugins::MallardHelper::Rows::albumRecord($loop->[$_], $start + $_) for 0 .. $#$loop;
+			$start += @$loop;
+			$progress = $count ? ($start < $count ? $start / $count : 1) : 1;
+			@$loop && $start < $count ? 1 : 0;
+		};
+		if ($more) { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.01, $step); return }
+		my $err = defined $more ? undef : ($@ || 'unknown');
 		undef $step;
-		_finish(\@rows, \%facts, $want);
+		_finish($err ? undef : \@rows, \%facts, $want, $saw, $err);
 	};
 	$step->();
 }
 
 sub _finish {
-	my ($rows, $facts, $want) = @_;
-	my $built = eval {
+	my ($rows, $facts, $want, $saw, $err) = @_;
+	$saw //= $gen;
+	my $built = $err ? undef : eval {
 		my ($edits) = Plugins::MallardHelper::Store::doc('album-edits');
 		my %edits = map { $_->[0] => $_->[1] } @{ ($edits && $edits->{entries}) || [] };
 		Plugins::MallardHelper::Albums::applyEdit($_, \%edits) for @$rows;
@@ -137,13 +148,18 @@ sub _finish {
 	};
 	Plugins::MallardHelper::Perf::job('Library index build', Time::HiRes::time() - $buildStarted, $built ? (0 + @{ $built->{records} }) . ' albums' : 'failed');
 	if ($built) { $built->{builtAt} = int(Time::HiRes::time() * 1000); $index = $built; $sig = $want; $log->info('mallard index: ' . (0 + @{ $built->{records} }) . ' albums') if $log }
-	else { $log->error("mallard index: the build failed: $@") if $log }
+	else { $err //= $@; $log->error("mallard index: the build failed: $err") if $log }
 	$building = 0;
-	$mustWait = 0;
 	$progress = 1;
 	$checkedAt = time();
+	# those who waited for a write this build started after wait on, for one made now (a failed build answers everyone:
+	# never a build after a build that can't succeed)
 	my @w = splice @waiters;
-	$_->($index) for @w;
+	my @later = $built ? grep { $_->[1] > $saw } @w : ();
+	my %later = map { ($_ => 1) } @later;
+	if ($built && $gen > $saw) { $sig = '' } else { $mustWait = 0 }
+	$_->[0]->($index) for grep { !$later{$_} } @w;
+	if (@later) { push @waiters, @later; build() unless $building }
 	Plugins::MallardHelper::ArtStore::sweep($index->{records}) if $index && $built;   # covers for albums with none, in the background
 	Plugins::MallardHelper::LabelScan::start() if $index && $built;
 	Plugins::MallardHelper::ReleaseDates::start($index->{records}) if $index && $built;   # release dates not asked yet (item 85)   # labels for albums with none (only while Labels is on and no server finds them)

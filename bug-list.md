@@ -1575,6 +1575,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+226. **A change made while the library index is being built is answered by a build that saw it; a bad row never leaves
+     it building for good** (owner, 5 Dec: "Fix the other race conditions too"; found looking over the code after item
+     223). Index.pm built in steps, reading Lyrion's albums a page at a time. A write here (an edit, a merge, Reindex)
+     while a build ran joined that build's waiters and was answered by it: Lyrion's rows read before the write, so the
+     one who made the change could see the old library, and the build recorded a signature from before it. And a row
+     that failed to read (Rows::albumRecord dies outside any eval) ended the step with the build still marked running:
+     every later screen that had to wait for a build waited for good. Now every write here counts (`$gen`): a build
+     answers only those who waited for a write it started after, and another build starts at once for the rest; a step
+     that dies ends the build as a failure, logged, with every waiter answered from the index there was. New
+     lms-plugin/test/index.t (10, 6 failing before; Lyrion's timers and routes run in an eval, so does the test). On a
+     real Lyrion 9.2: an edit made straight after a Reindex comes back with the edit. *On dev (testing).*
+
 240. **The relay test waits for what it checks** (found while making items 223 and 224: `npm run check` failed twice on
      "started: STMs, then the held DSCO, then STMd" and passed when run again). lib/relayplayer.test.js slept a fixed
      50 to 600 ms after each frame and then looked; on a busy machine the relay had not answered yet. Each check that

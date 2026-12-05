@@ -23,6 +23,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Changed - Split Screen Mode works in landscape only, in both apps: turn a tablet, fold or window upright and the ordinary single screen comes back by itself.
 - Fixed - With thousands of tags, Lyrion no longer freezes for a minute after starting or after a scan. Mallard brings its tag and bookmark views up to date in small steps, and only the views whose tracks changed. Tags in Cyrillic and other scripts now appear in Lyrion as views too.
 - Fixed - Mallard's background work in Lyrion (play counts, radio, the library index, backups and the rest) now waits while Lyrion is busy with its own, instead of running in the middle of it, which could make Lyrion report a locked database or stop answering for a moment.
+- Fixed - A change made while Mallard was rebuilding its library list in Lyrion (renaming, merging, Reindex) could come back showing the library as it was before. One album Lyrion sent badly could also leave Mallard waiting for a rebuild that never finished, until Lyrion restarted.
 
 ## v1.6.66
 
