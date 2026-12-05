@@ -27,6 +27,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - Random album radio no longer queues several albums at once when the queue runs out while Mallard is still rebuilding its library list (after a scan or a restart).
 - Fixed - Away from home, skipping through the queue no longer leaves Lyrion preparing tracks for your phone that are no longer coming up, several at a time. Only the tracks ahead now are prepared.
 - Fixed - Away from home, when Lyrion sent nothing for a track, your phone was kept waiting up to a minute before it moved on. It now hears at once. A second fetch of the same track could also be left waiting for good.
+- Fixed - Away from home, a Qobuz or TIDAL track that Lyrion had to fetch a second time could arrive on your phone cut short.
 
 ## v1.6.66
 

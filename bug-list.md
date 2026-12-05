@@ -1575,6 +1575,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+228. **A track fetched again for the phone never shares the first download's file** (owner, 5 Dec: "Fix the other race
+     conditions too"; found looking over the code after item 223). PhoneFiles.pm downloads a Qobuz/TIDAL track to
+     "<file>.part" and makes its Opus as it arrives; when that making fails it fetches the track again, once. The
+     first download could still be running then, and both wrote "<file>.part": the second deleted the first's file at
+     its start, and when the first ended it judged the SECOND's half-written bytes, threw them away as "not whole" (or
+     kept them as the track) and cleared the second's "growing" entry, so the phone's answer, read from it, was cut.
+     Now each download writes a file of its own ("<file>.<n>.part"), only the download that still owns the growing entry
+     clears it, and the parts a restart left behind are deleted at start. phonefiles.t (4 new; 3 failing before).
+     *On dev (testing).*
+
 229. **A relayed track's waiters are each answered in time; a stall answers them at once** (owner, 5 Dec: "Fix the
      other race conditions too"; found looking over the code after item 223). Relay.pm `whole()` waits for a track the
      phone fetches to be all here (/phone/track, 60 s), each caller with a deadline. The deadlines were timers keyed by

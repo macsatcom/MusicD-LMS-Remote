@@ -71,7 +71,7 @@ Plugins::MallardHelper::PhoneFiles::_seen('qobuz-1', 'qobuz://1.flac', 'aa');
 my @got; my $calls = 0;
 Plugins::MallardHelper::PhoneFiles::prepare('qobuz-1', 1, sub { $calls++; @got = @_ });
 ok('the download asked for', @downloads == 1);
-ok('…and its Opus begun AS IT DOWNLOADS (fed from the growing file)', @makes == 1 && ref $makes[0][4] eq 'ARRAY' && $makes[0][4][0] =~ /qobuz-1\.flc\.part$/);
+ok('…and its Opus begun AS IT DOWNLOADS (fed from the growing file)', @makes == 1 && ref $makes[0][4] eq 'ARRAY' && $makes[0][4][0] =~ /qobuz-1\.flc\.\d+\.part$/);
 $land->(0, substr($FLAC, 0, 1000), length $FLAC);   # cut short
 ok('a download cut short is not kept as the track', !-e catfile($D, 'mallard-phone', 'src', 'qobuz-1.flc'));
 $made->(0, 0);                                      # its making saw it go
@@ -108,6 +108,19 @@ $land->(0, 'nope', 0);
 ok('…a download that isn\'t FLAC: fetched again', @downloads == 2 && $calls == 0);
 $land->(1, $FLAC, length $FLAC);
 ok('…then the file itself', $calls == 1 && ($got[0] // '') =~ /qobuz-3\.flc$/ && $got[1] eq 'audio/flac');
+
+# ---- a fetch tried again while the first still runs (item 228): each its own file ---------------------------------------
+Plugins::MallardHelper::PhoneFiles::_seen('qobuz-16', 'qobuz://16.flac', 'aa');
+($calls, @got) = (0); @downloads = (); @makes = ();
+Plugins::MallardHelper::PhoneFiles::prepare('qobuz-16', 1, sub { $calls++; @got = @_ });
+$made->(0, 0);                                      # its Opus failed part-way, the first download still running
+ok('fetched again while the first download runs', @downloads == 2);
+ok('…into a file of its own', $downloads[0]{o}{saveAs} ne $downloads[1]{o}{saveAs});
+open(my $pf, '>', $downloads[1]{o}{saveAs}); binmode $pf; print $pf substr($FLAC, 0, 20000); close $pf;   # the second, part-way
+$downloads[0]{ok}->(bless { h => bless({ len => length $FLAC }, 'Headers') }, 'Http');           # the first ends now
+ok('the first one ending leaves the second\'s bytes alone', -s $downloads[1]{o}{saveAs} == 20000 && !-e catfile($D, 'mallard-phone', 'src', 'qobuz-16.flc'));
+$land->(1, $FLAC, length $FLAC);
+ok('…the second kept whole', -s catfile($D, 'mallard-phone', 'src', 'qobuz-16.flc') == length $FLAC);
 
 # ---- the answer to the phone ------------------------------------------------------------------------------------------
 my $answer = sub {

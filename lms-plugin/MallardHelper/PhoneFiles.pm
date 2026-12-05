@@ -44,7 +44,7 @@ my $dir;
 sub init {
 	$log = shift;
 	my $base = preferences('server')->get('cachedir') || Slim::Utils::Prefs::dir();
-	if (defined $base && length $base) { $dir = catdir($base, 'mallard-phone'); mkdir $dir; mkdir catdir($dir, OPUS_DIR); mkdir catdir($dir, 'src'); _retire() }
+	if (defined $base && length $base) { $dir = catdir($base, 'mallard-phone'); mkdir $dir; mkdir catdir($dir, OPUS_DIR); mkdir catdir($dir, 'src'); _retire(); _partsGone() }
 	# Whatever moves the window: a new track (newsong; open when Lyrion starts streaming one), a jump, and the queue's own
 	# changes (what comes next after the playing one is a different list then).
 	Slim::Control::Request::subscribe(\&_moved, [['playlist'], [qw(newsong open jump index move delete addtracks loadtracks inserttracks shuffle clear zap)]]);
@@ -75,6 +75,13 @@ sub _retire {
 	unlink map { catfile($old, $_) } grep { !/^\.\.?$/ } readdir $dh;
 	closedir $dh;
 	rmdir $old;
+}
+# Downloads a restart cut short (each has its own "<file>.<n>.part" since item 228): nothing will finish them.
+sub _partsGone {
+	my $src = catdir($dir, 'src');
+	opendir(my $dh, $src) or return;
+	unlink map { catfile($src, $_) } grep { /\.part\z/ } readdir $dh;
+	closedir $dh;
 }
 sub _key { my ($id, $opus) = @_; "$id:" . Plugins::MallardHelper::Opus::form($opus) }
 # Its Lyrion address, when seen (item 144: the phone's list handed to a room).
@@ -266,20 +273,25 @@ sub _original {
 		unless ($r && $r->{stream_url} && $r->{stream_url} =~ m{^https?://} && $type) { _note('warn', "$id: the service gave no stream"); return $cb->() }
 		my $f = catfile($dir, 'src', "$id.$type");
 		my $began = Time::HiRes::time();
-		unlink "$f.part";
-		$grow{"$id:orig"} = { path => "$f.part", type => mimeOf($type), gen => ++$GEN };   # readable as it downloads (stream)
+		# EACH DOWNLOAD ITS OWN FILE (item 228): a fetch tried again while the first still runs (its Opus failed part-way and
+		# the track is fetched afresh) shared "<file>.part" with it — the first one's end then judged, kept or deleted the
+		# second's bytes. Only the download that still owns the "growing" entry clears it.
+		my $gen = ++$GEN;
+		my $part = "$f.$gen.part";
+		$grow{"$id:orig"} = { path => $part, type => mimeOf($type), gen => $gen };   # readable as it downloads (stream)
+		my $mine = sub { delete $grow{"$id:orig"} if $grow{"$id:orig"} && $grow{"$id:orig"}{gen} == $gen };
 		Slim::Networking::SimpleAsyncHTTP->new(
 			sub {
 				my $http = shift;
-				delete $grow{"$id:orig"};
+				$mine->();
 				my $want = eval { $http->headers->content_length } || 0;
-				my $why = wholeWhy("$f.part", $type, $want);
-				if (!$why && rename("$f.part", $f)) { _note('info', sprintf('%s fetched (%d MB in %.1f s)', $id, (-s $f) / 1048576, Time::HiRes::time() - $began)); _prune(); return $cb->($f, $type) }
-				_note('warn', "$id fetched but not kept: " . ($why || "couldn't keep it")); unlink "$f.part"; $cb->();
+				my $why = wholeWhy($part, $type, $want);
+				if (!$why && rename($part, $f)) { _note('info', sprintf('%s fetched (%d MB in %.1f s)', $id, (-s $f) / 1048576, Time::HiRes::time() - $began)); _prune(); return $cb->($f, $type) }
+				_note('warn', "$id fetched but not kept: " . ($why || "couldn't keep it")); unlink $part; $cb->();
 			},
-			sub { delete $grow{"$id:orig"}; _note('warn', "$id not fetched: $_[1]"); unlink "$f.part"; $cb->() },
-			{ saveAs => "$f.part", timeout => 120 })->get($r->{stream_url});
-		$early->("$f.part", $f, $type) if $early;
+			sub { $mine->(); _note('warn', "$id not fetched: $_[1]"); unlink $part; $cb->() },
+			{ saveAs => $part, timeout => 120 })->get($r->{stream_url});
+		$early->($part, $f, $type) if $early;
 	}, 25);
 }
 
@@ -418,7 +430,7 @@ sub stream {
 		$queued += $_->{length} - $_->{offset} for @{ $Slim::Web::HTTP::outbuf{$httpClient} || [] };
 		my $got = 0;
 		if ($queued < STREAM_QUEUE) {
-			(my $whole = $path) =~ s/\.part$//;
+			(my $whole = $path) =~ s/(?:\.\d+)?\.part$//;
 			my $from = -e $path ? $path : $whole;   # renamed under us once whole: the same bytes, at the same place
 			if (open(my $fh, '<', $from)) {
 				binmode $fh;
