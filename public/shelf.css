@@ -249,7 +249,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent
 .blank span { font-size: 4.2cqw; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* spines: a jewel case's edge, in the cover's own colour */
-.sp { position: absolute; inset: 0; container-type: inline-size; display: flex; flex-direction: column; align-items: center; padding: 9% 0 6%; background: linear-gradient(90deg, rgba(0,0,0,.34), transparent 22%, transparent 78%, rgba(0,0,0,.4)), var(--sc, #3a3f46); color: var(--sf, #f2efe6); font-family: var(--font-sans); }
+.sp { position: absolute; inset: 0; container-type: inline-size; display: flex; flex-direction: column; align-items: center; padding: 9% 0 16%; background: linear-gradient(90deg, rgba(0,0,0,.34), transparent 22%, transparent 78%, rgba(0,0,0,.4)), var(--sc, #3a3f46); color: var(--sf, #f2efe6); font-family: var(--font-sans); }
 /* v1.9.68-t2 (the owner): one line along the spine — reading down, the artist, the album and its version; at the
    foot, read up from it, the catalogue number, the year and the format. A long name gives way (cut with an
    ellipsis), the version first, never the foot (t6). The writing a third of the spine's width. */
@@ -259,7 +259,9 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent
 .sp-ti { flex: 0 1 auto; font-weight: 500; opacity: .9; }
 .sp-vr { flex: 0 100 auto; font-style: italic; font-size: .88em; opacity: .7; }
 .sp-foot { flex: 0 0 auto; margin-inline-start: auto; display: flex; gap: .7em; font-size: .84em; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
-.sp-fm, .sp-yr { opacity: .8; }
+.sp-fm, .sp-yr, .sp-gn { opacity: .8; }
+/* the genre at the head of the foot (item 216), cut short before it crowds the names; the foot stands a little clear of the shelf */
+.sp-gn { max-height: 9em; overflow: hidden; text-overflow: ellipsis; }
 /* the catalogue number lowest on the spine (v1.9.67; pinned to the foot since t6, the owner), as a record's:
    even figures, never cut; on every screen since v1.9.69-t1 (the owner, from a phone: "Not showing catalogue
    numbers … not on the spine" — t6 had kept it off a screen narrower than a tablet) */

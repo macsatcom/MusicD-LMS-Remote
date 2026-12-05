@@ -163,7 +163,7 @@
     // A back is drawn only once the case is turned over (turnOver).
     el._backOn = false;
     el._back.innerHTML = "";
-    const sp = faces.spineHTML(a, tabs[i], i > 0 && !!tabs[i - 1]); el._l.innerHTML = sp; el._r.innerHTML = sp;
+    const sp = faces.spineHTML(a, tabs[i], i > 0 && !!tabs[i - 1], pick.genreOf(a)); el._l.innerHTML = sp; el._r.innerHTML = sp;
     paintColour(el, a);
   }
   function clearNodes() {

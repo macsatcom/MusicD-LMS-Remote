@@ -1575,6 +1575,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+216. **Genres on the Shelf's spines; the foot a little clear of the shelf** (owner, 5 Dec: "for the shelf, I want genres
+     to show on the spines of the albums on the shelf. It would be at the bottom where quality and date is shown. Also
+     leave a slightly bigger gap from the bottom to the last digit in the date. A little too close to the bottom"). Each
+     spine's foot reads, down, the genre, the format, the year (and the catalogue number): ONE genre, the first the server
+     lists for the album (the library's commonest of its genres), cut short at nine ems before it crowds the names
+     (web shelf-faces.js spineGenre + .sp-gn; Mallard core ShelfLibrary.spineGenre, ShelfFaces.kt; lib/shelfspine.test.js
+     and ShelfTest hold one table). The spine's bottom padding is 16% of its width, not 6%, in both apps. *On dev (testing).*
 215. **Web Now playing in landscape: the cover left, the rest right** (owner, 5 Dec: "For tablets and desktop webpages in
      landscape this must show the albums cover to the left and the albums details, transport buttons and progress bar
      to the right"). public/np-landscape.css: wider than 5:4 and 768 across (an iPad turned, a desktop window) the Now

@@ -190,7 +190,7 @@ private fun drawCases(c: android.graphics.Canvas, shelf: ShelfControl, art: Shel
         }
         val hs = s / 2; val hh = sh / 2; val ht = t / 2
         val tab = tabs.getOrElse(i) { "" }; val up = i > 0 && tabs.getOrElse(i - 1) { "" }.isNotEmpty()
-        val spine: (android.graphics.Canvas) -> Unit = { cv -> faces.spine(cv, a, t, sh, bg, fg, tab, up) }
+        val spine: (android.graphics.Canvas) -> Unit = { cv -> faces.spine(cv, a, t, sh, bg, fg, tab, up, shelf.lib?.spineGenre(a).orEmpty()) }
         val left = face(t, sh, arrayOf(floatArrayOf(-hs, -hh, -ht), floatArrayOf(-hs, -hh, ht), floatArrayOf(-hs, hh, ht), floatArrayOf(-hs, hh, -ht)), spine)
         val right = face(t, sh, arrayOf(floatArrayOf(hs, -hh, ht), floatArrayOf(hs, -hh, -ht), floatArrayOf(hs, hh, -ht), floatArrayOf(hs, hh, ht)), spine)
         // the front, not painted once the case stands edge-on; the back while it is turned over

@@ -379,6 +379,7 @@
 
     return { sel, buildList, labelOf, renderTiles, renderPick, loadLibrary, order, tabsFor, lineOf, labelName, stateOf: focus.stateOf,
       orderText: () => ORDER_TEXT[order()],
+      genreOf: (/** @type {any} */ a) => window.ShelfFaces.spineGenre(genres, a),   // its spine's genre (item 216)
       chosen: () => chosen, albumCount: () => albums.length, ready: () => ready, readyAt: () => readyAt, libRev: () => libRev };
   }
 

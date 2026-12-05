@@ -17,7 +17,7 @@ import com.musicd.mallard.client.ShelfPlaying
 /*
  * What a case on the native Shelf shows (bug list item 207), painted as the page's shelf-faces.js and shelf.css draw it:
  * its spine in the cover's own colour, one line along it — reading down the artist, the album and its version, at its foot
- * the format, the year and the catalogue number — with a divider card standing on it where a new letter, label or decade
+ * the genre, the format, the year and the catalogue number — with a divider card standing on it where a new letter, label or decade
  * begins; its front, the cover (or its names on a plain sleeve), over a tall card with the same names on a stage taller
  * than the cover is wide; and its back for the moment of the turn. Each face is painted in its own flat coordinates
  * (0 to its width, 0 to its height); the stage (ShelfStage.kt) puts it in place. Nothing here is Compose.
@@ -55,22 +55,24 @@ internal class ShelfFaces(context: Context, private val density: Float) {
 
     /**
      * The spine, [w] wide and [h] tall, in [bg] with its writing in [fg]; [tab]: the divider card standing on it (a
-     * letter, or a label's or decade's name), raised ([up]) where the spine before has one too.
+     * letter, or a label's or decade's name), raised ([up]) where the spine before has one too; [genre] at the head of
+     * its foot (item 216, core ShelfLibrary.spineGenre), cut short at 9 of the foot's ems as the page's .sp-gn.
      */
-    fun spine(c: Canvas, a: ShelfCase, w: Float, h: Float, bg: Long, fg: Long, tab: String, up: Boolean) {
+    fun spine(c: Canvas, a: ShelfCase, w: Float, h: Float, bg: Long, fg: Long, tab: String, up: Boolean, genre: String = "") {
         fill.shader = null; fill.color = bg.toInt()
         c.drawRect(0f, 0f, w, h, fill)
         // the edge's shading: darker at both sides, as a jewel case's
         shade.shader = LinearGradient(0f, 0f, w, 0f, intArrayOf(0x57000000, 0, 0, 0x66000000), floatArrayOf(0f, 0.22f, 0.78f, 1f), Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, h, shade)
         val size = 0.33f * w
-        val top = 0.09f * w; val foot = 0.06f * w
+        val top = 0.09f * w; val foot = 0.16f * w   // a little clear of the shelf (item 216; the page's .sp padding 9% 0 16%)
         val len = h - top - foot
         val gap = 0.7f * size
-        // the foot, never cut: the format, the year, the catalogue number
+        // the foot, never cut but its genre: the genre, the format, the year, the catalogue number
         val footSize = size * 0.84f
-        val parts = listOfNotNull(a.format?.let { it to 0.8f }, a.year?.toString()?.let { it to 0.8f }, a.catno?.let { it to 1f })
         text.set(regular, footSize, fg.toInt(), 0.04f)
+        val gn = if (genre.isEmpty()) "" else fit(genre, 9f * footSize)
+        val parts = listOfNotNull(gn.takeIf { it.isNotEmpty() }?.let { it to 0.8f }, a.format?.let { it to 0.8f }, a.year?.toString()?.let { it to 0.8f }, a.catno?.let { it to 1f })
         val widths = parts.mapIndexed { i, (s, _) -> if (i == parts.lastIndex && a.catno != null) { text.set(bold, footSize, fg.toInt(), 0.08f); text.measureText(s).also { text.set(regular, footSize, fg.toInt(), 0.04f) } } else text.measureText(s) }
         val footW = widths.sum() + gap * (parts.size - 1).coerceAtLeast(0)
         // the names, giving way (the version first) so the foot keeps its room

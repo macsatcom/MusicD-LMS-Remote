@@ -11,7 +11,8 @@
  *   const faces = ShelfFaces.create(h);
  *   faces.coverImg(a)              the cover picture, for a front drawn without it while the shelf flew past
  *   faces.frontHTML(a, withImg)    the front: the cover (its picture, or its names on a plain sleeve), then the card's names
- *   faces.spineHTML(a, tab, up)    the spine, with the divider card standing on it where a new letter, label or decade begins
+ *   faces.spineHTML(a, tab, up, genre)  the spine, with the divider card standing on it where a new letter, label or decade begins
+ *   ShelfFaces.spineGenre(genres, a)    the genre its spine shows (item 216; Mallard's core ShelfLibrary.spineGenre)
  */
 (() => {
   "use strict";
@@ -40,15 +41,15 @@
     }
 
     // One line along a spine (v1.9.68-t2): reading down, the artist, the album and its version; at the foot, read up
-    // from it, the catalogue number (t6), the year and the format — so, reading down, the format, the year, the
-    // number. A long name gives way (cut with an ellipsis), never the foot. A tab wider than a letter is a divider
-    // card, raised when the spine before it has one.
-    /** @param {any} a @param {string|undefined} tab @param {boolean} up */
-    function spineHTML(a, tab, up) {
+    // from it, the catalogue number (t6), the year, the format and the genre (item 216) — so, reading down, the genre,
+    // the format, the year, the number. A long name gives way (cut with an ellipsis), never the foot but its genre,
+    // which is cut short. A tab wider than a letter is a divider card, raised when the spine before it has one.
+    /** @param {any} a @param {string|undefined} tab @param {boolean} up @param {string} [genre] */
+    function spineHTML(a, tab, up, genre) {
       const { title, version } = parts(a);
       return `<div class="sp">${tab ? `<span class="sp-tab${tab.length > 1 ? " w" : ""}${up ? " up" : ""}">${esc(tab)}</span>` : ""}<span class="sp-txt">`
         + `<span class="sp-ar">${esc(a.a)}</span><span class="sp-ti">${esc(title)}</span>${version ? `<span class="sp-vr">${esc(version)}</span>` : ""}`
-        + `<span class="sp-foot">${a.fm ? `<span class="sp-fm">${esc(a.fm)}</span>` : ""}${a.y ? `<span class="sp-yr">${esc(a.y)}</span>` : ""}`
+        + `<span class="sp-foot">${genre ? `<span class="sp-gn">${esc(genre)}</span>` : ""}${a.fm ? `<span class="sp-fm">${esc(a.fm)}</span>` : ""}${a.y ? `<span class="sp-yr">${esc(a.y)}</span>` : ""}`
         + `${a.c ? `<span class="sp-cat">${esc(a.c)}</span>` : ""}</span></span></div>`;
     }
 
@@ -82,5 +83,18 @@
     return { coverImg, frontHTML, spineHTML, spineColour, averageColour };
   }
 
-  window.ShelfFaces = { create };
+  /**
+   * The genre on an album's spine (owner, 5 Dec, item 216: "I want genres to show on the spines of the albums on the
+   * shelf … at the bottom where quality and date is shown"): ONE, the first of its genres as the server lists them
+   * (`g`, places in the library's genres, commonest first), so the library's broad name wins over a rare one; none when it
+   * has none. Mallard's core ShelfLibrary.spineGenre is the same rule (lib/shelfspine.test.js / ShelfTest).
+   * @param {{name: string}[]} genres @param {any} a @returns {string}
+   */
+  function spineGenre(genres, a) {
+    const at = a && Array.isArray(a.g) && a.g.length ? Math.min(...a.g) : -1;
+    const g = at >= 0 ? genres[at] : null;
+    return g && g.name ? String(g.name) : "";
+  }
+
+  window.ShelfFaces = { create, spineGenre };
 })();

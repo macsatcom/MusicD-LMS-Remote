@@ -11,6 +11,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - New - The web page's zone picker, on Now playing and the mini player, now has Group zones and Device power.
 - Changed - In both apps, Group zones and Device power open inside the zone picker, in the same place, with Back. The picker is darker and its buttons are in the Mallard style.
 - Fixed - Grouping players from Mallard grouped them the wrong way round with the plugin, stopping the room you were in.
+- New - The Shelf's spines show the album's genre at the foot, with the quality and year, in both apps; the foot sits a little higher off the shelf.
 - Changed - On a tablet or computer in landscape, the web page's Now playing shows the cover on the left and the details, progress and controls on the right.
 
 ## v1.6.66

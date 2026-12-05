@@ -29,6 +29,18 @@ class ShelfTest {
     private val lib = ShelfLibrary.parse(answer)!!
     private fun titles(l: List<ShelfCase>) = l.map { it.title }
 
+    @Test fun `spine genre, the page's table (lib shelfspine test)`() {
+        val genres = listOf(ShelfName("Electronic", 40), ShelfName("Rock", 30), ShelfName("Big Beat", 3))
+        val lib = ShelfLibrary(genres, emptyList(), emptyList(), null)
+        fun on(g: List<Int>) = lib.spineGenre(ShelfCase(offset = 1, title = "T", artist = "A", imageKey = null, genres = g, bucket = "A",
+            year = null, catno = null, kinds = emptyList(), format = null, version = null, tile = null, favourite = false, label = null))
+        assertEquals("Electronic", on(listOf(2, 0)))
+        assertEquals("Rock", on(listOf(1)))
+        assertEquals("Big Beat", on(listOf(2)))
+        assertEquals("", on(emptyList()))
+        assertEquals("", on(listOf(7)))
+    }
+
     @Test fun `labels are a tab, a filter and an order as on the page (shelf-order byLabel)`() {
         assertEquals(listOf("Apple", "Columbia"), lib.labels.map { it.name })
         assertEquals("Columbia", lib.labelName(lib.albums[2]))

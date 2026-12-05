@@ -53,6 +53,12 @@ data class ShelfLibrary(
     /** An album's label's name, or "". */
     fun labelName(a: ShelfCase): String = a.label?.let { labels.getOrNull(it)?.name }.orEmpty()
 
+    /**
+     * The genre on an album's spine (item 216): ONE, the first of its genres as the server lists them (places in
+     * [genres], commonest first), or "" — the page's ShelfFaces.spineGenre (lib/shelfspine.test.js holds the same table).
+     */
+    fun spineGenre(a: ShelfCase): String = a.genres.minOrNull()?.takeIf { it >= 0 }?.let { genres.getOrNull(it)?.name }.orEmpty()
+
     companion object {
         /** Where it is asked for: with the signature held, the answer is "the same" while nothing on the shelf changed. */
         fun path(sig: String?): String = "/api/shelf/albums" + if (sig.isNullOrEmpty()) "" else "?sig=" + java.net.URLEncoder.encode(sig, "UTF-8")
