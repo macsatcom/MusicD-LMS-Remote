@@ -1,0 +1,32 @@
+/*
+ * Now playing on a landscape tablet or desktop (owner, 5 Dec, item 215: "For tablets and desktop webpages in landscape
+ * this must show the albums cover to the left and the albums details, transport buttons and progress bar to the right").
+ * By the screen's SHAPE, wider than 5:4 and 768 across: an iPad turned (1180 × 820) or a desktop window gets two columns,
+ * an upright tablet and every phone keep the one column (style.css's np-mode rules). The tabs stay centred over both.
+ * The cover keeps its size container (`min(100cqw, 100cqh)`), now sized by its column; it sits against the gap, the
+ * details are held to 460 at the gap's other side. `.modal.modal` outranks the ≥720px panel rules' own gap.
+ * No inset here: the modal family carries none (lib/safearea.test.js).
+ */
+@media (min-aspect-ratio: 5/4) and (min-width: 768px) {
+  .modal.modal.np-mode.tab-album .modal-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0 56px;
+    align-items: center;
+    padding-left: 48px;
+    padding-right: 48px;
+  }
+  .modal.np-mode.tab-album .modal-tabs { grid-column: 1 / -1; justify-self: center; }
+  .modal.np-mode.tab-album .modal-art {
+    grid-column: 1; grid-row: 2;
+    height: 100%;
+    padding: 14px 0 22px;
+    justify-content: flex-end;
+  }
+  .modal.np-mode.tab-album .modal-info {
+    grid-column: 2; grid-row: 2;
+    justify-self: start; align-self: center;
+    max-width: 460px;
+  }
+}

@@ -1575,6 +1575,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+215. **Web Now playing in landscape: the cover left, the rest right** (owner, 5 Dec: "For tablets and desktop webpages in
+     landscape this must show the albums cover to the left and the albums details, transport buttons and progress bar
+     to the right"). public/np-landscape.css: wider than 5:4 and 768 across (an iPad turned, a desktop window) the Now
+     playing tab is two columns under the centred tabs, the cover against the gap at the left and the names, quality,
+     progress, transport and the zone/volume row held to 460 at the right; an upright tablet and every phone keep the one
+     column, and the Queue tab is as it was. Measured on the sandbox's Lyrion at 1180 × 820, 1440 × 900, 820 × 1180 and
+     393 × 852. *On dev (testing).*
 214. **The web's zone picker groups zones and switches power; Group and Power open IN the picker, both apps** (owner, 5 Dec:
      "I notice for webpage zone selector that grouping is missing from both now playing screen and mini transport bar. I
      must have this function for webpage"; "I want the zone grouper and power selectors to match the style of the zone
