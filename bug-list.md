@@ -1575,6 +1575,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+212. **The share card's genres under the artist** (owner, 5 Dec: "As sub genres are being added to the share card and
+     just the primary genre let's place it under the artist name as it looks silly on its own"; item 204 had put one row
+     of chips under the cover). The chips are now part of the words' block, 24 under the artist and centred with it
+     against the cover, from the words' left edge; a chip that doesn't fit starts a second row, two rows at most, never
+     into the duck tile's column (484 wide). The review starts straight under the cover, genres or none
+     (sharecard-layout.js = core ShareCard.kt CardLayout, `Chip.y`; lib/sharecard.test.js = ShareCardTest). Rendered in
+     Chromium: one genre, four in two rows, a four-line title with chips at its foot beside the duck. *On dev (testing).*
+
 211. **Test builds count one up; the plugin's are tN, not release numbers** (owner, 5 Dec: "Slow down on the txxx for test
      builds. Each test build should increase by 1. Ideally test builds of the plugin should have a tx so we aren't burning
      through release numbers"). Mallard's N was the workflow's RUN NUMBER, used up by every work-branch push, pull request

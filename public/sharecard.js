@@ -194,14 +194,14 @@ const ShareCard = (() => {
         ctx.fillText(l.srcText, L.ART_X, dy + L.SRC_GAP);
       }
     }
-    // The genres (items 199, 204): one row of translucent chips under the cover, over the review.
+    // The genres (items 199, 212): translucent chips under the artist, in their rows.
     ctx.font = font(L.GENRE_WEIGHT, L.GENRE_SIZE);
     for (const c of l.chips) {
-      roundRectPath(ctx, c.x, l.genreY, c.w, L.CHIP_H, L.CHIP_R);
+      roundRectPath(ctx, c.x, l.genreY + c.y, c.w, L.CHIP_H, L.CHIP_R);
       ctx.fillStyle = "rgba(255,255,255,.14)";
       ctx.fill();
       ctx.fillStyle = "#eef1f4";
-      centred(ctx, c.text, c.x + c.w / 2, l.genreY + (L.CHIP_H - L.GENRE_SIZE) / 2);
+      centred(ctx, c.text, c.x + c.w / 2, l.genreY + c.y + (L.CHIP_H - L.GENRE_SIZE) / 2);
     }
     if (l.badge) drawBadge(ctx, l.badge);
     // the duck tile: the card's bottom-right corner, on every card (item 204)

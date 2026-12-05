@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
  * cover again, softened (drawn 24 wide and scaled back up) and darkened, as the ground; the glass pane on it; the sharp
  * cover with its hairline; the release, the title and the artist beside it; the review under a hairline with whose
  * words they are; the service's mark on the cover's corner (no Pitchfork score: item 201); the duck tile in the card's bottom-right
- * corner; the genre chips under the cover and over the review, when the card carries them (items 199, 204).
+ * corner; the genre chips under the artist, when the card carries them (items 199, 212).
  * Manrope, as the page's canvas draws in, and the title in Young Serif (item 123); a word's top where the canvas's "top" baseline puts it (the em box's top).
  */
 internal class ShareCardPainter(context: Context) {
@@ -102,14 +102,15 @@ internal class ShareCardPainter(context: Context) {
             dy += d.lines.size * d.lh
             if (l.srcText.isNotEmpty()) c.words(l.srcText, ART_X.toFloat(), dy + CardLayout.SRC_GAP, paint(400, CardLayout.SRC_SIZE, 0xFFC2CAD3.toInt()))
         }
-        // The genres (items 199, 204): one row of translucent chips under the cover, over the review.
+        // The genres (items 199, 212): translucent chips under the artist, in their rows.
         l.genreY?.let { gy ->
             val chipFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x24FFFFFF }   // rgba(255,255,255,.14)
             val gp = paint(CardLayout.GENRE_WEIGHT, CardLayout.GENRE_SIZE, 0xFFEEF1F4.toInt())
             for (chip in l.chips) {
                 val r = CardLayout.CHIP_R.toFloat()
-                c.drawRoundRect(RectF(chip.x.toFloat(), gy.toFloat(), (chip.x + chip.w).toFloat(), (gy + CardLayout.CHIP_H).toFloat()), r, r, chipFill)
-                c.words(chip.text, chip.x + chip.w / 2f, gy + (CardLayout.CHIP_H - CardLayout.GENRE_SIZE) / 2f, gp, center = true)
+                val top = gy + chip.y
+                c.drawRoundRect(RectF(chip.x.toFloat(), top.toFloat(), (chip.x + chip.w).toFloat(), (top + CardLayout.CHIP_H).toFloat()), r, r, chipFill)
+                c.words(chip.text, chip.x + chip.w / 2f, top + (CardLayout.CHIP_H - CardLayout.GENRE_SIZE) / 2f, gp, center = true)
             }
         }
         // The service's mark on the cover's top right (item 201), as a tile wears it: a dark rounded chip, the white glyph.

@@ -8,6 +8,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release, and each is one up from the last (from t1).
+- Changed - The share card's genres sit under the artist's name, in up to two rows, rather than alone under the
+  cover (both apps).
 - Changed - Mallard plugin test builds are numbered as test builds of the next release (1.6.66t1, t2 …) rather than
   using up a release number each.
 - Fixed - Clear under Streaming albums in your library now takes a removed service's albums out of Lyrion's library
