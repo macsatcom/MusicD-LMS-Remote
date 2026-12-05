@@ -1575,6 +1575,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+209. **Now playing's and the share card's service mark at the album page's size** (owner, 5 Dec: "Reduce the size of
+     the streaming service logo on the now playing screen and share card. Use the size of the service logo thats used in
+     the wrong location on an album view screen."). Both wore it in a tile's proportion (22 of 120: 0.183); both now wear
+     the album page's (item 206, core `CoverMark.PAGE_*`: 28 of 275, 8 in — 0.102 and 0.029): web cover-mark.css's Now
+     playing rule, Mallard `ServiceMark(page = true)` on NowPlayingScreen, and the card's 47 chip 14 in, a 27 glyph, 13
+     round of its 464 cover (sharecard-layout.js = ShareCard.kt CardLayout; lib/sharecard.test.js = ShareCardTest,
+     CoverMarkTest holds them to PAGE_*). The mini player and the bookmark tiles keep a tile's proportion. On a real
+     Lyrion 9.2: Now playing's mark 0.102 of the cover, 0.029 in, on phone, tablet and desktop; the card rendered.
+     *On dev (testing).*
+
 208. **The Album of the Day wears its service's mark** (owner, 5 Dec: "The album of the day must also display the
      streaming service logo if it is one."). Both apps draw the day's album as the Library's tile, which wears the mark
      by its `source` — but neither answer carried it (`/api/home/album-of-the-day`: ApiBrowse.pm `_aotd`, index.js).

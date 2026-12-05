@@ -74,13 +74,14 @@ const ShareCardLayout = (() => {
   const LOGO_GAP = 24;
   const GENRE_W = CARD_W - INSET - LOGO_PAD - LOGO_D - LOGO_GAP - ART_X;   // 992
   const LOGO_CLEAR = LOGO_PAD + LOGO_D + LOGO_GAP;                        // the card's foot to the review's last line
-  // THE SERVICE'S MARK ON THE COVER (owner, 4 Dec, item 201): Qobuz's Q or TIDAL's diamonds at the cover's top right, as
-  // an album tile wears it (Mallard's TileSource: a 22 chip 6 in from the corner of a ~120 cover, a 13 glyph, 6 round),
-  // in the same proportion to the card's 464 cover. Only for those two: a file of the library has none.
-  const BADGE = 85;
-  const BADGE_INSET = 23;
-  const BADGE_ICON = 50;
-  const BADGE_R = 23;
+  // THE SERVICE'S MARK ON THE COVER (owner, 4 Dec, item 201): Qobuz's Q or TIDAL's diamonds at the cover's top right, the
+  // size an album page's cover wears it (owner, 5 Dec, item 209; core CoverMark.PAGE_*: a 28 chip 8 in from the corner of
+  // a 275 sleeve, a 16 glyph, 8 round), in the same proportion to the card's 464 cover. Only for those two: a file of the
+  // library has none.
+  const BADGE = 47;
+  const BADGE_INSET = 14;
+  const BADGE_ICON = 27;
+  const BADGE_R = 13;
   const BADGE_SOURCES = ["qobuz", "tidal"];
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

@@ -87,12 +87,12 @@ object CardLayout {
     const val LOGO_PAD = 32
     const val LOGO_GAP = 24
     /** THE SERVICE'S MARK ON THE COVER (owner, 4 Dec, item 201; sharecard-layout.js, the same): Qobuz's Q or TIDAL's diamonds at
-     *  the cover's top right as a tile wears it ([com.musicd.mallard] TileSource: a 22 chip 6 in from a ~120 cover's corner, a
-     *  13 glyph, 6 round), in the same proportion to the card's 464 cover. */
-    const val BADGE = 85
-    const val BADGE_INSET = 23
-    const val BADGE_ICON = 50
-    const val BADGE_R = 23
+     *  the cover's top right, the size an album page's cover wears it (item 209; [CoverMark].PAGE_*: a 28 chip 8 in from a 275
+     *  sleeve's corner, a 16 glyph, 8 round), in the same proportion to the card's 464 cover. */
+    const val BADGE = 47
+    const val BADGE_INSET = 14
+    const val BADGE_ICON = 27
+    const val BADGE_R = 13
     const val DESC_SIZE = 33   // 31 until the pane was the whole card (item 387), as the page's sharecard.js
     const val DESC_LH = 49
     const val DESC_MAX = 27

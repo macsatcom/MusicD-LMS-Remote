@@ -1,8 +1,8 @@
 /*
  * cover-mark.css — the service's mark on what is playing and on Home's bookmark tiles (item 202; cover-mark.js): an album
  * tile's chip in PROPORTION to the cover it sits on — Mallard's TileSource, 22 of a 120 cover, 6 in from its corner, a 13
- * glyph, 6 round — so 18.33 %, 5 %, 10.83 % and 5 % of the cover's side (core CoverMark holds the same four; the share
- * card's 85, 23, 50 and 23 of its 464 are them). lib/covermark.test.js reads these numbers.
+ * glyph, 6 round — so 18.33 %, 5 %, 10.83 % and 5 % of the cover's side (core CoverMark holds the same four).
+ * lib/covermark.test.js reads these numbers.
  */
 .cover-mark {
   position: absolute; z-index: 2;
@@ -25,15 +25,17 @@
 .modal:not(.np-mode) .modal-art > .cover-mark svg { width: 57.14%; height: 57.14%; }
 
 /* Now playing: the cover is the largest square the art box leaves (style.css, min(100cqw, 100cqh), 22 over it), centred,
-   so the mark is placed from that square's own corner. */
+   so the mark is placed from that square's own corner, the album page's size (owner, 5 Dec, item 209: 10.18 % of the
+   cover, 2.91 % in, 2.91 % round — core CoverMark.PAGE_*; the glyph 57.14 % of the chip). */
 .modal-art > .cover-mark { display: none; }
 .modal.np-mode.tab-album .modal-art > .cover-mark {
   --s: min(100cqw, 100cqh);
   display: flex;
-  width: calc(var(--s) * .1833); height: calc(var(--s) * .1833); border-radius: calc(var(--s) * .05);
-  top: calc(22px + (100cqh - var(--s)) / 2 + var(--s) * .05);
-  right: calc((100cqw - var(--s)) / 2 + var(--s) * .05);
+  width: calc(var(--s) * .1018); height: calc(var(--s) * .1018); border-radius: calc(var(--s) * .0291);
+  top: calc(22px + (100cqh - var(--s)) / 2 + var(--s) * .0291);
+  right: calc((100cqw - var(--s)) / 2 + var(--s) * .0291);
 }
+.modal.np-mode.tab-album .modal-art > .cover-mark svg { width: 57.14%; height: 57.14%; }
 
 /* The mini player's cover: its box is the cover (the 54, or the touch layout's 64); none while there is no cover. */
 .mt-art-box { position: relative; flex: 0 0 auto; display: flex; }

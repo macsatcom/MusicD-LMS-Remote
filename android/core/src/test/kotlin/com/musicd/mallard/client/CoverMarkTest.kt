@@ -7,15 +7,12 @@ import org.junit.Test
 
 /** The service's mark on a cover of any size, in an album tile's proportion (item 202; lib/covermark.test.js holds the page's numbers to these). */
 class CoverMarkTest {
-    @Test fun `a tile's chip as fractions of the cover, the share card's numbers too`() {
+    @Test fun `a tile's chip as fractions of the cover`() {
         assertEquals(22f, CoverMark.CHIP * 120, 1e-4f)
         assertEquals(6f, CoverMark.INSET * 120, 1e-4f)
         assertEquals(13f, CoverMark.GLYPH * 120, 1e-4f)
         assertEquals(6f, CoverMark.ROUND * 120, 1e-4f)
-        // the share card's 464 cover: an 85 chip 23 in, a 50 glyph (CardLayout)
-        assertEquals(CardLayout.BADGE.toFloat(), CoverMark.CHIP * CardLayout.ART, 0.5f)
-        assertEquals(CardLayout.BADGE_INSET.toFloat(), CoverMark.INSET * CardLayout.ART, 0.5f)
-        assertEquals(CardLayout.BADGE_ICON.toFloat(), CoverMark.GLYPH * CardLayout.ART, 0.5f)
+
     }
 
     @Test fun `an album page's mark, the page badge's 28 of a 275 sleeve, 8 in`() {
@@ -23,6 +20,11 @@ class CoverMarkTest {
         assertEquals(8f, CoverMark.PAGE_INSET * 275, 1e-4f)
         assertEquals(16f, CoverMark.PAGE_GLYPH * 275, 1e-4f)
         assertEquals(8f, CoverMark.PAGE_ROUND * 275, 1e-4f)
+        // the share card's 464 cover wears the album page's (item 209): a 47 chip 14 in, a 27 glyph, 13 round (CardLayout)
+        assertEquals(CardLayout.BADGE.toFloat(), CoverMark.PAGE_CHIP * CardLayout.ART, 0.51f)
+        assertEquals(CardLayout.BADGE_INSET.toFloat(), CoverMark.PAGE_INSET * CardLayout.ART, 0.51f)   // 13.5, made 14
+        assertEquals(CardLayout.BADGE_ICON.toFloat(), CoverMark.PAGE_GLYPH * CardLayout.ART, 0.51f)
+        assertEquals(CardLayout.BADGE_R.toFloat(), CoverMark.PAGE_ROUND / CoverMark.PAGE_CHIP * CardLayout.BADGE, 0.51f)
     }
 
     private fun row(url: String? = null, service: String? = null) = AppRow("playable", "T", "A", null, null, url = url, service = service, albumPage = true)

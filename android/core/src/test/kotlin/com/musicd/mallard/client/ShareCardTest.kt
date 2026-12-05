@@ -162,16 +162,16 @@ class ShareCardTest {
         assertEquals("the switch's words", "The share card carries the genres", SetupSettings.shareGenresSaid(true))
     }
 
-    @Test fun `the service's mark on the cover's top right, in a tile's proportion, and no score (item 201)`() {
+    @Test fun `the service's mark on the cover's top right, the album page's size, and no score (items 201, 209)`() {
         val l = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", "", "", source = "qobuz")
         assertEquals("qobuz", l.badge)
-        assertEquals("23 in from the cover's top right", listOf(56 + 464 - 23 - 85, 68 + 23), listOf(l.badgeX, l.badgeY))
-        assertEquals("a tile's chip (22 on ~120) at 464", listOf(85, 50, 23), listOf(CardLayout.BADGE, CardLayout.BADGE_ICON, CardLayout.BADGE_R))
+        assertEquals("14 in from the cover's top right", listOf(56 + 464 - 14 - 47, 68 + 14), listOf(l.badgeX, l.badgeY))
+        assertEquals("an album page's chip (28 on 275, item 209) at 464", listOf(47, 27, 13), listOf(CardLayout.BADGE, CardLayout.BADGE_ICON, CardLayout.BADGE_R))
         assertEquals("tidal", CardLayout.measure(font, "T", "A", "", "", "", source = "tidal").badge)
         assertNull("a file of the library: none", CardLayout.measure(font, "T", "A", "", "", "", source = "library").badge)
         assertNull(CardLayout.measure(font, "T", "A", "", "", "").badge)
         val withGenres = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", "", "", listOf("Rock"), "tidal")
-        assertEquals("with genres too, 23 into the cover", withGenres.artY + 23, withGenres.badgeY)
+        assertEquals("with genres too, 14 into the cover", withGenres.artY + 14, withGenres.badgeY)
         assertEquals("the extras' own service", "tidal", CardFields.parse(JSONObject("""{"source":"tidal"}""")).source)
         assertEquals("only Qobuz's and TIDAL's", "", CardFields.parse(JSONObject("""{"source":"spotify"}""")).source)
         assertEquals("||||tidal", CardFields.parse(JSONObject("""{"source":"tidal","album":{"score":8,"isBestNewMusic":true}}""")).signature)

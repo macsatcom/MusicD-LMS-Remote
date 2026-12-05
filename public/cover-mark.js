@@ -4,7 +4,7 @@
  * and Tidal logos also need to show in the same position on the now playing screens cover art and keep the size ratio
  * to album art. Same for the mini transport bar and bookmark tiles on the bookmark carousel"). Qobuz's Q or TIDAL's
  * diamonds at the cover's top right, in an album tile's PROPORTION whatever the cover's size — Mallard's TileSource, a 22
- * chip 6 in from a 120 cover's corner, a 13 glyph, 6 round (cover-mark.css; core CoverMark, the share card's numbers too).
+ * chip 6 in from a 120 cover's corner, a 13 glyph, 6 round (cover-mark.css; core CoverMark); Now playing's the album page's size (item 209).
  * A file of the library wears none. The glyphs are source-badge.js's.
  *   __coverMark(source)  the mark's element, or null
  *   __npSource(source)   Now playing's cover (app.js updateNpScreen)

@@ -8,6 +8,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Changed - The Qobuz or TIDAL mark on Now playing's cover and on the share card is smaller, the size an album page's
+  cover wears it (Mallard plugin 1.6.64), in both apps.
 - Fixed - Home's Album of the Day wears its Qobuz or TIDAL mark when it is one (Mallard plugin 1.6.63), in both apps.
 - Changed - Home's Smart Picks tiles are the same size as its other rows' tiles (Mallard plugin 1.6.62), in both apps.
 - Changed - An album page's Qobuz or TIDAL mark is at its cover's top right, as on every tile (Mallard plugin 1.6.61),

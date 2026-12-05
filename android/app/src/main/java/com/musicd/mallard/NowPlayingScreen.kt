@@ -134,7 +134,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                     Box(Modifier.parity("now-playing.cover").aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
                         .border(1.dp, paletteColor(Palette.COVER_RING), RoundedCornerShape(12.dp))) {
                         cover?.let { Image(it, contentDescription = v.album, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-                        ServiceMark(v.source)   // its service's mark, in a tile's proportion (item 202)
+                        ServiceMark(v.source, page = true)   // its service's mark, the album page's size (items 202, 209)
                     }
                 }
                 Column(Modifier.fillMaxWidth().widthIn(max = 460.dp).padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
