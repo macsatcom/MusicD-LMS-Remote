@@ -14,12 +14,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.musicd.mallard.client.Choice
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.SplitScreen
 import com.musicd.mallard.client.SetupSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -204,7 +206,15 @@ private fun AppearancePane(client: () -> ServerClient?, onBack: () -> Unit, info
                 Toggle(opening, Modifier.clickable { opening = !opening; Store.setSplash(context, opening) })
             }
         }
-        SetupNote("Saved on this phone only.", Modifier.padding(bottom = 12.dp))
+        // split screen (item 218, SplitShell.kt): greyed out on a phone, which has no room for it (the real screen, not the left side's)
+        val roomy = SplitScreen.possible(context.resources.configuration.smallestScreenWidthDp)
+        Block {
+            SetupRow(SplitScreen.NAME, Modifier.alpha(if (roomy) 1f else 0.45f), Modifier.clickable { info(SplitScreen.INFO) }) {
+                Toggle(Split.on.value && roomy, Modifier.alpha(if (roomy) 1f else 0.45f).clickable(enabled = roomy) { Split.set(context, !Split.on.value) })
+            }
+            SetupNote(if (roomy) SplitScreen.NOTE else SplitScreen.NOTE_PHONE, Modifier)
+        }
+        SetupNote("Both saved on this device only.", Modifier.padding(bottom = 12.dp))
         SettingsDivider()
         Block {   // the share card's review on or off (bug-list item 35; the page's share-card-prefs.js), here since Artwork & metadata went (owner, 2 Dec)
             SetupRow("Review on the share card", Modifier, Modifier.clickable { info("The album's review, from the Music & Artist Information plugin, printed on the share card. Its reviews are sometimes for the wrong album: switched off, the card carries the title, artist, release and Pitchfork score only. The album page's About still shows the review.") }) {

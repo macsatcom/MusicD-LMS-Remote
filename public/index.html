@@ -61,6 +61,8 @@
   <link rel="stylesheet" href="/np-landscape.css">
   <link rel="stylesheet" href="/ui-prefs.css">
   <link rel="stylesheet" href="/cover-mark.css">
+  <link rel="stylesheet" href="/split-screen.css">
+  <script src="/split-layout.js"></script>
   <script src="/ui-prefs.js"></script>
 </head>
 <body>
@@ -1612,7 +1614,18 @@
             </label>
           </div>
         </div>
-        <div class="settings-note">Saved on this device only.</div>
+        <!-- Split Screen Mode (split-layout.js, split-screen.js; Mallard's Store.split, core SplitScreen; item 218). -->
+        <div class="settings-block">
+          <div class="settings-row">
+            <span class="settings-label">Split Screen Mode <button class="settings-info-btn" data-info="Search and build the queue at once: the page as on a phone on the left, without its mini player, and Now playing with its Queue tab on the right, always there. On a tablet held sideways the left side is a phone&#39;s width, on a fold opened the screen is shared half and half, and on a computer the line between them can be dragged. A tablet upright keeps the ordinary page." aria-label="Info">ⓘ</button></span>
+            <label class="switch">
+              <input type="checkbox" id="split-toggle" aria-label="Split Screen Mode">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="settings-note" id="split-note">Needs a wide screen: a tablet held sideways, a fold opened or a computer.</div>
+        </div>
+        <div class="settings-note">Both saved on this device only.</div>
         <div class="settings-divider" role="separator"></div>
 
         <!-- The share card's review on or off (lib/sharecardprefs.js; share-card-prefs.js; Mallard's Appearance; owner, 2 Dec: moved here when Artwork & metadata went). -->
@@ -1978,6 +1991,7 @@
   <script src="/plugin-toast.js"></script>
   <script src="/in-lyrion.js"></script>
   <script src="/smart-picks-tune.js"></script>
+  <script src="/split-screen.js"></script>
   <script src="/smart-picks-why.js"></script>
 </body>
 </html>

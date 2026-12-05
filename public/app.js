@@ -2436,7 +2436,7 @@ window.__qualityBadge = function (a) {
       selectedZoneId = (prev && zones.some(z => z.zone_id === prev)) ? prev : zones[0].zone_id;
       zoneSel.value = selectedZoneId;
     } catch (e) { /* status banner handles */ }
-  }
+  } window.__loadZones = loadZones;   // split-screen.js: a zone chosen in the other half
   // Styled yes/no confirm. Resolves true/false. Falls back to native confirm.
   function confirmDialog(message) {
     return new Promise((resolve) => {

@@ -69,7 +69,7 @@ import android.widget.Toast
  * The room is followed as the notification follows it ([followRoom]).
  */
 @Composable
-internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBack: () -> Unit, onRoom: (String) -> Unit, onPage: (String, String?) -> Unit, onNav: (String) -> Unit) {
+internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBack: () -> Unit, onRoom: (String) -> Unit, onPage: (String, String?) -> Unit, onNav: (String) -> Unit, pane: Boolean = false) {
     val room = followRoom(zoneId, client)
     val view = room.view
     val answered = room.answered
@@ -79,7 +79,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
     var sharing by remember { mutableStateOf(false) }   // its Share card open (item 75)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    BackHandler(onBack = onBack)
+    BackHandler(enabled = !pane, onBack = onBack)   // the split screen's right side ([pane], item 218) is never closed
     val cover = rememberCover(view?.imageKey, 1000, client)
 
     // A command to the room; the answer it waits on shows what it did.
@@ -102,7 +102,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
             Column(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp, bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 // The corner discs and, between them, the tabs; the discs and the tabs are the Queue's too (docs/specs/screens.json, queue).
                 Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                    FilledIconButton(onClick = onBack, colors = disc, modifier = Modifier.parity("now-playing.back queue.back", Contract.label("now-playing.back")).size(40.dp).align(Alignment.TopStart)) {
+                    if (!pane) FilledIconButton(onClick = onBack, colors = disc, modifier = Modifier.parity("now-playing.back queue.back", Contract.label("now-playing.back")).size(40.dp).align(Alignment.TopStart)) {
                         Icon(painterResource(R.drawable.np_back), contentDescription = null, modifier = Modifier.size(22.dp))
                     }
                     Row(Modifier.align(Alignment.TopCenter), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
@@ -215,7 +215,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                     }
                 }
             }
-            TouchNav("", onTap = onNav)
+            if (!pane) TouchNav("", onTap = onNav)   // split screen: the left side's row is the one
         }
     }
 }

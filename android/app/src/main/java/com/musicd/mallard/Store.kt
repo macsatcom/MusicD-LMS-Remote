@@ -34,6 +34,9 @@ object Store {
 
     fun splash(context: Context): Boolean = prefs(context).getBoolean("splash", true)
     fun setSplash(context: Context, on: Boolean) { prefs(context).edit().putBoolean("splash", on).apply() }
+    /** Split screen (item 218, SplitShell.kt): off unless switched on in Settings → Appearance, on this device only. */
+    fun split(context: Context): Boolean = prefs(context).getBoolean("split", false)
+    fun setSplit(context: Context, on: Boolean) { prefs(context).edit().putBoolean("split", on).apply() }
     fun navShelf(context: Context): Boolean = prefs(context).getBoolean("nav_shelf", false)
     fun setNavShelf(context: Context, on: Boolean) { prefs(context).edit().putBoolean("nav_shelf", on).apply() }
     fun setShelf(context: Context, key: String, value: String) { prefs(context).edit().putString("shelf_$key", value).apply() }

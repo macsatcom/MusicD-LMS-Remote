@@ -16,6 +16,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Changed - On a tablet or computer in landscape, the web page's Now playing shows the cover on the left and the details, progress and controls on the right.
 - Fixed - Leaving home no longer starts the music on your phone: the queue comes over ready, and waits for you to press Play.
 - New - Settings → Audio Devices has the queue's handover, in both apps: Transfer Queue (last playing zone), Stop Transfer Zone Playing, Away from Home Transfer Queue and the Default Home Zone. Leaving home takes the queue of the zone that played last, playing or not; coming home gives the phone's queue to the default home zone, which waits for Play.
+- New - Split Screen Mode, in Settings → Appearance in both apps: on a tablet held sideways, an opened fold or a computer, the page as on a phone sits on the left and Now playing with its Queue on the right, so you can search and build the queue at once. On a computer the line between them can be dragged.
 
 ## v1.6.66
 

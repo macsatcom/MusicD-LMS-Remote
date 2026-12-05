@@ -56,7 +56,7 @@ class MusicDApp : Application() {
 internal object ComposeState {
     fun create() {
         listOf<Any>(AppUpdate, Reach, HomeKept, LibraryLive, LocalNow, MenuKept, MoveFollow, NativeShell, Notices, OfflineMode, OfflineToast, PhoneNow,
-            PlaylistAdd, RoomPoke, RoomAsk, SearchKept, TagsAsk, NavShelf, PhoneDownloads)
+            PlaylistAdd, RoomPoke, RoomAsk, SearchKept, TagsAsk, NavShelf, PhoneDownloads, Split)
     }
 }
 

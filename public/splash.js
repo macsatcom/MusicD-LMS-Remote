@@ -16,7 +16,7 @@
   const GROUND = "#17191c", TILE = "#191b1d", LINE = "#dcb364";
   const LINE_X = 225, LINE_TOP = 36, LINE_H = 440, STRIP = 4;
 
-  const on = () => { try { return localStorage.getItem(KEY) !== "0"; } catch (e) { return true; } };
+  const on = () => { try { return localStorage.getItem(KEY) !== "0" && !document.documentElement.classList.contains("split-left"); } catch (e) { return true; } };   // never in split screen's left side: the page plays it once
 
   /** The three pieces, loaded once. @type {Promise<HTMLImageElement[]>|null} */
   let pieces = null;

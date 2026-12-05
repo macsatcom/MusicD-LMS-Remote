@@ -1,0 +1,42 @@
+/*
+ * Split Screen Mode (bug-list item 218; split-screen.js): the page as on a phone in a frame on the left, a hairline,
+ * and this page's Now playing pinned on the right. --split-left is the left side's width (split-layout.js).
+ * No top inset anywhere here: the modal family carries none (lib/safearea.test.js).
+ */
+html.split { --split-left: 430px; }
+.split-frame {
+  position: fixed; top: 0; bottom: 0; left: 0;
+  width: var(--split-left); height: 100%;
+  border: 0; z-index: 49; background: var(--bg);
+}
+.split-divider {
+  position: fixed; top: 0; bottom: 0; left: var(--split-left);
+  width: 1px; z-index: 51; background: var(--border);
+}
+/* On a computer the hairline is dragged: a wider grip either side of it */
+html.split-desktop .split-divider { cursor: col-resize; touch-action: none; }
+html.split-desktop .split-divider::before { content: ""; position: absolute; top: 0; bottom: 0; left: -5px; width: 11px; }
+html.split-desktop .split-divider:hover, html.split-dragging .split-divider { background: var(--accent); }
+html.split-dragging .split-frame { pointer-events: none; }
+html.split-dragging { cursor: col-resize; user-select: none; }
+
+/* The page's own screens step aside: the left side is the page */
+html.split .app,
+html.split #mini-transport,
+html.split #touch-nav,
+html.split #landscape-block { display: none !important; }
+
+/* Now playing fills the right side, and stays */
+html.split .modal { left: calc(var(--split-left) + 1px); }
+html.split .modal.np-mode .modal-backdrop,
+html.split .modal.np-mode .modal-close,
+html.split .modal.np-mode .modal-home { display: none !important; }
+html.split .modal.np-mode .modal-panel { animation: none; }
+/* no bottom row under it here (touch-layout.css keeps Now playing clear of one) */
+html.split .modal.np-mode .modal-body { padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
+
+/* The left side: no mini player (Now playing is beside it), and its room given back */
+html.split-left #mini-transport { display: none !important; }
+@media (hover: none), (pointer: coarse) {
+  html.split-left[data-palette="hifi"] main { padding-bottom: calc(var(--tnav-h, 64px) + 24px + env(safe-area-inset-bottom)) !important; }
+}

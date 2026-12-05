@@ -1587,6 +1587,20 @@ archives of 8 MB — was already in place on both the server and the plugin):
      on this trip (never one left from before) goes to the **Default Home Zone** (the last playing zone, or a chosen one),
      waiting for Play; the phone stops and keeps its list and place. A home zone playing something then is left to it.
      lms-plugin/test/phonehand.t, HandoverTest. *On dev (testing).*
+218. **Split Screen Mode: search and build the queue on one screen** (owner, 5 Dec: "the Searching and building the Music
+     Queue on one Screen", as Lyrion's own web control does). Settings → Appearance → Split Screen Mode, off, saved on the
+     device (web `musicd-split`, Mallard Store.split): the page AS ON A PHONE on the left without its mini player, a hairline,
+     and Now playing with its Queue tab on the right, always there. Where (core SplitScreen = public/split-layout.js,
+     lib/splitlayout.test.js runs SplitScreenTest's table): an opened FOLD (nearly square, 600 to 999 across; a Pixel Pro
+     Fold's inner screen is about 690 to 790) half and half; a TABLET held sideways (1000 across or more) a phone's width,
+     430, on the left; a COMPUTER (the web, a mouse) 430 until the hairline is dragged (360 at least, 400 left for Now
+     playing); anything else, a tablet upright too, the ordinary page. On a phone the row is greyed out, with a note. The
+     web's left side is the page itself in a frame (split-screen.js: `?split=left`, screen.* made the frame's own so it is a
+     phone to itself); the right is the page's own Now playing, pinned (Escape and Back never close it), an album or an
+     artist opened from it opens on the left, a zone chosen on either side is both's, and a change of what plays makes both
+     look at once. Mallard draws it natively (SplitShell.kt): the screens on the left given a phone's width (the phone's
+     album page, never the three columns), NowPlayingScreen as a pane on the right. On a real Lyrion 9.2: tablet, fold,
+     computer (dragged), phone (greyed out), the album link, the Queue tab, the switch from either side. *On dev (testing).*
 217. **Settings' "Wall display" is "Wall Display & Shelf"** (owner, 5 Dec: "Rename Wall Display settings to Walls Display &
      Shelf. Correct the note under it also"). The pane holds both the wall display and the Shelf's switch, so its row and
      its heading say so in both apps (index.html's settings-nav and pane head; Mallard core Settings.kt HOME and
