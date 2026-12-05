@@ -154,7 +154,7 @@ jobs:
           BASE=$(sed -n 's/^ *val mallardBase = \([0-9]*\).*/\1/p' app/build.gradle.kts)
           [ -n "$BASE" ] || { echo "::error::couldn't read mallardBase from app/build.gradle.kts"; exit 1; }
           CODE=$(curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/mallard-test/mallard.json" 2>/dev/null | jq -r '.code // empty' || true)
-          n=$(.github/mallard-test-number.sh "$BASE" "$CODE") || { echo "::error::$n"; exit 1; }
+          n=$("$GITHUB_WORKSPACE/.github/mallard-test-number.sh" "$BASE" "$CODE") || { echo "::error::$n"; exit 1; }   # the job runs in android/
           echo "published: ${CODE:-none}; this build: $n"
           echo "MALLARD_TEST_BUILD=$n" >> "$GITHUB_ENV"
 
