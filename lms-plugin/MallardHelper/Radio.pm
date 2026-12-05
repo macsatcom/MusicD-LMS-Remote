@@ -8,6 +8,7 @@ package Plugins::MallardHelper::Radio;
 # would each add an album. lib/plugin-parity.test.js holds radioDecision and dstmIsOn to the server's.
 
 use strict;
+use Plugins::MallardHelper::Nested;
 # Lyrion's own modules (through Index, Store) are loaded as the engine starts: the decision is pure, for the parity test
 
 use constant DSTM_PREF => 'plugin.dontstopthemusic:provider';
@@ -56,6 +57,7 @@ sub init {
 }
 
 sub _tick {
+	return if Plugins::MallardHelper::Nested::later(\&_tick);
 	eval { runFor($_, 0) for @{ zones() } } unless Plugins::MallardHelper::Store::mirrored() || dstmPresent();
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + TICK, \&_tick);
 }

@@ -16,6 +16,7 @@ package Plugins::MallardHelper::Leftovers;
 #                           then the plugin's index rebuilt; $cb->({ ok, tracks, albums }) or $cb->({ error, why })
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use Time::HiRes ();
 use Plugins::MallardHelper::Services;
 
@@ -66,6 +67,7 @@ sub clear {
 	$running = 1;
 	my $done = 0;
 	my $step; $step = sub {
+		return if Plugins::MallardHelper::Nested::later($step);
 		my @now = splice(@$urls, 0, BATCH);
 		for my $url (@now) { eval { Slim::Utils::Scanner::Local::deleted($url) }; $log->warn("couldn't remove $url: $@") if $@ && $log; $done++ }
 		if (@$urls) { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.05, $step); return }

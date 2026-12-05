@@ -12,6 +12,7 @@ package Plugins::MallardHelper::Backup;
 # toDrop, plan): lib/plugin-parity-smart.test.js holds them to the server's.
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use utf8;
 use File::Spec::Functions qw(catdir catfile);
 use JSON::XS ();
@@ -205,6 +206,7 @@ sub remove { my $p = fileOf(shift) or return 0; unlink($p) ? 1 : 0 }
 # --- the schedule: every ten minutes, while no server mirrors the store ---
 sub init { $log = shift; Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 600, \&_tick) }
 sub _tick {
+	return if Plugins::MallardHelper::Nested::later(\&_tick);
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 600, \&_tick);
 	return if Plugins::MallardHelper::Store::mirrored();
 	my ($settings) = Plugins::MallardHelper::Store::doc('settings');

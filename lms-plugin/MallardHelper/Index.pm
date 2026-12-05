@@ -9,6 +9,7 @@ package Plugins::MallardHelper::Index;
 # Rescued covers (ArtStore.pm) are laid on after the edits, as the server's buildIndex does.
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::DiscSets;
 use Time::HiRes;
@@ -39,7 +40,7 @@ sub init {
 		Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 2, \&_soon);
 	}, [['rescan'], ['done']]);
 }
-sub _soon { ready(sub {}) }
+sub _soon { return if Plugins::MallardHelper::Nested::later(\&_soon); ready(sub {}) }
 
 # What the index reflects: Lyrion's last scan, its album count, and the revisions of the documents laid over it.
 sub signature {
@@ -91,6 +92,7 @@ sub build {
 	my (@rows, %facts);
 	my $start = 0;
 	my $step; $step = sub {
+		return if Plugins::MallardHelper::Nested::later($step);
 		my $q = eval { Slim::Control::Request::executeRequest(undef, ['albums', $start, PAGE, 'tags:' . TAGS, 'sort:album']) };
 		my $loop = ($q && $q->getResult('albums_loop')) || [];
 		my $f = eval { Plugins::MallardHelper::Library::facts([ map { $_->{id} } @$loop ]) } || {};

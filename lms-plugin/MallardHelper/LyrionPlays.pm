@@ -11,6 +11,7 @@ package Plugins::MallardHelper::LyrionPlays;
 #   count($plays)  [{ id, ts }] counted (now, or once a scan is over)
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use Time::HiRes ();
 
 use constant BUSY => 300;   # Lyrion scanning: looked at again this much later
@@ -47,6 +48,7 @@ sub count {
 }
 
 sub _flush {
+	return if Plugins::MallardHelper::Nested::later(\&_flush);
 	Slim::Utils::Timers::killTimers(undef, \&_flush);
 	return unless @held;
 	if (eval { Slim::Music::Import->stillScanning }) {

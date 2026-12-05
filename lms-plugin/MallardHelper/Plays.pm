@@ -8,6 +8,7 @@ package Plugins::MallardHelper::Plays;
 # the server's. Change one, change both.
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use utf8;
 use Time::HiRes ();
 use Plugins::MallardHelper::JS;
@@ -60,6 +61,7 @@ sub record {
 
 sub init { $log = shift; Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + EVERY, \&_tick) }
 sub _tick {
+	return if Plugins::MallardHelper::Nested::later(\&_tick);
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + EVERY, \&_tick);
 	my %seen;
 	for my $client (grep { $_ } Slim::Player::Client::clients()) {

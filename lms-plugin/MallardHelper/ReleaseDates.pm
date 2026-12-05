@@ -13,6 +13,7 @@ package Plugins::MallardHelper::ReleaseDates;
 # doc's `qobuz` ("" = none). A search that fails, or answers without `released`, is not kept.
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use Time::HiRes ();
 use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::JS;
@@ -178,6 +179,7 @@ sub _askQobuz {
 	my $end = sub { _save(\%new, 'qobuz'); stampFromStore($records); $scanning = 0;
 		Plugins::MallardHelper::Perf::job('Release dates from Qobuz', Time::HiRes::time() - $t0, ($n || 0) . ' asked') };
 	my $next; $next = sub {
+		return if Plugins::MallardHelper::Nested::later($next);
 		my $rec = shift @todo;
 		if (!$rec || !_can() || _lyrionScanning()) { undef $next; return $end->() }
 		Plugins::MallardHelper::Ask::ask($client, ['mallard', 'search', 'service:qobuz', 'term:' . _text($rec->{subtitle}) . ' ' . _text($rec->{title}), 'count:10'], sub {

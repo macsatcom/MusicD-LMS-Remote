@@ -10,6 +10,7 @@ package Plugins::MallardHelper::Phones;
 #   relayOf($id), playerFor($ip), list(), nameOf($id), say($id, $text)
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use Time::HiRes ();
 use Digest::SHA1 ();
 use JSON::XS ();
@@ -180,6 +181,7 @@ sub say { my ($id, $text) = @_; my $p = $phones{$id} or return; _tell($p, { cmd 
 
 # Every minute: a phone with no channel open and not heard from in a while is let go.
 sub _sweep {
+	return if Plugins::MallardHelper::Nested::later(\&_sweep);
 	my $t = time();
 	for my $p (values %phones) { bye($p->{id}) if !keys %{ $p->{events} } && $t - $p->{seen} > IDLE_S }
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 60, \&_sweep);

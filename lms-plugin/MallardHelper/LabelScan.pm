@@ -15,6 +15,7 @@ package Plugins::MallardHelper::LabelScan;
 # 12 hours (after a library rebuild, on an hourly check), sooner on Rescan; a log of each in <prefs>/plugin/.
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use utf8;
 use File::Spec::Functions qw(catfile);
 use Time::HiRes ();
@@ -41,7 +42,7 @@ my $lms = Plugins::MallardHelper::Gate->new(LMS_GAP);
 my ($log, $scanning, $progress, $builtAt, $timer, $started) = (undef, 0, 0, undef, 0, 0);
 
 sub init { $log = shift; Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 3600, \&_hourly) }
-sub _hourly { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 3600, \&_hourly); maybe() }
+sub _hourly { return if Plugins::MallardHelper::Nested::later(\&_hourly); Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 3600, \&_hourly); maybe() }
 
 sub _enabled { my ($s) = Plugins::MallardHelper::Store::doc('settings'); Plugins::MallardHelper::Settings::enabled($s, 'labels') }
 sub _can { _enabled() && !Plugins::MallardHelper::Store::mirrored() }

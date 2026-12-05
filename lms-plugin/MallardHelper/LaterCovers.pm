@@ -12,6 +12,7 @@ package Plugins::MallardHelper::LaterCovers;
 # asked again only after a day. Nothing else of a row is changed.
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use Slim::Control::Request;
 use Slim::Utils::Timers;
 use Plugins::MallardHelper::ById;
@@ -48,6 +49,7 @@ sub _wanting {
 }
 
 sub _pass {
+	return if Plugins::MallardHelper::Nested::later(\&_pass);
 	Slim::Utils::Timers::killTimers(undef, \&_pass);
 	Slim::Utils::Timers::setTimer(undef, time() + EVERY, \&_pass);
 	return if $busy;
@@ -56,6 +58,7 @@ sub _pass {
 	$busy = 1;
 	my $filled = 0;
 	my $next; $next = sub {
+		return if Plugins::MallardHelper::Nested::later($next);
 		my $id = shift @ids;
 		unless (defined $id) { $busy = 0; undef $next; $log->info("Listen Later: covers found for $filled album(s)") if $filled; return }
 		my $rec = Plugins::MallardHelper::ListenLater::DB::get($id) or return $next->();

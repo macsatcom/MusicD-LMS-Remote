@@ -18,6 +18,7 @@ package Plugins::MallardHelper::OnlineRescan;
 #   due($now, $last, $perDay)       whether a scheduled run is due (a first look only starts the clock)
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use Time::HiRes ();
 
 use constant AFTER => 60;          # a change, then the rescan this many seconds later
@@ -73,7 +74,7 @@ sub run {
 	_prefs()->set('onlineRescanAt', time());
 	return 1;
 }
-sub _retry { my (undef, $why) = @_; run($why) }
+sub _retry { my (undef, $why) = @_; return if Plugins::MallardHelper::Nested::later(\&_retry, 0, $why); run($why) }
 
 # The plugins Lyrion imports from, switched on in its Online Music Library: found as Lyrion's poll finds them (an enabled
 # plugin with onlineLibraryNeedsUpdate, its install.xml's onlineLibrary, the pref enable_<name> exactly 1).
@@ -134,9 +135,10 @@ sub changed {
 	Slim::Utils::Timers::killTimers(undef, \&_afterChange);
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + AFTER, \&_afterChange);
 }
-sub _afterChange { run('a change made in Mallard') }
+sub _afterChange { return if Plugins::MallardHelper::Nested::later(\&_afterChange); run('a change made in Mallard') }
 
 sub _look {
+	return if Plugins::MallardHelper::Nested::later(\&_look);
 	Slim::Utils::Timers::killTimers(undef, \&_look);
 	my $last = _prefs()->get('onlineRescanAt');
 	if (!defined $last || $last !~ /^\d+$/ || $last > time()) { _prefs()->set('onlineRescanAt', time()) }   # the clock starts

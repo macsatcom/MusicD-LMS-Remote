@@ -11,6 +11,7 @@ package Plugins::MallardHelper::SmartBuild;
 # once the hour (smartPicksHour, 4 by default) is reached; no player or no library defers without marking the day.
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use utf8;
 use File::Spec::Functions qw(catfile);
 use JSON::XS ();
@@ -320,6 +321,7 @@ sub _stretch {
 # --- the clock ---
 sub init { $log = shift; Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 600, \&_tick) }   # the first look in ten minutes, as the server's interval
 sub _tick {
+	return if Plugins::MallardHelper::Nested::later(\&_tick);
 	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 600, \&_tick);
 	return unless enabled() && length _player();
 	return if (localtime)[2] < hour();

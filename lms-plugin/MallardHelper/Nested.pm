@@ -9,7 +9,9 @@ package Plugins::MallardHelper::Nested;
 # and, when it says so, comes back a little later (later(): a fresh timer, never one at 0 s, which would fire in the
 # same pass).
 #   nested()                       1 when called from inside main::idleStreams
-#   later($code, $secs)            [code] again in [secs] (0.5 by default) when nested(): 1 if it was put off
+#   later($code, $secs, @args)     [code] (with [args]) again in [secs] (0.5 by default) when nested(): 1 if it was put off
+# EVERY TIMER OF OURS THAT DOES WORK opens with it (item 224; lms-plugin/test/nested.t holds the list): a moment's
+# deadline (an answer's time-out, a ping) needs none.
 
 use strict;
 
@@ -19,10 +21,10 @@ sub nested {
 }
 
 sub later {
-	my ($code, $secs) = @_;
+	my ($code, $secs, @args) = @_;
 	return 0 unless nested();
 	Slim::Utils::Timers::killTimers(undef, $code);
-	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + ($secs || 0.5), $code);
+	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + ($secs || 0.5), $code, @args);
 	return 1;
 }
 

@@ -1575,6 +1575,19 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+224. **Every timer of the plugin waits out Lyrion's own work** (owner, 5 Dec: "Fix the other race conditions too, one
+     item each"; found looking over the code after item 223). Item 223 kept the tag views out of main::idleStreams, the
+     one pass of Lyrion's loop it runs from inside a long statement (a view's fill, a scan's step, an albums query's
+     fetch). Every other timer of ours fired there too, on the same database connection, with nothing served: the play
+     detector (Plays, every few seconds over every player), Radio's tick, the index's build steps, the play counts
+     written back to Lyrion (LyrionPlays: an UPDATE, the likeliest "database table is locked" of the user's log), the
+     labels' hourly look, Smart Picks' clock, release dates, the online rescan's looks, Listen Later's covers, backups,
+     clearing leftovers, the file tags' read and the phones' sweep. Each now opens with `Nested::later` (it now carries
+     the timer's arguments too, for OnlineRescan `_retry`): inside Lyrion's work it comes back half a second later, on a
+     fresh timer. A moment's deadline (an answer's time-out, a ping) is left as it was. New lms-plugin/test/nested.t:
+     later() itself, then each timer, 46 cases, 32 failing without the guards. On a real Lyrion 9.2: the plugin loads,
+     the index is rebuilt after a rescan, worst JSON-RPC answer 13 ms through it. *On dev (testing).*
+
 223. **Tags as Lyrion's library views froze Lyrion: in small steps now, never inside Lyrion's own work** (a user's
      report, 5 Dec, Mallard 1.6.66: 4,142 tags, "Registering library view" 4,143 times in 65 s after every start, the web
      page and JSON-RPC answering nothing, CPU at 100%; owner: "see what might cause a race condition"). Lyrion is one

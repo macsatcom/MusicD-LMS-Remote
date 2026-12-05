@@ -24,6 +24,7 @@ package Plugins::MallardHelper::FileTags;
 # lms-plugin/test/filetags.t holds the pure half.
 
 use strict;
+use Plugins::MallardHelper::Nested;
 use Time::HiRes ();
 use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::Tags;
@@ -213,6 +214,7 @@ sub rowsFor {
 
 # One look over every file of the library: read where its date or size moved, else from what was kept.
 sub look {
+	return if Plugins::MallardHelper::Nested::later(\&look);
 	Slim::Utils::Timers::killTimers(undef, \&look);
 	return $again = 1 if $running;
 	unless (enabledIn(_settings())) {
@@ -229,6 +231,7 @@ sub look {
 	$running = 1; @state{qw(read files)} = (0, 0 + @$rows);
 	my $t0 = Time::HiRes::time();
 	my $step; $step = sub {
+		return if Plugins::MallardHelper::Nested::later($step);
 		my ($n, $reads) = (0, 0);
 		while ($i < @$rows && $reads < BATCH && $n < 2000) {
 			my ($id, $url, $album, $ts, $size) = @{ $rows->[$i++] }; $n++;
