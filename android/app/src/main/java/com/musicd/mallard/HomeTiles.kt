@@ -162,12 +162,12 @@ internal fun RandomAlbumTile(prefs: WallPrefs, spin: DiscSpin, onTap: () -> Unit
     }
 }
 
-/** A Smart Pick on Home (the page's smartPickCard, not full): the cover with the artist over the album under it; a tap opens the album, or Smart Picks. */
+/** A Smart Pick on Home (the page's smartPickCard, not full), the size of Home's other tiles (144, item 207): the cover with the artist over the album under it; a tap opens the album, or Smart Picks. */
 @Composable
 internal fun PickCardHome(p: Pick, prefs: WallPrefs, client: () -> ServerClient?, onTap: () -> Unit) {
     val cover = if (p.imageKey != null) rememberTileCover(p.imageKey, 400, client) else rememberImage(p.image, client)
     val corners = RoundedCornerShape(12.dp)
-    Column(Modifier.parity("home.pick", Contract.label("home.pick", 0, p.artist, p.album)).width((156 * prefs.tile).dp).clickable(onClick = onTap)) {
+    Column(Modifier.parity("home.pick", Contract.label("home.pick", 0, p.artist, p.album)).width((144 * prefs.tile).dp).clickable(onClick = onTap)) {
         Box(Modifier.parity("home.pick-art").fillMaxWidth().aspectRatio(1f).clip(corners).background(MaterialTheme.colorScheme.surfaceVariant).border(1.dp, Color.White.copy(alpha = 0.06f), corners)) {
             cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
             TileSource(p.source, Modifier.parity("home.pick-source").align(Alignment.TopEnd))   // where it's from, as the Library's tiles

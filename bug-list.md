@@ -1575,6 +1575,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+207. **Home's Smart Picks tiles the size of the other rows'** (owner, 5 Dec: "The smart picks carousel, album tiles are
+     not the same size as other carousel tiles. Reduce smart pick tiles to match."). Both apps drew a Home pick 156 wide
+     against the other carousels' 144 (hifi.css `.home-carousel .pick-card`, which also overflowed the carousel's 144
+     column; Mallard `PickCardHome`); both are 144 × the tile size now (lib/tablet.test.js holds each to its app's other
+     tiles). On a real Lyrion 9.2: phone and tablet, a pick 144 beside a 144 album. *On dev (testing).*
+
 206. **An album page's service logo at the top right, and on albums only in a service** (owner, 5 Dec: "Album view
      screens, the streaming service logo must be in the top right corner to match everywhere else. If it was set to show
      a pitchfork score there, remove that function."; "albums not in my library (added as a service favourite) do not
