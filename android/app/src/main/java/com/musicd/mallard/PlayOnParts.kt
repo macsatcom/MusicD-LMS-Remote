@@ -53,16 +53,15 @@ internal fun PopButtons(content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), content = content)
 }
 
-/** One boxed button (.zone-all-btn): an 18 outlined icon over its word at 11/600, dim, in a 1px border with corners of 10. */
+/** One boxed button (.zone-all-btn in zone-views.css, item 214): an 18 brass icon over its word at 11/600, on the raised ground in a brass edge with corners of 10. */
 @Composable
 internal fun RowScope.PopButton(icon: Int, word: String, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
-    val dim = paletteColor(Palette.TEXT_DIM)
-    Column(modifier.weight(1f).clip(shape).border(1.dp, paletteColor(Palette.BORDER), shape).clickable(onClick = onClick)
+    Column(modifier.weight(1f).clip(shape).background(paletteColor(Palette.BG_ELEV)).border(1.dp, paletteColor(Palette.GLASS_EDGE), shape).clickable(onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(painterResource(icon), contentDescription = null, tint = dim, modifier = Modifier.size(18.dp))
-        Text(word, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.W600, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(painterResource(icon), contentDescription = null, tint = paletteColor(Palette.ACCENT_TEXT), modifier = Modifier.size(18.dp))
+        Text(word, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.W600, color = paletteColor(Palette.TEXT), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

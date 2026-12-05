@@ -1575,6 +1575,19 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+214. **The web's zone picker groups zones and switches power; Group and Power open IN the picker, both apps** (owner, 5 Dec:
+     "I notice for webpage zone selector that grouping is missing from both now playing screen and mini transport bar. I
+     must have this function for webpage"; "I want the zone grouper and power selectors to match the style of the zone
+     selector. They popup in the same position as the selector. Tap group zone and the zone selector changes to the group
+     zone popup. Same for power popup. Make the background less translucent (darker). Make the buttons on all three more
+     inline with the mallard theme"). Both web pickers (Now playing's and the mini player's) gain Group zones and Device
+     power under Play on (public/zone-views.js + .css); a tap turns the picker into that view in the same place, with Back,
+     Cancel / Apply or Done, and the picker comes back on its next opening. Mallard's PlayOnMenu does the same in its one
+     menu (ZoneViews.kt; the two sheets are gone). The picker's ground is darker (the page's ground at .97) and its
+     buttons Mallard's: the raised ground, a brass edge, brass glyphs; ticked rows and lit power buttons solid brass.
+     FIXED ON THE WAY: the plugin's "sync with" (ApiPlayers.pm `_sync`) asked the player itself to sync, which in Lyrion
+     makes the OTHER player join it — so Mallard's Group Apply grouped the wrong way round (the room stopped, the other
+     took its list). Now the named room asks, as the server always did (lms-plugin/test/transferzone.t). *On dev (testing).*
 213. **Mallard won't install on a Fire TV Stick** (owner, 5 Dec: "I tried to sideload install mallard app on a fire TV
      stick … it failed to install. Why. Can it be installed and if so fix it"). The APK's native code (the Opus decoder,
      the USB DAC driver, the Tailscale engine) was built for 64-bit ARM alone, and Fire TV Sticks run 32-bit apps only

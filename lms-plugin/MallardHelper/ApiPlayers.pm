@@ -84,9 +84,13 @@ sub _dstmSet {
 	_change($id, $done, sub { _ask(shift, ['playerpref', 'plugin.dontstopthemusic:provider', '' . ($q->{provider} || 0)]); $done->(200, { ok => \1 }) });
 }
 
+# [id] joins {with}'s group, or leaves it (with: null), as the server's route. Lyrion's sync is the ASKING player's group
+# taking the other in (Commands.pm syncCommand), so with's player asks for [id] (item 214: [id] asked, and took with in).
 sub _sync {
 	my ($q, $done, $id) = @_;
-	_change($id, $done, sub { _ask(shift, ['sync', ($q->{with} ? $q->{with} : '-')]); $done->(200, { ok => \1 }) });
+	my $with = $q->{with};
+	return _change($id, $done, sub { _ask(shift, ['sync', '-']); $done->(200, { ok => \1 }) }) unless $with;
+	_change($id, $done, sub { _change($with, $done, sub { _ask(shift, ['sync', $id]); $done->(200, { ok => \1 }) }) });
 }
 
 sub _prefGet { my ($q, $done, $id, $name) = @_; $done->(200, { name => $name, value => pref(_client($id), $name) }) }

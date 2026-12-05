@@ -168,6 +168,8 @@ object Palette {
     const val GLASS_EDGE = 0x38C9A45CL
     /** A row's rule on a panel (`--panel-hairline`, the cream at .08). */
     const val PANEL_HAIRLINE = 0x14ECEBE6L
+    /** The zone picker's ground: darker than the other glass, the ground at .97 (zone-views.css, item 214). */
+    const val PICKER_BG = 0xF717191CL
 
     /** Each colour by the page's own token name, for the test that holds the two together. */
     val tokens: Map<String, Long> = mapOf(

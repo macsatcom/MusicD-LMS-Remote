@@ -79,5 +79,25 @@ ok('a room that isn\'t there: 404, nothing asked', $said[0] == 404 && !@asked);
 $move->({ from_zone => 'aa' }, $done);
 ok('no new room: 400', $said[0] == 400);
 
+# The Player pane's "sync with" (item 214, ApiPlayers.pm _sync): {with} names the group [id] JOINS — so with's player
+# asks (it takes [id] in, and [id] plays with's list); null: [id] leaves.
+$INC{'Plugins/MallardHelper/' . $_ . '.pm'} = 1 for qw(Rows ApiZones);
+require Plugins::MallardHelper::ApiPlayers;
+{ my $ask = \&Slim::Control::Request::executeRequest;   # ApiPlayers reads a request's status
+  *Slim::Control::Request::executeRequest = sub { my $r = $ask->(@_) or return; bless {}, 'Asked' };
+  *Asked::isStatusError = sub { 0 } }
+my $sync = Plugins::MallardHelper::ApiPlayers->can('_sync');
+room('aa', list => [qw(t1 t2)], index => 1, mode => 'play');
+room('bb');
+@asked = ();
+$sync->({ with => 'aa' }, $done, 'bb');
+ok('sync with: the named room takes this one in', "@asked" eq 'aa sync bb' && $P{bb}{group} eq 'aa' && "@{ $P{bb}{list} }" eq 't1 t2' && $P{aa}{mode} eq 'play');
+@asked = ();
+$sync->({}, $done, 'bb');
+ok('sync with nothing: this one leaves', "@asked" eq 'bb sync -' && $P{bb}{group} eq 'bb' && $P{aa}{mode} eq 'play');
+@asked = ();
+$sync->({ with => 'zz' }, $done, 'bb');
+ok('sync with a room that isn\'t there: 404, nothing asked', $said[0] == 404 && !@asked);
+
 print "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

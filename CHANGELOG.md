@@ -8,6 +8,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Test builds now lead to plugin v1.6.67 and Mallard app v0.7.6.
+- New - The web page's zone picker, on Now playing and the mini player, now has Group zones and Device power.
+- Changed - In both apps, Group zones and Device power open inside the zone picker, in the same place, with Back. The picker is darker and its buttons are in the Mallard style.
+- Fixed - Grouping players from Mallard grouped them the wrong way round with the plugin, stopping the room you were in.
 
 ## v1.6.66
 
