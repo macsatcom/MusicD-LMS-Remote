@@ -13,10 +13,11 @@
  *   | | cover  |   Album Title                               |   the cover again, softened, as the ground,
  *   | | 464px  |   by Artist                                 |   under a glass pane that is the whole card
  *   | +--------+                                             |
- *   | ------------------------------------------------------ |
+ *   | [Alternative & Indie] [Shoegaze] [Dream Pop]           |   the genres, when Appearance says so (item 199): one
+ *   | ------------------------------------------------------ |   row of chips under the cover, over the review (204)
  *   | The review, across the whole card, under a hairline…   |
- *   | AllMusic                                         [duck] |
- *   |          Alternative & Indie · Shoegaze · Dream Pop    |   the genres, when Appearance says so (item 199)
+ *   | (Source: Wikipedia)                                    |
+ *   |                                                 [duck] |   the duck tile: always the card's bottom-right corner
  *   +--------------------------------------------------------+
  *
  * 1200 wide; the height is a RESULT of the words (600 to 2100): everything is wrapped first, then the canvas is sized.
@@ -55,15 +56,24 @@ const ShareCardLayout = (() => {
   const SERIF = 1;
   const TITLE_WEIGHT = SERIF;
   const ARTIST_WEIGHT = 600;
-  // THE GENRE LINE (owner, 4 Dec, item 199): the album's main genre and up to three more, one line centred on the card
-  // under everything, never past the margins the review keeps (56 each side); the card GROWS AT ITS FOOT for it, as far
-  // above the line as below, and nothing else moves — not even the duck tile.
+  // THE GENRES (owner, 4 Dec, items 199 and 204): the album's main genre and up to three more, each on a translucent chip,
+  // in ONE row under the cover and over the review ("the genre above the review"), from the cover's left edge; as many as
+  // fit before the duck tile's column, the last dropped first.
   const GENRE_MAX = 4;
-  const GENRE_SIZE = 28;
-  const GENRE_H = GENRE_SIZE + 4;
-  const GENRE_GAP = PANE_PAD;
+  const GENRE_SIZE = 30;
   const GENRE_WEIGHT = 600;
-  const GENRE_SEP = "  ·  ";
+  const GENRE_GAP = 28;      // the cover to the chips
+  const CHIP_H = 50;
+  const CHIP_PAD = 18;       // the words to the chip's ends
+  const CHIP_GAP = 14;
+  const CHIP_R = 10;
+  // THE DUCK TILE is the card's bottom-right corner on every card (owner, 5 Dec, item 204), and nothing runs under it: the
+  // chips stop LOGO_GAP short of its column, and the review's last line ends LOGO_GAP above it.
+  const LOGO_D = 96;
+  const LOGO_PAD = 32;
+  const LOGO_GAP = 24;
+  const GENRE_W = CARD_W - INSET - LOGO_PAD - LOGO_D - LOGO_GAP - ART_X;   // 992
+  const LOGO_CLEAR = LOGO_PAD + LOGO_D + LOGO_GAP;                        // the card's foot to the review's last line
   // THE SERVICE'S MARK ON THE COVER (owner, 4 Dec, item 201): Qobuz's Q or TIDAL's diamonds at the cover's top right, as
   // an album tile wears it (Mallard's TileSource: a 22 chip 6 in from the corner of a ~120 cover, a 13 glyph, 6 round),
   // in the same proportion to the card's 464 cover. Only for those two: a file of the library has none.
@@ -154,25 +164,30 @@ const ShareCardLayout = (() => {
   }
 
   /**
-   * The genre line: [genres] (main first) joined, the last dropped until it fits the card's width inside its margins;
-   * a main genre too wide alone is cut with "…". Null with none.
+   * The genre chips: [genres] (main first, each once, four at most) as [{ text, x, w }], laid from the cover's left edge,
+   * the last dropped until the row fits GENRE_W; a main genre too wide alone is cut with "…". Empty with none.
    */
-  function genreLine(measureText, genres) {
+  function genreChips(measureText, genres) {
     const list = [];
     for (const g of Array.isArray(genres) ? genres : []) {
       const t = g == null ? "" : String(g).trim();
       if (t && !list.includes(t) && list.length < GENRE_MAX) list.push(t);
     }
-    const w = (t) => measureText(t, GENRE_WEIGHT, GENRE_SIZE);
-    for (let n = list.length; n > 1; n--) {
-      const t = list.slice(0, n).join(GENRE_SEP);
-      if (w(t) <= CONTENT_W) return t;
+    const w = (t) => Math.ceil(measureText(t, GENRE_WEIGHT, GENRE_SIZE)) + CHIP_PAD * 2;
+    const chips = [];
+    let x = ART_X;
+    for (const t of list) {
+      if (x + w(t) > ART_X + GENRE_W) break;
+      chips.push({ text: t, x, w: w(t) });
+      x += w(t) + CHIP_GAP;
     }
-    if (!list.length) return null;
-    let t = list[0];
-    if (w(t) <= CONTENT_W) return t;
-    while (t.length && w(t + "…") > CONTENT_W) t = t.slice(0, -1);
-    return t.replace(/\s+$/, "") + "…";
+    if (!chips.length && list.length) {
+      let t = list[0];
+      while (t.length && w(t + "…") > GENRE_W) t = t.slice(0, -1);
+      t = t.replace(/\s+$/, "") + "…";
+      chips.push({ text: t, x: ART_X, w: w(t) });
+    }
+    return chips;
   }
 
   /**
@@ -186,29 +201,33 @@ const ShareCardLayout = (() => {
     const artist = fit(measureText, "by " + (data.artist || ""), TEXT_W, 4, ARTIST_WEIGHT, ARTIST_SIZES, 48 / 37);
     const headerTextH = (metaText ? META_H + META_GAP : 0) + title.lines.length * title.lh + BLOCK_GAP + artist.lines.length * artist.lh;
     const headerH = Math.max(ART, headerTextH);
+    const chips = genreChips(measureText, data.genres);
+    const genreH = chips.length ? GENRE_GAP + CHIP_H : 0;
     const src = data.reviewSource ? String(data.reviewSource).trim() : "";
     const srcH = src ? SRC_GAP + SRC_H : 0;
-    const room = MAX_CARD_H - INSET * 2 - PANE_PAD * 2 - headerH - (RULE_GAP * 2 + 1) - srcH;
+    // under a review, the foot keeps the duck tile clear of its last line (the source line sits beside the tile)
+    const footPad = Math.max(PANE_PAD, LOGO_CLEAR - srcH);
+    const room = MAX_CARD_H - INSET * 2 - PANE_PAD - footPad - headerH - genreH - (RULE_GAP * 2 + 1) - srcH;
     const maxDesc = Math.min(DESC_MAX, Math.floor(room / DESC_LH));
     const desc = data.review && maxDesc >= 2 ? fit(measureText, String(data.review), CONTENT_W, maxDesc, 400, [DESC_SIZE], DESC_LH / DESC_SIZE) : null;
     const descH = desc ? RULE_GAP + 1 + RULE_GAP + desc.lines.length * desc.lh + srcH : 0;
-    const contentH = headerH + descH;
-    // baseH: the card without its genre line, which everything but the line is placed in
-    const baseH = Math.max(MIN_CARD_H, Math.min(MAX_CARD_H, contentH + PANE_PAD * 2 + INSET * 2));
-    const contentY = INSET + Math.max(PANE_PAD, Math.round((baseH - INSET * 2 - contentH) / 2));
-    const genreText = genreLine(measureText, data.genres);
-    const genreY = genreText ? contentY + contentH + GENRE_GAP : null;
-    const cardH = genreText ? genreY + GENRE_H + GENRE_GAP + INSET : baseH;
+    const contentH = headerH + genreH + descH;
+    const foot = desc ? footPad : PANE_PAD;
+    const cardH = Math.max(MIN_CARD_H, Math.min(MAX_CARD_H, contentH + PANE_PAD + foot + INSET * 2));
     const paneH = cardH - INSET * 2;
+    const contentY = INSET + Math.max(PANE_PAD, Math.round((cardH - INSET * 2 - contentH - (foot - PANE_PAD)) / 2));
+    const genreY = chips.length ? contentY + headerH + GENRE_GAP : null;
     return {
-      metaText, title, artist, desc, srcText: desc ? src : "", headerTextH, headerH, contentH, baseH, cardH, paneH, contentY,
-      genreText, genreY,
+      metaText, title, artist, desc, srcText: desc ? src : "", headerTextH, headerH, contentH, cardH, paneH, contentY,
+      chips, genreY,
+      // the duck tile's top-left corner: the card's bottom-right corner, LOGO_PAD in
+      logoX: INSET + PANE_W - LOGO_PAD - LOGO_D, logoY: cardH - INSET - LOGO_PAD - LOGO_D,
       // the mark's chip: its service and its top-left corner, or null
       badge: BADGE_SOURCES.includes(String(data.source || "")) ? { source: String(data.source), x: ART_X + ART - BADGE_INSET - BADGE, y: contentY + Math.round((headerH - ART) / 2) + BADGE_INSET } : null,
       // The cover and the words are each centred against the taller of the two.
       artY: contentY + Math.round((headerH - ART) / 2),
       textY: contentY + Math.round((headerH - headerTextH) / 2),
-      ruleY: contentY + headerH + RULE_GAP,
+      ruleY: contentY + headerH + genreH + RULE_GAP,
     };
   }
 
@@ -230,10 +249,10 @@ const ShareCardLayout = (() => {
   }
 
   return {
-    measure, fit, wrap, phrases, wrapTitle, genreLine, releaseDate, trimReview, fileName,
+    measure, fit, wrap, phrases, wrapTitle, genreChips, releaseDate, trimReview, fileName,
     CARD_W, MIN_CARD_H, MAX_CARD_H, INSET, PANE_W, PANE_PAD, ART, ART_X, TEXT_X, TEXT_W, CONTENT_W,
     META_SIZE, META_H, META_GAP, BLOCK_GAP, RULE_GAP, SRC_SIZE, SRC_GAP, SERIF, TITLE_WEIGHT, ARTIST_WEIGHT,
-    GENRE_MAX, GENRE_SIZE, GENRE_H, GENRE_GAP, GENRE_WEIGHT, GENRE_SEP, BADGE, BADGE_INSET, BADGE_ICON, BADGE_R,
+    GENRE_MAX, GENRE_SIZE, GENRE_GAP, GENRE_WEIGHT, GENRE_W, CHIP_H, CHIP_PAD, CHIP_GAP, CHIP_R, LOGO_D, LOGO_PAD, LOGO_GAP, BADGE, BADGE_INSET, BADGE_ICON, BADGE_R,
   };
 })();
 

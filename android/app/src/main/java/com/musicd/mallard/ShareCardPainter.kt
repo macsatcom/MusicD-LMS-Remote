@@ -26,8 +26,8 @@ import kotlin.math.roundToInt
  * The share card drawn, as public/sharecard.js draws it (its layout measured by core's [CardLayout]): the
  * cover again, softened (drawn 24 wide and scaled back up) and darkened, as the ground; the glass pane on it; the sharp
  * cover with its hairline; the release, the title and the artist beside it; the review under a hairline with whose
- * words they are; the service's mark on the cover's corner (no Pitchfork score: item 201); the duck tile in the pane's corner; the
- * genre line under it all, when the card carries one (item 199).
+ * words they are; the service's mark on the cover's corner (no Pitchfork score: item 201); the duck tile in the card's bottom-right
+ * corner; the genre chips under the cover and over the review, when the card carries them (items 199, 204).
  * Manrope, as the page's canvas draws in, and the title in Young Serif (item 123); a word's top where the canvas's "top" baseline puts it (the em box's top).
  */
 internal class ShareCardPainter(context: Context) {
@@ -102,8 +102,16 @@ internal class ShareCardPainter(context: Context) {
             dy += d.lines.size * d.lh
             if (l.srcText.isNotEmpty()) c.words(l.srcText, ART_X.toFloat(), dy + CardLayout.SRC_GAP, paint(400, CardLayout.SRC_SIZE, 0xFFC2CAD3.toInt()))
         }
-        // The genres (item 199), centred on the card under everything else.
-        l.genreText?.let { g -> c.words(g, CARD_W / 2f, (l.genreY ?: 0).toFloat(), paint(CardLayout.GENRE_WEIGHT, CardLayout.GENRE_SIZE, 0xFFC2CAD3.toInt()), center = true) }
+        // The genres (items 199, 204): one row of translucent chips under the cover, over the review.
+        l.genreY?.let { gy ->
+            val chipFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x24FFFFFF }   // rgba(255,255,255,.14)
+            val gp = paint(CardLayout.GENRE_WEIGHT, CardLayout.GENRE_SIZE, 0xFFEEF1F4.toInt())
+            for (chip in l.chips) {
+                val r = CardLayout.CHIP_R.toFloat()
+                c.drawRoundRect(RectF(chip.x.toFloat(), gy.toFloat(), (chip.x + chip.w).toFloat(), (gy + CardLayout.CHIP_H).toFloat()), r, r, chipFill)
+                c.words(chip.text, chip.x + chip.w / 2f, gy + (CardLayout.CHIP_H - CardLayout.GENRE_SIZE) / 2f, gp, center = true)
+            }
+        }
         // The service's mark on the cover's top right (item 201), as a tile wears it: a dark rounded chip, the white glyph.
         l.badge?.let { src ->
             val icon = if (src == "qobuz") R.drawable.src_qobuz else R.drawable.src_tidal
@@ -116,13 +124,10 @@ internal class ShareCardPainter(context: Context) {
                 d.draw(c)
             }
         }
-        // The duck tile, inside the pane's bottom-right corner, a soft shadow under it — where it is without the genre
-        // line: the line only adds to the foot.
+        // The duck tile in the card's bottom-right corner, on every card (item 204), a soft shadow under it.
         if (logo != null) {
             val d = CardLayout.LOGO_D.toFloat()
-            val x = pane.right - CardLayout.LOGO_PAD - d
-            val ty = l.baseH - INSET - CardLayout.LOGO_PAD - d
-            val tile = RectF(x, ty, x + d, ty + d)
+            val tile = RectF(l.logoX.toFloat(), l.logoY.toFloat(), l.logoX + d, l.logoY + d)
             c.drawRoundRect(tile, d * 0.2f, d * 0.2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF17181B.toInt(); setShadowLayer(7f, 0f, 4f, 0x73000000) })
             c.drawBitmap(logo, null, tile, fill)
         }

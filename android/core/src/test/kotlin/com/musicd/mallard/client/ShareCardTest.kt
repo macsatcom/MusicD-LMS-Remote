@@ -73,7 +73,7 @@ class ShareCardTest {
         assertEquals(review.split(Regex("\\s+")).size, desc.lines.sumOf { it.split(" ").size })
         assertEquals("Wikipedia", l.srcText)
         assertEquals(464 + 30 + 1 + 30 + desc.lines.size * 49 + 26 + 24, l.contentH)
-        assertEquals("its contents 56 from the card's edges, no pane inset", l.contentH + 56 * 2, l.cardH)
+        assertEquals("56 at the top, the foot keeping the duck clear of the last line (item 204)", l.contentH + 56 + 152 - 50, l.cardH)
         assertEquals(56 + 464 + 30, l.ruleY)
         assertEquals("no review, no source", "", CardLayout.measure(font, "T", "A", "", "", "Wikipedia").srcText)
     }
@@ -117,31 +117,37 @@ class ShareCardTest {
         assertEquals("1997|Fine.|||", f.signature)
     }
 
-    @Test fun `the genre line, up to four, centred under everything inside the margins, the card grown at its foot (item 199)`() {
+    @Test fun `the genres a row of chips under the cover and over the review, the duck always the card's corner (items 199, 204)`() {
         val without = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", "", "")
-        val l = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", "", "", listOf("Alternative & Indie", "Shoegaze", "Dream Pop", "Noise Pop", "Rock"))
-        assertEquals("four genres, main first", "Alternative & Indie  ·  Shoegaze  ·  Dream Pop  ·  Noise Pop", l.genreText)
-        assertEquals("the line 56 under the cover", 68 + 464 + 56, l.genreY)
-        assertEquals("the card 56 under the line", 676, l.cardH)
-        assertEquals(676, l.paneH)
-        assertEquals("nothing else moves", listOf(600, without.artY, without.textY, without.contentY, without.headerH, without.headerTextH, without.contentH),
-            listOf(l.baseH, l.artY, l.textY, l.contentY, l.headerH, l.headerTextH, l.contentH))
-        assertNull("no genres, no line", without.genreText)
+        assertEquals("no genres: the 600 card, the duck in its corner", listOf(0, 600, 1200 - 32 - 96, 600 - 32 - 96),
+            listOf(without.chips.size, without.cardH, without.logoX, without.logoY))
         assertNull(without.genreY)
-        assertEquals("the card as it was", listOf(600, 600), listOf(without.cardH, without.baseH))
-        assertEquals("an empty list the same", 600, CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", "", "", listOf("", "  ")).cardH)
-        val wide = CardLayout.genreLine(font, listOf("Alternative & Indie", "Experimental Electronic Music", "Contemporary Classical Crossover", "Noise Pop"))
-        assertEquals("the last dropped until the line fits the margins", "Alternative & Indie  ·  Experimental Electronic Music", wide)
-        assertTrue(font(wide!!, 600, 28) <= CardLayout.CONTENT_W)
-        assertEquals(1088, CardLayout.CONTENT_W)
-        assertEquals("a main genre too wide alone is cut with …", "x".repeat(76) + "…", CardLayout.genreLine(font, listOf("x".repeat(100), "Rock")))
-        assertEquals("each once, trimmed", "Rock  ·  Pop", CardLayout.genreLine(font, listOf(" Rock ", "Rock", "Pop")))
+        val l = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", "", "", listOf("Alternative & Indie", "Shoegaze", "Dream Pop", "Noise Pop", "Rock"))
+        assertEquals("four chips, main first, from the cover's left edge", listOf(CardLayout.Chip("Alternative & Indie", 56, 321), CardLayout.Chip("Shoegaze", 391, 156),
+            CardLayout.Chip("Dream Pop", 561, 171), CardLayout.Chip("Noise Pop", 746, 171)), l.chips)
+        assertEquals("30 on a 50 chip, 18 to its ends", listOf(30, 50, 18), listOf(CardLayout.GENRE_SIZE, CardLayout.CHIP_H, CardLayout.CHIP_PAD))
+        assertEquals("28 under the cover", 56 + 464 + 28, l.genreY)
+        assertEquals("the card 56 under them", listOf(l.genreY!! + 50 + 56, 654), listOf(l.cardH, 654))
+        assertEquals("the duck still the corner", listOf(1072, 654 - 32 - 96), listOf(l.logoX, l.logoY))
+        assertEquals("the row stops 24 short of its column", listOf(992, l.logoX), listOf(CardLayout.GENRE_W, 56 + CardLayout.GENRE_W + 24))
+        assertEquals("an empty list: none", 600, CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", "", "", listOf("", "  ")).cardH)
+        val wide = CardLayout.genreChips(font, listOf("Alternative & Indie", "Experimental Electronic Music", "Contemporary Classical Crossover", "Noise Pop"))
+        assertEquals("the row ends at the first that doesn't fit", listOf("Alternative & Indie", "Experimental Electronic Music"), wide.map { it.text })
+        val one = CardLayout.genreChips(font, listOf("x".repeat(100), "Rock"))
+        assertEquals("a main genre too wide alone is cut with …", listOf("x".repeat(62) + "…"), one.map { it.text })
+        assertTrue(one[0].w <= CardLayout.GENRE_W)
+        assertEquals("each once, trimmed", listOf("Rock", "Pop"), CardLayout.genreChips(font, listOf(" Rock ", "Rock", "Pop")).map { it.text })
         val review = "Alpha beta gamma delta. ".repeat(20).trim()
-        val r0 = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", review, "AllMusic")
-        val r1 = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", review, "AllMusic", listOf("Rock"))
-        assertEquals("under a review: the line where the card ended", r0.cardH, r1.genreY)
-        assertEquals("the card 88 taller", r0.cardH + 32 + 56, r1.cardH)
-        assertEquals("the review where it was", listOf(r0.ruleY, r0.contentY, r0.cardH), listOf(r1.ruleY, r1.contentY, r1.baseH))
+        val r0 = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", review, "(Source: Wikipedia)")
+        val r1 = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", review, "(Source: Wikipedia)", listOf("Rock"))
+        val lastLine = { r: CardLayout.Layout -> r.ruleY + 1 + 30 + r.desc!!.lines.size * 49 }
+        assertEquals("a review's last line ends 24 over the duck", r0.logoY - 24, lastLine(r0))
+        assertEquals(listOf(r0.cardH - 128, 56), listOf(r0.logoY, r0.contentY))
+        val bare = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", review, "")
+        assertEquals("without a source too", bare.logoY - 24, lastLine(bare))
+        assertEquals("the chips OVER the review: the hairline 30 under them", listOf(56 + 464 + 28, r1.genreY!! + 50 + 30, r0.ruleY + 78),
+            listOf(r1.genreY, r1.ruleY, r1.ruleY))
+        assertEquals("the card 78 taller, the duck still its corner", listOf(r0.cardH + 78, r1.cardH - 128), listOf(r1.cardH, r1.logoY))
     }
 
     @Test fun `the card carries the genres only while that switch is on, four at most (item 199)`() {
@@ -165,7 +171,7 @@ class ShareCardTest {
         assertNull("a file of the library: none", CardLayout.measure(font, "T", "A", "", "", "", source = "library").badge)
         assertNull(CardLayout.measure(font, "T", "A", "", "", "").badge)
         val withGenres = CardLayout.measure(font, "Loveless", "My Bloody Valentine", "1991", "", "", listOf("Rock"), "tidal")
-        assertEquals("the line doesn't move it", l.badgeY, withGenres.badgeY)
+        assertEquals("with genres too, 23 into the cover", withGenres.artY + 23, withGenres.badgeY)
         assertEquals("the extras' own service", "tidal", CardFields.parse(JSONObject("""{"source":"tidal"}""")).source)
         assertEquals("only Qobuz's and TIDAL's", "", CardFields.parse(JSONObject("""{"source":"spotify"}""")).source)
         assertEquals("||||tidal", CardFields.parse(JSONObject("""{"source":"tidal","album":{"score":8,"isBestNewMusic":true}}""")).signature)

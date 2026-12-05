@@ -23,7 +23,6 @@ const ShareCard = (() => {
   const PANE_FILL = "rgba(18,21,26,.5)";
   const RULE_COLOUR = "rgba(255,255,255,.16)";
   const ART_R = 18;
-  const LOGO_D = 96, LOGO_PAD = 32;
   // A "weight" of L.SERIF is the album page's serif (item 123); every other is Manrope at that weight.
   const font = (weight, size) => weight === L.SERIF ? `400 ${size}px "Young Serif", Georgia, serif` : `${weight} ${size}px "Manrope", sans-serif`;
   const BRASS = "#d4b06a";   // the album page's artist: Mallard's --accent-text
@@ -104,7 +103,7 @@ const ShareCard = (() => {
     ctx.restore();
   }
 
-  /** The duck tile in the pane's bottom-right corner, a soft shadow under it. */
+  /** The duck tile in the card's bottom-right corner, a soft shadow under it. */
   function drawLogo(ctx, img, x, y, d) {
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,.45)";
@@ -195,15 +194,18 @@ const ShareCard = (() => {
         ctx.fillText(l.srcText, L.ART_X, dy + L.SRC_GAP);
       }
     }
-    // The genres (item 199), centred on the card under everything else.
-    if (l.genreText) {
-      ctx.fillStyle = "#c2cad3";
-      ctx.font = font(L.GENRE_WEIGHT, L.GENRE_SIZE);
-      centred(ctx, l.genreText, L.CARD_W / 2, l.genreY);
+    // The genres (items 199, 204): one row of translucent chips under the cover, over the review.
+    ctx.font = font(L.GENRE_WEIGHT, L.GENRE_SIZE);
+    for (const c of l.chips) {
+      roundRectPath(ctx, c.x, l.genreY, c.w, L.CHIP_H, L.CHIP_R);
+      ctx.fillStyle = "rgba(255,255,255,.14)";
+      ctx.fill();
+      ctx.fillStyle = "#eef1f4";
+      centred(ctx, c.text, c.x + c.w / 2, l.genreY + (L.CHIP_H - L.GENRE_SIZE) / 2);
     }
     if (l.badge) drawBadge(ctx, l.badge);
-    // the duck where it is without the genre line: the line only adds to the foot
-    if (logo) drawLogo(ctx, logo, L.INSET + L.PANE_W - LOGO_PAD - LOGO_D, l.baseH - L.INSET - LOGO_PAD - LOGO_D, LOGO_D);
+    // the duck tile: the card's bottom-right corner, on every card (item 204)
+    if (logo) drawLogo(ctx, logo, l.logoX, l.logoY, L.LOGO_D);
 
     return new Promise((resolve, reject) => {
       canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("toBlob failed"))), "image/png");

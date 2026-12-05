@@ -1563,6 +1563,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+204. **The share card: the duck in its corner, the genres above the review** (owner, 5 Dec: "Correct the placement of
+     the logo to the bottom right corner for all of them", "the genre to be above the review"; 4 Dec: "genres need to be
+     increased in text size a bit, perhaps with a translucent rectangle behind them … keeping on one line"). The genres
+     are one row of chips (30, on a 50 translucent chip) under the cover and over the review's hairline, from the cover's
+     left edge, ending at the first that doesn't fit before the duck's column; the duck tile is the card's bottom-right
+     corner on every card, and a review's last line ends 24 above it (the source line beside it). sharecard-layout.js =
+     ShareCard.kt CardLayout (`chips`, `logoX/logoY`), lib/sharecard.test.js = ShareCardTest, the same cases.
+     *On dev (testing).*
+
 203. **Home's bookmark tiles are a 2 × 2 of their first four** (owner, 4 Dec: "Bookmark carousel tiles should actually be
      showing the first 4 albums, tracks or artists pictures on the tiles in a grid"). A bookmark is a Library view, so its
      pictures are albums: the first four of its view with a cover, asked as the Bookmarks screen's 2 × 2 is (web

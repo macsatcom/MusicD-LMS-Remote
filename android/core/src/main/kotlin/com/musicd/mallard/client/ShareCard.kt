@@ -81,8 +81,11 @@ object CardLayout {
     const val TEXT_X = ART_X + ART + 44
     const val TEXT_W = INSET + PANE_W - PANE_PAD - TEXT_X   // as far from the right edge as the cover from the left (item 387; 44)
     const val CONTENT_W = PANE_W - PANE_PAD * 2
+    /** THE DUCK TILE is the card's bottom-right corner on every card (owner, 5 Dec, item 204; sharecard-layout.js, the same),
+     *  and nothing runs under it: the chips stop [LOGO_GAP] short of its column, the review's last line [LOGO_GAP] above it. */
     const val LOGO_D = 96
     const val LOGO_PAD = 32
+    const val LOGO_GAP = 24
     /** THE SERVICE'S MARK ON THE COVER (owner, 4 Dec, item 201; sharecard-layout.js, the same): Qobuz's Q or TIDAL's diamonds at
      *  the cover's top right as a tile wears it ([com.musicd.mallard] TileSource: a 22 chip 6 in from a ~120 cover's corner, a
      *  13 glyph, 6 round), in the same proportion to the card's 464 cover. */
@@ -101,15 +104,19 @@ object CardLayout {
     const val META_H = META_SIZE + 4
     const val META_GAP = 24
     const val BLOCK_GAP = 18
-    /** THE GENRE LINE (owner, 4 Dec, item 199; sharecard-layout.js, the same): the main genre and up to three more, one line
-     *  centred under everything, never past the review's margins; the card grows at its foot for it, as far above the line
-     *  as below, and nothing else moves — not even the duck tile. */
+    /** THE GENRES (owner, 4 Dec, items 199 and 204; sharecard-layout.js, the same): the main genre and up to three more, each
+     *  on a translucent chip, in ONE row under the cover and over the review, from the cover's left edge; as many as fit
+     *  before the duck tile's column, the last dropped first. */
     const val GENRE_MAX = 4
-    const val GENRE_SIZE = 28
-    const val GENRE_H = GENRE_SIZE + 4
-    const val GENRE_GAP = PANE_PAD
+    const val GENRE_SIZE = 30
     const val GENRE_WEIGHT = 600
-    const val GENRE_SEP = "  ·  "
+    const val GENRE_GAP = 28
+    const val CHIP_H = 50
+    const val CHIP_PAD = 18
+    const val CHIP_GAP = 14
+    const val CHIP_R = 10
+    const val GENRE_W = CARD_W - INSET - LOGO_PAD - LOGO_D - LOGO_GAP - ART_X   // 992
+    const val LOGO_CLEAR = LOGO_PAD + LOGO_D + LOGO_GAP
     private val TITLE_SIZES = listOf(56, 48, 42, 36, 31, 27)
     private val ARTIST_SIZES = listOf(37, 32, 28, 24, 21)
     /** The words as the album page sets them (item 123): the title in the serif (a "weight" of [SERIF]), the artist in Manrope 600, brass. */
@@ -123,22 +130,27 @@ object CardLayout {
     /** Lines of text at one size, and their height each. */
     data class Fit(val lines: List<String>, val size: Int, val lh: Int)
 
+    /** A genre chip: its words, its left edge and its width. */
+    data class Chip(val text: String, val x: Int, val w: Int)
+
     /** Everything measured, and where it goes: the card's height, the pane's, where its block, the cover and the words start. */
     data class Layout(val metaText: String?, val title: Fit, val artist: Fit, val desc: Fit?, val srcText: String, val headerTextH: Int, val headerH: Int,
-                      val contentH: Int, val baseH: Int, val genreText: String? = null, val badge: String? = null) {
+                      val contentH: Int, val cardH: Int, val foot: Int, val chips: List<Chip> = emptyList(), val badge: String? = null) {
         /** The mark's chip's top-left corner (only with a [badge]). */
         val badgeX: Int get() = ART_X + ART - BADGE_INSET - BADGE
         val badgeY: Int get() = artY + BADGE_INSET
-        /** Where the genre line's top is; none without one. */
-        val genreY: Int? get() = genreText?.let { contentY + contentH + GENRE_GAP }
-        /** The card's height: [baseH], everything but the genre line placed in it, and the line under it. */
-        val cardH: Int get() = genreY?.let { it + GENRE_H + GENRE_GAP + INSET } ?: baseH
+        private val genreH: Int get() = if (chips.isEmpty()) 0 else GENRE_GAP + CHIP_H
+        /** Where the chips' top is, under the cover; none without them. */
+        val genreY: Int? get() = if (chips.isEmpty()) null else contentY + headerH + GENRE_GAP
         val paneH: Int get() = cardH - INSET * 2
-        val contentY: Int get() = INSET + maxOf(PANE_PAD, Math.round((baseH - INSET * 2 - contentH) / 2.0).toInt())
+        val contentY: Int get() = INSET + maxOf(PANE_PAD, Math.round((cardH - INSET * 2 - contentH - (foot - PANE_PAD)) / 2.0).toInt())
         val artY: Int get() = contentY + Math.round((headerH - ART) / 2.0).toInt()
         val textY: Int get() = contentY + Math.round((headerH - headerTextH) / 2.0).toInt()
-        /** Where the hairline is, over the review. */
-        val ruleY: Int get() = contentY + headerH + RULE_GAP
+        /** Where the hairline is, over the review (under the chips). */
+        val ruleY: Int get() = contentY + headerH + genreH + RULE_GAP
+        /** The duck tile's top-left corner: the card's bottom-right corner, [LOGO_PAD] in. */
+        val logoX: Int get() = INSET + PANE_W - LOGO_PAD - LOGO_D
+        val logoY: Int get() = cardH - INSET - LOGO_PAD - LOGO_D
     }
 
     /** A release as the card writes it: "20 Nov 2006", "Nov 2006", "2006", or as it came. */
@@ -214,15 +226,25 @@ object CardLayout {
         return Fit(lines, size, Math.round(size * lhRatio).toInt())
     }
 
-    /** The genre line: [genres] (main first) joined, the last dropped until it fits inside the margins; a main genre too wide alone cut with "…". */
-    fun genreLine(measure: (String, Int, Int) -> Float, genres: List<String>): String? {
+    /** The genre chips: [genres] (main first, each once, four at most) from the cover's left edge, the row ending at the first
+     *  that doesn't fit [GENRE_W]; a main genre too wide alone cut with "…". */
+    fun genreChips(measure: (String, Int, Int) -> Float, genres: List<String>): List<Chip> {
         val list = genres.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(GENRE_MAX)
-        val w = { t: String -> measure(t, GENRE_WEIGHT, GENRE_SIZE) }
-        for (n in list.size downTo 2) list.take(n).joinToString(GENRE_SEP).let { if (w(it) <= CONTENT_W) return it }
-        var t = list.firstOrNull() ?: return null
-        if (w(t) <= CONTENT_W) return t
-        while (t.isNotEmpty() && w("$t…") > CONTENT_W) t = t.dropLast(1)
-        return t.trimEnd() + "…"
+        val w = { t: String -> Math.ceil(measure(t, GENRE_WEIGHT, GENRE_SIZE).toDouble()).toInt() + CHIP_PAD * 2 }
+        val chips = mutableListOf<Chip>()
+        var x = ART_X
+        for (t in list) {
+            if (x + w(t) > ART_X + GENRE_W) break
+            chips.add(Chip(t, x, w(t)))
+            x += w(t) + CHIP_GAP
+        }
+        if (chips.isEmpty() && list.isNotEmpty()) {
+            var t = list[0]
+            while (t.isNotEmpty() && w("$t…") > GENRE_W) t = t.dropLast(1)
+            t = t.trimEnd() + "…"
+            chips.add(Chip(t, ART_X, w(t)))
+        }
+        return chips
     }
 
     /** The card measured: [measure] a width at a weight and a size; the review dropped below two lines' room; the genre line when there are [genres]. */
@@ -233,15 +255,20 @@ object CardLayout {
         val a = fit(measure, "by $artist", TEXT_W, 4, ARTIST_WEIGHT, ARTIST_SIZES, 48.0 / 37)
         val headerTextH = (if (metaText != null) META_H + META_GAP else 0) + t.lines.size * t.lh + BLOCK_GAP + a.lines.size * a.lh
         val headerH = maxOf(ART, headerTextH)
+        val chips = genreChips(measure, genres)
+        val genreH = if (chips.isEmpty()) 0 else GENRE_GAP + CHIP_H
         val src = reviewSource.trim()
         val srcH = if (src.isNotEmpty()) SRC_GAP + SRC_H else 0
-        val room = MAX_CARD_H - INSET * 2 - PANE_PAD * 2 - headerH - (RULE_GAP * 2 + 1) - srcH
+        // under a review, the foot keeps the duck tile clear of its last line (the source line sits beside the tile)
+        val footPad = maxOf(PANE_PAD, LOGO_CLEAR - srcH)
+        val room = MAX_CARD_H - INSET * 2 - PANE_PAD - footPad - headerH - genreH - (RULE_GAP * 2 + 1) - srcH
         val maxDesc = minOf(DESC_MAX, Math.floorDiv(room, DESC_LH))
         val desc = if (review.isNotEmpty() && maxDesc >= 2) fit(measure, review, CONTENT_W, maxDesc, 400, listOf(DESC_SIZE), DESC_LH.toDouble() / DESC_SIZE) else null
         val descH = if (desc != null) RULE_GAP + 1 + RULE_GAP + desc.lines.size * desc.lh + srcH else 0
-        val contentH = headerH + descH
-        val baseH = maxOf(MIN_CARD_H, minOf(MAX_CARD_H, contentH + PANE_PAD * 2 + INSET * 2))
-        return Layout(metaText, t, a, desc, if (desc != null) src else "", headerTextH, headerH, contentH, baseH, genreLine(measure, genres),
+        val contentH = headerH + genreH + descH
+        val foot = if (desc != null) footPad else PANE_PAD
+        val cardH = maxOf(MIN_CARD_H, minOf(MAX_CARD_H, contentH + PANE_PAD + foot + INSET * 2))
+        return Layout(metaText, t, a, desc, if (desc != null) src else "", headerTextH, headerH, contentH, cardH, foot, chips,
             source.takeIf { it == "qobuz" || it == "tidal" })
     }
 }
