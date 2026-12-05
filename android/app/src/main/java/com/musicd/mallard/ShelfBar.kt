@@ -95,6 +95,7 @@ internal fun ShelfBar(shelf: ShelfControl, play: ShelfPlay, room: RoomState, rem
                     val cover = rememberCover(v?.imageKey, 120, client)
                     Box(Modifier.parity("shelf.art").size(rem * 2.4f).clip(RoundedCornerShape(3.dp)).background(paletteColor(Palette.BG_ELEV_2))) {
                         cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(rem * 2.4f)) }
+                        if (v?.imageKey != null) ServiceMark(v.source)   // its service's mark, in a tile's proportion (item 202)
                     }
                     Column(Modifier.weight(1f)) {
                         val kicker = room.zoneName?.takeIf { it.isNotEmpty() && play.zone.isNotEmpty() } ?: if (play.zonesRead && play.zones.isEmpty()) "No zones found" else "Choose a zone"

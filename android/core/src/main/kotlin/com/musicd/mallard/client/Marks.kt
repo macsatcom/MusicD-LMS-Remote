@@ -14,6 +14,15 @@ object Marks {
 
     /** The covers of a page: the first four albums that have one. */
     fun coversOf(page: AlbumPage): List<String> = page.albums.mapNotNull { it.imageKey?.takeIf(String::isNotEmpty) }.take(COUNT)
+
+    /** A cover of a bookmark's tile on Home and where its album is from (its service's mark, item 202). */
+    data class Cover(val key: String, val source: String?)
+
+    /** The same four as [coversOf], each with its album's service. */
+    fun tilesOf(page: AlbumPage): List<Cover> = page.albums.filter { !it.imageKey.isNullOrEmpty() }.take(COUNT).map { Cover(it.imageKey!!, it.source) }
 }
 
 fun ServerClient.markCovers(view: LibraryView): List<String> = Marks.coversOf(AlbumPage.parse(getJson(Marks.path(view), 30_000)))
+
+/** Home's bookmark tile's covers, each with its service (item 202). */
+fun ServerClient.markTiles(view: LibraryView): List<Marks.Cover> = Marks.tilesOf(AlbumPage.parse(getJson(Marks.path(view), 30_000)))

@@ -182,7 +182,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                             SectionTitle(Modifier.parity("home.bookmarks-title").clickable { onPage("bookmarks", null) }, "Bookmarks", true)
                             Carousel(HomeKept.bookmarks.toList(), key = { it.id + "|" + it.title }) { _, b ->
                                 Box(Modifier.width((144 * prefs.tile).dp)) {
-                                    AlbumTile(AlbumSummary(-1L, b.title, "", b.covers.firstOrNull(), null, null, null, null), prefs, coverPx, client, dl = null, fourLines = true, mosaic = b.covers) { onPage("library-view", b.view.query()) }
+                                    AlbumTile(AlbumSummary(-1L, b.title, "", b.covers.firstOrNull(), null, null, null, null), prefs, coverPx, client, dl = null, fourLines = true, mosaic = b.covers, mosaicSources = b.sources) { onPage("library-view", b.view.query()) }
                                 }
                             }
                             Spacer(Modifier.height(ROW_GAP))

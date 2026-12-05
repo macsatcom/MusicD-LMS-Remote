@@ -88,6 +88,7 @@ internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerCli
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (v?.imageKey != null) Box(Modifier.parity("mini-player.cover").size(64.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
                         cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp)) }
+                        ServiceMark(v.source)   // its service's mark, in a tile's proportion (item 202)
                     }
                     Column(Modifier.weight(1f)) {
                         val kicker = listOfNotNull(room.zoneName?.ifEmpty { null }, v?.formatWord).joinToString(" · ")

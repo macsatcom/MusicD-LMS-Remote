@@ -62,15 +62,15 @@ import com.musicd.mallard.client.WallPrefs
  * page's ring and tick.
  */
 
-/** The album [a] as a tile of the grid: its cover [coverPx] wide, its text at [prefs]' size; [selected] with the ring and tick; [badge] ★ Today on today's album, [dl] a download's state; [mosaic] covers in place of its own (a bookmark's 2 × 2, item 203). */
+/** The album [a] as a tile of the grid: its cover [coverPx] wide, its text at [prefs]' size; [selected] with the ring and tick; [badge] ★ Today on today's album, [dl] a download's state; [mosaic] covers in place of its own (a bookmark's 2 × 2, item 203), each wearing its [mosaicSources]' mark (item 202). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun AlbumTile(a: AlbumSummary, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, selected: Boolean = false, onLongPress: () -> Unit = {}, badge: String? = null, dl: String? = null, fourLines: Boolean = false, mosaic: List<String>? = null, onOpen: () -> Unit) {
+internal fun AlbumTile(a: AlbumSummary, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, selected: Boolean = false, onLongPress: () -> Unit = {}, badge: String? = null, dl: String? = null, fourLines: Boolean = false, mosaic: List<String>? = null, mosaicSources: List<String?> = emptyList(), onOpen: () -> Unit) {
     val cover = if (mosaic.isNullOrEmpty()) rememberTileCover(a.imageKey, coverPx, client) else null
     Column(Modifier.parity("library.album wall.album artist.album home.album search.album", Contract.label("library.album", if (a.subtitle.isEmpty()) 1 else 0, a.title.ifEmpty { "Untitled" }, a.subtitle))
         .fillMaxWidth().combinedClickable(onLongClick = onLongPress, onClick = onOpen)) {
         val keys = mosaic.orEmpty()
-        val art: (@Composable () -> Unit)? = if (keys.isEmpty()) null else ({ TileMosaic(keys, coverPx, client) })
+        val art: (@Composable () -> Unit)? = if (keys.isEmpty()) null else ({ TileMosaic(keys, mosaicSources, coverPx, client) })
         TileArt(a, cover, selected, Modifier.fillMaxWidth().aspectRatio(1f), today = badge, dl = dl, mosaic = art)
         // The page's phone sizes (style.css, max-width 767px, and the hifi palette's .album-meta and .album-title): 11 under the
         // cover, the title 12px at 600 in two lines of 1.25, a 1 gap, the artist 10.5px in one line of 1.3; each in its line box (Type.kt).
@@ -176,13 +176,20 @@ internal fun TileArt(a: AlbumSummary, cover: ImageBitmap?, selected: Boolean, mo
  * bookmark's tile: .home-bookmark-tile); one alone fills it, a missing one leaves its cell to the sleeve (item 203).
  */
 @Composable
-private fun TileMosaic(keys: List<String>, coverPx: Int, client: () -> ServerClient?) {
-    if (keys.size == 1) { rememberTileCover(keys[0], coverPx, client)?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }; return }
+private fun TileMosaic(keys: List<String>, sources: List<String?>, coverPx: Int, client: () -> ServerClient?) {
+    if (keys.size == 1) {
+        Box(Modifier.fillMaxSize()) {
+            rememberTileCover(keys[0], coverPx, client)?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            ServiceMark(sources.getOrNull(0))   // its service's mark, in the cover's proportion (item 202)
+        }
+        return
+    }
     val half = (coverPx / 2).coerceAtLeast(64)
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         for (r in 0..1) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             for (c in 0..1) Box(Modifier.weight(1f).fillMaxHeight()) {
                 keys.getOrNull(r * 2 + c)?.let { k -> rememberTileCover(k, half, client)?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) } }
+                ServiceMark(sources.getOrNull(r * 2 + c))   // each cover its own mark, in its cell's proportion (item 202)
             }
         }
     }

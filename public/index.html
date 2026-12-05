@@ -58,6 +58,7 @@
   <link rel="stylesheet" href="/tags.css">
   <link rel="stylesheet" href="/touch-layout.css">
   <link rel="stylesheet" href="/ui-prefs.css">
+  <link rel="stylesheet" href="/cover-mark.css">
   <script src="/ui-prefs.js"></script>
 </head>
 <body>
@@ -919,7 +920,7 @@
     <div class="mt-info">
       <!-- Inside .mt-info, which is the region that opens Now playing: tapping
            the cover of the thing you are listening to should get you to it. -->
-      <img id="mt-art" class="mt-art hidden" alt="" aria-hidden="true">
+      <span id="mt-art-box" class="mt-art-box"><img id="mt-art" class="mt-art hidden" alt="" aria-hidden="true"></span>
       <div class="mt-text">
         <div id="mt-kicker" class="mt-kicker"></div>
         <div id="mt-title"  class="mt-title">—</div>
@@ -1914,6 +1915,7 @@
   <script src="/play-watch.js"></script>
   <script src="/moved.js"></script>
   <script src="/source-badge.js"></script>
+  <script src="/cover-mark.js"></script>
   <script src="/splash-plan.js"></script>
   <script src="/splash.js"></script>
   <script src="/tile-line.js"></script>

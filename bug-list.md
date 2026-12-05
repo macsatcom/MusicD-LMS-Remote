@@ -1563,6 +1563,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+202. **The service's mark on what plays and on the bookmark tiles** (owner, 4 Dec: "The Qobuz and Tidal logos also need to
+     show in the same position on the now playing screens cover art and keep the size ratio to album art. Same for the
+     mini transport bar and bookmark tiles on the bookmark carousel … all screen types and sizes and the Android app").
+     Qobuz's Q or TIDAL's diamonds at the cover's top right as a tile wears it (TileSource: a 22 chip 6 in from a 120
+     cover's corner, a 13 glyph, 6 round), AS FRACTIONS OF THE COVER'S SIDE (core `CoverMark` = public/cover-mark.css,
+     lib/covermark.test.js; the share card's 85/23/50 of 464 are them): Now playing (from the square cover's own corner,
+     style.css min(100cqw, 100cqh)), the mini player (`#mt-art-box`), the Shelf bar, and each cover of a bookmark's 2 × 2
+     in its cell (home-bookmarks.js `marks`, Mallard `markTiles` → AlbumTile `mosaicSources`). Web cover-mark.js
+     (`__npSource`, `__mtSource`, `__putCoverMark`); Mallard `ServiceMark` (CoverMarks.kt). A file of the library wears
+     none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
+     its cover and 0.05 in, changed with the service. *On dev (testing).*
+
 204. **The share card: the duck in its corner, the genres above the review** (owner, 5 Dec: "Correct the placement of
      the logo to the bottom right corner for all of them", "the genre to be above the review"; 4 Dec: "genres need to be
      increased in text size a bit, perhaps with a translucent rectangle behind them … keeping on one line"). The genres

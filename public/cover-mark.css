@@ -1,0 +1,39 @@
+/*
+ * cover-mark.css — the service's mark on what is playing and on Home's bookmark tiles (item 202; cover-mark.js): an album
+ * tile's chip in PROPORTION to the cover it sits on — Mallard's TileSource, 22 of a 120 cover, 6 in from its corner, a 13
+ * glyph, 6 round — so 18.33 %, 5 %, 10.83 % and 5 % of the cover's side (core CoverMark holds the same four; the share
+ * card's 85, 23, 50 and 23 of its 464 are them). lib/covermark.test.js reads these numbers.
+ */
+.cover-mark {
+  position: absolute; z-index: 2;
+  top: 5%; right: 5%; width: 18.33%; height: 18.33%;
+  border-radius: 27.27%;                         /* 6 of the chip's 22 */
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 14, 20, .62); color: #ffffff;
+  pointer-events: none;
+}
+.cover-mark svg { width: 59.09%; height: 59.09%; display: block; }   /* 13 of 22 */
+
+/* Now playing: the cover is the largest square the art box leaves (style.css, min(100cqw, 100cqh), 22 over it), centred,
+   so the mark is placed from that square's own corner. Only there: the album page's cover has its own corner buttons. */
+.modal-art > .cover-mark { display: none; }
+.modal.np-mode.tab-album .modal-art > .cover-mark {
+  --s: min(100cqw, 100cqh);
+  display: flex;
+  width: calc(var(--s) * .1833); height: calc(var(--s) * .1833); border-radius: calc(var(--s) * .05);
+  top: calc(22px + (100cqh - var(--s)) / 2 + var(--s) * .05);
+  right: calc((100cqw - var(--s)) / 2 + var(--s) * .05);
+}
+
+/* The mini player's cover: its box is the cover (the 54, or the touch layout's 64); none while there is no cover. */
+.mt-art-box { position: relative; flex: 0 0 auto; display: flex; }
+.mt-art-box > .mt-art.hidden ~ .cover-mark { display: none; }
+
+/* A bookmark's tile: each of its 2 x 2's covers wears its own, in its cell's proportion (cover-mark.js through
+   home-bookmarks.js): the cells drawn again over the tile, the mosaic's own 2 between them. */
+.mosaic-marks {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px;
+}
+.mosaic-marks.is-one { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.mosaic-marks > div { position: relative; }

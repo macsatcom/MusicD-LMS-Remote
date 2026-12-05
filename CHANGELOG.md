@@ -8,6 +8,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Changed - What plays wears its Qobuz or TIDAL mark at its cover's top right, in an album tile's proportion, on Now
+  playing, the mini player and the Shelf's player bar, and each cover of Home's bookmark tiles wears its own (Mallard
+  plugin 1.6.60), in both apps, on every screen size.
 - Changed - The share card's duck tile is in its bottom-right corner on every card, and its genres are a row of
   translucent chips, a little larger, under the cover and above the review (Mallard plugin 1.6.59), in both apps.
 - Changed - Home's Bookmarks row shows each bookmark as a 2 × 2 of the first four albums its view shows, in both apps

@@ -5512,7 +5512,7 @@ window.__qualityBadge = function (a) {
     const volOutput = (zone.outputs || []).find(o => o.volume);
     const muted = (zone.outputs || []).some(o => o.is_muted);
     const playing = zone.state === "playing" || zone.state === "loading";
-    const barSig = [np.line1, np.line2, np.line3, np.image_key, zone.state, muted,
+    const barSig = [np.line1, np.line2, np.line3, np.image_key, np.source, zone.state, muted,
                     volOutput ? volOutput.volume.value : "novol"].join("|");
     if (barSig !== lastBarSig) {
       lastBarSig = barSig;
@@ -5521,7 +5521,7 @@ window.__qualityBadge = function (a) {
       titleEl.textContent  = np.line1 || "—";
       const sub = [np.line2, np.line3].filter(Boolean).join(" · ");
       artistEl.textContent = sub || "—";
-      paintTransportArt(np.image_key);
+      paintTransportArt(np.image_key); if (window.__mtSource) window.__mtSource(np.source);   // its service's mark (cover-mark.js, item 202)
 
       // Play/pause state
       iconPlay .classList.toggle("hidden",  playing);
@@ -5611,7 +5611,7 @@ window.__qualityBadge = function (a) {
     }
 
     if (!npTrack || !onNowPlayingScreen()) return;
-    if (!np) { setNpTrack(null); npArtist.textContent = ""; npAlbum.textContent = ""; if (window.__npQuality) window.__npQuality(null); return; }
+    if (!np) { setNpTrack(null); npArtist.textContent = ""; npAlbum.textContent = ""; if (window.__npQuality) window.__npQuality(null); if (window.__npSource) window.__npSource(null); return; }
 
     setNpTrack(np.line1);
     // One clickable link per credited artist, the same renderer the album view
@@ -5621,7 +5621,7 @@ window.__qualityBadge = function (a) {
       if (window.__artistLinkNodes) npArtist.appendChild(window.__artistLinkNodes(np.line2, "np-artist-link"));
       else npArtist.textContent = np.line2;
     }
-    npAlbum.textContent  = np.line3 || ""; if (window.__npQuality) window.__npQuality(np.format);   // np-quality.js
+    npAlbum.textContent  = np.line3 || ""; if (window.__npQuality) window.__npQuality(np.format); if (window.__npSource) window.__npSource(np.source);   // np-quality.js, cover-mark.js
     if (npAlbum) npAlbum.setAttribute("aria-label", "Open album: " + (np.line3 || ""));
 
     const playing = currentZone.state === "playing" || currentZone.state === "loading";
