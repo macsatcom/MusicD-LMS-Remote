@@ -1575,6 +1575,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+231. **Covers are looked for in the newest library, never only the old one** (owner, 5 Dec: "Fix the other race conditions
+     too"; found looking over the code after item 223). After each index build the plugin looks for covers for the
+     albums that have none (ArtStore.pm sweep), one album at a time. A build that ended while a sweep still ran (a
+     scan, an online import, an edit) asked for a sweep and was turned away: the running one went on over the OLD
+     index's records, and an album new in that build waited for the build after it for its cover. Now a sweep asked
+     for while one runs is kept; the running one stops at its next album and the newest records are swept. The
+     server's sweep (lib/albumart.js) dropped one the same way and is mended the same way
+     (lib/albumart.test.js, a case failing before). New lms-plugin/test/artsweep.t (6; 3 failing before). *On dev (testing).*
+
 230. **Tailscale in Lyrion: one status poll, whatever restarts** (owner, 5 Dec: "Fix the other race conditions too";
      found looking over the code after item 223). Tailscale.pm asks its engine how it is every 5 s, a chain of timers
      begun when the engine starts. An engine started again (Restart, the watchdog's restart after 4 minutes unwell, or

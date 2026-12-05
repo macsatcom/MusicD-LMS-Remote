@@ -21,7 +21,7 @@ use constant MISS => 7 * 24 * 60 * 60;
 use constant MAX_IMAGE => 15 * 1024 * 1024;
 my %EXT = ('image/jpeg' => '.jpg', 'image/png' => '.png', 'image/webp' => '.webp', 'image/gif' => '.gif');
 my $json = JSON::XS->new->utf8->canonical;
-my ($idx, $log, $sweeping);
+my ($idx, $log, $sweeping, $pending);   # $pending: the newest index's records, asked for while a sweep ran (item 231)
 
 sub init { $log = shift }
 
@@ -112,13 +112,16 @@ sub resolve {
 # Covers for every album in [records] with none (one sweep at a time), each found one set on its record at once.
 sub sweep {
 	my $records = shift;
-	return if $sweeping;
+	# a sweep asked for while one runs (a build ended): that one is over the old index's records — it stops at its next
+	# album and this one follows, never dropped (the new index's albums with no cover waited for the next build)
+	if ($sweeping) { $pending = $records; return }
 	my @todo = grep { !$_->{image_key} } @$records;
 	return unless @todo;
 	$sweeping = 1;
 	my ($found, $n) = (0, 0 + @todo);
 	$log->info("mallard artwork: $n album(s) without a cover") if $log;
 	my $next; $next = sub {
+		if (my $newer = $pending) { undef $pending; undef $next; $sweeping = 0; return sweep($newer) }
 		my $rec = shift @todo or do { undef $next; $sweeping = 0; $log->info("mallard artwork: $found of $n covers found") if $log; return };
 		resolve($rec->{origTitle} || $rec->{title}, $rec->{origArtist} || $rec->{subtitle}, $rec->{mbid}, sub {
 			my $key = shift;

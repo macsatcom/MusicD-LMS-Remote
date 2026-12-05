@@ -29,6 +29,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - Away from home, when Lyrion sent nothing for a track, your phone was kept waiting up to a minute before it moved on. It now hears at once. A second fetch of the same track could also be left waiting for good.
 - Fixed - Away from home, a Qobuz or TIDAL track that Lyrion had to fetch a second time could arrive on your phone cut short.
 - Fixed - Each time Away from home's Tailscale restarted inside Lyrion, Lyrion added another round of status checks, so the checks multiplied. There is now always one.
+- Fixed - An album added while Mallard in Lyrion was still looking for covers had to wait for the next library change for its own cover. It is now looked for straight after.
 
 ## v1.6.66
 
