@@ -31,6 +31,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - Each time Away from home's Tailscale restarted inside Lyrion, Lyrion added another round of status checks, so the checks multiplied. There is now always one.
 - Fixed - An album added while Mallard in Lyrion was still looking for covers had to wait for the next library change for its own cover. It is now looked for straight after.
 - Fixed - Mallard in Lyrion's label search could forget which albums it had already looked up, and look them all up again.
+- Fixed - After a rescan or a new Qobuz/TIDAL favourite, an album page that was already open could play, tag or edit the album next to it. Each album now keeps its own number for good.
 
 ## v1.6.66
 

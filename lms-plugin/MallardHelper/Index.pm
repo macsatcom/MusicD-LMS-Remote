@@ -1,7 +1,7 @@
 package Plugins::MallardHelper::Index;
 
 # THE LIBRARY'S INDEX, BUILT INSIDE LYRION (bug-list item 70, Step 3): what the server's buildIndex makes, made here —
-# Lyrion's own `albums` rows (sort:album, so an album's offset is its place, as the server's) with their facts
+# Lyrion's own `albums` rows (sort:album; each album then keeps its offset from build to build, Offsets.pm) with their facts
 # (Library.pm), the owner's edits laid over them, merges collapsed (a repair written back to the store), the records
 # (Search.pm), the facts stamped (Rows.pm) and the versions grouped (Layers.pm) — from the store's documents, which the
 # server mirrors (lib/pluginstore.js). Lyrion has ONE thread: the rows are read a page at a time, each page in a timer
@@ -21,6 +21,7 @@ use Plugins::MallardHelper::Layers;
 use Plugins::MallardHelper::Albums;
 use Plugins::MallardHelper::Library;
 use Plugins::MallardHelper::Store;
+use Plugins::MallardHelper::Offsets;
 
 use constant PAGE   => 1000;
 use constant TAGS   => 'laySjeEMKgGwW';
@@ -121,6 +122,7 @@ sub _finish {
 	my ($rows, $facts, $want, $saw, $err) = @_;
 	$saw //= $gen;
 	my $built = $err ? undef : eval {
+		Plugins::MallardHelper::Offsets::stable($rows);   # each album keeps its offset from build to build (item 233)
 		my ($edits) = Plugins::MallardHelper::Store::doc('album-edits');
 		my %edits = map { $_->[0] => $_->[1] } @{ ($edits && $edits->{entries}) || [] };
 		Plugins::MallardHelper::Albums::applyEdit($_, \%edits) for @$rows;

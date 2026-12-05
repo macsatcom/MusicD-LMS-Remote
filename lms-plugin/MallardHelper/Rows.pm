@@ -59,7 +59,7 @@ sub albumGenre {
 	return length $first ? $first : undef;
 }
 
-# An `albums` row as the library's record, [offset] its place in the whole list sorted by album.
+# An `albums` row as the library's record, [offset] its place in the whole list sorted by album (Offsets.pm then keeps an album's own).
 sub albumRecord {
 	my ($row, $offset) = @_;
 	return {

@@ -1575,6 +1575,21 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+233. **An album keeps its number from scan to scan, so a page opened earlier never acts on the album next to it**
+     (owner, 5 Dec: "Fix the other race conditions too"; found looking over the code after item 223). Both apps name an
+     album to the plugin by its OFFSET: an album page, a selection, a tag, an edit, a merge, Play, a track (offset and
+     place). The offset was the album's place in Lyrion's list sorted by album, so an album added or gone (a scan, an
+     online import of a Qobuz/TIDAL favourite) moved every offset after it: a page opened before that, then edited,
+     merged, tagged or played, acted on THE ALBUM NEXT TO IT. Now each album keeps its offset from build to build and
+     across restarts (Offsets.pm, the map in Lyrion's cache folder, mallard-offsets.json: title, artist and Lyrion's
+     extid as Lyrion names them); an album new to the library gets a number never used before, and one gone and back
+     (a scan part-way, a clear-and-rescan) gets its own again, so an old page's offset names the same album or none
+     (404). The first build after the update keeps today's offsets, so nothing moves at the upgrade. (This replaces the
+     plan to refuse a write made against an older index: nothing to refuse once the numbers hold.) The retired Docker
+     server keeps its positional offsets. New lms-plugin/test/offsets.t (9; 6 failing without it). On a real Lyrion
+     9.2: an album added before every other got the next number and all 18 kept theirs, through a rescan, its removal
+     and a restart; added back, it had its own number again. *On dev (testing).*
+
 232. **Labels' "already tried" list is added to, never written over** (owner, 5 Dec: "Fix the other race conditions
      too"; found looking over the code after item 223). The plugin's label scan (LabelScan.pm) keeps the albums it
      asked about and found nothing for (labels-tried: each rests 30 days before it is asked again). A scan read that
