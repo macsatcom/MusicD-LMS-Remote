@@ -8,6 +8,10 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Fixed - Clear under Streaming albums in your library now takes a removed service's albums out of Lyrion's library
+  (Mallard plugin 1.6.65): it removed their tracks but could leave the albums behind with none, and every later Clear
+  then found nothing to do. It now removes the service's albums and artists left with no tracks, including any an earlier
+  Clear left behind.
 - Changed - The Qobuz or TIDAL mark on Now playing's cover and on the share card is smaller, the size an album page's
   cover wears it (Mallard plugin 1.6.64), in both apps.
 - Fixed - Home's Album of the Day wears its Qobuz or TIDAL mark when it is one (Mallard plugin 1.6.63), in both apps.

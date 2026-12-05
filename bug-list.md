@@ -1575,6 +1575,19 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+210. **Clear doesn't take a removed service's albums out** (owner, 5 Dec: "28 TIDAL albums are still in Lyrion's
+     library … Clear doesn't work"; the log: three Clears, each 200 in ~10 s — the index rebuild — and nothing gone).
+     Item 159's Clear removed the service's TRACKS with Lyrion's own Scanner::Local::deleted, counting on it to drop each
+     album left with none. It does that only for a track it still knows as audio (isSong by the row's content type); with
+     the plugin gone its tracks may not be, and its other branch deletes the row alone — so the first Clear left the
+     albums with no tracks, and every Clear after started from the tracks and found none. Clear now also asks Lyrion's own
+     Album->rescan and Contributor->rescan for the service's albums and artists (extid tidal:/wimp:, qobuz:, as Lyrion's
+     importer counts them), which remove each one left with no track, and takes tracks by extid too (Leftovers.pm
+     `idsSql`; lms-plugin/test/leftovers.t, with the owner's case: 28 albums and no tracks). Its diagnostic log says what
+     it found and removed. On a real Lyrion 9.2: 28 TIDAL albums with 3 tracks of an unknown type — the old Clear took the
+     tracks and left the 28; the new one took all 28 and the artist and nothing else, and a track known only by its extid.
+     *On dev (testing).*
+
 209. **Now playing's and the share card's service mark at the album page's size** (owner, 5 Dec: "Reduce the size of
      the streaming service logo on the now playing screen and share card. Use the size of the service logo thats used in
      the wrong location on an album view screen."). Both wore it in a tile's proportion (22 of 120: 0.183); both now wear
