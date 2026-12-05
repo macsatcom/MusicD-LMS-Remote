@@ -1575,6 +1575,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+229. **A relayed track's waiters are each answered in time; a stall answers them at once** (owner, 5 Dec: "Fix the
+     other race conditions too"; found looking over the code after item 223). Relay.pm `whole()` waits for a track the
+     phone fetches to be all here (/phone/track, 60 s), each caller with a deadline. The deadlines were timers keyed by
+     the track, so the first caller's answer (its time running out) killed every other caller's deadline: one whose
+     track never came then waited for good. And a stream that brought nothing (the stall, after 6 s) was let go without
+     marking the track done, so whoever waited for it, its Opus made from it included, waited for the deadline, or for
+     good. Now each caller's deadline is its own timer, and a stall marks the track failed and answers everyone at once,
+     as a stream Lyrion closed with no audio already did. lib/relayplayer.js does both already (a per-promise timeout;
+     its stall ends the socket, whose close says failed): the Perl now behaves as it does. New
+     lms-plugin/test/relaywhole.t (9; 4 failing before). *On dev (testing).*
+
 227. **One keep-ahead chain per phone: a new ask stops the old one** (owner, 5 Dec: "Fix the other race conditions
      too"; found looking over the code after item 223). PhoneFiles.pm keeps the phone's next tracks made (Opus, or the
      file) one at a time; each ask from the phone (`/api/phone/ahead`, every queue change) was meant to supersede the
