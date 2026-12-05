@@ -28,6 +28,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - Away from home, skipping through the queue no longer leaves Lyrion preparing tracks for your phone that are no longer coming up, several at a time. Only the tracks ahead now are prepared.
 - Fixed - Away from home, when Lyrion sent nothing for a track, your phone was kept waiting up to a minute before it moved on. It now hears at once. A second fetch of the same track could also be left waiting for good.
 - Fixed - Away from home, a Qobuz or TIDAL track that Lyrion had to fetch a second time could arrive on your phone cut short.
+- Fixed - Each time Away from home's Tailscale restarted inside Lyrion, Lyrion added another round of status checks, so the checks multiplied. There is now always one.
 
 ## v1.6.66
 

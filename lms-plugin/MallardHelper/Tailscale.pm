@@ -150,11 +150,14 @@ sub _await {
 sub _giveUp { my ($p, $why) = @_; $error = $why; $log->warn("Tailscale: $why") if $log; _kill(); }
 
 # Every few seconds (which also holds the engine's lease): how it is, and once joined, serving through the gate.
+# ONE CHAIN (item 230): an answer for an engine that has since been replaced goes no further, and only one look waits.
 sub _poll {
 	return unless $proc && !$stopping;
 	return _exited($proc) unless $proc->alive;
+	my $p = $proc;
 	_call('GET', '/status', undef, 4, sub {
 		my ($st) = @_;
+		return unless $proc && $proc == $p;   # the engine was started again meanwhile: its own chain looks
 		if ($st && ref $st eq 'HASH') {
 			my $was = $last ? $last->{state} : '';
 			$last = $st;
@@ -174,7 +177,10 @@ sub _poll {
 	});
 }
 
-sub _again { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + POLL_S, \&_poll) if $proc && !$stopping }
+sub _again {
+	Slim::Utils::Timers::killTimers(undef, \&_poll);
+	Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + POLL_S, \&_poll) if $proc && !$stopping;
+}
 
 sub _esc { my $s = shift; $s =~ s/([^A-Za-z0-9_.~-])/sprintf('%%%02X', ord $1)/ge; $s }
 

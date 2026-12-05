@@ -1575,6 +1575,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+230. **Tailscale in Lyrion: one status poll, whatever restarts** (owner, 5 Dec: "Fix the other race conditions too";
+     found looking over the code after item 223). Tailscale.pm asks its engine how it is every 5 s, a chain of timers
+     begun when the engine starts. An engine started again (Restart, the watchdog's restart after 4 minutes unwell, or
+     after it exited) began a new chain while the old engine's chain, its /status answer still on the way, went on
+     against the new one: two polls every 5 s, three after the next restart, and so on, each also able to ask it to
+     serve. Now an answer for an engine that has since been replaced goes no further, and only one poll ever waits.
+     lib/tailscale.js clears its one timer at every poll already. New lms-plugin/test/tspoll.t (6; 3 failing before).
+     *On dev (testing).*
+
 228. **A track fetched again for the phone never shares the first download's file** (owner, 5 Dec: "Fix the other race
      conditions too"; found looking over the code after item 223). PhoneFiles.pm downloads a Qobuz/TIDAL track to
      "<file>.part" and makes its Opus as it arrives; when that making fails it fetches the track again, once. The
