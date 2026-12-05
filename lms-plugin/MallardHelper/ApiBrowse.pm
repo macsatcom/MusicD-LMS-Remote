@@ -180,7 +180,7 @@ sub _aotd {
 		my $midnight = POSIX::mktime(0, 0, 0, $t[3], $t[4], $t[5]) * 1000;
 		my $title = lc($rec->{title} // ''); $title =~ s/^\s+|\s+$//g;
 		return $done->(200, { album => undef, played => \1 }) if Plugins::MallardHelper::Views::playedTitlesSince(_plays(), $midnight)->{$title};
-		$done->(200, { album => { offset => 0 + $rec->{offset}, title => $rec->{title} || '', subtitle => $rec->{subtitle} || '', image_key => $rec->{image_key} || undef } });
+		$done->(200, { album => { offset => 0 + $rec->{offset}, title => $rec->{title} || '', subtitle => $rec->{subtitle} || '', image_key => $rec->{image_key} || undef, source => $rec->{source} || undef } });   # its service's mark (item 208)
 	});
 }
 

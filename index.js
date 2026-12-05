@@ -2497,7 +2497,7 @@ app.get("/api/home/album-of-the-day", async (req, res) => {
     const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
     const heard = playsLog.getPlayedTitlesSince(midnight.getTime());
     if (heard.has((rec.title || "").toLowerCase().trim())) return res.json({ album: null, played: true });
-    res.json({ album: { offset: rec.offset, title: rec.title || "", subtitle: rec.subtitle || "", image_key: rec.image_key || null } });
+    res.json({ album: { offset: rec.offset, title: rec.title || "", subtitle: rec.subtitle || "", image_key: rec.image_key || null, source: rec.source || null } });   // its service's mark (item 208)
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

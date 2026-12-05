@@ -8,6 +8,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Fixed - Home's Album of the Day wears its Qobuz or TIDAL mark when it is one (Mallard plugin 1.6.63), in both apps.
 - Changed - Home's Smart Picks tiles are the same size as its other rows' tiles (Mallard plugin 1.6.62), in both apps.
 - Changed - An album page's Qobuz or TIDAL mark is at its cover's top right, as on every tile (Mallard plugin 1.6.61),
   in both apps, and an album that is only in a service (not in the library) wears it too: on its album page and on its

@@ -1575,6 +1575,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+208. **The Album of the Day wears its service's mark** (owner, 5 Dec: "The album of the day must also display the
+     streaming service logo if it is one."). Both apps draw the day's album as the Library's tile, which wears the mark
+     by its `source` — but neither answer carried it (`/api/home/album-of-the-day`: ApiBrowse.pm `_aotd`, index.js).
+     Both send `source` now (lib/albummark.test.js). On a real Lyrion 9.2 the plugin's answer carries it.
+     *On dev (testing).*
+
 207. **Home's Smart Picks tiles the size of the other rows'** (owner, 5 Dec: "The smart picks carousel, album tiles are
      not the same size as other carousel tiles. Reduce smart pick tiles to match."). Both apps drew a Home pick 156 wide
      against the other carousels' 144 (hifi.css `.home-carousel .pick-card`, which also overflowed the carousel's 144
