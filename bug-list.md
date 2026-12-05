@@ -1575,6 +1575,19 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+206. **An album page's service logo at the top right, and on albums only in a service** (owner, 5 Dec: "Album view
+     screens, the streaming service logo must be in the top right corner to match everywhere else. If it was set to show
+     a pitchfork score there, remove that function."; "albums not in my library (added as a service favourite) do not
+     show a service logo. They must."). Mallard's album page badge was at the cover's bottom left (28 on the phone's ~275
+     sleeve); it is now at the top right in that proportion (core `CoverMark.PAGE_*`: 28, 8 in, a 16 glyph, 8 round of
+     275 — `ServiceMark(page = true)`), and the web's album page, which wore none, wears the same (cover-mark.css,
+     album-page.js `__albumOpening`). No album view put a Pitchfork score on its cover (it is About's), so nothing went.
+     A plugin's album, not in the library, wears its service's mark — on its album page (Mallard `AppAlbumPage` Sleeve,
+     the web through `album.app`) and on its tiles in the plugin's screens (`AppAlbumTile`, Home's ListenBrainz rows,
+     apps-browser.js), the service by its row (core `AppRow.source` = source-badge.js `__rowSource`, one table:
+     lib/albummark.test.js, CoverMarkTest); a tile's ⋯ moves to the cover's bottom right. On a real Lyrion 9.2: phone and
+     tablet, 0.102 of the cover, 0.029 in from the top right; a file of the library none. *On dev (testing).*
+
 204. **The share card: the duck in its corner, the genres above the review** (owner, 5 Dec: "Correct the placement of
      the logo to the bottom right corner for all of them", "the genre to be above the review"; 4 Dec: "genres need to be
      increased in text size a bit, perhaps with a translucent rectangle behind them … keeping on one line"). The genres

@@ -74,6 +74,10 @@ data class AppRow(
     /** A Qobuz or TIDAL album (owner, 2 Dec, item 102): its plugin's own More (album info, a second Add to favourites, the artist)
      *  isn't offered — Mallard's ⊕ and its artist link do the same. The web's apps-browser.js streamingAlbum is the same rule. */
     val streamingAlbum: Boolean get() = albumPage && (service == "qobuz" || service == "tidal" || Regex("^(tidal|wimp|qobuz)://", RegexOption.IGNORE_CASE).containsMatchIn(url.orEmpty()))
+    /** The service a plugin's album is from, for the mark on its cover (owner, 5 Dec, item 206: an album only in a service
+     *  wears its logo too): "qobuz" or "tidal" by the row's service or its url, else null. The web's source-badge.js rowSource is the same rule. */
+    val source: String? get() = service?.takeIf { it == "qobuz" || it == "tidal" }
+        ?: Regex("^(tidal|wimp|qobuz)://", RegexOption.IGNORE_CASE).find(url.orEmpty())?.groupValues?.get(1)?.lowercase()?.let { if (it == "qobuz") "qobuz" else "tidal" }
     /** What a tap does: "album" (Mallard's own album page), "play", "open", "search", "choose", "link", or nothing. */
     val tap: String? get() = if (albumOffset != null) "album" else if (albumPage && go != null) "album-page" else if (release && go != null) "release" else when (kind) {
         "node" -> "open"

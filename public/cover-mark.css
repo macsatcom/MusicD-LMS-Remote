@@ -14,8 +14,18 @@
 }
 .cover-mark svg { width: 59.09%; height: 59.09%; display: block; }   /* 13 of 22 */
 
+/* An album page's cover (owner, 5 Dec, item 206: the service's logo at its top right "to match everywhere else"): the
+   page's badge as Mallard draws it, a 28 chip 8 in from the corner of its 275 sleeve, a 16 glyph, 8 round — 10.18 %,
+   2.91 %, 57.14 % and 28.57 % of the chip (core CoverMark.PAGE_*). The sleeve is the square .modal-art. */
+.modal:not(.np-mode) .modal-art > .cover-mark {
+  display: flex;
+  top: 2.91%; right: 2.91%; width: 10.18%; height: 10.18%;
+  border-radius: 28.57%;
+}
+.modal:not(.np-mode) .modal-art > .cover-mark svg { width: 57.14%; height: 57.14%; }
+
 /* Now playing: the cover is the largest square the art box leaves (style.css, min(100cqw, 100cqh), 22 over it), centred,
-   so the mark is placed from that square's own corner. Only there: the album page's cover has its own corner buttons. */
+   so the mark is placed from that square's own corner. */
 .modal-art > .cover-mark { display: none; }
 .modal.np-mode.tab-album .modal-art > .cover-mark {
   --s: min(100cqw, 100cqh);

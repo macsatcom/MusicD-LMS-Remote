@@ -283,7 +283,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 val cols = AlbumWords.columns(maxWidth.value.toInt())
                 Row(Modifier.fillMaxSize().padding(horizontal = cols.edge.dp), horizontalArrangement = Arrangement.spacedBy(cols.gap.dp)) {
                     LazyColumn(Modifier.width(cols.left.dp).fillMaxHeight(), contentPadding = pad) {
-                        item { WideHead(a, cover, extras, onPage, badges = { SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart)) }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
+                        item { WideHead(a, cover, extras, onPage, badges = { SourceBadge(a.album.source) }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
                         item { Column {
                             WideButtons(favourite, !starting, listenLater && phone == null, onPlayNow = { playAlbum("play_now", "") },
                                 onQueue = { playAlbum("queue", "Queued") }, onLater = { addLater(it) }, onLike = { setFavourite(a, !favourite) },
@@ -312,7 +312,7 @@ internal fun AlbumScreen(offset: Long, zoneId: String, lit: String, client: () -
                 LaunchedEffect(discList.isEmpty()) { if (discList.isEmpty() && tab == "discs") tab = "tracks" }
                 LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = listState, contentPadding = pad) {
                     item { PhoneHead(a, cover, minOf(maxWidth * 0.67f, 300.dp), extras, onPage, badges = {
-                        SourceBadge(a.album.source, Modifier.align(Alignment.BottomStart))
+                        SourceBadge(a.album.source)
                     }) { discs -> onStepTo(discs.items[discs.index].offset, zone, discs) } }
                     actionItem(a)
                     phoneTabs(tab, versions?.size ?: 0, discList.isNotEmpty()) { tab = it }

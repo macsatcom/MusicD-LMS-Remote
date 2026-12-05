@@ -274,12 +274,12 @@
 
   /**
    * An album of an album grid: the Library's own tile (window.__buildAlbumTile, its cover the library's where the MPP
-   * knows the album), a tap opening it as a row's tap does, ⋯ at its corner and a long press (Mallard's AppAlbumTile,
+   * knows the album), a tap opening it as a row's tap does, ⋯ at its cover's bottom right and a long press (Mallard's AppAlbumTile,
    * item 194) with the row's menu (the plugin's Move, Remove). Built without its offset: never the Library's choosing.
    * @param {any} r @param {(r: any) => any} [onTap]
    */
   function albumTile(r, onTap = tap) {
-    const t = window.__buildAlbumTile({ title: r.title, subtitle: r.subtitle || "", image_key: r.image_key || null, art: r.covers || [] }, () => onTap(r));
+    const t = window.__buildAlbumTile({ title: r.title, subtitle: r.subtitle || "", image_key: r.image_key || null, art: r.covers || [], source: r.album || r.album_offset != null || !window.__rowSource ? null : window.__rowSource(r) }, () => onTap(r));   // an album only in a service: its mark, top right (item 206)
     const items = menuItems(r);
     /** @type {any} */ (t).__longPress = () => { if (items.length) menu(/** @type {HTMLElement} */ (t.querySelector(".app-tile-more")), items); };   // the row's menu, else nothing (Mallard's)
     if (items.length) {

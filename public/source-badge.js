@@ -32,6 +32,15 @@
     return b;
   };
 
+  /** The service a plugin's album row is from, for the mark on its cover (item 206: an album only in a service wears its
+   *  logo too): "qobuz" or "tidal" by its service or its url, else null. Mallard's core AppRow.source is the same rule. @param {any} r */
+  w.__rowSource = (r) => {
+    if (!r) return null;
+    if (r.service === "qobuz" || r.service === "tidal") return r.service;
+    const m = /^(tidal|wimp|qobuz):\/\//i.exec(String(r.url || ""));
+    return m ? (m[1].toLowerCase() === "qobuz" ? "qobuz" : "tidal") : null;
+  };
+
   /** The words for [source] ("from Qobuz"), or "". @param {any} source @returns {string} */
   w.__sourceWords = (source) => (MARKS[String(source || "")] || { words: "" }).words;
 

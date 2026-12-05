@@ -18,6 +18,29 @@ class CoverMarkTest {
         assertEquals(CardLayout.BADGE_ICON.toFloat(), CoverMark.GLYPH * CardLayout.ART, 0.5f)
     }
 
+    @Test fun `an album page's mark, the page badge's 28 of a 275 sleeve, 8 in`() {
+        assertEquals(28f, CoverMark.PAGE_CHIP * 275, 1e-4f)
+        assertEquals(8f, CoverMark.PAGE_INSET * 275, 1e-4f)
+        assertEquals(16f, CoverMark.PAGE_GLYPH * 275, 1e-4f)
+        assertEquals(8f, CoverMark.PAGE_ROUND * 275, 1e-4f)
+    }
+
+    private fun row(url: String? = null, service: String? = null) = AppRow("playable", "T", "A", null, null, url = url, service = service, albumPage = true)
+
+    @Test fun `a plugin's album row, its service by the row's service else its url (item 206, one table with the page)`() {
+        val rows = listOf(
+            row(service = "qobuz") to "qobuz",
+            row(url = "", service = "tidal") to "tidal",
+            row(url = "tidal://album:123") to "tidal",
+            row(url = "wimp://album:9") to "tidal",
+            row(url = "QOBUZ://album/abc") to "qobuz",
+            row(url = "deezer://album:1", service = "deezer") to null,
+            row(url = "spotify:album:x") to null,
+            row() to null,
+        )
+        for ((r, want) in rows) assertEquals("${r.url} ${r.service}", want, r.source)
+    }
+
     @Test fun `only Qobuz and TIDAL wear one`() {
         assertEquals("qobuz", CoverMark.of("qobuz"))
         assertEquals("tidal", CoverMark.of("tidal"))

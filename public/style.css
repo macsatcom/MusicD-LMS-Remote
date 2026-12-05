@@ -4518,7 +4518,7 @@ body.show-quality .album-quality.hidden { display: none; }
 /* An album grid in the sheet (Listen Later's folders): the Library's tiles, ⋯ at each cover's corner */
 .app-albums { margin-top: 6px; }
 .app-albums .album-art-wrap { position: relative; }
-.app-tile-more { position: absolute; top: 6px; right: 6px; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+.app-tile-more { position: absolute; bottom: 6px; right: 6px; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
   background: rgba(0, 0, 0, .55); color: #fff; cursor: pointer; }
 .app-tile-more svg { width: 16px; height: 16px; }
 .app-more { align-self: center; margin-top: 8px; }

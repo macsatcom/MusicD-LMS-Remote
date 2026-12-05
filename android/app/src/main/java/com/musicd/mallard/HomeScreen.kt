@@ -159,7 +159,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
                             SectionTitle(Modifier.clickable(enabled = page != null) { page?.let { onPage("app-page", (if (new) "New Releases" else "For You") + "\n$it") } }, if (new) "New Releases" else "ListenBrainz For You", page != null)
                             Carousel((if (new) HomeKept.lbNew else HomeKept.lbForYou).toList(), key = { it.go ?: (it.title + "|" + it.subtitle) }) { _, r ->
                                 Box(Modifier.width((144 * prefs.tile).dp)) {
-                                    AlbumTile(AlbumSummary(r.albumOffset ?: -1L, r.title, r.subtitle.orEmpty(), r.imageKey, null, null, null, null), prefs, coverPx, client, dl = null, fourLines = true) {
+                                    AlbumTile(AlbumSummary(r.albumOffset ?: -1L, r.title, r.subtitle.orEmpty(), r.imageKey, null, null, null, r.source.takeIf { r.albumOffset == null }), prefs, coverPx, client, dl = null, fourLines = true) {
                                         val o = r.albumOffset
                                         val c = client()
                                         if (o != null) onAlbum(o, zone, NavList(listOf(NavItem(o, r.title)), 0))
