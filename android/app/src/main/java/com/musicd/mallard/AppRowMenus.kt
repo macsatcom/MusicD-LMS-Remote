@@ -3,6 +3,7 @@ package com.musicd.mallard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -44,16 +45,17 @@ internal fun RowMenu(row: AppRow, open: Boolean, onDismiss: () -> Unit, onAct: (
 
 internal fun AppRow.hasMenu() = play != null || add != null || insert != null || more != null
 
-/** An album of an album grid: the Library's own tile, a tap as the row's, a long press or ⋯ at its corner its menu (the plugin's Move, Remove). */
+/** An album of an album grid: the Library's own tile (an album only in a service with its mark, item 206), a tap as the row's, a long press or ⋯ at its cover's bottom right its menu (the plugin's Move, Remove). */
 @Composable
 internal fun AppAlbumTile(row: AppRow, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, onTap: () -> Unit, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit,
                           later: ((String) -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     val menu = (if (row.streamingAlbum) row.copy(more = null) else row).hasMenu() || later != null
-    Box {
-        AlbumTile(AlbumSummary(row.albumOffset ?: -1L, row.title, row.subtitle.orEmpty(), row.imageKey, null, null, null, null), prefs, coverPx, client,
+    // an album only in a service wears its mark at the top right as the Library's (item 206), so ⋯ sits at the cover's bottom right
+    BoxWithConstraints {
+        AlbumTile(AlbumSummary(row.albumOffset ?: -1L, row.title, row.subtitle.orEmpty(), row.imageKey, null, null, null, row.source.takeIf { row.albumOffset == null }), prefs, coverPx, client,
             onLongPress = { if (menu) open = true }, onOpen = { if (row.tap != null) onTap() else if (menu) open = true })
-        if (menu) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(30.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0x8C000000))
+        if (menu) Box(Modifier.align(Alignment.TopEnd).padding(top = (maxWidth - 36.dp).coerceAtLeast(6.dp), end = 6.dp).size(30.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0x8C000000))
             .clickable { open = true }, contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.np_more), contentDescription = "More", tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp))
         }

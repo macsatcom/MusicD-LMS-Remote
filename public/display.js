@@ -278,7 +278,7 @@
       p.textContent = src.text;
       const a = document.createElement("div");
       a.className = "review-attrib";
-      a.textContent = src.attribution || "";
+      a.textContent = (src.origin ? "(Source: " + src.origin + ")\n" : "") + (src.attribution || "");   // its own source, then the plugin (item 200)
       card.append(h, p, a);
       return { node: card, full: false };
     }

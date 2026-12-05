@@ -8,7 +8,7 @@ name: Mallard (Android)
 # MALLARD UPDATES ITSELF (AppUpdate.kt, core's MallardRelease.kt) from what is
 # published here: beside every APK goes `mallard.json` = {version, code, url,
 # sha256, notes}, read from releases/download/<tag>/mallard.json. Two channels:
-#   mallard-test    every dev push (versionName 0.5.0-tN, code base*1000+N)
+#   mallard-test    every dev push (versionName 0.7.5-tN, code base*1000+N, N one up from the last published)
 #   mallard-latest  a Mallard RELEASE, by hand: Run workflow on main with
 #                   "stable" ticked (code base*1000+999), also kept as an
 #                   immutable mallard-v<version>.
@@ -25,6 +25,7 @@ name: Mallard (Android)
 
 on:
   push:
+    branches: [dev, main]     # a work branch is built by its pull request; its pushes would only run it twice
     paths: ["android/**", "musicdnet/**", ".github/workflows/mallard.yml"]
   pull_request:
     paths: ["android/**", "musicdnet/**", ".github/workflows/mallard.yml"]
@@ -144,14 +145,17 @@ jobs:
           echo "Signing with the key \"$ALIAS\" from the ${FROM}_KEYSTORE_* secrets."
           { echo "MALLARD_KEYSTORE=$RUNNER_TEMP/mallard.keystore"; echo "MALLARD_KEY_ALIAS=$ALIAS"; echo "SIGNING_FROM=$FROM"; } >> "$GITHUB_ENV"
 
-      # The run number, which rises with every run of this workflow: each test
-      # build's versionCode is above the last, as Android requires before it
-      # installs over it. At 999 runs it would wrap below the codes already out
-      # there; raise mallardBase (android/app/build.gradle.kts) before then.
+      # ONE UP FROM THE LAST PUBLISHED TEST BUILD (owner, 5 Dec: "each test build should increase by 1"), read from the
+      # mallard-test release's own mallard.json — never the run number, which every pull request and cancelled run used
+      # up. A new mallardBase (after a release) starts at 1; its release (base*1000+999) installs over all of them.
       - name: Test build number (dev only)
         if: ${{ github.ref == 'refs/heads/dev' && github.event_name == 'push' }}
         run: |
-          n=$(( GITHUB_RUN_NUMBER % 999 )); [ "$n" -gt 0 ] || n=1
+          BASE=$(sed -n 's/^ *val mallardBase = \([0-9]*\).*/\1/p' app/build.gradle.kts)
+          [ -n "$BASE" ] || { echo "::error::couldn't read mallardBase from app/build.gradle.kts"; exit 1; }
+          CODE=$(curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/mallard-test/mallard.json" 2>/dev/null | jq -r '.code // empty' || true)
+          n=$("$GITHUB_WORKSPACE/.github/mallard-test-number.sh" "$BASE" "$CODE") || { echo "::error::$n"; exit 1; }   # the job runs in android/
+          echo "published: ${CODE:-none}; this build: $n"
           echo "MALLARD_TEST_BUILD=$n" >> "$GITHUB_ENV"
 
       - name: Build the APK
@@ -173,6 +177,10 @@ jobs:
           V=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<<"$BADGE")
           CODE=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<<"$BADGE")
           [ -n "$V" ] && [ -n "$CODE" ] || { echo "couldn't read the APK's version: $BADGE"; exit 1; }
+          # Both ABIs' native code (item 213): a 32-bit Fire TV refuses an APK without its own
+          for lib in arm64-v8a/libopusV2JNI.so arm64-v8a/libmallardusb.so arm64-v8a/libmusicdnet.so armeabi-v7a/libopusV2JNI.so armeabi-v7a/libmallardusb.so; do
+            unzip -l "$APK" "lib/$lib" > /dev/null || { echo "::error::lib/$lib is missing from the APK"; exit 1; }
+          done
           OUT="Mallard-$V-$(git rev-parse --short HEAD).apk"
           cp "$APK" "$OUT"
           echo "file=android/$OUT" >> "$GITHUB_OUTPUT"

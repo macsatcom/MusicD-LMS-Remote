@@ -157,6 +157,9 @@
       m.querySelectorAll("img").forEach((i) => { i.src = i.src.replace(/size=120$/, "size=400"); });
       art.appendChild(m);
     }
+    // its service's mark at the cover's top right, as every tile's (item 206): a library album's own source, a plugin
+    // album's by its row, a Qobuz catalogue album Qobuz's; Now playing's own follows the poll (cover-mark.js __npSource)
+    if (w.__putCoverMark && art) w.__putCoverMark(art, album && (album.source || (album.app && w.__rowSource ? w.__rowSource(album.app) : null)));
     setTab("tracks");
     if (w.__tagPillsAlbum) w.__tagPillsAlbum(other ? null : album);   // its tags under Play Now / Queue (item 165)
     $("album-facts").textContent = "";
@@ -274,7 +277,7 @@
     const h = document.createElement("h3"); h.className = "section-label"; h.textContent = "About " + c.lead;
     const p = document.createElement("div"); p.className = "bio-text"; p.textContent = text;
     box.append(h, p);
-    if (j.bio.attribution) { const s = document.createElement("div"); s.className = "album-bio-attrib"; s.textContent = "Bio: " + j.bio.attribution; box.appendChild(s); }
+    if (j.bio.attribution) { const s = document.createElement("div"); s.className = "album-bio-attrib"; s.textContent = (j.bio.origin ? "(Source: " + j.bio.origin + ")\n" : "") + "Bio: " + j.bio.attribution; box.appendChild(s); }
     box.classList.remove("hidden");
   }
 

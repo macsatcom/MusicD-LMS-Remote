@@ -30,7 +30,10 @@ data class Played(
  * what is to come, the one playing first, and what has played, newest first
  * as the server sends it. Its words are the page's, so the two say the same.
  */
-data class QueueView(val items: List<QueueItem>, val history: List<Played>) {
+data class QueueView(val items: List<QueueItem>, val history: List<Played>, val cur: Int? = null) {
+    /** The queue's length as Lyrion holds it (the played ones too), when the playing track's place is known: a move says it (item 193). */
+    val count: Int? get() = cur?.let { it + items.size }
+
     /** Nothing either side of "Now playing": the empty queue. */
     val empty: Boolean get() = items.isEmpty() && history.isEmpty()
 
@@ -49,7 +52,7 @@ data class QueueView(val items: List<QueueItem>, val history: List<Played>) {
     fun playedFrom(k: Int): QueueView {
         if (k <= 0 || k >= items.size) return this
         val played = items.take(k).reversed().map { Played(it.title, it.subtitle, it.album, it.imageKey, it.lengthSeconds ?: 0, it.lengthSeconds ?: 0, true) }
-        return QueueView(items.drop(k), played + history)
+        return QueueView(items.drop(k), played + history, cur?.plus(k))
     }
 
     companion object {
@@ -64,7 +67,7 @@ data class QueueView(val items: List<QueueItem>, val history: List<Played>) {
                 Played(it.optString("track", ""), it.optString("artist", ""), it.optString("album", ""), it.str("image_key"),
                     it.optInt("duration", 0), it.optInt("elapsed", 0), it.optBoolean("played", true))
             }
-            return QueueView(items, history)
+            return QueueView(items, history, if (j.isNull("cur_index")) null else j.optInt("cur_index", -1).takeIf { it >= 0 })
         }
 
         private fun rows(a: JSONArray?) = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }

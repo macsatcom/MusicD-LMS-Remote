@@ -55,17 +55,15 @@
     b.dataset.artist = a.name;
     if (chosen.has(a.name)) b.classList.add("is-selected");
     b.addEventListener("click", () => {
-      if (Date.now() < swallowUntil) { swallowUntil = 0; return; }   // the click that ends a long press, and only it
       if (selecting) return toggle(b);
       if (w.__showArtistAlbums) w.__showArtistAlbums(a.name);
     });
-    b.addEventListener("pointerup", () => { if (pressed) { pressed = false; swallowUntil = Date.now() + 400; } });
-    if (w.__addLongPress) w.__addLongPress(b, () => { pressed = true; if (!selecting) startSelect(); toggle(b); });
+    if (w.__addLongPress) w.__addLongPress(b, () => { if (!selecting) startSelect(); toggle(b); });   // its click is swallowed there (long-press.js)
     return b;
   }
 
   // ---- choosing artists (item 163): the top bar's own row while choosing, as the album walls' ----------------------
-  let selecting = false, pressed = false, swallowUntil = 0;
+  let selecting = false;
   /** @type {Set<string>} */ const chosen = new Set();
   /** @type {HTMLElement|null} */ let selRow = null;
   /** @type {HTMLElement|null} */ let selInfo = null;

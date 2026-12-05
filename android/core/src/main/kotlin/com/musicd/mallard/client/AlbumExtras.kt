@@ -34,7 +34,7 @@ data class AlbumExtras(val releaseDate: String?, val year: String?, val score: D
                 year = year,
                 score = a?.takeIf { it.has("score") && !it.isNull("score") }?.optDouble("score")?.takeIf { !it.isNaN() },
                 bestNewMusic = a?.optBoolean("isBestNewMusic", false) ?: false,
-                review = a?.let { Review.of(it.str("description"), (it.str("description_source") ?: it.str("descriptionSource")), it.str("description_url"), it.str("source"), it.str("url")) }
+                review = a?.let { Review.of(it.str("description"), (it.str("description_source") ?: it.str("descriptionSource")), it.str("description_url"), it.str("source"), it.str("url"), it.str("descriptionOrigin")) }
             )
         }
     }
@@ -46,18 +46,31 @@ data class AlbumExtras(val releaseDate: String?, val year: String?, val score: D
  * goes: [textSource]), and the link to its page ([url] at [source]).
  * Pitchfork's own prose is never shown; the link is the way to read it.
  */
-data class Review(val text: String?, val textSource: String?, val textSourceUrl: String?, val source: String?, val url: String?) {
+data class Review(val text: String?, val textSource: String?, val textSourceUrl: String?, val source: String?, val url: String?, val origin: String? = null) {
     /** The link's words: "Read the full review on Pitchfork", "View on Qobuz"; none without a page to go to. */
     val linkText: String? get() = if (url == null || source == null) null else if (source == "Pitchfork") "Read the full review on Pitchfork" else "View on $source"
 
-    /** "From Wikipedia", under the text, when its words aren't the link's page's. */
-    val attribution: String? get() = if (text != null && textSource != null && textSource != source) "From $textSource" else null
+    /** Under the text: where its words are from, "(Source: Wikipedia)" ([origin], item 200), then the plugin that fetched
+     *  them, "From Music & Artist Information (LMS)", when its words aren't the link's page's. */
+    val attribution: String? get() = if (text == null) null
+        else listOfNotNull(Credits.line(origin), textSource?.takeIf { it != source }?.let { "From $it" }).joinToString("\n").ifEmpty { null }
 
     companion object {
         /** The section, or null when there is neither a write-up nor a page to link. */
-        fun of(text: String?, textSource: String?, textSourceUrl: String?, source: String?, url: String?): Review? =
-            if (text == null && (url == null || source == null)) null else Review(text, textSource, textSourceUrl, source, url)
+        fun of(text: String?, textSource: String?, textSourceUrl: String?, source: String?, url: String?, origin: String? = null): Review? =
+            if (text == null && (url == null || source == null)) null else Review(text, textSource, textSourceUrl, source, url, origin)
     }
+}
+
+/**
+ * WHERE A REVIEW'S OR A BIOGRAPHY'S WORDS ARE FROM (owner, 4 Dec, item 200: Lyrion's developer asked that they name their
+ * real source, as Material does; Wikipedia's licence asks for it): the server's `origin` (lib/maisource.js, read from the
+ * Music & Artist Information plugin's answer) as Material shows it. Under the words on every screen, over the plugin's own
+ * line; on the share card, alone. The web writes the same words (lib/maisource.test.js holds both apps to them).
+ */
+object Credits {
+    /** "(Source: Wikipedia)", or null when the plugin didn't say. */
+    fun line(origin: String?): String? = origin?.trim()?.takeIf { it.isNotEmpty() }?.let { "(Source: $it)" }
 }
 
 /** A release date ("2006", "2006-11", "2006-11-20") written as the page writes it, in the phone's language. */

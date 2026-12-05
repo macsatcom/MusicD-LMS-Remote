@@ -78,6 +78,8 @@ internal object LocalPlay {
 
     fun remove(places: List<Long>): Boolean = act { p -> for (k in places.distinct().sortedDescending()) if (k in 0 until p.mediaItemCount) p.removeMediaItem(k.toInt()) }
 
+    fun move(places: List<Long>, before: Long?, place: String?, play: Boolean): Boolean = act { p -> OwnMove.apply(p, places, before, place, play) }
+
     /** [shuffle] 0/1 (the tracks after the playing one shuffled, or back in their order) and [repeat] 0 off, 1 track, 2 all. */
     fun settings(shuffle: Int?, repeat: Int?): Boolean = act { p ->
         repeat?.let { p.repeatMode = when (it) { 1 -> Player.REPEAT_MODE_ONE; 2 -> Player.REPEAT_MODE_ALL; else -> Player.REPEAT_MODE_OFF } }

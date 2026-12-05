@@ -16,7 +16,7 @@ object PlaybackChange {
     private val EXACT = setOf(
         "/api/play", "/api/control", "/api/seek", "/api/radio", "/api/transfer-zone", "/api/pause-all",
         "/api/qobuz/play", "/api/smart-picks/play", "/api/apps/act", "/api/playlist/play", "/api/playlist/play-track",
-        "/api/queue/remove", "/api/tags/play",
+        "/api/queue/remove", "/api/queue/move", "/api/queue/clear", "/api/tags/play",
     )
     /** A room's shuffle and repeat, and its power (off stops it). */
     private val PLAYER = Regex("^/api/lms/player/[^/]+/(mode|power)$")

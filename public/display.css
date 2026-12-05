@@ -96,7 +96,7 @@ body {
   -webkit-line-clamp: 10; overflow: hidden;
 }
 .review-card .review-attrib {
-  margin-top: 16px; font-size: 13px; color: #8a9099;
+  margin-top: 16px; font-size: 13px; color: #8a9099; white-space: pre-line;
 }
 /* "More from <artist>" / "More on <label>" cover-grid slide */
 .more-card {

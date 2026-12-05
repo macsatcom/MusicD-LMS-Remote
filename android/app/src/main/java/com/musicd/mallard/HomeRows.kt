@@ -21,7 +21,7 @@ import com.musicd.mallard.client.listenLaterRow
 import com.musicd.mallard.client.LibraryView
 import com.musicd.mallard.client.Bookmarks
 import com.musicd.mallard.client.bookmarks
-import com.musicd.mallard.client.markCovers
+import com.musicd.mallard.client.markTiles
 import com.musicd.mallard.client.Pick
 import com.musicd.mallard.client.ServerClient
 import kotlinx.coroutines.CoroutineScope
@@ -49,8 +49,8 @@ internal class RowKept {
     var at = 0L
 }
 
-/** A bookmark's tile on Home (item 183): its first album's [cover], its name and way ([title]), the Library [view] it opens. */
-internal data class BookmarkTile(val id: String, val title: String, val cover: String?, val view: LibraryView)
+/** A bookmark's tile on Home (item 183): its first four albums' [covers] (a 2 × 2, item 203), its name and way ([title]), the Library [view] it opens. */
+internal data class BookmarkTile(val id: String, val title: String, val covers: List<String>, val view: LibraryView, val sources: List<String?> = emptyList())
 
 internal object HomeKept {
     /** Home's Random albums row: as many as a phone's random wall shows ([randomWallCount]), so the row is the wall's head (item 537). */
@@ -152,10 +152,10 @@ internal object HomeKept {
             // as many as a phone's wall shows; new only on the wall's Refresh (or Android Auto's), or after a day.
             scope.launch { plainRow("random", lib) { it.randomAlbums(RANDOM_ROW).albums } }
             scope.launch { hidingRow("favourites", lib) { it.favourites(30).albums } }
-            // The bookmarks: each one's first album with a cover, asked of the Library wall as the Bookmarks screen's 2 × 2 is
+            // The bookmarks: each one's first four albums with a cover, asked of the Library wall as the Bookmarks screen's 2 × 2 is
             scope.launch {
                 val got = withContext(Dispatchers.IO) {
-                    runCatching { client.bookmarks().map { b -> BookmarkTile(b.id, Bookmarks.tile(b), runCatching { client.markCovers(b.view).firstOrNull() }.getOrNull(), b.view) } }
+                    runCatching { client.bookmarks().map { b -> runCatching { client.markTiles(b.view) }.getOrElse { emptyList() }.let { c -> BookmarkTile(b.id, Bookmarks.tile(b), c.map { it.key }, b.view, c.map { it.source }) } } }
                 }.getOrElse { e -> if (Failure.worthAgain(e)) failed = true; null }
                 if (got != null) same(bookmarks, got)
             }

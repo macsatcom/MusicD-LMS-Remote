@@ -68,6 +68,8 @@ sub dressRows {
 	for my $i (0 .. $#$rows) {
 		my $row = $rows->[$i];
 		$row->{glyph} = \1 if glyphPath($row->{image_path});
+		# a release with its streaming matches on its page (ListenBrainz Fresh Releases', item 192): a tap opens the first
+		$row->{release} = \1 if ref $items->[$i] eq 'HASH' && Plugins::MallardHelper::JS::truthy($items->[$i]{mpp_release}) && ($row->{kind} // '') eq 'node' && Plugins::MallardHelper::JS::truthy($row->{go}) && !$row->{album};
 		next unless albumRow($row, $items->[$i]);
 		$row->{album_page} = \1;
 		my $it = $items->[$i];

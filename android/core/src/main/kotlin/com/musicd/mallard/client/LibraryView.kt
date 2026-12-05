@@ -185,13 +185,17 @@ data class Facets(val total: Int, val facets: List<Facet>, val coverage: Map<Str
 }
 
 /** An artist's biography (/api/artist-bio): the text, where it is from, and a portrait when there is one. */
-data class ArtistBio(val text: String, val source: String?, val image: String?) {
+data class ArtistBio(val text: String, val source: String?, val image: String?, val origin: String? = null) {
+    /** Under the words: "(Source: Wikipedia)" (item 200), then "Bio: Music & Artist Information (LMS)". */
+    val credit: String? get() = listOfNotNull(Credits.line(origin), source?.let { "Bio: $it" }).joinToString("\n").ifEmpty { null }
+
     companion object {
         fun parse(j: JSONObject): ArtistBio? {
             val b = j.optJSONObject("bio") ?: return null
             val text = b.optString("text", "")
             if (text.isEmpty()) return null
-            return ArtistBio(text, b.optString("source", "").ifEmpty { null }, if (b.isNull("image")) null else b.optString("image", "").ifEmpty { null })
+            return ArtistBio(text, b.optString("source", "").ifEmpty { null }, if (b.isNull("image")) null else b.optString("image", "").ifEmpty { null },
+                if (b.isNull("origin")) null else b.optString("origin", "").ifEmpty { null })
         }
     }
 }

@@ -1656,8 +1656,13 @@ main {
   flex: 0 0 auto;
 }
 .queue-list .q-text { flex: 1; min-width: 0; }
-/* A track's number on its album, left of its title as on the album page (issue #345): dim, two figures wide. */
-.queue-list .q-num { flex: 0 0 22px; text-align: right; font-size: 13px; color: var(--text-faint, var(--text-dim)); font-variant-numeric: tabular-nums; }
+/* A track's number on its album, left of its title as on the album page (issue #345): dim, right-aligned in two figures'
+   width (20), then 8 and the playing disc's place (14, now-disc.css), then 8 to the name — every row, so the numbers stand
+   in one column and every name starts at one place (owner, 4 Dec, item 198; Mallard's QueueRow). */
+.queue-list .q-num {
+  flex: 0 0 42px; box-sizing: border-box; padding-right: 22px; margin-right: -4px; position: relative;
+  text-align: right; font-size: 13px; color: var(--text-faint, var(--text-dim)); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
 .queue-list .q-title {
   font-size: 14px; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -1674,20 +1679,6 @@ main {
   font-variant-numeric: tabular-nums;
   flex: 0 0 auto;
 }
-.queue-list .q-remove {
-  flex: 0 0 auto;
-  margin-left: 4px;
-  padding: 4px 6px;
-  border: none;
-  background: none;
-  color: var(--text-faint);
-  font-size: 13px;
-  line-height: 1;
-  cursor: pointer;
-  border-radius: 5px;
-}
-.queue-list .q-remove:hover  { color: var(--text); background: var(--bg-elev-2); }
-.queue-list .q-remove:active { transform: scale(.9); }
 .queue-empty {
   color: var(--text-faint);
   font-size: 14px;
@@ -2406,7 +2397,7 @@ main { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
 
 /* Attribution under the album review text (LMS plugin / Qobuz). */
 .album-bio-attrib {
-  font-size: 12px; color: var(--text-faint);
+  font-size: 12px; color: var(--text-faint); white-space: pre-line;   /* "(Source: Wikipedia)" over the plugin's line */
   margin-top: 6px;
 }
 
@@ -2547,7 +2538,7 @@ main { padding-bottom: calc(94px + env(safe-area-inset-bottom)); }
   background: none; border: none; padding: 4px 0 0;
   color: var(--accent); font-size: 13px; cursor: pointer;
 }
-.artist-head-attrib { font-size: 12px; color: var(--text-faint); margin-top: 4px; }
+.artist-head-attrib { font-size: 12px; color: var(--text-faint); margin-top: 4px; white-space: pre-line; }
 @media (max-width: 560px) {
   .artist-head { flex-direction: column; align-items: center; text-align: center; gap: 10px; }
   .artist-head-photo { width: 108px; height: 108px; }
@@ -2783,7 +2774,7 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
   padding: 10px;
 }
 .np-popover.hidden { display: none; }
-.np-device-popover { left: 0; width: 230px; }
+.np-device-popover { left: 0; width: 230px; text-align: left; }   /* Now playing centres its text: the picker is the mini player's, left (item 195) */
 .np-vol-popover    { right: 0; min-width: 210px; display: flex; align-items: center; }
 
 .np-popover-title {
@@ -3944,54 +3935,6 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
 .lib-facet-note { font-size: 11.5px; color: var(--text-faint); margin-top: 8px; line-height: 1.5; }
 
 /* ------------------------------------------------------------------ */
-/*  Theme picker (Settings → Appearance)                               */
-/*  A single-select list confirmed with Apply, in the same visual      */
-/*  language as the Library Sort sheet and the filter list: the        */
-/*  selected row carries the accent wash and a tick.                   */
-/* ------------------------------------------------------------------ */
-.theme-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 14px; }
-.theme-row {
-  display: flex; align-items: center; gap: 12px;
-  width: 100%; text-align: left;
-  padding: 11px 12px; border-radius: 12px;
-  background: var(--bg-elev-2); border: 1px solid var(--border);
-  color: var(--text); font-family: inherit; cursor: pointer;
-}
-.theme-row:hover { border-color: var(--text-faint); }
-.theme-row.is-on { border-color: var(--accent); background: var(--accent-soft); }
-.theme-row-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
-.theme-row-label { font-size: 15px; font-weight: 600; }
-.theme-row.is-on .theme-row-label { color: var(--accent-text); font-weight: 700; }
-.theme-row-note { font-size: 12px; color: var(--text-faint); margin-top: 2px; }
-.theme-row-check {
-  flex: 0 0 16px; text-align: center;
-  color: var(--accent-text); font-weight: 700; font-size: 15px;
-}
-
-/* Each swatch previews its OWN theme, not the one currently applied — that is
-   the point of a picker. The nested [data-theme]/[data-palette] attributes on
-   the swatch re-declare that palette's tokens locally, so these two colours
-   come from the same source of truth as the real thing and can never drift
-   from it. */
-.theme-swatch {
-  flex: 0 0 auto;
-  width: 40px; height: 28px; border-radius: 7px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  position: relative; overflow: hidden;
-}
-.theme-swatch::after {
-  content: ""; position: absolute;
-  right: 5px; top: 50%; transform: translateY(-50%);
-  width: 12px; height: 12px; border-radius: 50%;
-  background: var(--accent);
-}
-
-.theme-apply-row { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
-.theme-apply-hint { font-size: 12.5px; color: var(--text-faint); }
-.theme-apply-row .action-btn { flex: 0 0 auto; min-width: 110px; }
-
-/* ------------------------------------------------------------------ */
 /*  Track multi-select (v1.0.40). Long-press a track row in the album  */
 /*  modal to enter select mode; tapping then picks rows instead of     */
 /*  expanding them. Deliberately does NOT reuse .album.is-selected —   */
@@ -4094,6 +4037,8 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
    leave the last cell empty rather than stretching one to fit. */
 .album-art-wrap.is-mosaic[data-mosaic="1"] { grid-template-columns: 1fr; grid-template-rows: 1fr; }
 .album-art-wrap.is-mosaic[data-mosaic="2"] { grid-template-rows: 1fr; }
+/* A bookmark's tile on Home (item 203) is always its 2 x 2, as the Bookmarks screen's and Mallard's: only one fills it. */
+.home-bookmark-tile .album-art-wrap.is-mosaic[data-mosaic="2"] { grid-template-rows: 1fr 1fr; }
 /* A playlist tile's "artist" line carries the track count, which should read
    as metadata rather than a name. */
 .album.is-playlist .album-artist { color: var(--text-faint); }
@@ -4427,6 +4372,7 @@ body.show-quality .album-quality.hidden { display: none; }
 /* Roon's queue rows are taller, with a bold title over the artist and a
    larger square thumbnail. */
 #tab-queue .queue-list li { padding-block: 10px; gap: 14px; }
+#tab-queue .queue-list .q-num { margin-right: -6px; }   /* 8 to the name, under the row's 14 */
 #tab-queue .queue-list .q-art { width: 52px; height: 52px; border-radius: 3px; }
 #tab-queue .queue-list .q-title { font-size: 15px; font-weight: 600; }
 
@@ -4572,7 +4518,7 @@ body.show-quality .album-quality.hidden { display: none; }
 /* An album grid in the sheet (Listen Later's folders): the Library's tiles, ⋯ at each cover's corner */
 .app-albums { margin-top: 6px; }
 .app-albums .album-art-wrap { position: relative; }
-.app-tile-more { position: absolute; top: 6px; right: 6px; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+.app-tile-more { position: absolute; bottom: 6px; right: 6px; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
   background: rgba(0, 0, 0, .55); color: #fff; cursor: pointer; }
 .app-tile-more svg { width: 16px; height: 16px; }
 .app-more { align-self: center; margin-top: 8px; }
@@ -4714,3 +4660,6 @@ body.show-quality .album-quality.hidden { display: none; }
 }
 .artists-sort { flex: 0 0 auto; }
 .artists-none { grid-column: 1 / -1; padding: 24px 4px; color: var(--text-dim); }
+
+/* A long press (long-press.js, item 194): no text chosen and no system menu under a held finger. */
+.is-long-press { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

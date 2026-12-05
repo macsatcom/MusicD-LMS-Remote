@@ -1563,6 +1563,265 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+202. **The service's mark on what plays and on the bookmark tiles** (owner, 4 Dec: "The Qobuz and Tidal logos also need to
+     show in the same position on the now playing screens cover art and keep the size ratio to album art. Same for the
+     mini transport bar and bookmark tiles on the bookmark carousel … all screen types and sizes and the Android app").
+     Qobuz's Q or TIDAL's diamonds at the cover's top right as a tile wears it (TileSource: a 22 chip 6 in from a 120
+     cover's corner, a 13 glyph, 6 round), AS FRACTIONS OF THE COVER'S SIDE (core `CoverMark` = public/cover-mark.css,
+     lib/covermark.test.js; the share card's 85/23/50 of 464 are them): Now playing (from the square cover's own corner,
+     style.css min(100cqw, 100cqh)), the mini player (`#mt-art-box`), the Shelf bar, and each cover of a bookmark's 2 × 2
+     in its cell (home-bookmarks.js `marks`, Mallard `markTiles` → AlbumTile `mosaicSources`). Web cover-mark.js
+     (`__npSource`, `__mtSource`, `__putCoverMark`); Mallard `ServiceMark` (CoverMarks.kt). A file of the library wears
+     none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
+     its cover and 0.05 in, changed with the service. *On dev (testing).*
+
+213. **Mallard won't install on a Fire TV Stick** (owner, 5 Dec: "I tried to sideload install mallard app on a fire TV
+     stick … it failed to install. Why. Can it be installed and if so fix it"). The APK's native code (the Opus decoder,
+     the USB DAC driver, the Tailscale engine) was built for 64-bit ARM alone, and Fire TV Sticks run 32-bit apps only
+     (armeabi-v7a; Amazon's specs, AFTVnews' list): Android refuses an APK with nothing for the device's ABI. The Opus
+     decoder and the USB driver are now built for both (build.gradle.kts abiFilters), and mallard.yml fails a build whose
+     APK lacks either one's libraries (lib/mallardabi.test.js). The phone's Tailscale engine stays arm64's — Go builds
+     android/arm only through the NDK's linker, and a TV never goes away from home — and Settings → Away from home says
+     "it needs a 64-bit phone" there. Mallard still needs Android 8.0 (Fire OS 7 or 8); a stick still on Fire OS 6 can't
+     take it. *On dev (testing).*
+
+212. **The share card's genres under the artist** (owner, 5 Dec: "As sub genres are being added to the share card and
+     just the primary genre let's place it under the artist name as it looks silly on its own"; item 204 had put one row
+     of chips under the cover). The chips are now part of the words' block, 24 under the artist and centred with it
+     against the cover, from the words' left edge; a chip that doesn't fit starts a second row, two rows at most, never
+     into the duck tile's column (484 wide). The review starts straight under the cover, genres or none
+     (sharecard-layout.js = core ShareCard.kt CardLayout, `Chip.y`; lib/sharecard.test.js = ShareCardTest). Rendered in
+     Chromium: one genre, four in two rows, a four-line title with chips at its foot beside the duck. *On dev (testing).*
+
+211. **Test builds count one up; the plugin's are tN, not release numbers** (owner, 5 Dec: "Slow down on the txxx for test
+     builds. Each test build should increase by 1. Ideally test builds of the plugin should have a tx so we aren't burning
+     through release numbers"). Mallard's N was the workflow's RUN NUMBER, used up by every work-branch push, pull request
+     and cancelled run (t888 → t892 for one merge); it is now one up from the published mallard-test build's code
+     (`.github/mallard-test-number.sh`, lib/testbuilds.test.js), mallardBase 13 so the next is 0.7.5-t1, and a work
+     branch's pushes no longer run the build beside its pull request. The plugin's version was raised with every change
+     (1.6.65 …), because Lyrion reads nothing after a "-"; but Lyrion (Slim::Utils::Versions) DOES order a "tN" welded to
+     the last number — 1.6.66t3 below 1.6.66, above 1.6.65, in N's order, each asked of a real Lyrion 9.2. install.xml now
+     holds the NEXT release's version (1.6.66), raised only once a release is out, and each changed plugin goes to the
+     test channel as 1.6.66t1, t2 … (tools/helper-pack.js `testBuild` writes it into the zip's install.xml and Plugin.pm,
+     its files dated apart so Lyrion re-reads strings; lib/lmshelper.js `lyrionOrder`; lib/lmshelper.test.js). A real
+     Lyrion 9.2 loads 1.6.66t1 and says it (`mallard version`). *On dev (testing).*
+
+210. **Clear doesn't take a removed service's albums out** (owner, 5 Dec: "28 TIDAL albums are still in Lyrion's
+     library … Clear doesn't work"; the log: three Clears, each 200 in ~10 s — the index rebuild — and nothing gone).
+     Item 159's Clear removed the service's TRACKS with Lyrion's own Scanner::Local::deleted, counting on it to drop each
+     album left with none. It does that only for a track it still knows as audio (isSong by the row's content type); with
+     the plugin gone its tracks may not be, and its other branch deletes the row alone — so the first Clear left the
+     albums with no tracks, and every Clear after started from the tracks and found none. Clear now also asks Lyrion's own
+     Album->rescan and Contributor->rescan for the service's albums and artists (extid tidal:/wimp:, qobuz:, as Lyrion's
+     importer counts them), which remove each one left with no track, and takes tracks by extid too (Leftovers.pm
+     `idsSql`; lms-plugin/test/leftovers.t, with the owner's case: 28 albums and no tracks). Its diagnostic log says what
+     it found and removed. On a real Lyrion 9.2: 28 TIDAL albums with 3 tracks of an unknown type — the old Clear took the
+     tracks and left the 28; the new one took all 28 and the artist and nothing else, and a track known only by its extid.
+     *On dev (testing).*
+
+209. **Now playing's and the share card's service mark at the album page's size** (owner, 5 Dec: "Reduce the size of
+     the streaming service logo on the now playing screen and share card. Use the size of the service logo thats used in
+     the wrong location on an album view screen."). Both wore it in a tile's proportion (22 of 120: 0.183); both now wear
+     the album page's (item 206, core `CoverMark.PAGE_*`: 28 of 275, 8 in — 0.102 and 0.029): web cover-mark.css's Now
+     playing rule, Mallard `ServiceMark(page = true)` on NowPlayingScreen, and the card's 47 chip 14 in, a 27 glyph, 13
+     round of its 464 cover (sharecard-layout.js = ShareCard.kt CardLayout; lib/sharecard.test.js = ShareCardTest,
+     CoverMarkTest holds them to PAGE_*). The mini player and the bookmark tiles keep a tile's proportion. On a real
+     Lyrion 9.2: Now playing's mark 0.102 of the cover, 0.029 in, on phone, tablet and desktop; the card rendered.
+     *On dev (testing).*
+
+208. **The Album of the Day wears its service's mark** (owner, 5 Dec: "The album of the day must also display the
+     streaming service logo if it is one."). Both apps draw the day's album as the Library's tile, which wears the mark
+     by its `source` — but neither answer carried it (`/api/home/album-of-the-day`: ApiBrowse.pm `_aotd`, index.js).
+     Both send `source` now (lib/albummark.test.js). On a real Lyrion 9.2 the plugin's answer carries it.
+     *On dev (testing).*
+
+207. **Home's Smart Picks tiles the size of the other rows'** (owner, 5 Dec: "The smart picks carousel, album tiles are
+     not the same size as other carousel tiles. Reduce smart pick tiles to match."). Both apps drew a Home pick 156 wide
+     against the other carousels' 144 (hifi.css `.home-carousel .pick-card`, which also overflowed the carousel's 144
+     column; Mallard `PickCardHome`); both are 144 × the tile size now (lib/tablet.test.js holds each to its app's other
+     tiles). On a real Lyrion 9.2: phone and tablet, a pick 144 beside a 144 album. *On dev (testing).*
+
+206. **An album page's service logo at the top right, and on albums only in a service** (owner, 5 Dec: "Album view
+     screens, the streaming service logo must be in the top right corner to match everywhere else. If it was set to show
+     a pitchfork score there, remove that function."; "albums not in my library (added as a service favourite) do not
+     show a service logo. They must."). Mallard's album page badge was at the cover's bottom left (28 on the phone's ~275
+     sleeve); it is now at the top right in that proportion (core `CoverMark.PAGE_*`: 28, 8 in, a 16 glyph, 8 round of
+     275 — `ServiceMark(page = true)`), and the web's album page, which wore none, wears the same (cover-mark.css,
+     album-page.js `__albumOpening`). No album view put a Pitchfork score on its cover (it is About's), so nothing went.
+     A plugin's album, not in the library, wears its service's mark — on its album page (Mallard `AppAlbumPage` Sleeve,
+     the web through `album.app`) and on its tiles in the plugin's screens (`AppAlbumTile`, Home's ListenBrainz rows,
+     apps-browser.js), the service by its row (core `AppRow.source` = source-badge.js `__rowSource`, one table:
+     lib/albummark.test.js, CoverMarkTest); a tile's ⋯ moves to the cover's bottom right. On a real Lyrion 9.2: phone and
+     tablet, 0.102 of the cover, 0.029 in from the top right; a file of the library none. *On dev (testing).*
+
+204. **The share card: the duck in its corner, the genres above the review** (owner, 5 Dec: "Correct the placement of
+     the logo to the bottom right corner for all of them", "the genre to be above the review"; 4 Dec: "genres need to be
+     increased in text size a bit, perhaps with a translucent rectangle behind them … keeping on one line"). The genres
+     are one row of chips (30, on a 50 translucent chip) under the cover and over the review's hairline, from the cover's
+     left edge, ending at the first that doesn't fit before the duck's column; the duck tile is the card's bottom-right
+     corner on every card, and a review's last line ends 24 above it (the source line beside it). sharecard-layout.js =
+     ShareCard.kt CardLayout (`chips`, `logoX/logoY`), lib/sharecard.test.js = ShareCardTest, the same cases.
+     *On dev (testing).*
+
+203. **Home's bookmark tiles are a 2 × 2 of their first four** (owner, 4 Dec: "Bookmark carousel tiles should actually be
+     showing the first 4 albums, tracks or artists pictures on the tiles in a grid"). A bookmark is a Library view, so its
+     pictures are albums: the first four of its view with a cover, asked as the Bookmarks screen's 2 × 2 is (web
+     home-bookmarks.js `art`, drawn by buildAlbumTile's mosaic, always 2 × 2 on these tiles — `.home-bookmark-tile`;
+     Mallard HomeRows `BookmarkTile.covers` = markCovers, AlbumTile's `mosaic` → `TileMosaic` in the tile's own sleeve,
+     2 apart as the page's). One alone fills the tile; a missing one leaves its cell to the sleeve. lib/homebookmarks.test.js
+     runs home-bookmarks.js over a stand-in page. On a real Lyrion 9.2, phone and tablet: four, three and one cover laid
+     out as said. *On dev (testing).*
+
+200. **Reviews and biographies name their real source** (owner, 4 Dec, from Lyrion's developer: "the current attribution
+     lines on album reviews and artist reviews saying they are from MAI isn't right it should be the actual source of the
+     material … Under Wiki licence this needs to read as per the 1st image [Material: "(Source: Wikipedia)"]. For all but
+     the share card, show both. For the share card show what's in the 1st image only"). The Music & Artist Information
+     plugin says where its words are from only in its web answer, so both the server (lib/albuminfo.js) and the plugin
+     (ApiExtras.pm, ApiArtistInfo.pm) now ask it with `html:1`, as Material does, and read that answer with one rule
+     (lib/maisource.js = MaiSource.pm): its last "(Source: X)" line (translated words, either colon) is taken out and X is
+     the source, with its page from the plugin's "More online sources" list; a Last.fm biography is Last.fm's by its own
+     "Read more on Last.fm" link, which stays in the text; the list and the style sheet link are dropped; a paragraph's
+     end stays a paragraph. A file beside the music or a generated biography says no source and shows none. The answers
+     carry it (`descriptionOrigin`/`descriptionOriginUrl`, a bio's `origin`/`originUrl`, the wall's review and bios);
+     words kept before this are asked again. Every screen shows "(Source: Wikipedia)" over the plugin's own line (web
+     album About, artist page, album page's artist bio, the Shelf, the wall display; Mallard's About, wide album page and
+     artist page: core `Credits.line`, `Review.attribution`, `ArtistBio.credit`); the share card shows "(Source:
+     Wikipedia)" alone, or nothing. lib/maisource.test.js (cases shaped as the plugin's own code writes them, the Perl
+     held to them, both apps' words), ShareCardTest / AlbumExtrasTest, lib/sharecardprefs.test.js. *On dev (testing).*
+
+201. **The share card wears the service's mark; no Pitchfork score** (owner, 4 Dec: "the share card needs to show the
+     source logo of the music being played. So like album tiles in album grids show the Qobuz Q and Tidal logos on the
+     album art, top right corner. I do not want the Pitchfork review score to show anymore"). Both layout copies
+     (sharecard-layout.js = core CardLayout) place a chip at the cover's top right in a tile's proportion (Mallard's
+     TileSource, 22 on a ~120 cover, at the card's 464: an 85 chip 23 in, a 50 glyph, 23 round), drawn by sharecard.js
+     (the tiles' own paths) and ShareCardPainter.kt (src_qobuz / src_tidal); the score and Best New Music are gone from
+     both. The service: what the screen says — Now playing's track by its address (`now_playing.source`, lib/zonesview.js
+     trackSource = Zones.pm: qobuz://, tidal:// or wimp://), the album page's album's `source` — else /api/album/extras'
+     new `source` (the library record's). lib/sharecard.test.js / ShareCardTest.kt, lib/sharecardprefs.test.js, parity in
+     lib/plugin-parity-queue.test.js. On a real Lyrion 9.2: a file's card has no mark, Qobuz's and TIDAL's do, the screen's
+     TIDAL wins over the extras' Qobuz, and a score in the answer draws nothing. *On dev (testing).*
+
+199. **Genres on the share card** (owner, 4 Dec: "optional and added to the appearance settings under review on the
+     share card … A max of 4 genres … Main genre first, followed by a max of three sub genres … centred to the centre line
+     … must not extend past the left edge … keep that same distance from the edge on the left to the right … the bottom
+     of the share card extends down to accommodate the genre line. Spacing above and below will be equal … The current
+     items on the share card do not move"). A second switch beside the review's, off by default: /api/settings/share-card
+     {review, genres} (lib/sharecardprefs.js = ApiSettings.pm), and /api/album/extras sends the album's first four genres
+     (`genres`, main first — lib/albumgenres.js genresOf = AlbumGenres.pm) with `card.genres`. Both layout copies
+     (sharecard-layout.js = core CardLayout) place everything in the card as it was (`baseH`), then the line: 28px Manrope
+     600, the genres joined with " · ", the last dropped until it fits the 1088 between the 56px margins (a main genre
+     too wide alone cut with "…"), centred, 56 under the lowest item and 56 above the new foot; the duck tile stays where
+     it was. lib/sharecard.test.js and ShareCardTest.kt run the same cases. Web: share-card-prefs.js #share-card-genres;
+     Mallard: AppearancePane. On a real Lyrion 9.2 the card grew 600 → 676, the top unchanged pixel for pixel but for the
+     line, the widest line drawn from x 59 to 1139 centred on 600. *On dev (testing).*
+
+198. **The Queue's numbers in one column** (owner, 4 Dec, after item 196: "The play indicator is showing but pushes the
+     track number to the left … Align all track numbers to the track being played. Move the track name details over
+     slightly as room for double digits is needed. Keep spacing between album art, track number, playing indicator and
+     track name/details the same"). Item 196 moved the playing row's number 16 left to fit the disc. Now every row, in
+     both apps, has the same places: 14 from the cover, the number right-aligned in two figures' width (20), 8, the
+     disc's 14 (the disc only on the track playing), 8, the name (web style.css .q-num, a row without a number keeps its
+     box; Mallard QueueParts QueueRow). The names moved 14 over. lib/nowdisc.test.js holds both apps' measures. On a
+     real Lyrion 9.2 at 393×852, 1024×1366, 1280×800 and 1366×1024: every number ends at one x (1, 8, 10, 12 alike),
+     the disc 8 after it, every name 8 after the disc, the lengths in line. *On dev (testing).*
+
+197. **The web's Appearance is Mallard's; the Mallard theme the only one** (owner, 4 Dec: "The mobile app has the 1st
+     images appearance settings options … Webpage versions on all screen types must have the same options and page
+     layout. Remove all themes from the webpage screens for all screen types and apply the mallard theme as default.
+     Once it is applied as default, and the others removed their is no need to display the mallard theme"). The web
+     pane had the Theme list, "Show sample rate on artwork", Under album tiles and the share card's review. It now has
+     Mallard's rows in Mallard's order and words (lib/uiprefs.test.js reads them from SettingsMallard.kt and
+     SetupSettings.kt): Album & artist text, Grid screen title, Menu & Home Screen text, Grid layout, Tile size
+     (public/ui-prefs.js + .css: zooms, and the columns of WallPrefs.cols, or one row per album; saved on the device),
+     Under album tiles, Opening animation (public/splash.js over splash-plan.js = core SplashPlan, SplashPlanTest's cases
+     in lib/splashplan.test.js, the pieces in public/splash written by make-icons.py --splash), "Saved on this device
+     only.", a line, then Review on the share card. The theme picker, its THEMES table and the sample-rate switch are
+     gone; app.js always applies Mallard (hifi dark), whatever an install chose before. On a real Lyrion 9.2 at 393×852,
+     1024×1366 and 1280×800: every label level with its control, 2 columns / 6, 10, 18 at −50% / List, text and menu
+     sizes, kept on reload, the animation as Mallard's and off when switched off, no page errors. *On dev (testing).*
+
+196. **The disc on the track playing, everywhere; the Queue's ✕ gone and its times in line** (owner, 4 Dec: "The mobile
+     app has an animated indicator that indicates which track is playing on an album … Ensure this indicator is enabled
+     for all screen types, all album view types … Add the same indicator to the queue screens on all screen types …
+     Between the track number and track name. … Webpage queue screens … have a X on the right of each track. I don't want
+     these there … All track times are to be in line. All webpages on all screen types and the mobile app"). The web had
+     no disc at all; public/now-disc.js (+ .css) draws Mallard's (14, brass, turning while the room plays; app.js's poll
+     hands each answer to `__zoneNow`, a redrawn list is seen by a MutationObserver): on the album page's row (every view:
+     library, service, plugin, works and movements, a movement found by its own name kept as `data-name`) found by names
+     as Mallard finds it (core NowTrack = `__nowRow`, lib/nowdisc.test.js = NowTrackTest), placed where Mallard's sits;
+     and on the Queue's playing row, its number moved 16 left to make room. Mallard: NowDisc.kt, now also on a plugin or
+     service album page (AppAlbumTracks, the room as the screen under it follows it: `keptRoom`) and the Queue's playing
+     row (QueueParts). The web's per-row ✕ is gone (Mallard never had it). The playing row has no tick or grab pad, so its
+     length sat further right: both apps keep their places (web `.q-blank`, Mallard spacers). On a real Lyrion 9.2 at
+     393×852, 1024×1366, 1280×800 and 1366×1024: the disc on the album page (and a work's movement), the Queue's disc
+     between number and name, every length in one column, also while selecting, no ✕. *On dev (testing).*
+
+195. **The zone picker's look in Mallard and on every screen** (owner, 4 Dec: "The first two images are of the zone selector
+     and all zone pause, mute and unmute control. I want that style applied to all screen types and android app. 3rd
+     image shows current android app version. Not very good"). Mallard's Play on was a Material list of brass text
+     rows. It is now drawn as the web's popover (PlayOnParts.kt, from style.css .np-popover-title, .zone-all-row,
+     .zone-all-btn, .np-device-item): 230 wide on the veil with the brass glass edge and 14 corners; ALL ZONES' three
+     boxed buttons (the web's own outlined icons, zone_pause/zone_mute/zone_unmute), a hairline, PLAY ON's rooms with the
+     one playing here a brass pill on the soft fill, then Mallard's Group zones and Device power as boxed buttons too.
+     On the web, the Now playing picker inherited the screen's centred text; it is left-aligned now, as the mini player's.
+     Checked on a real Lyrion 9.2 at 393×852, 1024×1366 and 1280×800 (mini player and Now playing). *On dev (testing).*
+
+194. **Long press on tablets and desktops, as Mallard's** (owner, 4 Dec: "Long press on all screens that the mobile app has
+     long press function. Match webpages on tablets and desktop to the mobile app long press functions on all screens").
+     With a mouse or trackpad the web's long press did nothing on album and label tiles: the click on release undid the
+     selection it had just started, and a 1 px wobble cancelled it. ONE long press for every device, public/long-press.js
+     (window.__addLongPress): pointer events, a finger, a pen or the mouse's left button held half a second, a wobble under
+     10 px still holding, the click that ends it swallowed before any handler (the window's capture phase; heard even when
+     what it opened lies under the finger), never the browser's menu. And the screens Mallard has a long press on that the
+     web lacked: an Apps album tile or row opens the row's menu (Play now, Play next, Add to queue, More…; nothing when it
+     has none, never the album sheet), a Queue row starts choosing with it (never from its grab pad), the share card
+     downloads. lib/longpress.test.js; on a real Lyrion 9.2 with a mouse at 1280×800 and a finger on a tablet: Library
+     album, album page track, Artists wall, Queue row, share card, Apps album and row. *On dev (testing).*
+
+193. **The Queue's ⋯ menu, tick boxes and grab pads** (owner, 4 Dec: "for those who could be struggling with long press on
+     the queue screen, add an overflow menu and add select tracks to it … tick boxes to the track lines … Click with a
+     mouse or trackpad will add a tick … similar options to what Roon has … Add these same options to the mobile app";
+     "On all screen types I want a grab pad … Hold to grab and move up or down the queue … multiple tracks selected …
+     move them together. If selected tracks have tracks in between not selected, they remain where they are and the group
+     moves as one"). The Queue's ⋯ (web public/queue-edit.js + .css, Mallard QueueHead in QueueParts.kt, the album page's
+     outlined disc and menu, one table: queue-edit.js QueueMenu = core QueueMenu.kt): Select tracks, Clear upcoming
+     tracks; selecting, a tick box on each row (a tap or click ticks it), then Play now, Play next, Move to end, Remove
+     from queue, Select all, Done. A ⠿ grab pad on every row but the playing one (Home Screen settings' handle): held, the
+     row — or every chosen row, gathered round it as one block — follows the finger or the pointer and drops where it is
+     let go; the list scrolls at its edges. POST /api/queue/move and /api/queue/clear (lib/queue-routes.js, the plugin's
+     ApiZones.pm, plugin 1.6.49): Lyrion moves one track per `playlist move`, so lib/queuemove.js = QueueMove.pm plans the
+     fewest steps (from the top or the bottom), only after the playing track and never above it, refusing a queue that
+     changed under the screen (409); the phone's own list moves the same way (core QueueMoves, ExoPlayer's moveMediaItem).
+     Long press is left as it is for now (the owner may move to the ⋯'s Select, not confirmed). *On dev (testing).*
+
+192. **A Fresh Release opens on the streaming service, as Mallard's album page** (owner, 4 Dec, with screenshots: "If I tap
+     on an album it opens to the plugin's selections screen for that album … Tapping on one of these albums should open the
+     album using the user's preferred streaming service"; without embedding the plugin, the owner's choice). A release the
+     library lacks is marked `release` (lib/listenbrainzfresh.js asRelease → lib/appalbums.js dressRows, = MppReviews.pm /
+     AppAlbums.pm, plugin 1.6.48): a tap — Home's For You and New Releases, the Apps grids, both apps — reads the plugin's
+     page for it and opens its FIRST streaming match (the plugin orders them by its own service priority) as Mallard's album
+     page (web app-album.js `__openRelease`, Mallard `firstMatchOf` over core `AppRow.firstMatch`), the plugin's page only
+     when it has none. That page's prose comes without the HTML the plugin writes for Material (`plainText`: the raw
+     "<div style='margin-left:72px'>" rows). Choosing the preferred service in Mallard's Settings is next. Tested on a real
+     Lyrion 9.2 with a stand-in plugin: *On dev (testing).*
+
+191. **A Lyrion restart in the diagnostic log, and whom it stopped** (owner, 4 Dec: "Music was playing to a Squeezelite zone
+     and stopped randomly. I know why but want you to check the logs to see if it's detectable"). It was the app's Restart
+     (18:32:37, after four plugin changes), but the log said so only as a bare `POST /mallard/api/lms/restart` and
+     Lyrion's own start line, never which players it stopped. `Restarts.pm` (plugin 1.6.47): the app's Restart names who
+     plays now; Lyrion stopping (shutdownPlugin) keeps who was playing in <prefs>/plugin/mallard-run.json; the next start
+     says why it stopped — asked from the app, or not (Lyrion's page, an update, the system) — and which players are
+     stopped now, or that it ended without shutting down (a crash). lms-plugin/test/restarts.t: *On dev (testing).*
+
+190. **Mallard went offline in the background with the server answering** (owner, 4 Dec, with a log: "I returned to the
+     phone app and it showed offline, a separate issue that shouldn't be happening"). At home on Wi-Fi, off screen,
+     requests stopped reaching the server while Lyrion answered everyone else (17:05 and 18:42): Android holds a
+     backgrounded app's network back, and Offline Mode heard each miss as the server lost — and three minutes of them
+     would have turned its switch on for good. Now a miss counts only on screen with the network free (core
+     `Offline.trusted`, `OfflineRules.looked(…, trusted)`; Android's `onBlockedStatusChanged`), a look off screen never
+     goes offline or turns the switch on, back on screen it looks at once (`OfflineMode.resumed`), and the log names the
+     request that missed and Android holding the network back (NET); "level 20" reads as the screen hidden: *On dev (testing).*
+
 189. **Android Auto: a Smart Pick tapped in the car didn't play** (owner, 4 Dec: "Android auto random albums on it tap one
      it plays smart picks tap on one does not play but returns you back to the now playing screen"). A pick the library
      hasn't reached the car as "pk:<n>", the pick itself kept only in Mallard's memory (`CarPlay.picks`); the car keeps

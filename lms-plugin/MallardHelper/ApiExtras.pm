@@ -3,15 +3,18 @@ package Plugins::MallardHelper::ApiExtras;
 # AN ALBUM PAGE'S ABOUT, SERVED BY LYRION (bug-list item 70, Step 5): GET /mallard/api/album/extras?title=&artist= — a
 # port of the server's route: the year the library holds for it, the review from the Music & Artist Information plugin
 # (by its album id first, then its names; fifteen seconds; kept thirty days, a day when there is none), Pitchfork's score,
-# Best New Music flag and link (Pitchfork.pm: never its text), whether the share card carries the review, and its record
+# Best New Music flag and link (Pitchfork.pm: never its text), what the share card carries (its review, its genre line;
+# `genres`, the album's first four), and its record
 # label as the Labels screen groups it (ApiLabels.pm).
 
 use strict;
 use utf8;
 use Time::HiRes ();
+use Plugins::MallardHelper::AlbumGenres;
 use Plugins::MallardHelper::ApiStreamingAlbum;
 use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::ArtistInfo;
+use Plugins::MallardHelper::MaiSource;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::Pitchfork;
 use Plugins::MallardHelper::Search;
@@ -29,7 +32,7 @@ sub _q { my $v = shift; ref $v eq 'ARRAY' ? $v->[0] : $v }
 sub _s { my $v = shift; Plugins::MallardHelper::JS::truthy($v) ? Plugins::MallardHelper::JS::str($v) : '' }
 sub _norm { Plugins::MallardHelper::Search::normalize(shift) // '' }
 
-# The plugin's review of an album ({ albumId, title, artist }): { text, attribution }, or undef, to [cb].
+# The plugin's review of an album ({ albumId, title, artist }): { text, attribution, origin, originUrl }, or undef, to [cb].
 sub albumReview {
 	my ($a, $cb) = @_;
 	return $cb->(undef) unless length $a->{title};
@@ -42,14 +45,15 @@ sub albumReview {
 	Plugins::MallardHelper::ApiArtistInfo::available(sub {
 		return $done->(undef) unless shift;
 		# its album id first (the plugin then uses what Lyrion stores for the files), its names after
-		my @cmds = ((defined $a->{albumId} && length $a->{albumId} ? (['musicartistinfo', 'albumreview', "album_id:$a->{albumId}"]) : ()),
-			['musicartistinfo', 'albumreview', "album:$a->{title}", (length $a->{artist} ? ("artist:$a->{artist}") : ())]);
+		# html:1, as Material asks: only its web answer says where the words are from (item 200, MaiSource.pm)
+		my @cmds = ((defined $a->{albumId} && length $a->{albumId} ? (['musicartistinfo', 'albumreview', "album_id:$a->{albumId}", 'html:1']) : ()),
+			['musicartistinfo', 'albumreview', "album:$a->{title}", (length $a->{artist} ? ("artist:$a->{artist}") : ()), 'html:1']);
 		my $next; $next = sub {
 			my $cmd = shift @cmds or do { undef $next; return $done->(undef) };
 			Plugins::MallardHelper::Ask::ask(undef, $cmd, sub {
-				my $text = Plugins::MallardHelper::ArtistInfo::maiText(shift, 'albumreview');
-				return $next->() unless defined $text;
-				undef $next; $done->({ text => $text, attribution => ATTRIBUTION });
+				my $got = Plugins::MallardHelper::MaiSource::maiRead(shift, 'albumreview');
+				return $next->() unless $got;
+				undef $next; $done->({ text => $got->{text}, attribution => ATTRIBUTION, origin => $got->{origin}, originUrl => $got->{originUrl} });
 			});
 		};
 		$next->();
@@ -87,11 +91,14 @@ sub _route {
 			my $label = Plugins::MallardHelper::ApiLabels::shownLabel($title, $artist);   # the album's label as the Labels screen groups it
 			my $album = defined $label || defined $year || $pf || $review ? {
 				description => ($review ? $review->{text} : undef), descriptionSource => ($review ? $review->{attribution} : undef),
+				descriptionOrigin => ($review ? $review->{origin} : undef), descriptionOriginUrl => ($review ? $review->{originUrl} : undef),
 				year => $year, label => $label, url => ($pf ? $pf->{url} : undef), source => ($pf ? 'Pitchfork' : undef),
 				score => ($pf ? $pf->{score} : undef), isBestNewMusic => ($pf ? $pf->{isBestNewMusic} : \0) } : undef;
 			my $svc = $got{service};
 			$year //= 0 + $svc->{year} if $svc && $svc->{year};
-			$done->(200, { year => $year, release_date => ($rec && $rec->{released}) || ($svc && $svc->{released}) || undef, album => $album, artist => undef, card => { review => Plugins::MallardHelper::ApiSettings::_review() } });
+			$done->(200, { year => $year, release_date => ($rec && $rec->{released}) || ($svc && $svc->{released}) || undef, album => $album, artist => undef,
+				genres => [ grep { defined } (@{ $rec ? Plugins::MallardHelper::AlbumGenres::genresOf($rec) : [] })[0 .. 3] ], source => ($rec && $rec->{source}) || undef,
+				card => Plugins::MallardHelper::ApiSettings::card() });   # the card's genre line (item 199), its cover's mark (201)
 		};
 		Plugins::MallardHelper::Pitchfork::lookup($title, $artist, sub { $got{pf} = shift; $both->() });
 		_deadline(8, sub { Plugins::MallardHelper::ApiStreamingAlbum::byNames($title, $artist, shift) }, sub { $got{service} = shift; $both->() }) if $streamed;

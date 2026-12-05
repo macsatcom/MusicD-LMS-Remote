@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.AlbumExtras
 import com.musicd.mallard.client.AlbumWords
 import com.musicd.mallard.client.AppMenu
+import com.musicd.mallard.client.NowTrack
 import com.musicd.mallard.client.AppRow
 import com.musicd.mallard.client.Failure
 import com.musicd.mallard.client.LibraryClient
@@ -87,12 +88,23 @@ internal object AppAlbumOpen {
     fun take(): AppRow? = row.also { row = null }
 }
 
+/**
+ * A release's first streaming match (ListenBrainz Fresh Releases', item 192: "open the album using the user's preferred
+ * streaming service"): its page read — the plugin orders its matches by its own service priority — and core's
+ * AppRow.firstMatch; null when it has none or wasn't read (then the plugin's page). The web's __openRelease is the same.
+ */
+internal suspend fun firstMatchOf(c: ServerClient, row: AppRow, zone: String): AppRow? {
+    val go = row.go ?: return null
+    return withContext(Dispatchers.IO) { runCatching { AppRow.firstMatch(c.appMenu(go, zone, 0, 100).rows) }.getOrNull() }
+}
+
 @Composable
 internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?, onAct: (String?, String?) -> Unit, onMore: (String) -> Unit,
                           load: (suspend (ServerClient) -> AppMenu)? = null, extra: (@Composable () -> Unit)? = null,
                           libraryRef: Map<String, String>? = com.musicd.mallard.client.ServiceLibraryRef.app(row), onArtist: ((String) -> Unit)? = null,
                           onPage: ((String, String?) -> Unit)? = null) {
     var tracks by remember(row.go) { mutableStateOf<AppMenu?>(null) }
+    val now = NowTrack.of(keptRoom(zone).view, row.title)   // the track playing, if it is from this album: its disc (item 196)
     var failed by remember(row.go) { mutableStateOf<String?>(null) }
     LaunchedEffect(row.go, zone) {
         val c = client() ?: return@LaunchedEffect
@@ -185,7 +197,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         val cols = AlbumWords.columns(maxWidth.value.toInt())
         Row(Modifier.fillMaxSize().padding(horizontal = cols.edge.dp), horizontalArrangement = Arrangement.spacedBy(cols.gap.dp)) {
             LazyColumn(Modifier.width(cols.left.dp).fillMaxHeight(), contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
-                item { Sleeve(cover, cols.left.dp, 3.dp, row.covers, client) }
+                item { Sleeve(cover, cols.left.dp, 3.dp, row.covers, client, row.source ?: service?.service) }
                 item { Head(row, known, centred = false, onArtist) }
                 item { Buttons(row, onAct, onMore, heart, svcWords, onService, later) }
                 extra?.let { e -> item { e() } }
@@ -198,7 +210,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
                     Text("TRACKS", Modifier.padding(bottom = 8.dp), color = paletteColor(Palette.TEXT_FAINT), fontSize = 11.sp, fontWeight = FontWeight.W600, letterSpacing = 0.16.em)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 }
-                appTrackLines(rows, secs, row, note, onAct, onMore)
+                appTrackLines(rows, secs, row, note, onAct, onMore, now)
             }
         }
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -207,7 +219,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
         val topPx = with(androidx.compose.ui.platform.LocalDensity.current) { 64.dp.roundToPx() }   // the corner buttons' room
         val held = rememberHeldTabs(listState, topPx)
         LazyColumn(Modifier.fillMaxSize().clipUnderTabs(held).padding(horizontal = 18.dp), state = listState, contentPadding = PaddingValues(top = 64.dp, bottom = 176.dp)) {
-            item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Sleeve(cover, sleeve, 10.dp, row.covers, client) } }
+            item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Sleeve(cover, sleeve, 10.dp, row.covers, client, row.source ?: service?.service) } }
             item { Head(row, known, centred = true, onArtist) }
             item { Buttons(row, onAct, onMore, heart, svcWords, onService, later) }
             extra?.let { e -> item { e() } }
@@ -216,7 +228,7 @@ internal fun AppAlbumPage(row: AppRow, zone: String, client: () -> ServerClient?
             when {
                 about != null && tab == "about" -> aboutLines(extras, told, client, ::openUrl, facts)
                 about != null && tab == "versions" -> versionLines()   // never the tracks again under a Versions tab
-                else -> appTrackLines(rows, secs, row, note, onAct, onMore)
+                else -> appTrackLines(rows, secs, row, note, onAct, onMore, now)
             }
         }
         if (about != null) HeldTabs(held, topPx, 64.dp, tab, versions?.size ?: 0) { tab = it }
@@ -234,14 +246,16 @@ private fun LazyListScope.aboutLines(extras: AlbumExtras?, told: Boolean, client
     }
 }
 
-/** The cover, [size] square, rounded [round], lifted and ringed as the album page's sleeve; a playlist's first four albums' [covers] as a 2 × 2 (item 75). */
+/** The cover, [size] square, rounded [round], lifted and ringed as the album page's sleeve; a playlist's first four albums' [covers] as a 2 × 2 (item 75);
+ *  an album's [source] service's mark at its top right, as the library page's (item 206: an album only in a service wears it too). */
 @Composable
-private fun Sleeve(cover: ImageBitmap?, size: Dp, round: Dp, covers: List<String> = emptyList(), client: () -> ServerClient? = { null }) {
+private fun Sleeve(cover: ImageBitmap?, size: Dp, round: Dp, covers: List<String> = emptyList(), client: () -> ServerClient? = { null }, source: String? = null) {
     val shape = RoundedCornerShape(round)
     Box(Modifier.size(size).shadow(if (round > 4.dp) 18.dp else 0.dp, shape).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)
         .border(1.dp, paletteColor(Palette.COVER_RING), shape)) {
         if (covers.size > 1) CoverMosaic(covers, size, client)
         else cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+        if (covers.size <= 1) SourceBadge(source)
     }
 }
 

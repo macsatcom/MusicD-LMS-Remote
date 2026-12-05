@@ -77,6 +77,8 @@
         const img = $("#mt-art img");
         if (img) img.addEventListener("error", () => img.remove());   // no art (or no Core): the plain square
       }
+      // its service's mark at the cover's top right, in a tile's proportion (cover-mark.js, item 202)
+      if (window.__putCoverMark) window.__putCoverMark($("#mt-art"), key ? np.source : null);
       // The first time the shelf is open and something is playing, that album is
       // put in front — the record on the platter, pulled from the shelf.
       if (firstNowPlaying && ready && np && np.line3) {

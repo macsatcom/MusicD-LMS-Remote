@@ -153,6 +153,25 @@ class ServerClient(
         }
     }
 
+    /**
+     * The tracks [queueItemIds] moved together (item 193, the grab pads and the ⋯ menu): before [before] (null: the end),
+     * or [place] "next" / "end"; [play] plays the first of them. [count] is the queue's length as drawn: a queue that
+     * changed under the screen is refused (409), never moved wrong.
+     */
+    fun queueMove(zoneId: String, queueItemIds: List<Long>, before: Long? = null, place: String? = null, count: Int? = null, play: Boolean = false) {
+        if (ThisPhone.own?.move(zoneId, queueItemIds, before, place, play) == true) { PlaybackChange.after("/api/queue/move"); return }
+        post("/api/queue/move", JSONObject().put("zone_or_output_id", zoneId).put("queue_item_ids", JSONArray(queueItemIds)).put("before", before ?: JSONObject.NULL)
+            .apply { place?.let { put("place", it) }; count?.let { put("count", it) }; if (play) put("play", true) })
+    }
+
+    /** Every track after the playing one taken out (the phone's own list: each removed, as the server does). */
+    fun queueClear(zoneId: String) {
+        val own = ThisPhone.own
+        val after = own?.queue(zoneId)?.let { j -> QueueView.parse(j).items.drop(1).map { it.id } }
+        if (own != null && after != null && own.remove(zoneId, after)) { PlaybackChange.after("/api/queue/clear"); return }
+        post("/api/queue/clear", JSONObject().put("zone_or_output_id", zoneId))
+    }
+
     // ---- playing albums and tracks -----------------------------------------------------------------------------
 
     /** An album to the room ([kind]: play_now, play_next, queue). A merged album plays every disc in order. */

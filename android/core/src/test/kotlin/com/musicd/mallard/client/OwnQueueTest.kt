@@ -118,6 +118,7 @@ class OwnQueueTest {
             override fun settings(zoneId: String, shuffle: Int?, repeat: Int?) = (zoneId == "me").also { if (it) asked += "mode $shuffle $repeat" }
             override fun playFrom(zoneId: String, place: Long) = (zoneId == "me").also { if (it) asked += "from $place" }
             override fun remove(zoneId: String, places: List<Long>) = (zoneId == "me").also { if (it) asked += "remove $places" }
+            override fun move(zoneId: String, places: List<Long>, before: Long?, place: String?, play: Boolean) = (zoneId == "me").also { if (it) asked += "move $places $before $place $play" }
         }
         try {
             c.playAlbum(1, "me", "play_now")
@@ -126,10 +127,11 @@ class OwnQueueTest {
             c.control("me", "next"); c.control("room", "next")
             c.lyrionControl("me", "pause")                         // Lyrion's player paused, never the phone's own music (item 173)
             c.seek("me", 12.0); c.zoneSettings("me", loop = "loop_one"); c.playFromHere("me", 3); c.queueRemove("me", listOf(4))
+            c.queueMove("me", listOf(5), place = "end"); c.queueClear("me")   // the phone's list: moved by it, and cleared by removing what follows the playing one (item 193)
             assertEquals("Song 1", c.zoneState("me").zone!!.nowPlaying!!.title)
             assertEquals(1, c.queue("me").items.size)
         } finally { ThisPhone.own = null }
-        assertEquals(listOf("play /api/play", "next", "seek 12.0", "mode null 1", "from 3", "remove [4]"), asked)
+        assertEquals(listOf("play /api/play", "next", "seek 12.0", "mode null 1", "from 3", "remove [4]", "move [5] null end false", "remove []"), asked)
         assertEquals(listOf("/api/play", "/api/qobuz/play", "/api/control", "/api/control"), sent)
     }
 }

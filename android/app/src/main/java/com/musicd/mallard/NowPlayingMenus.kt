@@ -8,8 +8,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,8 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -55,7 +51,6 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
@@ -78,7 +73,7 @@ import kotlinx.coroutines.withContext
 /**
  * Play on: the rooms, the one playing here marked, each a tap to play there;
  * then Group zones and Device power, the app's own sheets over the screen
- * (RoomSheets.kt, item 68), and the all-room actions.
+ * (RoomSheets.kt, item 68), and the all-room actions — in the web page's zone picker look (PlayOnParts.kt).
  */
 @Composable
 internal fun PlayOnMenu(zoneId: String, client: () -> ServerClient?, act: ((ServerClient) -> Unit) -> Unit, onRoom: (String) -> Unit,
@@ -95,55 +90,36 @@ internal fun PlayOnMenu(zoneId: String, client: () -> ServerClient?, act: ((Serv
         IconButton(onClick = { open = !open }, modifier = Modifier.parity("now-playing.device mini-player.device", Contract.label("now-playing.device")).size(size)) {
             Icon(painterResource(R.drawable.np_device), contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(iconSize))
         }
-        // The page's popover (.np-device-popover): 230 wide on the raised ground with its edge and corners of 12, 10 of padding;
-        // its title small capitals, each room 15px (the one here brass and bold), then the actions 14px brass over a hairline each.
-        val faint = paletteColor(Palette.TEXT_FAINT)
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = RoundedCornerShape(12.dp), containerColor = paletteColor(Palette.BG_ELEV_2),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), modifier = Modifier.width(230.dp).padding(horizontal = 10.dp, vertical = 2.dp)) {
-            Text("PLAY ON", Modifier.parity("now-playing.device-title mini-player.device-title").padding(start = 8.dp, top = 2.dp, end = 8.dp, bottom = 8.dp),
-                fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 0.08.em, color = faint)
+        // The page's zone picker (.np-popover.np-device-popover, item 195): 230 wide on the veil, its brass edge and corners of 14,
+        // 10 of padding; All zones' three boxed buttons over a hairline, then Play on's rooms (the one here a brass pill),
+        // then the app's own two sheets as boxed buttons too (RoomSheets.kt, item 68).
+        val shape = RoundedCornerShape(14.dp)
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = shape, containerColor = paletteColor(Palette.BG_VEIL),
+            border = BorderStroke(1.dp, paletteColor(Palette.GLASS_EDGE)), modifier = Modifier.width(230.dp).padding(horizontal = 10.dp, vertical = 2.dp)) {
+            PopTitle("All zones", Modifier.parity("now-playing.all-title mini-player.all-title"))
+            PopButtons {
+                PopButton(R.drawable.zone_pause, "Pause", Modifier.parity("now-playing.pause-all mini-player.pause-all", Contract.label("now-playing.pause-all"))) { open = false; act { it.pauseAll() } }
+                PopButton(R.drawable.zone_mute, "Mute", Modifier.parity("now-playing.mute-all mini-player.mute-all", Contract.label("now-playing.mute-all"))) { open = false; act { it.muteAll(true) } }
+                PopButton(R.drawable.zone_unmute, "Unmute", Modifier.parity("now-playing.unmute-all mini-player.unmute-all", Contract.label("now-playing.unmute-all"))) { open = false; act { it.muteAll(false) } }
+            }
+            PopHairline()
+            PopTitle("Play on", Modifier.parity("now-playing.device-title mini-player.device-title"))
             for (r in rooms) {
                 val here = r.id == zoneId
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(r.name, fontSize = 15.sp, lineHeight = 18.75.sp, fontWeight = if (here) FontWeight.W600 else FontWeight.W400, color = if (here) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface)
-                            if (r.outputs.size > 1) Text(r.outputs.joinToString(" + "), fontSize = 12.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    },
-                    onClick = { open = false; if (!here) onRoom(r.id) }, contentPadding = PaddingValues(10.dp),
-                    modifier = Modifier.parity("now-playing.device-room mini-player.device-room", Contract.label("now-playing.device-room", 0, r.name))
-                )
+                PopRoom(r.name, r.outputs.takeIf { it.size > 1 }?.joinToString(" + "), here,
+                    Modifier.parity("now-playing.device-room mini-player.device-room", Contract.label("now-playing.device-room", 0, r.name))) { open = false; if (!here) onRoom(r.id) }
             }
-            // Each action 8 under the last, over a hairline (the page's .np-popover-action): 14px at 600 in the brass, 38 tall.
-            val actionPad = PaddingValues(horizontal = 10.dp, vertical = 9.dp)
-            ActionGap()
-            DropdownMenuItem(text = { Text(Contract.label("now-playing.group"), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, color = MaterialTheme.colorScheme.secondary) }, onClick = { open = false; sheet = "group" }, contentPadding = actionPad,
-                modifier = Modifier.parity("now-playing.group mini-player.group", Contract.label("now-playing.group")).height(38.dp))
-            ActionGap()
-            DropdownMenuItem(text = { Text(Contract.label("now-playing.power"), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, color = MaterialTheme.colorScheme.secondary) }, onClick = { open = false; sheet = "power" }, contentPadding = actionPad,
-                modifier = Modifier.parity("now-playing.power mini-player.power", Contract.label("now-playing.power")).height(38.dp))
-            ActionGap()
-            DropdownMenuItem(text = { Text(Contract.label("now-playing.pause-all"), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, color = MaterialTheme.colorScheme.secondary) }, onClick = { open = false; act { it.pauseAll() } }, contentPadding = actionPad,
-                modifier = Modifier.parity("now-playing.pause-all mini-player.pause-all", Contract.label("now-playing.pause-all")).height(38.dp))
-            ActionGap()
-            DropdownMenuItem(text = { Text(Contract.label("now-playing.mute-all"), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, color = MaterialTheme.colorScheme.secondary) }, onClick = { open = false; act { it.muteAll(true) } }, contentPadding = actionPad,
-                modifier = Modifier.parity("now-playing.mute-all mini-player.mute-all", Contract.label("now-playing.mute-all")).height(38.dp))
-            ActionGap()
-            DropdownMenuItem(text = { Text(Contract.label("now-playing.unmute-all"), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.W600, color = MaterialTheme.colorScheme.secondary) }, onClick = { open = false; act { it.muteAll(false) } }, contentPadding = actionPad,
-                modifier = Modifier.parity("now-playing.unmute-all mini-player.unmute-all", Contract.label("now-playing.unmute-all")).height(38.dp))
+            PopHairline()
+            PopButtons {
+                PopButton(R.drawable.np_device, "Group zones", Modifier.parity("now-playing.group mini-player.group", Contract.label("now-playing.group"))) { open = false; sheet = "group" }
+                PopButton(R.drawable.mn_power, "Device power", Modifier.parity("now-playing.power mini-player.power", Contract.label("now-playing.power"))) { open = false; sheet = "power" }
+            }
+            Spacer(Modifier.height(6.dp))
         }
     }
     // Grouped, the room is a new one (Roon mints a room for each set of speakers): the page told first, so its list has it, then followed here.
     if (sheet == "group") GroupSheet(zoneId, client, scope, onClose = { sheet = "" }) { id -> NativeShell.keepZone(id); onRoom(id) }
     if (sheet == "power") PowerSheet(client) { sheet = "" }
-}
-
-/** The room before each of Play on's actions: 8, then the hairline. */
-@Composable
-private fun ActionGap() {
-    Spacer(Modifier.height(8.dp))
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 }
 
 /**

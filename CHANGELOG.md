@@ -5,6 +5,51 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
+## v1.6.66
+
+Mallard plugin **v1.6.66**
+
+Mallard app **v0.7.5**
+
+Update the plugin from Settings → System (or Lyrion's plugin list), and the app from its update banner on Home.
+
+### What's new
+
+- **Edit the Queue.** ⋯ → Select tracks lets you play, move or remove several tracks at once. Drag a track by its grab pad (⠿) to move it.
+- **Genres on the share card.** Switch them on in Settings → Appearance. Up to four genres sit under the artist's name.
+- **The playing track is marked everywhere.** A turning disc shows it on every album page and in the Queue.
+
+### What's fixed
+
+- The app installs on 32-bit devices such as Fire TV Sticks (Fire OS 7 or later). Tailscale away from home still needs a 64-bit phone.
+- Clear under Streaming albums now removes a removed service's albums from Lyrion's library, including any an earlier Clear left behind.
+- The app no longer goes offline in the background while the server can still be reached.
+- Long press works with a mouse or trackpad on tablets and desktops.
+- The Queue's track numbers line up in one column.
+- Album of the Day shows its Qobuz or TIDAL logo.
+
+### What's changed
+
+- The Qobuz or TIDAL logo sits at the top right of the cover on album pages, Now playing, the mini player and the share card. Albums that are only on a service show it too.
+- Reviews and biographies name their source, for example "(Source: Wikipedia)". The share card no longer shows the Pitchfork score.
+- Home's Bookmarks row shows each bookmark as a 2 × 2 of its first four albums, and Smart Picks tiles are the same size as the other rows'.
+- A ListenBrainz Fresh Release you don't own opens on your streaming service as Mallard's own album page.
+- The web page's Settings → Appearance matches the app's, and the web page always uses the Mallard look.
+- The zone picker looks the same in both apps.
+
+## Mallard v0.7.5
+
+- Added - Select tracks in the Queue to play, move or remove them, and drag a track by its grab pad.
+- Added - Genres on the share card (Settings → Appearance).
+- Added - A turning disc marks the playing track on streaming album pages and in the Queue.
+- Fixed - Mallard installs on 32-bit devices such as Fire TV Sticks.
+- Fixed - Mallard no longer goes offline in the background while the server can still be reached.
+- Fixed - The Queue's track numbers line up in one column.
+- Changed - The Qobuz or TIDAL logo sits at the top right of the cover on album pages, Now playing, the mini player and the share card.
+- Changed - Reviews and biographies name their source. The share card no longer shows the Pitchfork score.
+- Changed - Home's Bookmarks row shows a 2 × 2 of each bookmark's first four albums.
+- Changed - The Play on menu matches the web page's.
+
 ## v1.6.46
 
 Mallard plugin **v1.6.46**

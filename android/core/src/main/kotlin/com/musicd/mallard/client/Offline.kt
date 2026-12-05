@@ -26,6 +26,16 @@ object Offline {
     /** Told of a request that missed while [resting]: start the way again. */
     @Volatile var wake: (() -> Unit)? = null
 
+    /**
+     * Whether a miss now says anything about the server (item 190): the app on screen, and Android letting Mallard reach
+     * the network. Off screen Android may hold a backgrounded app's network back (Doze, app standby): every request then
+     * misses with the server answering everyone else — 4 Dec, twice at home on Wi-Fi, "offline" on coming back. A miss
+     * then is not heard at all.
+     */
+    @Volatile var trusted: () -> Boolean = { true }
+    /** Told why a request that is heard as a miss missed (just before [heard] false): the log names it. */
+    @Volatile var missed: ((String) -> Unit)? = null
+
     private val probing = ThreadLocal<Boolean>()
 
     /** [block] run past the [gate]: the look that finds the server again. */
@@ -42,13 +52,19 @@ object Offline {
         try {
             return block().also { tell?.invoke(true) }
         } catch (e: ServerClient.ServerException) {
-            tell?.invoke(e.status >= 400)   // a 200 that isn't JSON is a captive portal, not the server
+            if (e.status >= 400) tell?.invoke(true) else miss(tell, "an answer that isn't the server's (${e.message})")   // a 200 that isn't JSON is a captive portal
             throw e
         } catch (e: IOException) {
             // The way resting (the phone's Tailscale stopped itself): started again, and not the server lost.
-            if (!look && resting()) wake?.invoke() else tell?.invoke(false)
+            if (!look && resting()) wake?.invoke() else miss(tell, e.message ?: e.javaClass.simpleName)
             throw e
         }
+    }
+
+    private fun miss(tell: ((Boolean) -> Unit)?, why: String) {
+        if (tell == null || !trusted()) return
+        missed?.invoke(why)
+        tell(false)
     }
 }
 
@@ -87,11 +103,20 @@ class OfflineRules {
         else -> null
     }
 
-    /** A look at [now] found the server or not. True when the switch is to be turned on (lost too long). */
-    fun looked(answered: Boolean, now: Long): Boolean {
+    /**
+     * A look at [now] found the server or not. True when the switch is to be turned on (lost too long). A look that
+     * missed while not [trusted] (off screen, or Android holding Mallard's network back — item 190) decides nothing: lost
+     * is forgotten (the next trusted miss starts it again), offline stays, and its three minutes start again — the switch
+     * is only ever turned on by three minutes of misses the app could trust.
+     */
+    fun looked(answered: Boolean, now: Long, trusted: Boolean = true): Boolean {
         if (mode == Mode.SWITCHED || mode == Mode.ONLINE) return false
         if (answered) { mode = Mode.ONLINE; return false }
         lookedAt = now
+        if (!trusted) {
+            if (mode == Mode.LOST) mode = Mode.ONLINE else offAt = now
+            return false
+        }
         if (mode == Mode.LOST) {
             if (now - lostAt >= LOST_MS) { mode = Mode.OFFLINE; offAt = now }
             return false

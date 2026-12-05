@@ -228,6 +228,8 @@ interface OwnPlayer {
     fun settings(zoneId: String, shuffle: Int?, repeat: Int?): Boolean
     fun playFrom(zoneId: String, place: Long): Boolean
     fun remove(zoneId: String, places: List<Long>): Boolean
+    /** [places] moved together before [before] (null: the end) or to [place] "next"/"end" (QueueMoves.plan); [play] plays the first. */
+    fun move(zoneId: String, places: List<Long>, before: Long?, place: String?, play: Boolean): Boolean = false
 }
 
 private fun JSONObject.num(k: String): Double? = if (!has(k) || isNull(k)) null else optDouble(k, Double.NaN).takeIf { !it.isNaN() }

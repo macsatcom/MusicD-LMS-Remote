@@ -137,8 +137,20 @@ sub asRelease {
 	my ($primary, @rest) = grep { length } map { _trim($_) } split m{ / }, $n->{type}, -1;
 	my $kind = ($primary // '') =~ /^album\z/i ? join(' / ', @rest) : ($primary // '');
 	my $out = { %$it, mpp_title => $n->{album}, mpp_subtitle => $n->{artist} . (length $kind ? " \x{b7} $kind" : '') };
+	$out->{mpp_release} = 1 if _type($it) eq 'link';   # its page has its streaming matches: a tap opens the first (item 192)
 	if (_pic($it) =~ $LBF_ICON) { delete @$out{ 'image', 'icon', 'icon-id' } }
 	return $out;
+}
+
+# A text row's words without the HTML the plugin writes into its prose (lib/listenbrainzfresh.js plainText, item 192).
+sub lbfPlainText {
+	my $it = shift;
+	return $it unless ref $it eq 'HASH' && _type($it) eq 'text' && defined $it->{text} && !ref $it->{text} && $it->{text} =~ m{</?[a-zA-Z][^>]*>};
+	my $text = $it->{text};
+	$text =~ s{<br$WS*/?>}{\n}gi;
+	$text =~ s/<[^>]*>//g;
+	$text =~ s/&lt;/</g; $text =~ s/&gt;/>/g; $text =~ s/&quot;/"/g; $text =~ s/&#0*39;/'/g; $text =~ s/&nbsp;/ /g; $text =~ s/&amp;/&/g;
+	return { %$it, text => Plugins::MallardHelper::JS::trim($text) };
 }
 
 sub _lbfHeader {
@@ -255,7 +267,7 @@ sub lbfPages {
 		}
 		my $releases = grep { releaseNames($_) } @$items;
 		if ($releases < 2) {   # a release's own page, a picker; Created for You's playlists a list, each its covers (item 75)
-			my @shown = map { lbfAsPlaylist($_) } @{ _slice($items, $start, $count) };
+			my @shown = map { lbfPlainText(lbfAsPlaylist($_)) } @{ _slice($items, $start, $count) };   # its prose without its HTML (item 192)
 			my $lists = grep { ref $_ eq 'HASH' && $_->{mpp_playlist} } @shown;
 			return { %$base, item_loop => \@shown, count => 0 + @$items, offset => $start, ($lists ? (mpp_layout => 'list') : ()) };
 		}

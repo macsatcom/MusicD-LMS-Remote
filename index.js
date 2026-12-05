@@ -1813,27 +1813,8 @@ app.post("/api/playlist/play-track", async (req, res) => {
   } catch (e) { res.status(500).json({ error: playlistWriteError(e) }); }
 });
 
-app.post("/api/play-from-here", async (req, res) => {
-  if (!state.connected) return notConnected(res);
-  const { zone_or_output_id, queue_item_id } = req.body || {};
-  if (!zone_or_output_id || queue_item_id === undefined || queue_item_id === null) {
-    return res.status(400).json({ error: "zone_or_output_id and queue_item_id required" });
-  }
-  // In the LMS queue, queue_item_id is the playlist index (see /api/queue).
-  try { await state.lms.playIndex(zone_or_output_id, Number(queue_item_id)); res.json({ ok: true }); }
-  catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-app.post("/api/queue/remove", async (req, res) => {
-  if (!state.connected) return notConnected(res);
-  const { zone_or_output_id, queue_item_id } = req.body || {};
-  if (!zone_or_output_id || queue_item_id === undefined || queue_item_id === null) {
-    return res.status(400).json({ error: "zone_or_output_id and queue_item_id required" });
-  }
-  // In the LMS queue, queue_item_id is the playlist index (see /api/queue).
-  try { await state.lms.removeFromQueue(zone_or_output_id, Number(queue_item_id)); res.json({ ok: true }); }
-  catch (e) { res.status(500).json({ error: e.message }); }
-});
+// Play from here, remove, move (item 193) and clear: lib/queue-routes.js
+require("./lib/queue-routes").mountQueue(app, { lms: () => state.lms, connected: () => state.connected, notConnected, log });
 
 // ---- transport / mini-transport ----
 
@@ -2355,7 +2336,7 @@ app.get("/api/artist-info", async (req, res) => {
       artist,
       photo:    info ? info.photo  : null,
       photos:   info ? info.photos : [],
-      bio:      bio ? { text: bio.text, attribution: bio.attribution } : null,
+      bio:      bio ? { text: bio.text, attribution: bio.attribution, origin: bio.origin || null, originUrl: bio.originUrl || null } : null,
       members:  info ? info.members  : [],
       memberOf: info ? info.memberOf : []
     });
@@ -2428,19 +2409,17 @@ app.get("/api/album/extras", async (req, res) => {
     if (label != null || year != null || pitchfork || review) {
       album = {
         description:        review ? review.text        : null,
-        descriptionSource:  review ? review.attribution : null,
-        year,
-        label,
+        descriptionSource:  review ? review.attribution : null,   // the plugin; then the words' own source (item 200)
+        descriptionOrigin: review ? review.origin || null : null, descriptionOriginUrl: review ? review.originUrl || null : null,
+        year, label,
         url:            pitchfork ? pitchfork.url            : null,
         source:         pitchfork ? "Pitchfork"              : null,
         score:          pitchfork ? pitchfork.score          : null,
         isBestNewMusic: pitchfork ? pitchfork.isBestNewMusic : false
       };
     }
-    res.json({ year, release_date: (rec && rec.released) || null, album, artist: null, card: shareCardPrefs.card() });
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
+    res.json({ year, release_date: (rec && rec.released) || null, album, artist: null, genres: require("./lib/albumgenres").genresOf(rec).slice(0, 4), source: (rec && rec.source) || null, card: shareCardPrefs.card() });   // the card's genre line (item 199), its cover's mark (201)
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // Home section: random albums NOT played in the last N months (default 6).
@@ -2518,7 +2497,7 @@ app.get("/api/home/album-of-the-day", async (req, res) => {
     const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
     const heard = playsLog.getPlayedTitlesSince(midnight.getTime());
     if (heard.has((rec.title || "").toLowerCase().trim())) return res.json({ album: null, played: true });
-    res.json({ album: { offset: rec.offset, title: rec.title || "", subtitle: rec.subtitle || "", image_key: rec.image_key || null } });
+    res.json({ album: { offset: rec.offset, title: rec.title || "", subtitle: rec.subtitle || "", image_key: rec.image_key || null, source: rec.source || null } });   // its service's mark (item 208)
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -2896,7 +2875,7 @@ app.get("/api/display/content", async (req, res) => {
     ]);
     const artistPhotos = artistPhotoInfo && artistPhotoInfo.photos ? artistPhotoInfo.photos.slice(0, 4) : [];
     const bios = bioResults.filter(Boolean)
-      .map(b => ({ name: b.name, text: b.text, attribution: b.attribution }));
+      .map(b => ({ name: b.name, text: b.text, attribution: b.attribution, origin: b.origin || null }));
     // More by this artist — from the in-memory album index (no API keys).
     // Matches on the per-record artistNames identity keys, so any credited
     // position ("Panda Bear & Sonic Boom", "X feat. Y") counts and stylized
@@ -2930,7 +2909,7 @@ app.get("/api/display/content", async (req, res) => {
     }
     const data = {
       artistPhotos,
-      review: review ? { text: review.text, attribution: review.attribution } : null,
+      review: review ? { text: review.text, attribution: review.attribution, origin: review.origin || null } : null,
       bio:    bios.length ? bios[0] : null,   // legacy single-bio field
       bios,
       video,

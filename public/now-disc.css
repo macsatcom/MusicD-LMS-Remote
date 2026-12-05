@@ -1,0 +1,10 @@
+/* now-disc.css — the disc on the track playing (now-disc.js, item 196), as Mallard's: 14px, brass, turning while the room
+   plays. Tokens only. */
+.t-now { position: absolute; width: 14px; height: 14px; line-height: 0; color: var(--accent); pointer-events: none; }
+.t-now svg { width: 14px; height: 14px; animation: now-disc-turn 1.8s linear infinite; animation-play-state: paused; }
+html.zone-playing .t-now svg { animation-play-state: running; }
+@keyframes now-disc-turn { to { transform: rotate(360deg); } }
+/* an album page's row: placed by now-disc.js where the number's box ends, on the name's first line */
+.track-list li.t-row.has-now { position: relative; }
+/* the Queue's playing row: the disc in the place every number's box keeps after it (style.css .q-num, item 198) */
+.queue-list .q-num .t-now { right: 0; top: 50%; margin-top: -7px; }

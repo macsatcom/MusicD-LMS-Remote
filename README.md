@@ -47,7 +47,7 @@ Lyrion 9 or later, on any system it runs on: Linux (PC, Raspberry Pi and other A
 2. Tick **Mallard** (by MusicD Projects) in the plugin list, press Apply, and let Lyrion restart.
 3. Open `http://<your Lyrion>:9000/mallard`, or install
    [the Mallard App](https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-latest/mallard.apk)
-   (a 64-bit phone, Android 8.0 or later), which finds Lyrion on your Wi-Fi by itself.
+   (Android 8.0 or later, or a Fire TV on Fire OS 7 or later), which finds Lyrion on your Wi-Fi by itself.
 
 Lyrion offers each new version in its plugin list, and Settings → System → Mallard Plugin updates it in one tap.
 The Mallard App offers its own updates.

@@ -12,8 +12,9 @@
  *  - Two scrims over it: a flat one sets a floor on how light the ground gets (a white sleeve), a gradient darkens
  *    the foot. Then the glass pane, the sharp cover with a hairline, the words.
  *  - The card stays dark in every theme: it is seen outside the app, on grounds nobody here controls.
- *  - Pitchfork: the score and the Best New Music flag only, NEVER their words (CLAUDE.md, UK-law compliance). The
- *    review on the card is LMS's Music & Artist Information plugin's, with whose words they are under it.
+ *  - No Pitchfork score (owner, 4 Dec, item 201: "I do not want the Pitchfork review score to show anymore"): the
+ *    cover's corner carries the service's mark instead. The review on the card is LMS's Music & Artist Information
+ *    plugin's, with whose words they are under it.
  */
 
 const ShareCard = (() => {
@@ -22,8 +23,6 @@ const ShareCard = (() => {
   const PANE_FILL = "rgba(18,21,26,.5)";
   const RULE_COLOUR = "rgba(255,255,255,.16)";
   const ART_R = 18;
-  const SCORE_PAD = 14, SCORE_H = 54, SCORE_R = 12, SCORE_SIZE = 30, BNM_H = 26, BNM_SIZE = 15;
-  const LOGO_D = 96, LOGO_PAD = 32;
   // A "weight" of L.SERIF is the album page's serif (item 123); every other is Manrope at that weight.
   const font = (weight, size) => weight === L.SERIF ? `400 ${size}px "Young Serif", Georgia, serif` : `${weight} ${size}px "Manrope", sans-serif`;
   const BRASS = "#d4b06a";   // the album page's artist: Mallard's --accent-text
@@ -77,34 +76,34 @@ const ShareCard = (() => {
     ctx.textAlign = "left";
   }
 
-  function drawScore(ctx, score, bestNew, artY) {
-    const s = String(score);
-    ctx.font = font(700, SCORE_SIZE);
-    const sw = Math.ceil(ctx.measureText(s).width) + 30;
-    const sx = L.ART_X + L.ART - SCORE_PAD - sw;
-    const sy = artY + SCORE_PAD;
-    // Opaque: it sits on the album art, so its own ground is all that keeps it legible over a white sleeve.
-    roundRectPath(ctx, sx, sy, sw, SCORE_H, SCORE_R);
-    ctx.fillStyle = "#0c0e12";
+  // The services' marks in the tiles' own drawing (source-badge.js, viewBox 48): Qobuz's Q stroked, TIDAL's diamonds filled.
+  const MARKS = {
+    qobuz: { stroke: ["M39.203 39.203A21.43 21.43 0 0 0 45.5 24c0-11.874-9.626-21.5-21.5-21.5S2.5 12.126 2.5 24S12.126 45.5 24 45.5c4.89 0 9.4-1.633 13.012-4.383",
+      "M28.873 24A4.873 4.873 0 1 1 19.127 24A4.873 4.873 0 1 1 28.873 24Z", "M32.944 32.944L45.5 45.5"], width: 3.6 },
+    tidal: { fill: "M15.2 10.8L24 19.6L15.2 28.4L6.4 19.6ZM32.8 10.8L41.6 19.6L32.8 28.4L24 19.6ZM24 21.2L32.8 30L24 38.8L15.2 30Z" },
+  };
+
+  /** The service's mark on the cover's top right (item 201), as a tile wears it: a dark rounded chip, the white glyph. */
+  function drawBadge(ctx, b) {
+    const m = MARKS[b.source];
+    if (!m) return;
+    roundRectPath(ctx, b.x, b.y, L.BADGE, L.BADGE, L.BADGE_R);
+    ctx.fillStyle = "rgba(10,14,20,.62)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,.18)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.fillStyle = "#ffffff";
-    centred(ctx, s, sx + sw / 2, sy + Math.round((SCORE_H - SCORE_SIZE) / 2) - 2);
-    if (!bestNew) return;
-    ctx.font = font(700, BNM_SIZE);
-    const bw = Math.ceil(ctx.measureText("BEST NEW MUSIC").width) + 22;
-    const bx = L.ART_X + L.ART - SCORE_PAD - bw;
-    const by = sy + SCORE_H + 8;
-    roundRectPath(ctx, bx, by, bw, BNM_H, 8);
-    ctx.fillStyle = "#e8482b";
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    centred(ctx, "BEST NEW MUSIC", bx + bw / 2, by + Math.round((BNM_H - BNM_SIZE) / 2) - 1);
+    ctx.save();
+    const k = L.BADGE_ICON / 48, off = (L.BADGE - L.BADGE_ICON) / 2;
+    ctx.translate(b.x + off, b.y + off);
+    ctx.scale(k, k);
+    ctx.fillStyle = ctx.strokeStyle = "rgba(255,255,255,.92)";
+    if (m.fill) ctx.fill(new Path2D(m.fill), "evenodd");
+    if (m.stroke) {
+      ctx.lineWidth = m.width; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (const d of m.stroke) ctx.stroke(new Path2D(d));
+    }
+    ctx.restore();
   }
 
-  /** The duck tile in the pane's bottom-right corner, a soft shadow under it. */
+  /** The duck tile in the card's bottom-right corner, a soft shadow under it. */
   function drawLogo(ctx, img, x, y, d) {
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,.45)";
@@ -118,8 +117,8 @@ const ShareCard = (() => {
   }
 
   /**
-   * The card as a PNG blob. data: { title, artist, releaseRaw, review, reviewSource, score, bestNewMusic, coverUrl,
-   * logoUrl }.
+   * The card as a PNG blob. data: { title, artist, releaseRaw, review, reviewSource, genres, source, coverUrl, logoUrl }
+   * (genres only when the card carries them; source "qobuz" or "tidal" for the cover's mark).
    */
   async function render(data) {
     const [cover, logo] = await Promise.all([loadImage(data.coverUrl).catch(() => null), loadImage(data.logoUrl).catch(() => null)]);
@@ -195,8 +194,18 @@ const ShareCard = (() => {
         ctx.fillText(l.srcText, L.ART_X, dy + L.SRC_GAP);
       }
     }
-    if (data.score != null && isFinite(data.score)) drawScore(ctx, data.score, !!data.bestNewMusic, l.artY);
-    if (logo) drawLogo(ctx, logo, L.INSET + L.PANE_W - LOGO_PAD - LOGO_D, L.INSET + l.paneH - LOGO_PAD - LOGO_D, LOGO_D);
+    // The genres (items 199, 212): translucent chips under the artist, in their rows.
+    ctx.font = font(L.GENRE_WEIGHT, L.GENRE_SIZE);
+    for (const c of l.chips) {
+      roundRectPath(ctx, c.x, l.genreY + c.y, c.w, L.CHIP_H, L.CHIP_R);
+      ctx.fillStyle = "rgba(255,255,255,.14)";
+      ctx.fill();
+      ctx.fillStyle = "#eef1f4";
+      centred(ctx, c.text, c.x + c.w / 2, l.genreY + c.y + (L.CHIP_H - L.GENRE_SIZE) / 2);
+    }
+    if (l.badge) drawBadge(ctx, l.badge);
+    // the duck tile: the card's bottom-right corner, on every card (item 204)
+    if (logo) drawLogo(ctx, logo, l.logoX, l.logoY, L.LOGO_D);
 
     return new Promise((resolve, reject) => {
       canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("toBlob failed"))), "image/png");

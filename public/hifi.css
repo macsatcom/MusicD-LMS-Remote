@@ -133,7 +133,7 @@
 }
 
 /* Smart Picks on Home: the same flat tile. */
-[data-palette="hifi"] .home-carousel .pick-card { width: calc(156px * var(--ui-tile, 1)); }
+[data-palette="hifi"] .home-carousel .pick-card { width: calc(144px * var(--ui-tile, 1)); }   /* the carousel's column, as its other tiles (item 207) */
 [data-palette="hifi"] .pick-art {
   border-radius: 12px; border: 0;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);

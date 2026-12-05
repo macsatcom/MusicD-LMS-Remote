@@ -91,7 +91,7 @@ sub _content {
 		my $finish = sub {
 			return if --$left;
 			my @photos = @{ ($got{info} && $got{info}{photos}) || [] }; splice @photos, 4 if @photos > 4;
-			my @b = map { +{ name => $_->{name}, text => $_->{text}, attribution => $_->{attribution} } } grep { $_ } @bios;
+			my @b = map { +{ name => $_->{name}, text => $_->{text}, attribution => $_->{attribution}, origin => $_->{origin} } } grep { $_ } @bios;
 			my $shown = $ix ? ($ix->{shown} || $ix->{records}) : [];
 			my $ak = Plugins::MallardHelper::Search::artistKey($primary) // '';
 			my @more;
@@ -116,7 +116,7 @@ sub _content {
 				}
 				$label = { name => Plugins::MallardHelper::Labels::canonicalName($lname), albums => \@picks } if @picks >= 3;
 			}
-			my $data = { artistPhotos => \@photos, review => ($got{review} ? { text => $got{review}{text}, attribution => $got{review}{attribution} } : undef),
+			my $data = { artistPhotos => \@photos, review => ($got{review} ? { text => $got{review}{text}, attribution => $got{review}{attribution}, origin => $got{review}{origin} } : undef),
 				bio => ($b[0] || undef), bios => \@b, video => $got{video},
 				moreAlbums => { artist => (@more >= 3 ? { name => $primary, albums => \@more } : undef), label => $label } };
 			delete $kept{$cacheKey}; @order = grep { $_ ne $cacheKey } @order;

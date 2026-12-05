@@ -50,8 +50,10 @@ tags, no automatic releases, no cluttered history.
   site's from GitHub again (`data-latest`, What's new sections newer than Latest hidden).
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
   publishes Mallard's `mallard-test.apk` on the rolling `mallard-test`
-  PRE-release (`mallard.yml`, `0.7.4-tN`) and, when the plugin changed, the
-  plugin at its own version on `mallard-helper-test` (`helper-test.yml`).
+  PRE-release (`mallard.yml`, `0.7.5-tN`, N ONE UP from the last published:
+  `.github/mallard-test-number.sh`) and, when the plugin changed, a TEST BUILD
+  of the plugin's next release, `1.6.66tN`, on `mallard-helper-test`
+  (`helper-test.yml`; owner, 5 Dec: no release numbers burnt on tests).
   Neither is ever "latest". No Docker image is built any more (owner, 2 Dec).
 
 ## 3. Commits and pull requests
@@ -209,7 +211,7 @@ tags, no automatic releases, no cluttered history.
 - **USB DAC** (owner request, as Mandarin): Mandarin's own USB Audio Class
   driver, ported PCM-only — `src/main/cpp/usb_jni.cc` (its JNI names
   `Java_com_musicd_mallard_*`; built by CMake with NDK 27.2.12479018, which
-  `mallard.yml` installs; arm64 only, like `libmusicdnet.so`), `UsbDac.kt`
+  `mallard.yml` installs; arm64 AND armeabi-v7a, item 213: Fire TV Sticks are 32-bit; `libmusicdnet.so` is arm64's alone), `UsbDac.kt`
   (find, permission, descriptors), `UsbDriver.kt` (the stream, the DAC's clock
   and volume), `UsbAudioSink.kt` under `WordsSink.kt` (Mandarin's DspSink
   without the DSP: each sample's own left-justified word, `PcmWords`) in
@@ -241,7 +243,7 @@ tags, no automatic releases, no cluttered history.
 - **Versioning**: Mallard has its own `versionName`/`versionCode` in
   `android/app/build.gradle.kts`, separate from the server's
   `package.json`. `versionCode` is `mallardBase*1000 + N` for test build N
-  (`MALLARD_TEST_BUILD`, the workflow's run number, stamped by CI on dev) and
+  (`MALLARD_TEST_BUILD`, one up from the published mallard-test build, stamped by CI on dev; never the run number) and
   `+999` for a release, so every published build installs over the last.
 - **Mallard updates itself** (owner request, as Mandarin's app does):
   `AppUpdate.kt` reads `mallard.json` ({version, code, url, sha256, notes})
@@ -367,8 +369,10 @@ tags, no automatic releases, no cluttered history.
   "Type · Family (subs)  ★★★", a `link` to the plugin's own page (its streaming matches); a list of them is read WHOLE,
   its week dividers and "Options" header dropped (the count is what is shown), the tile "album / artist · kind". The
   library album is found by the MusicBrainz RELEASE id in its cover url (`/release/<mbid>/`, against records' `mbid`,
-  LMS tag M) before the names. Its top menu's headers (text rows wearing its logo) become FOLDERS, as Listen Later's (`mpp_section`). Home's ListenBrainz For You row (`lib/lbforyou.js`) walks the plugin's OWN For You list through
-  the engine (tokens kept, a release the library lacks opens the plugin's page), never `LBFForYou` (Material's shelf). Its top tiles are named by DATE SPAN (the picture carries the title): named here by
+  LMS tag M) before the names. A release the library lacks is `release` (item 192): a tap reads its page and opens the FIRST
+  streaming match (the plugin's service order) as the album page — web `__openRelease`, core `AppRow.firstMatch` — its page
+  only when none; that page's prose rows lose the plugin's HTML (`plainText`). Its top menu's headers (text rows wearing its logo) become FOLDERS, as Listen Later's (`mpp_section`). Home's ListenBrainz For You row (`lib/lbforyou.js`) walks the plugin's OWN For You list through
+  the engine (tokens kept, a release the library lacks opens its first match), never `LBFForYou` (Material's shelf). Its top tiles are named by DATE SPAN (the picture carries the title): named here by
   picture. Its own diagnostics (`lbf diag|cachestats|…`) and Material shelves (`LBFForYou`…) are not used.
   Its Created for You PLAYLISTS (item 75) are named by picture (`asPlaylist`) and get their first four albums' covers
   (`covers` on the row, a 2 × 2 in both apps' list and sleeve) through the engine's `more` step: a hook may return
@@ -419,8 +423,11 @@ tags, no automatic releases, no cluttered history.
   (`tools/helper-pack.js`), or lib/lmshelper.test.js fails (a stale zip's sha1 would make Lyrion refuse it).
   THE TEST CHANNEL (owner, 1 Dec): every dev push that changes the plugin publishes it AT ITS OWN VERSION on the rolling
   PRE-release `mallard-helper-test` (helper-test.yml, `helper-pack.js --test`, lib/lmshelper.js TEST); Lyrion follows dev at
-  …/releases/download/mallard-helper-test/repo.xml. RAISE THE VERSION WITH EVERY PLUGIN CHANGE (owner: 1.4.71, never 1.4.70.7;
-  Lyrion's check reads nothing after "-", so -tN can't order) — the workflow refuses a changed plugin at a published version.
+  …/releases/download/mallard-helper-test/repo.xml. TEST BUILDS ARE tN OF THE NEXT RELEASE (owner, 5 Dec, replacing "raise the
+  version with every change"): install.xml/Plugin.pm/helper.t hold the NEXT release's version, raised only once a release is
+  out (as mallardBase); each changed plugin is published as <version>tN, one up (tools/helper-pack.js testBuild, which writes
+  it into the zip's install.xml and Plugin.pm). Lyrion orders a "tN" WELDED to the last number below the version and in N's
+  order; "-tN" is nothing to it (lib/lmshelper.js lyrionOrder, checked against Slim::Utils::Versions).
   Both apps' Plugins → Repositories add it in one tap; the install is LMS's own, from Available. 1.1.0 added
   `<player> mallard stream url:` (needsClient: the stream as that player would get it), for the phone's cache ahead.
   The apps say the version LYRION RUNS (`mallard version`, item 62; `/api/lms/helper` `running`/`update`), never the
@@ -764,6 +771,12 @@ tags, no automatic releases, no cluttered history.
   adding tags.
 - `/api/queue` returns only current + upcoming tracks; `queue_item_id` is
   the REAL LMS playlist index (play-from-here/remove depend on it).
+- THE QUEUE'S ⋯, TICKS AND GRAB PADS (item 193): web `queue-edit.js` (hooked by app.js loadQueue's `__queueDrawn`),
+  Mallard `QueueScreen.kt` + `QueueParts.kt`; the menu's rows are ONE table (queue-edit.js QueueMenu = core `QueueMenu`,
+  lib/queueedit.test.js / QueueMenuTest). A move is `/api/queue/move` (`queue_item_ids`, `before` | `place` next/end,
+  `count` = the length as drawn → 409 when it changed, `play`) and `/api/queue/clear` (lib/queue-routes.js = ApiZones.pm):
+  Lyrion moves ONE track per `playlist move <from> <to>` (out at from, in at to of what is left), so lib/queuemove.js =
+  QueueMove.pm = core `QueueMoves` (the phone's own list, ExoPlayer moveMediaItem) plan the steps — never above the playing one.
 - The music mount is READ-ONLY: never write artwork/metadata back to files or
   LMS. Owner album edits (`lib/albumedits.js`, `data/album-edits.json`) and
   rescued cover art (`lib/albumart.js`, `data/artwork/` + cache) live in the
@@ -1095,6 +1108,11 @@ tags, no automatic releases, no cluttered history.
   re-resolves each one to a CURRENT offset by title+artist; a null offset means
   "not in the library right now", which the UI must handle rather than opening
   nothing.
+- THE LONG PRESS IS ONE, FOR EVERY DEVICE (item 194, `public/long-press.js`, `window.__addLongPress`; app.js's
+  `addLongPress` calls it): pointer events, the mouse's LEFT button / a finger / a pen, 500 ms, a 10 px wobble allowed,
+  the release's click SWALLOWED in the window's capture phase (only trusted clicks: a script's own `a.click()` passes).
+  Never add a per-caller click swallow (artists-wall.js had one). Web long presses follow Mallard's screens: an Apps
+  tile/row opens its row menu (a tile's `__longPress` hook overrides buildAlbumTile's), a Queue row starts choosing.
 - Long-press on an album tile ENTERS MULTI-SELECT (v1.0.50, reverting v1.0.45's
   context sheet), and only for a tile with a library `offset` — every batch
   action keys off it, so `handleAlbumTileSelect` returns early without one. A

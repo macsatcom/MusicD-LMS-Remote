@@ -75,7 +75,7 @@ internal fun AlbumWordsColumn(title: String, artist: String, review: Review?, cl
                 Text(link, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
         }
-        if (bioText.isNotEmpty()) Words("About $artist", bioText, bio?.source?.let { "Bio: $it" }, Modifier.parity("album.artist-bio"))
+        if (bioText.isNotEmpty()) Words("About $artist", bioText, bio?.credit, Modifier.parity("album.artist-bio"))
     }
 }
 

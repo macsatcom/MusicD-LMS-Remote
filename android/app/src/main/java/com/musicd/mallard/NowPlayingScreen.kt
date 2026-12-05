@@ -117,9 +117,9 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                 // The volume sheet, at the foot of the screen as the page's is (24px up), over whichever tab is on.
                 VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, view?.volume, ::act, above = false, inset = 24.dp)
                 // The Share card of what plays (the album, by the track's artist, as the page's): no mini player here, so no room kept.
-                if (sharing) view?.let { ShareSheet(it.album, it.artist, it.imageKey, 0.dp, client) { sharing = false } }
+                if (sharing) view?.let { ShareSheet(it.album, it.artist, it.imageKey, 0.dp, client, it.source) { sharing = false } }
                 if (queueTab) {
-                    QueueScreen(zoneId, client, changed = view?.answeredAtMs, modifier = Modifier.weight(1f).padding(horizontal = 18.dp))
+                    QueueScreen(zoneId, client, changed = view?.answeredAtMs, modifier = Modifier.weight(1f).padding(horizontal = 18.dp), playing = view?.playing == true)
                     return@Column
                 }
                 val v = view
@@ -134,6 +134,7 @@ internal fun NowPlayingScreen(zoneId: String, client: () -> ServerClient?, onBac
                     Box(Modifier.parity("now-playing.cover").aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
                         .border(1.dp, paletteColor(Palette.COVER_RING), RoundedCornerShape(12.dp))) {
                         cover?.let { Image(it, contentDescription = v.album, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                        ServiceMark(v.source, page = true)   // its service's mark, the album page's size (items 202, 209)
                     }
                 }
                 Column(Modifier.fillMaxWidth().widthIn(max = 460.dp).padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {

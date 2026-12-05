@@ -2,6 +2,7 @@ package com.musicd.mallard
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -118,11 +119,7 @@ internal fun BookletButton(booklets: List<Booklet>, colors: IconButtonColors, mo
     }
 }
 
-/** The streaming service's mark on the cover (bottom left), as the page's badge: only a Qobuz or Tidal album wears one. */
+/** The streaming service's mark on an album page's cover: only a Qobuz or Tidal album wears one, at the TOP RIGHT as every
+ *  tile's (owner, 5 Dec, item 206: "to match everywhere else"), its size the page's badge in proportion to the cover (CoverMarks.kt). */
 @Composable
-internal fun SourceBadge(source: String?, modifier: Modifier = Modifier) {
-    val icon = when (source) { "qobuz" -> R.drawable.src_qobuz; "tidal" -> R.drawable.src_tidal; else -> return }
-    Box(modifier.parity("album.source").padding(8.dp).size(28.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x9E0A0E14)), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icon), contentDescription = null, tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(16.dp))
-    }
-}
+internal fun BoxScope.SourceBadge(source: String?) = ServiceMark(source, page = true, modifier = Modifier.parity("album.source"))

@@ -4,7 +4,7 @@ package Plugins::MallardHelper::ApiSettings;
 #   GET /mallard/api/settings/home-rows    POST { rows } (answered with what was STORED, repaired)
 #   GET /mallard/api/settings/features     every opt-in feature, and whether any album is merged (the side menu)
 #   GET /mallard/api/settings/shelf        POST { enabled: true|false }
-#   GET /mallard/api/settings/share-card   POST { review: true|false } (whether the card carries the review)
+#   GET /mallard/api/settings/share-card   POST { review?, genres? } (whether the card carries the review, its genre line)
 #   GET /mallard/api/settings/online-rescan POST { per_day: 0|1|3|6 } (Lyrion's online library imported N times a day, item 147)
 #   GET /mallard/api/settings/file-tags    POST { on, album: [fields], track: [fields] } (tags read from the music files, item 157)
 # Kept in the store's "settings"; every change refused while a server mirrors the store.
@@ -62,13 +62,22 @@ sub _setShelf {
 }
 
 sub _review { my $v = (_settings())[0]{shareCardReview}; Plugins::MallardHelper::Settings::_isFalse($v) ? \0 : \1 }   # !== false
-sub _card { $_[1]->(200, { review => _review() }) }
+# the genre line (item 199): off unless switched on (=== true)
+sub _genres { my $v = (_settings())[0]{shareCardGenres}; Plugins::MallardHelper::Settings::_isTrue($v) ? \1 : \0 }
+sub card { return { review => _review(), genres => _genres() } }
+sub _card { $_[1]->(200, card()) }
 
+# { review?, genres? }: either or both, each true or false (lib/sharecardprefs.js)
 sub _setCard {
 	my ($q, $done) = @_;
-	return $done->(400, { error => 'review must be true or false' }) unless Plugins::MallardHelper::Settings::isBool($q->{review});
-	_save({ shareCardReview => ($q->{review} ? \1 : \0) }, $done) or return;
-	$done->(200, { ok => \1, review => _review() });
+	my @keys = grep { exists $q->{$_} && defined $q->{$_} } qw(review genres);
+	return $done->(400, { error => 'review or genres must be true or false' }) unless @keys;
+	for my $k (@keys) { return $done->(400, { error => "$k must be true or false" }) unless Plugins::MallardHelper::Settings::isBool($q->{$k}) }
+	my %patch;
+	$patch{shareCardReview} = ($q->{review} ? \1 : \0) if grep { $_ eq 'review' } @keys;
+	$patch{shareCardGenres} = ($q->{genres} ? \1 : \0) if grep { $_ eq 'genres' } @keys;
+	_save(\%patch, $done) or return;
+	$done->(200, { ok => \1, %{ card() } });
 }
 
 # How often Lyrion is asked to import the online library: { per_day, choices, usable (its Online Music Library on with
