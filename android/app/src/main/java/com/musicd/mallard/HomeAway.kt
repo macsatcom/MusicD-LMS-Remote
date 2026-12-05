@@ -1,6 +1,9 @@
 package com.musicd.mallard
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import com.musicd.mallard.client.Handover
 import com.musicd.mallard.client.ServerClient
 
@@ -41,19 +44,34 @@ internal object HomeAway {
     /**
      * Home again with a list taken or played on this trip: the default home zone (the plugin decides; the room kept for home
      * as the fallback) is given it at the same track, not playing, through the home address (else [fallback], the way the
-     * phone came). True when a zone has it; the phone is stopped after, keeping its list and place.
+     * phone came) — unless that zone plays something by then, when it is left to it and the phone says so (owner, 5 Dec,
+     * item 221). Either way the list becomes This phone's own queue at home (Handover.here), so choosing This phone finds the
+     * queue it came back with, not the one Lyrion kept from before it left. True when a zone has it; the phone is stopped
+     * after (PhoneZone.goHome), keeping its list and place.
      */
     fun arrive(c: Context, fallback: ServerClient?): Boolean {
         val got = OwnList.handBack()?.takeIf { it.first.isNotEmpty() }
         OwnList.endTrip()
         val (items, index, ms) = got ?: return false
         val body = Handover.give(Store.deviceId(c), Handover.room(Store.zone(c), PhoneZone.ownId(c)).orEmpty(), items, index, ms)
+        var reached: ServerClient? = null
+        var handed = false
+        var why: String? = null
         for (client in listOfNotNull(Store.client(c), fallback)) {
-            val j = runCatching { client.post(Handover.GIVE, body, 20_000) }
-                .onFailure { AppLog.line("PHONE", "home: no zone took the phone's list: ${it.message}") }.getOrNull() ?: continue
-            if (j.optBoolean("off")) { AppLog.line("PHONE", "home: Away from Home Transfer Queue is off; the phone's list stays on it"); return false }
-            AppLog.line("PHONE", "home: the phone's list (${items.size} track(s)) handed to ${j.optString("room")}, waiting for Play"); return true
+            val j = try { client.post(Handover.GIVE, body, 20_000) } catch (e: ServerClient.ServerException) {
+                reached = client; why = e.message; AppLog.line("PHONE", "home: no zone took the phone's list: ${e.message}"); break
+            } catch (e: Exception) { AppLog.line("PHONE", "home: the phone's list couldn't be sent: ${e.message}"); continue }
+            reached = client
+            if (j.optBoolean("off")) AppLog.line("PHONE", "home: Away from Home Transfer Queue is off; the phone's list stays on it")
+            else { handed = true; AppLog.line("PHONE", "home: the phone's list (${items.size} track(s)) handed to ${j.optString("room")}, waiting for Play") }
+            break
         }
-        return false
+        reached?.let { client ->
+            runCatching { client.post(Handover.GIVE, Handover.here(body), 20_000) }
+                .onSuccess { AppLog.line("PHONE", "home: the phone's list is This phone's queue at home") }
+                .onFailure { AppLog.line("PHONE", "home: This phone's queue at home wasn't set: ${it.message}") }
+        }
+        if (!handed) why?.let { w -> Handler(Looper.getMainLooper()).post { Toast.makeText(c, Handover.stayed(w), Toast.LENGTH_LONG).show() } }
+        return handed
     }
 }

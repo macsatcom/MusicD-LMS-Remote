@@ -1575,6 +1575,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+221. **Coming home: the trip's queue is This phone's, and a playing zone is named** (owner, 5 Dec: "Going from mobile data
+     to WiFi was odd. The queue didn't transfer but the phone showed the queue from before the transfer … Does the phone
+     zone have two queue systems"). It has: away, the phone's own list (OwnList); at home, Lyrion's queue for This phone's
+     player, which still held what it had before the trip. And the home zone (Stop Transfer Zone Playing off) was still
+     playing, so it was left to it, silently. Now, owner's choice ("Leave it, keep the queue on This phone"): a zone playing
+     is still left alone, but the phone says so ("DietPi-Squeezelite is playing, so your queue stayed on This phone.", core
+     Handover.stayed from the plugin's 409 words), and WHETHER OR NOT a zone took it the trip's list becomes This phone's own
+     queue at home, not playing (phone/give `here`, ApiPhoneHand.pm: the asker's own player, whatever the switches; core
+     Handover.here; HomeAway.arrive, before PhoneZone.goHome says goodbye). Default Home Zone's note: "If that zone is
+     playing, the queue stays on This phone." phonehand.t, HandoverTest; on a real Lyrion 9.2. *On dev (testing).*
 220. **Audio Devices on one screen; a Mallard device at home is a zone for the handover** (owner, 5 Dec: "tweak the notes
      layout so all remains on the same screen without needing to scroll. Also it doesn't show my FiiO R7, running the
      Android app"). Each switch's note is one line on a phone (core Handover.WORDS = transfer-prefs.js, HandoverTest holds

@@ -23,6 +23,7 @@ use Plugins::MallardHelper::Album;
 use Plugins::MallardHelper::ApiPhoneList;
 use Plugins::MallardHelper::Ask;
 use Plugins::MallardHelper::Index;
+use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::PhoneFiles;
 use Plugins::MallardHelper::PhoneLists;
 use Plugins::MallardHelper::Transfer;
@@ -106,15 +107,21 @@ sub _played {
 sub _give {
 	my ($q, $done) = @_;
 	my $dev = Plugins::MallardHelper::ApiPhoneList::_device($q->{device_id}) or return $done->(400, { error => 'device_id required' });
-	return $done->(200, { none => \1, off => \1, why => 'Away from Home Transfer Queue is off' }) unless Plugins::MallardHelper::Transfer::settings()->{in};
-	my $client = Plugins::MallardHelper::Transfer::homeZone($q->{room}, Plugins::MallardHelper::Phones::macFor($dev)) or return $done->(404, { error => 'No such room' });
+	my $own = Plugins::MallardHelper::Phones::macFor($dev);
+	# here: the phone's OWN player at home is given the trip's list (item 221: whether or not a zone took it, This phone's
+	# queue at home is the one it came back with, never the one it left with), whatever the switches say
+	my $here = Plugins::MallardHelper::JS::truthy($q->{here});
+	return $done->(200, { none => \1, off => \1, why => 'Away from Home Transfer Queue is off' }) unless $here || Plugins::MallardHelper::Transfer::settings()->{in};
+	my $client = ($here ? Plugins::MallardHelper::Transfer::_client($own) : Plugins::MallardHelper::Transfer::homeZone($q->{room}, $own))
+		or return $done->(404, { error => 'No such room' });
 	my $index = Plugins::MallardHelper::ApiPhoneList::_int($q->{index}) // 0;
 	my $ext = _ext();
 	my ($urls, $start) = Plugins::MallardHelper::PhoneLists::toQueue($q->{ids}, $index, sub { _urlOf(shift, $ext) });
 	return $done->(409, { error => 'Lyrion can’t play the phone’s track' }) unless $urls;
 	Plugins::MallardHelper::Ask::ask($client, ['status', '-', 1], sub {
 		my $s = shift or return $done->(503, { error => "Lyrion didn't answer" });
-		return $done->(409, { error => 'The room is playing', playing => \1 }) if ($s->{mode} // '') eq 'play';
+		# someone at home is listening: left to it (owner, 5 Dec, item 221), the phone told which zone in words it can show
+		return $done->(409, { error => (eval { $client->name } || 'The room') . ' is playing', playing => \1, room => '' . $client->id }) if ($s->{mode} // '') eq 'play';
 		# loadtracks would play; this is Lyrion's load without it: on without resuming, cleared, added, jumped to (noplay)
 		my $ok = eval {
 			$client->execute(['power', 1, 1]) unless $client->power;

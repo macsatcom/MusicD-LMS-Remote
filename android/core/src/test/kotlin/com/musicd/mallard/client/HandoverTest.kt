@@ -72,6 +72,13 @@ class HandoverTest {
         assertEquals("Last playing zone", c[0].second)
     }
 
+    @Test fun `home again - this phone's own player is given the list too, and a busy zone is named`() {
+        val give = Handover.give("dev-1", "aa:01", listOf(PhoneItem("11", "A", "X", "Al")), 0, 5_000)
+        val here = Handover.here(give)
+        assertTrue(here.getBoolean("here")); assertEquals("aa:01", here.getString("room")); assertTrue(!give.has("here"))
+        assertEquals("DietPi-Squeezelite is playing, so your queue stayed on This phone.", Handover.stayed("DietPi-Squeezelite is playing"))
+    }
+
     @Test fun `each note one line on a phone`() {
         for ((k, v) in Handover.WORDS) if (k.contains('.')) assertTrue("$k: ${v.length}", v.length <= 58)
     }

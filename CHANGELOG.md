@@ -19,6 +19,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - New - Split Screen Mode, in Settings → Appearance in both apps: on a tablet held sideways, an opened fold or a computer, the page as on a phone sits on the left and Now playing with its Queue on the right, so you can search and build the queue at once. On a computer the line between them can be dragged.
 - Changed - Audio Devices fits on one phone screen: each handover switch's note is one line.
 - Fixed - Another device running Mallard at home (a FiiO R7, say) now counts as a zone for the queue's handover: it can be the last zone that played and the Default Home Zone. A phone never hands a queue to itself.
+- Fixed - Coming home, the queue from your trip becomes This phone's queue, instead of the one it had before you left. If the home zone is already playing, it is left alone and Mallard says so.
 
 ## v1.6.66
 

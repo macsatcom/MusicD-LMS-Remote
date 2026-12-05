@@ -34,7 +34,7 @@ package Plugins::MallardHelper::Phones; our %AWAY; sub away { $AWAY{ $_[0] } ? 1
 package Plugins::MallardHelper::Store; sub mirrored { 0 } sub doc { ($settings, 1) }
 package Plugins::MallardHelper::ApiSettings; sub _save { push @saved, $_[0]; $settings = JSON::PP->new->decode(JSON::PP->new->encode({ %{ $settings || {} }, %{ $_[0] } })); 1 }
 package Plugins::MallardHelper::ApiStreamingLib; sub player { undef }
-package Room; sub id { $_[0]{id} } sub power { $_[0]{power} } sub execute { push @ran, [ $_[0]{id}, @{ $_[1] } ] } sub master { $_[0]{master} || $_[0] }
+package Room; sub id { $_[0]{id} } sub name { $_[0]{id} eq 'aa:bb:cc:dd:ee:01' ? 'Kitchen' : undef } sub power { $_[0]{power} } sub execute { push @ran, [ $_[0]{id}, @{ $_[1] } ] } sub master { $_[0]{master} || $_[0] }
 package Slim::Player::Client; my $room = bless { id => 'aa:bb:cc:dd:ee:01', power => 0 }, 'Room'; my $den = bless { id => 'aa:bb:cc:dd:ee:02', power => 1 }, 'Room';
 	my %phone = map { ($_ => bless { id => $_, power => 1 }, 'Room') } qw(02:6d:aa:bb:cc:dd 02:6d:11:22:33:44);
 	sub getClient { $_[0] eq 'aa:bb:cc:dd:ee:01' ? $room : $_[0] eq 'aa:bb:cc:dd:ee:02' ? $den : $phone{ $_[0] } }
@@ -143,7 +143,8 @@ ok('no such room: 404', $code == 404);
 # coming home
 @ran = (); $status{mode} = 'play';
 ($code, $a) = $post->('phone/give', { device_id => 'phone-1', room => $R1, ids => ['11'], index => 0 });
-ok('home to a room playing something now: left to it (someone at home is listening)', $code == 409 && ${ $a->{playing} } && !@ran);
+ok('home to a room playing something now: left to it (someone at home is listening)', $code == 409 && ${ $a->{playing} } && !@ran
+	&& $a->{error} eq 'Kitchen is playing' && $a->{room} eq $R1);   # words the phone shows (item 221)
 $status{mode} = 'pause';
 ($code, $a) = $post->('phone/give', { device_id => 'phone-1', room => $R1, ids => ['11', '31', 'qobuz-777', 'tidal-8', '12'], index => 2, ms => 30_000 });
 my ($add) = grep { $_->[2] eq 'addtracks' } @ran;
@@ -178,6 +179,10 @@ ok('ANOTHER Mallard device as the default home zone is given the list', $code ==
 @ran = (); $settings = { transfer => { in => $N } };
 ($code, $a) = $post->('phone/give', { device_id => 'phone-1', room => $R1, ids => ['11'], index => 0 });
 ok('Away from Home Transfer Queue off: no zone touched', $code == 200 && ${ $a->{off} } && !@ran);
+($code, $a) = $post->('phone/give', { device_id => 'phone-1', room => $R1, ids => ['11'], index => 0, here => $Y });
+ok('HERE (item 221): the phone\'s own player is given the trip\'s list, whatever the switches say, not playing',
+	$code == 200 && $a->{room} eq '02:6d:aa:bb:cc:dd' && (grep { $_->[0] eq '02:6d:aa:bb:cc:dd' && $_->[2] eq 'addtracks' } @ran)
+	&& !grep { $_->[0] ne '02:6d:aa:bb:cc:dd' || $_->[1] eq 'play' } @ran);
 $settings = undef; $prefs{'plugin.mallardhelper:lastZone'} = undef;
 @ran = ();
 ($code) = $post->('phone/give', { device_id => 'phone-1', room => $R1, ids => ['11', '31'], index => 1 });

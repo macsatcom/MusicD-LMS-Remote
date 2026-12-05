@@ -10,8 +10,10 @@ import org.json.JSONObject
  * NOT PLAYING ("transferring the queue is correct, but not playing"); once it holds it, the zone is stopped and cleared
  * only if Stop Transfer Zone Playing is on ([TAKEN]). Coming home with a list taken or played on this trip, the default
  * home zone is given it at that track, NOT playing ([GIVE]; item 166), and the phone stops, keeping its list and place —
- * unless that zone plays something else by then (someone at home is listening: it is left to it). Each way can be
- * switched off ([Prefs]). The room is never this phone's own player.
+ * unless that zone plays something else by then (someone at home is listening: it is left to it, and the phone says so,
+ * [stayed]). Whether or not a zone took it, the list becomes THIS PHONE's queue at home ([here], item 221): the one it
+ * came back with, never the one Lyrion kept from before it left. Each way can be switched off ([Prefs]). The room is
+ * never this phone's own player.
  */
 object Handover {
     const val TAKE = "/api/phone/take"
@@ -34,6 +36,12 @@ object Handover {
     /** The phone's list for the room: its tracks by id, the one playing ([index]) and how far in it is ([ms]). */
     fun give(deviceId: String, room: String, items: List<PhoneItem>, index: Int, ms: Long): JSONObject =
         ask(deviceId, room).put("ids", JSONArray(items.map { it.id })).put("index", index).put("ms", ms.coerceAtLeast(0))
+
+    /** [give]'s list for this phone's OWN player at home instead of a zone (item 221): given whatever the switches say. */
+    fun here(give: JSONObject): JSONObject = JSONObject(give.toString()).put("here", true)
+
+    /** Said when no zone took the list home, [why] the plugin's words ("DietPi-Squeezelite is playing"). */
+    fun stayed(why: String): String = "${why.trim().trimEnd('.')}, so your queue stayed on This phone."
 
     /** What the zone handed over: its list, from the current track, [ms] into it, its repeat, and which zone it was. */
     data class Taken(val list: PhoneList, val ms: Long, val repeat: Int, val room: String = "")
@@ -78,7 +86,7 @@ object Handover {
         "in.on" to "Home again, the queue waits in the home zone for Play.",
         "in.off" to "Off: home again, this phone stops and keeps its queue.",
         "home" to "Default Home Zone",
-        "home.note" to "A zone already playing when you get home is left to it.",
+        "home.note" to "If that zone is playing, the queue stays on This phone.",
         "last" to "Last playing zone",
         "info" to "How a queue follows you. Leaving home's Wi-Fi, Mallard takes the queue of the zone that played last, playing or not, onto This phone and waits for you to press Play. Coming home, This phone's queue goes back to a zone, again waiting for Play. Kept by the Mallard plugin in Lyrion, so the web page and every phone share them."
     )
