@@ -211,7 +211,7 @@ tags, no automatic releases, no cluttered history.
 - **USB DAC** (owner request, as Mandarin): Mandarin's own USB Audio Class
   driver, ported PCM-only — `src/main/cpp/usb_jni.cc` (its JNI names
   `Java_com_musicd_mallard_*`; built by CMake with NDK 27.2.12479018, which
-  `mallard.yml` installs; arm64 only, like `libmusicdnet.so`), `UsbDac.kt`
+  `mallard.yml` installs; arm64 AND armeabi-v7a, item 213: Fire TV Sticks are 32-bit; `libmusicdnet.so` is arm64's alone), `UsbDac.kt`
   (find, permission, descriptors), `UsbDriver.kt` (the stream, the DAC's clock
   and volume), `UsbAudioSink.kt` under `WordsSink.kt` (Mandarin's DspSink
   without the DSP: each sample's own left-justified word, `PcmWords`) in

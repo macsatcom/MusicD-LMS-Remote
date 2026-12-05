@@ -28,7 +28,11 @@ android {
         val testBuild = System.getenv("MALLARD_TEST_BUILD")?.toIntOrNull()?.takeIf { it in 1..998 }
         versionCode = mallardBase * 1000 + (testBuild ?: 999)
         versionName = "0.7.5" + (testBuild?.let { "-t$it" } ?: "")
-        ndk { abiFilters += "arm64-v8a" }
+        // 64-bit phones AND 32-bit ARM (owner, 5 Dec, item 213: the APK wouldn't install on a Fire TV Stick, whose Fire OS
+        // runs 32-bit apps only — Android refuses an APK with no native code for the device's ABI). The phone's Tailscale
+        // engine (libmusicdnet.so) is arm64's alone: Go builds android/arm only through the NDK's linker, and a TV never
+        // goes away from home; PhoneEngine.installed() is false there and Settings says so.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=c++_static") } }
     }
 

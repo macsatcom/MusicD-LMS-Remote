@@ -40,7 +40,7 @@ internal object PhoneEngine {
     private fun binary(c: Context) = File(c.applicationInfo.nativeLibraryDir, "libmusicdnet.so")
     private fun stateDir(c: Context) = File(c.filesDir, "tailscale")
 
-    /** The engine is in this build (an arm64 phone; not on others). */
+    /** The engine is in this build (an arm64 phone; not a 32-bit one, such as a Fire TV Stick: item 213). */
     fun installed(c: Context) = binary(c).exists()
 
     /** Signed in here before: its state on disk, or the app's note that it joined. */

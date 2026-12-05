@@ -1575,6 +1575,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+213. **Mallard won't install on a Fire TV Stick** (owner, 5 Dec: "I tried to sideload install mallard app on a fire TV
+     stick … it failed to install. Why. Can it be installed and if so fix it"). The APK's native code (the Opus decoder,
+     the USB DAC driver, the Tailscale engine) was built for 64-bit ARM alone, and Fire TV Sticks run 32-bit apps only
+     (armeabi-v7a; Amazon's specs, AFTVnews' list): Android refuses an APK with nothing for the device's ABI. The Opus
+     decoder and the USB driver are now built for both (build.gradle.kts abiFilters), and mallard.yml fails a build whose
+     APK lacks either one's libraries (lib/mallardabi.test.js). The phone's Tailscale engine stays arm64's — Go builds
+     android/arm only through the NDK's linker, and a TV never goes away from home — and Settings → Away from home says
+     "it needs a 64-bit phone" there. Mallard still needs Android 8.0 (Fire OS 7 or 8); a stick still on Fire OS 6 can't
+     take it. *On dev (testing).*
+
 212. **The share card's genres under the artist** (owner, 5 Dec: "As sub genres are being added to the share card and
      just the primary genre let's place it under the artist name as it looks silly on its own"; item 204 had put one row
      of chips under the cover). The chips are now part of the words' block, 24 under the artist and centred with it

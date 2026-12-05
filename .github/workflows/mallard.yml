@@ -177,6 +177,10 @@ jobs:
           V=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<<"$BADGE")
           CODE=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<<"$BADGE")
           [ -n "$V" ] && [ -n "$CODE" ] || { echo "couldn't read the APK's version: $BADGE"; exit 1; }
+          # Both ABIs' native code (item 213): a 32-bit Fire TV refuses an APK without its own
+          for lib in arm64-v8a/libopusV2JNI.so arm64-v8a/libmallardusb.so arm64-v8a/libmusicdnet.so armeabi-v7a/libopusV2JNI.so armeabi-v7a/libmallardusb.so; do
+            unzip -l "$APK" "lib/$lib" > /dev/null || { echo "::error::lib/$lib is missing from the APK"; exit 1; }
+          done
           OUT="Mallard-$V-$(git rev-parse --short HEAD).apk"
           cp "$APK" "$OUT"
           echo "file=android/$OUT" >> "$GITHUB_OUTPUT"
