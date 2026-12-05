@@ -22,7 +22,7 @@ object SettingsLists {
         SettingsRow("smartpicks", "Smart Picks", "Daily discoveries & schedule"),
         SettingsRow("lms", "LMS server", "Server settings, plugins & rescan"),
         SettingsRow("away", "Away from home", "Tailscale built in: your music anywhere"),
-        SettingsRow("display", "Wall display", "Always-on screen, video & the Shelf"),
+        SettingsRow("display", "Wall Display & Shelf", "Always-on now playing screen & the album Shelf"),
         SettingsRow("appearance", "Appearance", "Text, grids, tiles & the share card"),
         SettingsRow("backup", "Backup & restore", "Back up, schedule & restore"),
         SettingsRow("system", "System", "Lyrion's address, updates & version"))

@@ -150,7 +150,7 @@ private fun DisplayPane(client: () -> ServerClient?, onBack: () -> Unit, info: (
         if (!j.optBoolean("ok")) setupToast(context, "Display settings didn't persist — check the data volume")
     }
     SettingsFrame {
-        PaneHead("Wall display", onBack)
+        PaneHead("Wall Display & Shelf", onBack)
         Block {
             SetupRow("Wall display", Modifier, Modifier.clickable { info("An always-on now-playing screen for a spare tablet or TV, at /display on the server. It shows the cover, the track, the album's details and, where one is found, the track's video.") }) {
                 Toggle(on, Modifier.clickable { on = !on; save() }, known)

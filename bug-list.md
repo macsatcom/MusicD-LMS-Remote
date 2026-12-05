@@ -1575,6 +1575,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+217. **Settings' "Wall display" is "Wall Display & Shelf"** (owner, 5 Dec: "Rename Wall Display settings to Walls Display &
+     Shelf. Correct the note under it also"). The pane holds both the wall display and the Shelf's switch, so its row and
+     its heading say so in both apps (index.html's settings-nav and pane head; Mallard core Settings.kt HOME and
+     SettingsMallard.kt), the note under it "Always-on now playing screen & the album Shelf". *On dev (testing).*
 216. **Genres on the Shelf's spines; the foot a little clear of the shelf** (owner, 5 Dec: "for the shelf, I want genres
      to show on the spines of the albums on the shelf. It would be at the bottom where quality and date is shown. Also
      leave a slightly bigger gap from the bottom to the last digit in the date. A little too close to the bottom"). Each
