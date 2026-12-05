@@ -7,7 +7,9 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
-- Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release, and each is one up from the last (from t1).
+- Changed - Mallard plugin test builds are numbered as test builds of the next release (1.6.66t1, t2 …) rather than
+  using up a release number each.
 - Fixed - Clear under Streaming albums in your library now takes a removed service's albums out of Lyrion's library
   (Mallard plugin 1.6.65): it removed their tracks but could leave the albums behind with none, and every later Clear
   then found nothing to do. It now removes the service's albums and artists left with no tracks, including any an earlier

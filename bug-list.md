@@ -1575,6 +1575,19 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+211. **Test builds count one up; the plugin's are tN, not release numbers** (owner, 5 Dec: "Slow down on the txxx for test
+     builds. Each test build should increase by 1. Ideally test builds of the plugin should have a tx so we aren't burning
+     through release numbers"). Mallard's N was the workflow's RUN NUMBER, used up by every work-branch push, pull request
+     and cancelled run (t888 → t892 for one merge); it is now one up from the published mallard-test build's code
+     (`.github/mallard-test-number.sh`, lib/testbuilds.test.js), mallardBase 13 so the next is 0.7.5-t1, and a work
+     branch's pushes no longer run the build beside its pull request. The plugin's version was raised with every change
+     (1.6.65 …), because Lyrion reads nothing after a "-"; but Lyrion (Slim::Utils::Versions) DOES order a "tN" welded to
+     the last number — 1.6.66t3 below 1.6.66, above 1.6.65, in N's order, each asked of a real Lyrion 9.2. install.xml now
+     holds the NEXT release's version (1.6.66), raised only once a release is out, and each changed plugin goes to the
+     test channel as 1.6.66t1, t2 … (tools/helper-pack.js `testBuild` writes it into the zip's install.xml and Plugin.pm,
+     its files dated apart so Lyrion re-reads strings; lib/lmshelper.js `lyrionOrder`; lib/lmshelper.test.js). A real
+     Lyrion 9.2 loads 1.6.66t1 and says it (`mallard version`). *On dev (testing).*
+
 210. **Clear doesn't take a removed service's albums out** (owner, 5 Dec: "28 TIDAL albums are still in Lyrion's
      library … Clear doesn't work"; the log: three Clears, each 200 in ~10 s — the index rebuild — and nothing gone).
      Item 159's Clear removed the service's TRACKS with Lyrion's own Scanner::Local::deleted, counting on it to drop each

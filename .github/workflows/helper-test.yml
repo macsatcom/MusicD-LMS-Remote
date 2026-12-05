@@ -4,10 +4,11 @@ name: Mallard in Lyrion (test)
 # carries (lms-plugin/, and public/ — the web app is part of it), once CI has passed on that commit, publishes the
 # plugin on the rolling `mallard-helper-test` PRE-release at one fixed address Lyrion follows:
 #   https://github.com/meltface-80/MusicD-LMS-Remote/releases/download/mallard-helper-test/repo.xml
-# Its version is install.xml's own, RAISED WITH EVERY PLUGIN CHANGE (1.4.70, 1.4.71 …; owner: never 1.4.70.7). No "-tN":
-# Lyrion's version check (Slim::Utils::Versions) reads nothing after a "-", so 1.4.70-t7 and -t12 are the same version
-# to it and a newer test build would never be offered. A plugin that changed without its version raised FAILS here,
-# rather than publish a build Lyrion would never take; one that didn't change publishes nothing.
+# Each is a TEST BUILD of install.xml's version, which is the NEXT release's (owner, 5 Dec: "test builds of the plugin
+# should have a tx so we aren't burning through release numbers"): 1.6.66t1, t2 …, one up from what the channel holds.
+# Lyrion (Slim::Utils::Versions) orders a "tN" WELDED to the last number below that version and in N's order; a "-tN" is
+# nothing to it. A plugin that didn't change publishes nothing; install.xml is raised only after a release (when its
+# version is out, a test build of it would be older and this FAILS rather than publish one Lyrion would never take).
 # NEVER "latest" and never a tag starting with "v": releases/latest and v* tags are the SERVER's (lib/updater.js).
 # The release's own copy stays docs/helper on the website, which follows main.
 on:
@@ -46,19 +47,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          read -r VERSION SHA1 < <(node tools/helper-pack.js --test out)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          cat out/repo.xml
-          # what the channel holds now: the same plugin → nothing to publish; another plugin at the same version → refuse
+          # what the channel holds now: the same plugin → nothing to publish; else the next test build of install.xml's version
           OLD=$(curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/mallard-helper-test/repo.xml" 2>/dev/null || true)
           OLDV=$(sed -n 's/.*<plugin name="MallardHelper" version="\([^"]*\)".*/\1/p' <<<"$OLD")
           OLDS=$(sed -n 's/.*<sha>\([0-9a-f]*\)<\/sha>.*/\1/p' <<<"$OLD")
-          echo "published: ${OLDV:-none} ${OLDS:-}; this build: $VERSION $SHA1"
-          if [ "$OLDS" = "$SHA1" ]; then echo "publish=no" >> "$GITHUB_OUTPUT"; echo "The plugin is unchanged: nothing to publish."; exit 0; fi
-          if [ "$OLDV" = "$VERSION" ]; then
-            echo "::error::The plugin changed but its version is still $VERSION: raise it in install.xml, Plugin.pm and helper.t (Lyrion offers only a higher version)."
-            exit 1
-          fi
+          echo "published: ${OLDV:-none} ${OLDS:-}"
+          OUT=$(node tools/helper-pack.js --test out "$OLDV" "$OLDS" 2> err.txt) || { echo "::error::$(cat err.txt)"; exit 1; }
+          if [ "$OUT" = same ]; then echo "publish=no" >> "$GITHUB_OUTPUT"; echo "The plugin is unchanged: nothing to publish."; exit 0; fi
+          read -r VERSION SHA1 <<<"$OUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "this build: $VERSION $SHA1"
+          cat out/repo.xml
           echo "publish=yes" >> "$GITHUB_OUTPUT"
 
       - name: Publish on the rolling mallard-helper-test pre-release

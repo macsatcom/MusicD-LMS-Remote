@@ -50,8 +50,10 @@ tags, no automatic releases, no cluttered history.
   site's from GitHub again (`data-latest`, What's new sections newer than Latest hidden).
 - **Test builds are not releases.** Every push to `dev` (after CI passes)
   publishes Mallard's `mallard-test.apk` on the rolling `mallard-test`
-  PRE-release (`mallard.yml`, `0.7.5-tN`) and, when the plugin changed, the
-  plugin at its own version on `mallard-helper-test` (`helper-test.yml`).
+  PRE-release (`mallard.yml`, `0.7.5-tN`, N ONE UP from the last published:
+  `.github/mallard-test-number.sh`) and, when the plugin changed, a TEST BUILD
+  of the plugin's next release, `1.6.66tN`, on `mallard-helper-test`
+  (`helper-test.yml`; owner, 5 Dec: no release numbers burnt on tests).
   Neither is ever "latest". No Docker image is built any more (owner, 2 Dec).
 
 ## 3. Commits and pull requests
@@ -241,7 +243,7 @@ tags, no automatic releases, no cluttered history.
 - **Versioning**: Mallard has its own `versionName`/`versionCode` in
   `android/app/build.gradle.kts`, separate from the server's
   `package.json`. `versionCode` is `mallardBase*1000 + N` for test build N
-  (`MALLARD_TEST_BUILD`, the workflow's run number, stamped by CI on dev) and
+  (`MALLARD_TEST_BUILD`, one up from the published mallard-test build, stamped by CI on dev; never the run number) and
   `+999` for a release, so every published build installs over the last.
 - **Mallard updates itself** (owner request, as Mandarin's app does):
   `AppUpdate.kt` reads `mallard.json` ({version, code, url, sha256, notes})
@@ -421,8 +423,11 @@ tags, no automatic releases, no cluttered history.
   (`tools/helper-pack.js`), or lib/lmshelper.test.js fails (a stale zip's sha1 would make Lyrion refuse it).
   THE TEST CHANNEL (owner, 1 Dec): every dev push that changes the plugin publishes it AT ITS OWN VERSION on the rolling
   PRE-release `mallard-helper-test` (helper-test.yml, `helper-pack.js --test`, lib/lmshelper.js TEST); Lyrion follows dev at
-  …/releases/download/mallard-helper-test/repo.xml. RAISE THE VERSION WITH EVERY PLUGIN CHANGE (owner: 1.4.71, never 1.4.70.7;
-  Lyrion's check reads nothing after "-", so -tN can't order) — the workflow refuses a changed plugin at a published version.
+  …/releases/download/mallard-helper-test/repo.xml. TEST BUILDS ARE tN OF THE NEXT RELEASE (owner, 5 Dec, replacing "raise the
+  version with every change"): install.xml/Plugin.pm/helper.t hold the NEXT release's version, raised only once a release is
+  out (as mallardBase); each changed plugin is published as <version>tN, one up (tools/helper-pack.js testBuild, which writes
+  it into the zip's install.xml and Plugin.pm). Lyrion orders a "tN" WELDED to the last number below the version and in N's
+  order; "-tN" is nothing to it (lib/lmshelper.js lyrionOrder, checked against Slim::Utils::Versions).
   Both apps' Plugins → Repositories add it in one tap; the install is LMS's own, from Available. 1.1.0 added
   `<player> mallard stream url:` (needsClient: the stream as that player would get it), for the phone's cache ahead.
   The apps say the version LYRION RUNS (`mallard version`, item 62; `/api/lms/helper` `running`/`update`), never the
