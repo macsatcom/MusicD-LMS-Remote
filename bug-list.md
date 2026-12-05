@@ -1575,6 +1575,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+240. **The relay test waits for what it checks** (found while making items 223 and 224: `npm run check` failed twice on
+     "started: STMs, then the held DSCO, then STMd" and passed when run again). lib/relayplayer.test.js slept a fixed
+     50 to 600 ms after each frame and then looked; on a busy machine the relay had not answered yet. Each check that
+     waits for something to arrive now waits until it has (`until`, every 10 ms, 3 s at most); the check itself is
+     unchanged, and the waits that prove nothing came (LMS's volume) stay fixed. With every core busy: 6 of 8 runs
+     failed before, none of 8 after. *On dev (testing).*
+
 224. **Every timer of the plugin waits out Lyrion's own work** (owner, 5 Dec: "Fix the other race conditions too, one
      item each"; found looking over the code after item 223). Item 223 kept the tag views out of main::idleStreams, the
      one pass of Lyrion's loop it runs from inside a long statement (a view's fill, a scan's step, an albums query's
