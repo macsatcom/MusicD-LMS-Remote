@@ -1563,6 +1563,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
     label read "e as Dynamic Pla" (and "Show albums" was cut on an iPhone SE). In the footer a label now takes two
     lines, as Mallard's (maxLines 2). Every footer label whole on nine screens, phone to desktop; lib/focusfoot.test.js.
 
+203. **Home's bookmark tiles are a 2 × 2 of their first four** (owner, 4 Dec: "Bookmark carousel tiles should actually be
+     showing the first 4 albums, tracks or artists pictures on the tiles in a grid"). A bookmark is a Library view, so its
+     pictures are albums: the first four of its view with a cover, asked as the Bookmarks screen's 2 × 2 is (web
+     home-bookmarks.js `art`, drawn by buildAlbumTile's mosaic, always 2 × 2 on these tiles — `.home-bookmark-tile`;
+     Mallard HomeRows `BookmarkTile.covers` = markCovers, AlbumTile's `mosaic` → `TileMosaic` in the tile's own sleeve,
+     2 apart as the page's). One alone fills the tile; a missing one leaves its cell to the sleeve. lib/homebookmarks.test.js
+     runs home-bookmarks.js over a stand-in page. On a real Lyrion 9.2, phone and tablet: four, three and one cover laid
+     out as said. *On dev (testing).*
+
 200. **Reviews and biographies name their real source** (owner, 4 Dec, from Lyrion's developer: "the current attribution
      lines on album reviews and artist reviews saying they are from MAI isn't right it should be the actual source of the
      material … Under Wiki licence this needs to read as per the 1st image [Material: "(Source: Wikipedia)"]. For all but

@@ -8,6 +8,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 ## Unreleased
 
 - Changed - Mallard app test builds are 0.7.5-tN, above the v0.7.4 release.
+- Changed - Home's Bookmarks row shows each bookmark as a 2 × 2 of the first four albums its view shows, in both apps
+  (Mallard plugin 1.6.58), as the Bookmarks screen does; a view with one album shows its cover whole.
 - Changed - Album reviews and artist biographies name where their words are from, as Lyrion's Material skin does
   (Mallard plugin 1.6.57): "(Source: Wikipedia)", or Last.fm, over the "Music & Artist Information (LMS)" line on every
   screen of both apps; the share card shows only the source.

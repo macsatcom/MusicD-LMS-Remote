@@ -4037,6 +4037,8 @@ a.settings-update-btn { display: inline-flex; align-items: center; text-decorati
    leave the last cell empty rather than stretching one to fit. */
 .album-art-wrap.is-mosaic[data-mosaic="1"] { grid-template-columns: 1fr; grid-template-rows: 1fr; }
 .album-art-wrap.is-mosaic[data-mosaic="2"] { grid-template-rows: 1fr; }
+/* A bookmark's tile on Home (item 203) is always its 2 x 2, as the Bookmarks screen's and Mallard's: only one fills it. */
+.home-bookmark-tile .album-art-wrap.is-mosaic[data-mosaic="2"] { grid-template-rows: 1fr 1fr; }
 /* A playlist tile's "artist" line carries the track count, which should read
    as metadata rather than a name. */
 .album.is-playlist .album-artist { color: var(--text-faint); }

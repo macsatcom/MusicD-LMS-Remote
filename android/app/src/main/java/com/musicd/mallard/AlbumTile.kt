@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -61,14 +62,16 @@ import com.musicd.mallard.client.WallPrefs
  * page's ring and tick.
  */
 
-/** The album [a] as a tile of the grid: its cover [coverPx] wide, its text at [prefs]' size; [selected] with the ring and tick; [badge] ★ Today on today's album, [dl] a download's state. */
+/** The album [a] as a tile of the grid: its cover [coverPx] wide, its text at [prefs]' size; [selected] with the ring and tick; [badge] ★ Today on today's album, [dl] a download's state; [mosaic] covers in place of its own (a bookmark's 2 × 2, item 203). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun AlbumTile(a: AlbumSummary, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, selected: Boolean = false, onLongPress: () -> Unit = {}, badge: String? = null, dl: String? = null, fourLines: Boolean = false, onOpen: () -> Unit) {
-    val cover = rememberTileCover(a.imageKey, coverPx, client)
+internal fun AlbumTile(a: AlbumSummary, prefs: WallPrefs, coverPx: Int, client: () -> ServerClient?, selected: Boolean = false, onLongPress: () -> Unit = {}, badge: String? = null, dl: String? = null, fourLines: Boolean = false, mosaic: List<String>? = null, onOpen: () -> Unit) {
+    val cover = if (mosaic.isNullOrEmpty()) rememberTileCover(a.imageKey, coverPx, client) else null
     Column(Modifier.parity("library.album wall.album artist.album home.album search.album", Contract.label("library.album", if (a.subtitle.isEmpty()) 1 else 0, a.title.ifEmpty { "Untitled" }, a.subtitle))
         .fillMaxWidth().combinedClickable(onLongClick = onLongPress, onClick = onOpen)) {
-        TileArt(a, cover, selected, Modifier.fillMaxWidth().aspectRatio(1f), today = badge, dl = dl)
+        val keys = mosaic.orEmpty()
+        val art: (@Composable () -> Unit)? = if (keys.isEmpty()) null else ({ TileMosaic(keys, coverPx, client) })
+        TileArt(a, cover, selected, Modifier.fillMaxWidth().aspectRatio(1f), today = badge, dl = dl, mosaic = art)
         // The page's phone sizes (style.css, max-width 767px, and the hifi palette's .album-meta and .album-title): 11 under the
         // cover, the title 12px at 600 in two lines of 1.25, a 1 gap, the artist 10.5px in one line of 1.3; each in its line box (Type.kt).
         val title = (12 * prefs.text).sp; val titleLine = (15 * prefs.text).sp
@@ -131,14 +134,15 @@ internal fun AlbumRow(a: AlbumSummary, prefs: WallPrefs, coverPx: Int, client: (
 
 /** The cover square: [cover] once fetched, "♪" where the album has none; the badges on it; [selected], the page's ring and tick; [today] ★ Today top left, [dl] a download's state bottom left over a dimmed cover. */
 @Composable
-internal fun TileArt(a: AlbumSummary, cover: ImageBitmap?, selected: Boolean, modifier: Modifier, today: String?, dl: String?) {
+internal fun TileArt(a: AlbumSummary, cover: ImageBitmap?, selected: Boolean, modifier: Modifier, today: String?, dl: String?, mosaic: (@Composable () -> Unit)? = null) {
     val badge = Color(0x9E0A0E14)   // the page's rgba(10, 14, 20, .62)
     val onBadge = Color.White.copy(alpha = 0.92f)
     // The hifi palette's sleeve: corners of 12 and a faint white ring just inside the edge, no shadow (style.css, [data-palette="hifi"] .album-art-wrap).
     val corners = RoundedCornerShape(12.dp)
     Box(modifier.parity("library.album-art wall.album-art artist.album-art home.album-art search.album-art").clip(corners).background(paletteColor(Palette.BG_ELEV_2))
         .border(if (selected) 2.5.dp else 1.dp, Color.White.copy(alpha = if (selected) 0.35f else 0.06f), corners)) {
-        if (cover != null) Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(if (dl != null) 0.55f else 1f))
+        if (mosaic != null) mosaic()
+        else if (cover != null) Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(if (dl != null) 0.55f else 1f))
         else if (a.imageKey == null) Text("♪", Modifier.align(Alignment.Center), color = paletteColor(Palette.TEXT_FAINT), fontSize = 48.sp, lineHeight = 48.sp)
         // The service's mark, top right: only a Qobuz or Tidal album wears one (the page's .album-source).
         TileSource(a.source.takeIf { it != "library" }, Modifier.parity("library.album-source wall.album-source artist.album-source home.album-source search.album-source").align(Alignment.TopEnd))
@@ -163,6 +167,23 @@ internal fun TileArt(a: AlbumSummary, cover: ImageBitmap?, selected: Boolean, mo
         // Selected: the tick in a white disc, top right (the page's .is-selected ::after).
         if (selected) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(20.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
             Text("✓", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
+        }
+    }
+}
+
+/**
+ * Up to four covers in a tile's sleeve, a 2 × 2 with the page's 2 between them (style.css .album-art-wrap.is-mosaic, a
+ * bookmark's tile: .home-bookmark-tile); one alone fills it, a missing one leaves its cell to the sleeve (item 203).
+ */
+@Composable
+private fun TileMosaic(keys: List<String>, coverPx: Int, client: () -> ServerClient?) {
+    if (keys.size == 1) { rememberTileCover(keys[0], coverPx, client)?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }; return }
+    val half = (coverPx / 2).coerceAtLeast(64)
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (r in 0..1) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (c in 0..1) Box(Modifier.weight(1f).fillMaxHeight()) {
+                keys.getOrNull(r * 2 + c)?.let { k -> rememberTileCover(k, half, client)?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) } }
+            }
         }
     }
 }
