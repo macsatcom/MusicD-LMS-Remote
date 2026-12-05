@@ -30,13 +30,14 @@ package Slim::Player::Playlist; our @SHUF; sub shuffle { @SHUF ? 1 : 0 } sub shu
 package Slim::Schema; my %F = (11 => 'file:///m/1.flac', 12 => 'file:///m/2.flac', 31 => 'http://radio.example/s');
 	sub find { my (undef, undef, $id) = @_; $F{$id} ? bless({ url => $F{$id} }, 'T') : undef }
 package T; sub url { $_[0]{url} } sub replay_gain { undef } sub replay_peak { undef } sub album { undef }
-package Plugins::MallardHelper::Phones; sub macFor { '02:6d:aa:bb:cc:dd' } sub okDevice { (shift // '') =~ /^[A-Za-z0-9_.-]{4,80}$/ ? 1 : 0 }
+package Plugins::MallardHelper::Phones; our %AWAY; sub away { $AWAY{ $_[0] } ? 1 : 0 } sub macFor { '02:6d:aa:bb:cc:dd' } sub okDevice { (shift // '') =~ /^[A-Za-z0-9_.-]{4,80}$/ ? 1 : 0 }
 package Plugins::MallardHelper::Store; sub mirrored { 0 } sub doc { ($settings, 1) }
 package Plugins::MallardHelper::ApiSettings; sub _save { push @saved, $_[0]; $settings = JSON::PP->new->decode(JSON::PP->new->encode({ %{ $settings || {} }, %{ $_[0] } })); 1 }
 package Plugins::MallardHelper::ApiStreamingLib; sub player { undef }
 package Room; sub id { $_[0]{id} } sub power { $_[0]{power} } sub execute { push @ran, [ $_[0]{id}, @{ $_[1] } ] } sub master { $_[0]{master} || $_[0] }
 package Slim::Player::Client; my $room = bless { id => 'aa:bb:cc:dd:ee:01', power => 0 }, 'Room'; my $den = bless { id => 'aa:bb:cc:dd:ee:02', power => 1 }, 'Room';
-	sub getClient { $_[0] eq 'aa:bb:cc:dd:ee:01' ? $room : $_[0] eq 'aa:bb:cc:dd:ee:02' ? $den : undef }
+	my %phone = map { ($_ => bless { id => $_, power => 1 }, 'Room') } qw(02:6d:aa:bb:cc:dd 02:6d:11:22:33:44);
+	sub getClient { $_[0] eq 'aa:bb:cc:dd:ee:01' ? $room : $_[0] eq 'aa:bb:cc:dd:ee:02' ? $den : $phone{ $_[0] } }
 package Slim::Player::Source; our %MODE; sub playmode { $MODE{ $_[0]{id} } // 'stop' }
 package Req; sub client { $_[0]{client} }
 package Plugins::MallardHelper::Ask; sub ask { push @asked, [ @{ $_[1] } ]; my $w = $_[1]; $_[2]->($w->[0] eq 'status' && $w->[1] eq '-' ? { %status } : $w->[0] eq 'status' ? { playlist_loop => $playing } : {}) }
@@ -87,13 +88,17 @@ ok('a change kept in the settings, the rest as they were', $code == 200 && ${ $a
 	&& ${ $settings->{transfer}{stopHome} } && ${ $settings->{transfer}{in} });
 $settings = undef; @saved = ();
 
-# the last zone that played: Lyrion's news of a player playing now, its group's master, never a phone's player
+# the last zone that played: Lyrion's news of a player playing now, its group's master; a Mallard device only at home (item 220)
 my $heard = Plugins::MallardHelper::Transfer->can('_heard');
 $heard->(bless { client => bless({ id => $R2 }, 'Room') }, 'Req');
 ok('a player not playing isn\'t the last zone that played', $T->can('lastZone')->() eq '');
-$Slim::Player::Source::MODE{'02:6d:aa:bb:cc:dd'} = 'play';
-$heard->(bless { client => bless({ id => '02:6d:aa:bb:cc:dd' }, 'Room') }, 'Req');
-ok('a phone\'s player never is', $T->can('lastZone')->() eq '');
+$Slim::Player::Source::MODE{'02:6d:11:22:33:44'} = 'play'; $Plugins::MallardHelper::Phones::AWAY{'02:6d:11:22:33:44'} = 1;
+$heard->(bless { client => bless({ id => '02:6d:11:22:33:44' }, 'Room') }, 'Req');
+ok('a Mallard device playing AWAY isn\'t (its music is its own then)', $T->can('lastZone')->() eq '');
+$Plugins::MallardHelper::Phones::AWAY{'02:6d:11:22:33:44'} = 0;
+$heard->(bless { client => bless({ id => '02:6d:11:22:33:44' }, 'Room') }, 'Req');
+ok('a Mallard device playing AT HOME is, as any zone (the owner\'s FiiO R7)', $T->can('lastZone')->() eq '02:6d:11:22:33:44');
+$prefs{'plugin.mallardhelper:lastZone'} = undef;
 $Slim::Player::Source::MODE{$R2} = 'play';
 $heard->(bless { client => bless({ id => 'aa:bb:cc:dd:ee:09', master => bless({ id => $R2 }, 'Room') }, 'Room') }, 'Req');
 ok('a synced player playing: its group\'s master is', $T->can('lastZone')->() eq $R2);
@@ -114,6 +119,9 @@ ok('taking changes nothing in the zone', !grep { $_->[0] =~ /^(?:pause|stop|play
 $prefs{'plugin.mallardhelper:lastZone'} = $R2; @asked = ();
 ($code, $a) = $post->('phone/take', { device_id => 'phone-1', room => $R1 });
 ok('the LAST ZONE THAT PLAYED is the one taken from, whichever the phone kept', $code == 200 && $a->{room} eq $R2 && $asked[0][0] eq 'status');
+$prefs{'plugin.mallardhelper:lastZone'} = '02:6d:aa:bb:cc:dd'; @asked = ();
+($code, $a) = $post->('phone/take', { device_id => 'phone-1', room => $R1 });
+ok('the phone\'s OWN player as the last zone: never taken from, the room it asked for instead', $code == 200 && $a->{room} eq $R1);
 $prefs{'plugin.mallardhelper:lastZone'} = 'gone:00'; @asked = ();
 ($code, $a) = $post->('phone/take', { device_id => 'phone-1', room => $R1 });
 ok('a last zone Lyrion no longer has: the phone\'s room', $code == 200 && $a->{room} eq $R1);
@@ -161,6 +169,12 @@ ok('no default home zone: the last zone that played is given the list', $code ==
 @ran = (); $settings = { transfer => { homeRoom => $R1 } };
 ($code, $a) = $post->('phone/give', { device_id => 'phone-1', room => $R2, ids => ['11'], index => 0 });
 ok('the DEFAULT HOME ZONE is given the list, whichever the phone kept or played last', $code == 200 && $a->{room} eq $R1 && !grep { $_->[0] ne $R1 } @ran);
+@ran = (); $settings = { transfer => { homeRoom => '02:6d:aa:bb:cc:dd' } };
+($code, $a) = $post->('phone/give', { device_id => 'phone-1', room => $R1, ids => ['11'], index => 0 });
+ok('the phone\'s OWN player as the default home zone: never given to, the last zone that played instead', $code == 200 && $a->{room} eq $R2);
+@ran = (); $settings = { transfer => { homeRoom => '02:6d:11:22:33:44' } };
+($code, $a) = $post->('phone/give', { device_id => 'phone-1', room => $R1, ids => ['11'], index => 0 });
+ok('ANOTHER Mallard device as the default home zone is given the list', $code == 200 && $a->{room} eq '02:6d:11:22:33:44');
 @ran = (); $settings = { transfer => { in => $N } };
 ($code, $a) = $post->('phone/give', { device_id => 'phone-1', room => $R1, ids => ['11'], index => 0 });
 ok('Away from Home Transfer Queue off: no zone touched', $code == 200 && ${ $a->{off} } && !@ran);

@@ -17,6 +17,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - Leaving home no longer starts the music on your phone: the queue comes over ready, and waits for you to press Play.
 - New - Settings → Audio Devices has the queue's handover, in both apps: Transfer Queue (last playing zone), Stop Transfer Zone Playing, Away from Home Transfer Queue and the Default Home Zone. Leaving home takes the queue of the zone that played last, playing or not; coming home gives the phone's queue to the default home zone, which waits for Play.
 - New - Split Screen Mode, in Settings → Appearance in both apps: on a tablet held sideways, an opened fold or a computer, the page as on a phone sits on the left and Now playing with its Queue on the right, so you can search and build the queue at once. On a computer the line between them can be dragged.
+- Changed - Audio Devices fits on one phone screen: each handover switch's note is one line.
+- Fixed - Another device running Mallard at home (a FiiO R7, say) now counts as a zone for the queue's handover: it can be the last zone that played and the Default Home Zone. A phone never hands a queue to itself.
 
 ## v1.6.66
 

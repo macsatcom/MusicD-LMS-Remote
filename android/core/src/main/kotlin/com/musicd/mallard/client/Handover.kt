@@ -59,23 +59,26 @@ object Handover {
         }
     }
 
-    /** The default home zone's choices: the last zone that played (""), then every zone but a phone's ([zones]: id to name). */
-    fun homeChoices(zones: List<Pair<String, String>>): List<Pair<String, String>> =
-        listOf("" to WORDS.getValue("last")) + zones.filter { (id, _) -> id.isNotBlank() && !id.startsWith("02:6d:", ignoreCase = true) }
+    /**
+     * The default home zone's choices: the last zone that played (""), then every zone ([zones]: id to name) but this phone's
+     * own player [self] — another Mallard device kept at home (the owner's FiiO R7, item 220) is a zone like any other.
+     */
+    fun homeChoices(zones: List<Pair<String, String>>, self: String?): List<Pair<String, String>> =
+        listOf("" to WORDS.getValue("last")) + zones.filter { (id, _) -> id.isNotBlank() && !id.equals(self, ignoreCase = true) }
 
     /** The switches' words, under the zones in Settings → Audio devices; the web's public/transfer-prefs.js says the same (lib/transferwords.test.js). */
     val WORDS: Map<String, String> = mapOf(
         "out" to "Transfer Queue (last playing zone)",
-        "out.on" to "Leaving home, the last zone that played hands its queue to this phone, ready to play. Nothing starts until you press Play.",
+        "out.on" to "Leaving home, its queue waits on this phone for Play.",
         "out.off" to "Off: leaving home takes no zone's queue.",
         "stop" to "Stop Transfer Zone Playing",
-        "stop.on" to "Yes: once the phone has the queue, that zone stops and its queue is cleared.",
-        "stop.off" to "No: that zone plays on and keeps the same queue.",
+        "stop.on" to "Yes: that zone then stops and its queue is cleared.",
+        "stop.off" to "No: that zone plays on and keeps its queue.",
         "in" to "Away from Home Transfer Queue",
-        "in.on" to "Home again, the phone's queue goes to the default home zone, which waits for Play. The phone stops and keeps its place.",
-        "in.off" to "Off: coming home leaves every zone's queue as it is. The phone stops and keeps its queue.",
+        "in.on" to "Home again, the queue waits in the home zone for Play.",
+        "in.off" to "Off: home again, this phone stops and keeps its queue.",
         "home" to "Default Home Zone",
-        "home.note" to "A zone playing something when you get home is left to it.",
+        "home.note" to "A zone already playing when you get home is left to it.",
         "last" to "Last playing zone",
         "info" to "How a queue follows you. Leaving home's Wi-Fi, Mallard takes the queue of the zone that played last, playing or not, onto This phone and waits for you to press Play. Coming home, This phone's queue goes back to a zone, again waiting for Play. Kept by the Mallard plugin in Lyrion, so the web page and every phone share them."
     )

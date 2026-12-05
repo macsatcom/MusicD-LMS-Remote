@@ -1575,6 +1575,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+220. **Audio Devices on one screen; a Mallard device at home is a zone for the handover** (owner, 5 Dec: "tweak the notes
+     layout so all remains on the same screen without needing to scroll. Also it doesn't show my FiiO R7, running the
+     Android app"). Each switch's note is one line on a phone (core Handover.WORDS = transfer-prefs.js, HandoverTest holds
+     58 characters at most) and the pane's two dividers 12 over and under, not 18, so the zones and the handover fit
+     without scrolling. A Mallard device kept at home (the owner's FiiO R7) was left out as "a phone": now it is a zone like
+     any other — the last zone that played (Transfer.pm: Lyrion's news of it, but never while that phone is away, Phones.pm
+     `away`: it said hello over the tailnet) and a Default Home Zone choice (core homeChoices: every zone but THIS phone's
+     own player; the web page lists them all) — while a phone never takes from or gives to its own player (fromZone/homeZone
+     `self`). The version the FiiO runs doesn't matter. lms-plugin/test/phonehand.t. *On dev (testing).*
 219. **Leaving home hands the queue over, NOT PLAYING; the handover set from Audio Devices** (owner, 5 Dec: "As soon as I
      lost my home's WiFi … the music that was playing transferred to my phone zone … and started playing immediately.
      That's wrong behaviour. Transferring the queue is correct, but not playing"). Under the zones in Settings → Audio

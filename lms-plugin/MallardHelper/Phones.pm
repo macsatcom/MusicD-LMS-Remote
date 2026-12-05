@@ -172,6 +172,8 @@ sub playerFor { my $ip = shift or return undef; for my $p (values %phones) { ret
 sub list { [ map { +{ player_id => $_->{id}, name => $_->{name}, running => $_->{relay} ? \1 : \0, listeners => 0 + keys %{ $_->{events} } } } sort { $a->{id} cmp $b->{id} } values %phones ] }
 
 sub nameOf { $names{ shift // '' } }
+# Whether the phone whose player is [id] is away: it said hello over the tailnet (Transfer.pm, item 220).
+sub away { my $p = $phones{ shift // '' }; return $p && $p->{ip} ? 1 : 0 }
 
 # Words for phone [id] to show (the recovery's).
 sub say { my ($id, $text) = @_; my $p = $phones{$id} or return; _tell($p, { cmd => 'say', text => $text }) }

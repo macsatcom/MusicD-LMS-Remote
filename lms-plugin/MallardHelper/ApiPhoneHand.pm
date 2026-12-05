@@ -41,7 +41,7 @@ sub _take {
 	my ($q, $done) = @_;
 	my $dev = Plugins::MallardHelper::ApiPhoneList::_device($q->{device_id}) or return $done->(400, { error => 'device_id required' });
 	return $done->(200, { none => \1, off => \1, why => 'Transfer Queue is off' }) unless Plugins::MallardHelper::Transfer::settings()->{out};
-	my $client = Plugins::MallardHelper::Transfer::fromZone($q->{room}) or return $done->(404, { error => 'No such room' });
+	my $client = Plugins::MallardHelper::Transfer::fromZone($q->{room}, Plugins::MallardHelper::Phones::macFor($dev)) or return $done->(404, { error => 'No such room' });
 	Plugins::MallardHelper::Ask::ask($client, ['status', '-', 1], sub {
 		my $s = shift or return $done->(503, { error => "Lyrion didn't answer" });
 		# playing or not (item 219): the last zone that played hands over whatever its queue holds
@@ -105,9 +105,9 @@ sub _played {
 
 sub _give {
 	my ($q, $done) = @_;
-	Plugins::MallardHelper::ApiPhoneList::_device($q->{device_id}) or return $done->(400, { error => 'device_id required' });
+	my $dev = Plugins::MallardHelper::ApiPhoneList::_device($q->{device_id}) or return $done->(400, { error => 'device_id required' });
 	return $done->(200, { none => \1, off => \1, why => 'Away from Home Transfer Queue is off' }) unless Plugins::MallardHelper::Transfer::settings()->{in};
-	my $client = Plugins::MallardHelper::Transfer::homeZone($q->{room}) or return $done->(404, { error => 'No such room' });
+	my $client = Plugins::MallardHelper::Transfer::homeZone($q->{room}, Plugins::MallardHelper::Phones::macFor($dev)) or return $done->(404, { error => 'No such room' });
 	my $index = Plugins::MallardHelper::ApiPhoneList::_int($q->{index}) // 0;
 	my $ext = _ext();
 	my ($urls, $start) = Plugins::MallardHelper::PhoneLists::toQueue($q->{ids}, $index, sub { _urlOf(shift, $ext) });

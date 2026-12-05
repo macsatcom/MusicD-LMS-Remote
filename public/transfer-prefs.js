@@ -15,16 +15,16 @@
 
   const WORDS = {
     "out": "Transfer Queue (last playing zone)",
-    "out.on": "Leaving home, the last zone that played hands its queue to this phone, ready to play. Nothing starts until you press Play.",
+    "out.on": "Leaving home, its queue waits on this phone for Play.",
     "out.off": "Off: leaving home takes no zone's queue.",
     "stop": "Stop Transfer Zone Playing",
-    "stop.on": "Yes: once the phone has the queue, that zone stops and its queue is cleared.",
-    "stop.off": "No: that zone plays on and keeps the same queue.",
+    "stop.on": "Yes: that zone then stops and its queue is cleared.",
+    "stop.off": "No: that zone plays on and keeps its queue.",
     "in": "Away from Home Transfer Queue",
-    "in.on": "Home again, the phone's queue goes to the default home zone, which waits for Play. The phone stops and keeps its place.",
-    "in.off": "Off: coming home leaves every zone's queue as it is. The phone stops and keeps its queue.",
+    "in.on": "Home again, the queue waits in the home zone for Play.",
+    "in.off": "Off: home again, this phone stops and keeps its queue.",
     "home": "Default Home Zone",
-    "home.note": "A zone playing something when you get home is left to it.",
+    "home.note": "A zone already playing when you get home is left to it.",
     "last": "Last playing zone",
     "info": "How a queue follows you. Leaving home's Wi-Fi, Mallard takes the queue of the zone that played last, playing or not, onto This phone and waits for you to press Play. Coming home, This phone's queue goes back to a zone, again waiting for Play. Kept by the Mallard plugin in Lyrion, so the web page and every phone share them.",
   };
@@ -68,8 +68,8 @@
       d.style.opacity = on ? "" : "0.45";
       for (const c of d.querySelectorAll("input,select")) c.disabled = !on;
     }
-    // the last zone that played, then every zone but a phone's (core Handover.homeChoices)
-    const choices = [{ id: "", name: WORDS.last }, ...zones.filter((z) => z.id && !/^02:6d:/i.test(z.id))];
+    // the last zone that played, then every zone (core Handover.homeChoices; the page is no phone, so none is its own)
+    const choices = [{ id: "", name: WORDS.last }, ...zones.filter((z) => z.id)];
     if (p.homeRoom && !choices.some((c) => c.id === p.homeRoom)) choices.push({ id: p.homeRoom, name: p.homeRoom });
     const sel = el('[data-transfer="homeRoom"]');
     sel.innerHTML = choices.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");

@@ -84,7 +84,7 @@ private fun DeviceListPane(client: () -> ServerClient?, onBack: () -> Unit, onOp
                 })
             }
         }
-        SettingsDivider(18, 18)
+        SettingsDivider(12, 12)
         Block {
             SetupRow("Devices", Modifier, Modifier.clickable { info(AudioDevices.DEVICES_INFO) }) {}
             if (rows == null) SetupNote("Asking Lyrion…", Modifier)
@@ -93,7 +93,7 @@ private fun DeviceListPane(client: () -> ServerClient?, onBack: () -> Unit, onOp
                 for (r in list) DeviceRowView(r, r.id == zone) { onOpen(r.id) }
             }
         }
-        SettingsDivider(18, 18)
+        SettingsDivider(12, 12)   // tighter than other panes': the zones and the handover on one phone screen (item 220)
         TransferBlock(client, list, info)   // the queue's handover, home and away (item 219)
     }
 }

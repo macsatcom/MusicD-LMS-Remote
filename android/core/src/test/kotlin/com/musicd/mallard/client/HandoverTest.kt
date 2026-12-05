@@ -65,9 +65,14 @@ class HandoverTest {
             Handover.Prefs.parse(JSONObject("""{"out":false,"stopHome":true,"in":false,"homeRoom":"aa:01"}""")))
     }
 
-    @Test fun `the default home zone - the last that played first, then every zone but a phone`() {
-        val c = Handover.homeChoices(listOf("aa:01" to "Kitchen", "02:6d:7c:c1:8b:48" to "This phone", "aa:02" to "Den"))
-        assertEquals(listOf("", "aa:01", "aa:02"), c.map { it.first })
+    @Test fun `the default home zone - the last that played first, then every zone but this phone's own`() {
+        val zones = listOf("aa:01" to "Kitchen", "02:6d:7c:c1:8b:48" to "This phone", "02:6d:11:22:33:44" to "FiiO R7", "aa:02" to "Den")
+        val c = Handover.homeChoices(zones, "02:6d:7c:c1:8b:48")
+        assertEquals(listOf("", "aa:01", "02:6d:11:22:33:44", "aa:02"), c.map { it.first })   // another Mallard device at home is a zone (item 220)
         assertEquals("Last playing zone", c[0].second)
+    }
+
+    @Test fun `each note one line on a phone`() {
+        for ((k, v) in Handover.WORDS) if (k.contains('.')) assertTrue("$k: ${v.length}", v.length <= 58)
     }
 }

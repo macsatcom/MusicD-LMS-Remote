@@ -57,7 +57,7 @@ internal fun TransferBlock(client: () -> ServerClient?, rows: List<DeviceRow>, i
         }
         SetupNote(W.getValue(if (p.back) "in.on" else "in.off"), Modifier)
         Column(Modifier.alpha(if (p.back) 1f else 0.45f)) {
-            val zones = Handover.homeChoices(rows.map { it.id to it.name }).map { (id, name) -> Choice(id, name) }
+            val zones = Handover.homeChoices(rows.map { it.id to it.name }, PhoneZone.ownId(context)).map { (id, name) -> Choice(id, name) }
             SetupRow(W.getValue("home"), Modifier, null) {
                 SelectBox(choiceWords(zones, p.homeRoom).ifEmpty { W.getValue("last") }, zones, Modifier, Modifier.clickable(enabled = p.back) {
                     pickChoice(context, zones, p.homeRoom) { id -> save(p.copy(homeRoom = id), JSONObject().put("homeRoom", id)) }
