@@ -1575,6 +1575,25 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+223. **Tags as Lyrion's library views froze Lyrion: in small steps now, never inside Lyrion's own work** (a user's
+     report, 5 Dec, Mallard 1.6.66: 4,142 tags, "Registering library view" 4,143 times in 65 s after every start, the web
+     page and JSON-RPC answering nothing, CPU at 100%; owner: "see what might cause a race condition"). Lyrion is one
+     thread. LyrionViews registered every view in one loop and filled each again (Lyrion's `rebuild`) at every start and
+     after every scan. A fill's SQLite progress handler runs Lyrion's loop once (main::idleStreams): it serves only the
+     players' streams, while every timer that is due fires, ours too. So the next minute's look ran a SECOND sync inside
+     the first. A view whose albums had moved meanwhile was taken away and given again: the report's "Mr. E's Beautiful
+     Blues", 3 s apart. Reproduced on a real Lyrion 9.2 with 3,000 file tags (ROONALBUMTAG): JSON-RPC stalled 14.4 s at
+     the first start and 11.6 s at every restart. Now (LyrionViews.pm `changes`, `_step`): a view is filled only when
+     its TRACKS differ, from Lyrion's own table after a restart (a digest of library_track) or from this run's after a scan
+     (once the index is built from it). Lyrion fills a view that has no rows as it registers it. A changed view is changed
+     where it is, never taken away and given again. The work is done 50 ms at a time, 0.2 s apart, given up while Lyrion
+     scans, and never run from inside Lyrion's own work (new `Nested.pm`: `nested()` finds main::idleStreams on the
+     stack, `later()` comes back). Views left from before a restart lose their rows (`mallard-views.json`). A tag past
+     Latin-1 (Cyrillic) gets an id Lyrion can take: Lyrion keys a view by md5_hex(id), which dies on such characters, so
+     those tags never became views. On the same Lyrion: worst JSON-RPC answer 16 ms at a restart, 86 ms while 3,000
+     views were dropped and 3,000 made, 98 ms through a rescan. A sandbox-only probe plugin showed `nested()` true from
+     a timer fired inside idleStreams and inside SQLite's progress handler. lyrionviews.t (42). *On dev (testing).*
+
 222. **Split Screen Mode in landscape only** (owner, 5 Dec: "If split mode is turned on, this is for landscape only, for
      portrait it automatically switches to the single screen UI"). Item 218 split an opened fold upright (nearly square)
      and any computer window 1000 across, whatever its shape. Now the screen must be wider than tall (core

@@ -21,6 +21,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - Another device running Mallard at home (a FiiO R7, say) now counts as a zone for the queue's handover: it can be the last zone that played and the Default Home Zone. A phone never hands a queue to itself.
 - Fixed - Coming home, the queue from your trip becomes This phone's queue, instead of the one it had before you left. If the home zone is already playing, it is left alone and Mallard says so.
 - Changed - Split Screen Mode works in landscape only, in both apps: turn a tablet, fold or window upright and the ordinary single screen comes back by itself.
+- Fixed - With thousands of tags, Lyrion no longer freezes for a minute after starting or after a scan. Mallard brings its tag and bookmark views up to date in small steps, and only the views whose tracks changed. Tags in Cyrillic and other scripts now appear in Lyrion as views too.
 
 ## v1.6.66
 
