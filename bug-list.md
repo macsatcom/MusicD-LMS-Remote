@@ -1575,6 +1575,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+219. **Leaving home hands the queue over, NOT PLAYING; the handover set from Audio Devices** (owner, 5 Dec: "As soon as I
+     lost my home's WiFi … the music that was playing transferred to my phone zone … and started playing immediately.
+     That's wrong behaviour. Transferring the queue is correct, but not playing"). Under the zones in Settings → Audio
+     Devices, both apps (web transfer-prefs.js, Mallard SettingsTransfer.kt; words in core Handover.WORDS, held by
+     lib/transferwords.test.js), the plugin's switches (/api/settings/transfer, Transfer.pm): **Transfer Queue (last
+     playing zone)** (on) — leaving home the phone takes the queue of the LAST ZONE THAT PLAYED (Lyrion's own news of a
+     player playing, never a phone's), playing or not, and holds it ready (OwnList prepares, never plays a handed list);
+     **Stop Transfer Zone Playing** (off) — yes: that zone stopped and its queue cleared once the phone has it, no: it plays
+     on with its queue (it used to be paused); **Away from Home Transfer Queue** (on) — home again, a list taken or played
+     on this trip (never one left from before) goes to the **Default Home Zone** (the last playing zone, or a chosen one),
+     waiting for Play; the phone stops and keeps its list and place. A home zone playing something then is left to it.
+     lms-plugin/test/phonehand.t, HandoverTest. *On dev (testing).*
 217. **Settings' "Wall display" is "Wall Display & Shelf"** (owner, 5 Dec: "Rename Wall Display settings to Walls Display &
      Shelf. Correct the note under it also"). The pane holds both the wall display and the Shelf's switch, so its row and
      its heading say so in both apps (index.html's settings-nav and pane head; Mallard core Settings.kt HOME and

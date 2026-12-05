@@ -46,4 +46,28 @@ class HandoverTest {
         assertNull(Handover.taken(JSONObject("""{"items":[]}""")))
         assertEquals(0, Handover.taken(JSONObject("""{"items":[{"id":"1"}],"repeat":7}"""))!!.repeat)
     }
+
+    @Test fun `going away - the zone it came from, as the plugin names it`() {
+        assertEquals("aa:02", Handover.taken(JSONObject("""{"items":[{"id":"1"}],"room":"aa:02"}"""))!!.room)
+        assertEquals("", Handover.taken(JSONObject("""{"items":[{"id":"1"}]}"""))!!.room)
+        assertNull(Handover.taken(JSONObject("""{"none":true,"off":true,"why":"Transfer Queue is off"}""")))
+    }
+
+    @Test fun `home again - only a list taken or played on this trip goes home, never one left from before`() {
+        assertTrue(Handover.handsBack(true, 3))
+        assertFalse(Handover.handsBack(false, 3))
+        assertFalse(Handover.handsBack(true, 0))
+    }
+
+    @Test fun `the switches - their defaults, as the plugin answers them`() {
+        assertEquals(Handover.Prefs(out = true, stopHome = false, back = true, homeRoom = ""), Handover.Prefs.parse(JSONObject("{}")))
+        assertEquals(Handover.Prefs(out = false, stopHome = true, back = false, homeRoom = "aa:01"),
+            Handover.Prefs.parse(JSONObject("""{"out":false,"stopHome":true,"in":false,"homeRoom":"aa:01"}""")))
+    }
+
+    @Test fun `the default home zone - the last that played first, then every zone but a phone`() {
+        val c = Handover.homeChoices(listOf("aa:01" to "Kitchen", "02:6d:7c:c1:8b:48" to "This phone", "aa:02" to "Den"))
+        assertEquals(listOf("", "aa:01", "aa:02"), c.map { it.first })
+        assertEquals("Last playing zone", c[0].second)
+    }
 }

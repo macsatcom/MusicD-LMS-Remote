@@ -41,6 +41,7 @@ use Plugins::MallardHelper::Api;
 use Plugins::MallardHelper::WebApp;
 use Plugins::MallardHelper::PhoneFiles;
 use Plugins::MallardHelper::Phones;
+use Plugins::MallardHelper::Transfer;
 use Plugins::MallardHelper::Listener;
 use Plugins::MallardHelper::Tailscale;
 use Plugins::MallardHelper::ArtStore;
@@ -95,6 +96,7 @@ sub initPlugin {
 	eval { Plugins::MallardHelper::Restarts::started() };   # what stopped Lyrion last, and whom it stopped (item 191)
 	Plugins::MallardHelper::PhoneFiles::init($log);   # the phones' tracks kept ahead (Step 78)
 	Plugins::MallardHelper::Phones::init($log);   # the phones as Lyrion's players (Step 78c)
+	Plugins::MallardHelper::Transfer::init();   # the last zone that played, for the queue's handover (item 219)
 	Plugins::MallardHelper::Listener::init();   # the tailnet's one way in (Step 79)
 	Plugins::MallardHelper::Tailscale::init($log, \&Plugins::MallardHelper::Listener::port, \@Plugins::MallardHelper::Listener::PREFIXES);   # away from home, once switched on
 	Plugins::MallardHelper::WebApp::init();   # after the API: its paths stay the API's

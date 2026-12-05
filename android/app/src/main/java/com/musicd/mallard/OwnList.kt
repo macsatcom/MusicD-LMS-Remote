@@ -59,8 +59,10 @@ internal object OwnList : OwnPlayer {
     private var ticks = 0
     @Volatile private var gain = GainMode()
     @Volatile private var pending: Pair<PhoneList, String>? = null
-    /** A room's list taken on going away (item 144): where in it to start, and the room to pause once the phone holds it. */
+    /** A zone's list taken on going away (item 144): where in it to start, and the zone to tell once the phone holds it. */
     @Volatile private var handed: Pair<Handover.Taken, String>? = null
+    /** The list was taken or played on this trip away (item 219): only then does it go home (Handover.handsBack). */
+    @Volatile private var trip = false
 
     private class Saved(val items: List<PhoneItem>, val index: Int, val ms: Long, val repeat: Int, val shuffle: Int, val gain: GainMode)
     @Volatile private var saved: Saved? = null
@@ -172,7 +174,7 @@ internal object OwnList : OwnPlayer {
 
     // ---- home and away (item 144, HomeAway.kt) --------------------------------------------------------------------
 
-    /** A room's list [t] played on this phone, from its track and place; [room] paused once the phone holds it ([begin]). */
+    /** A zone's list [t] put on this phone at its track and place, NOT PLAYING (item 219); [room] told once the phone holds it ([begin]). */
     fun take(c: Context, t: Handover.Taken, room: String): Boolean {
         handed = t to room
         pending = t.list to "play_now"
@@ -181,11 +183,13 @@ internal object OwnList : OwnPlayer {
         return false
     }
 
-    /** What the phone's own list plays now (its tracks, the one playing, how far in), or null when it isn't playing. */
-    fun playingNow(): Triple<List<PhoneItem>, Int, Long>? = onMain {
+    /** Home again: the own list (tracks, current one, how far in) if taken or played on this trip, playing or not (item 219). */
+    fun handBack(): Triple<List<PhoneItem>, Int, Long>? = onMain {
         val p = player
-        if (p != null && active && (p.isPlaying || p.playWhenReady)) Triple(items(p), p.currentMediaItemIndex, p.currentPosition) else null
+        if (p != null && active && Handover.handsBack(trip, p.mediaItemCount)) Triple(items(p), p.currentMediaItemIndex, p.currentPosition) else null
     }
+
+    fun endTrip() { trip = false }   // home again: the next list to go home is the next trip's
 
     // ---- the player's side (main thread) -------------------------------------------------------------------------
 
@@ -197,6 +201,7 @@ internal object OwnList : OwnPlayer {
         pending = null
         val hand = handed?.takeIf { it.first.list === list }
         handed = null
+        trip = true
         if (hand != null) shuffle = 0   // in the room's own play order, shuffled already if it was
         val place = OwnPlay.place(kind, active && p.mediaItemCount > 0)
         var items = list.items
@@ -212,15 +217,14 @@ internal object OwnList : OwnPlayer {
             OwnPlay.Place.REPLACE -> {
                 p.setMediaSources(srcs, start, hand?.first?.ms ?: 0)
                 hand?.let { p.repeatMode = repeatMode(it.first.repeat) }
-                p.prepare(); p.play(); counted = false
+                // a list handed over on leaving home waits for Play (owner, item 219: "transferring the queue is correct, but not playing")
+                p.prepare(); if (hand == null) p.play() else p.playWhenReady = false; counted = false
             }
             OwnPlay.Place.NEXT -> p.addMediaSources((p.currentMediaItemIndex + 1).coerceAtMost(p.mediaItemCount), srcs)
             OwnPlay.Place.END -> p.addMediaSources(srcs)
         }
         started(p)
-        // the phone holds the room's list now: the room paused (item 144)
-        hand?.let { (_, room) -> Store.client(c)?.let { client -> io.execute { runCatching { client.post(Handover.TAKEN, Handover.ask(Store.deviceId(c), room)) }
-            .onSuccess { AppLog.line("AWAY", "the room's list plays on this phone; the room paused") }.onFailure { AppLog.line("AWAY", "the room wasn't paused: ${it.message}") } } } }
+        hand?.let { (_, room) -> io.execute { HomeAway.held(c, room) } }   // the zone told the phone holds its list (item 219)
     }
 
     /** The list kept from last time on the player, at its place; played at once when [play]. */
@@ -233,7 +237,7 @@ internal object OwnList : OwnPlayer {
         p.setMediaSources(s.items.map { f.createMediaSource(mediaItem(c, it)) }, s.index.coerceIn(0, s.items.size - 1), s.ms.coerceAtLeast(0))
         p.repeatMode = repeatMode(s.repeat)
         p.prepare()
-        if (play) p.play()
+        if (play) { p.play(); trip = true }
         started(p)
         AppLog.line("PHONE", "the phone's own list taken up again: ${s.items.size} track(s)")
     }
@@ -303,7 +307,7 @@ internal object OwnList : OwnPlayer {
             if (!active) return
             counted = false; gains(); ahead?.soon(); save(); RoomPoke.poke(); confirm()
         }
-        override fun onIsPlayingChanged(isPlaying: Boolean) { if (active) { save(); RoomPoke.poke(); if (isPlaying) confirm() } }
+        override fun onIsPlayingChanged(isPlaying: Boolean) { if (active) { if (isPlaying) trip = true; save(); RoomPoke.poke(); if (isPlaying) confirm() } }
     }
 
     /** Every 5 s while the list plays: its play counted once it has played long enough, its place kept now and then. */

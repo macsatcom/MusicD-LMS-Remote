@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
  * Settings → Audio Devices (owner request: Playback and Player settings "condensed into one settings page called Audio
  * Devices like Mandarin"): Mandarin's page — the zone the screens play in at the top, then every Lyrion player as a card
  * (its kind's icon, its name, its model, what it is doing, ›). A tap opens the player's own page (SettingsDevice.kt),
- * Back returns to the list. Read again every ten seconds while shown.
+ * Back returns to the list. Read again every ten seconds while shown. Under them, the queue's handover (SettingsTransfer.kt).
  */
 
 private val ICONS = mapOf("phone" to R.drawable.dv_phone, "upnp" to R.drawable.dv_upnp, "local" to R.drawable.dv_local)
@@ -93,6 +93,8 @@ private fun DeviceListPane(client: () -> ServerClient?, onBack: () -> Unit, onOp
                 for (r in list) DeviceRowView(r, r.id == zone) { onOpen(r.id) }
             }
         }
+        SettingsDivider(18, 18)
+        TransferBlock(client, list, info)   // the queue's handover, home and away (item 219)
     }
 }
 

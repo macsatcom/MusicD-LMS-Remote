@@ -14,6 +14,8 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Changed - Settings → Wall display is now Wall Display & Shelf in both apps, with a note that says what it holds.
 - New - The Shelf's spines show the album's genre at the foot, with the quality and year, in both apps; the foot sits a little higher off the shelf.
 - Changed - On a tablet or computer in landscape, the web page's Now playing shows the cover on the left and the details, progress and controls on the right.
+- Fixed - Leaving home no longer starts the music on your phone: the queue comes over ready, and waits for you to press Play.
+- New - Settings → Audio Devices has the queue's handover, in both apps: Transfer Queue (last playing zone), Stop Transfer Zone Playing, Away from Home Transfer Queue and the Default Home Zone. Leaving home takes the queue of the zone that played last, playing or not; coming home gives the phone's queue to the default home zone, which waits for Play.
 
 ## v1.6.66
 
