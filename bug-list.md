@@ -1575,6 +1575,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+227. **One keep-ahead chain per phone: a new ask stops the old one** (owner, 5 Dec: "Fix the other race conditions
+     too"; found looking over the code after item 223). PhoneFiles.pm keeps the phone's next tracks made (Opus, or the
+     file) one at a time; each ask from the phone (`/api/phone/ahead`, every queue change) was meant to supersede the
+     chain before it by its generation. But each ask made a NEW want record, and the older chain compared its generation
+     with its own old record, which nothing moved again: every chain ran to its end. A phone skipping through a queue
+     had Lyrion making Opus of tracks no longer ahead, several at once, on a small server. Now the player's one want is
+     changed in place, so the older chain sees the newer generation and stops; a want let go (unused for WANT_FOR) ends
+     its chain too. phonefiles.t (5 new, 3 failing before). *On dev (testing).*
+
 225. **Random album radio queues one album at a time, however long the library index takes** (owner, 5 Dec: "Fix the
      other race conditions too"; found looking over the code after item 223). Radio.pm looks at each radio player every
      3 s and, when its queue is on its last track, waits for the library index and queues a random album. It held the

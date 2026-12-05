@@ -158,5 +158,26 @@ ok('made whole: all of it sent, and the answer ended', !@closed && $sent[-1][1] 
 	ok('the tracks ahead with their names (not the playing one)', !$n->{101} && ($n->{'qobuz-72235435'}{title} // '') eq 'Next' && $n->{'qobuz-72235435'}{album} eq 'B');
 }
 
+# ---- ONE keep-ahead chain per player (item 227): a newer ask stops the older chain ------------------------------------
+{
+	my (@prepared, %held);
+	local *Plugins::MallardHelper::PhoneFiles::prepare = sub { my ($id, undef, $done) = @_; push @prepared, $id; $held{$id} = $done };
+	local *Plugins::MallardHelper::PhoneFiles::_rows = sub { $_[2]->($_[0]{rows}) };
+	local *Plugins::MallardHelper::PhoneFiles::idsAhead = sub { [ map { $_->{id} } @{ $_[0] } ] };
+	local *Plugins::MallardHelper::PhoneFiles::namesAhead = sub { {} };
+	my $c = bless { id => 'ph1', rows => [ map { { id => $_ } } qw(a1 a2 a3) ] }, 'Client';
+	Plugins::MallardHelper::PhoneFiles::ahead($c, 3, 0, sub {});
+	ok('the first ask: its first track made', "@prepared" eq 'a1');
+	$c->{rows} = [ map { { id => $_ } } qw(b1 b2) ];
+	Plugins::MallardHelper::PhoneFiles::ahead($c, 2, 0, sub {});   # the queue changed: the phone asks again
+	ok('the second ask: its first track made', "@prepared" eq 'a1 b1');
+	$held{a1}->();
+	ok('the first ask\'s track done: its chain stops (no a2)', "@prepared" eq 'a1 b1');
+	$held{b1}->();
+	ok('the second chain goes on', "@prepared" eq 'a1 b1 b2');
+	$held{b2}->();
+	ok('…and ends', "@prepared" eq 'a1 b1 b2');
+}
+
 print "\n$pass/" . ($pass + $fail) . " phone-track tests passed.\n";
 exit($fail ? 1 : 0);

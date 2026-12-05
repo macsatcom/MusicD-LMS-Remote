@@ -195,7 +195,11 @@ sub ahead {
 	my $n = int($count || 0); $n = 0 if $n < 0; $n = 50 if $n > 50;
 	return $cb->([]) unless $client && $n;
 	my $player = $client->id;
-	my $w = $want{$player} = { count => $n, opus => ($opus ? Plugins::MallardHelper::Opus::bitrate($opus) : 0), at => time(), gen => (($want{$player} || {})->{gen} || 0) + 1 };
+	# the player's ONE want, changed in place (item 227): a new hash each ask left the older chain checking a gen nothing
+	# moved again, so every ask added a chain making tracks the queue no longer held
+	my $w = $want{$player} ||= { player => $player, gen => 0 };
+	@$w{qw(count opus at)} = ($n, ($opus ? Plugins::MallardHelper::Opus::bitrate($opus) : 0), time());
+	$w->{gen}++;
 	_rows($client, $n + 1, sub {
 		my $rows = shift;
 		my $ids = idsAhead($rows, sub { _seen(@_, $player) });
@@ -225,14 +229,15 @@ sub _again {
 	_rows($client, $w->{count} + 1, sub { _keep($w, idsAhead(shift, sub { _seen(@_, $id) })) });
 }
 
-# [ids] made ready one at a time, in order (a small server can't make five Opus at once); a newer ask supersedes it.
+# [ids] made ready one at a time, in order (a small server can't make five Opus at once); a newer ask supersedes it, and
+# a want let go (WANT_FOR) ends it.
 sub _keep {
 	my ($w, $ids) = @_;
 	my $gen = $w->{gen};
 	my @todo = @$ids;
 	my $next; $next = sub {
 		my $id = shift @todo;
-		return undef $next if !defined $id || $w->{gen} != $gen;
+		return undef $next if !defined $id || $w->{gen} != $gen || !$want{ $w->{player} } || $want{ $w->{player} } != $w;
 		prepare($id, $w->{opus}, sub { $next->() if $next });
 	};
 	$next->();
