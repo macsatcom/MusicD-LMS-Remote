@@ -5,6 +5,10 @@ plugin from v1.5.26, the Docker server's last version was v1.0.90) and the Malla
 renamed to the version and the Release workflow's notes are taken from it. Lines start Added / Changed / Fixed /
 Removed. Versions before v1.0.86 are described in their GitHub releases.
 
+## Unreleased
+
+- Changed - Test builds now lead to plugin v1.6.67 and Mallard app v0.7.6.
+
 ## v1.6.66
 
 Mallard plugin **v1.6.66**

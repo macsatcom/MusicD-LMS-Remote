@@ -24,10 +24,10 @@ android {
         // A dev test build (.github/workflows/mallard.yml) passes MALLARD_TEST_BUILD, one up from the last published test
         // build (.github/mallard-test-number.sh; owner, 5 Dec: "each test build should increase by 1"): it is named <versionName>-tN and coded base*1000+N, so each installs over the last, and the release of the same
         // version (base*1000+999) installs over all of them. Raise mallardBase with each Mallard release.
-        val mallardBase = 13
+        val mallardBase = 14
         val testBuild = System.getenv("MALLARD_TEST_BUILD")?.toIntOrNull()?.takeIf { it in 1..998 }
         versionCode = mallardBase * 1000 + (testBuild ?: 999)
-        versionName = "0.7.5" + (testBuild?.let { "-t$it" } ?: "")
+        versionName = "0.7.6" + (testBuild?.let { "-t$it" } ?: "")
         // 64-bit phones AND 32-bit ARM (owner, 5 Dec, item 213: the APK wouldn't install on a Fire TV Stick, whose Fire OS
         // runs 32-bit apps only — Android refuses an APK with no native code for the device's ABI). The phone's Tailscale
         // engine (libmusicdnet.so) is arm64's alone: Go builds android/arm only through the NDK's linker, and a TV never
