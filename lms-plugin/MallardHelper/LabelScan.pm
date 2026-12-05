@@ -91,7 +91,21 @@ sub _save {
 		push @e, map { +{ key => $_, label => $new->{$_} } } grep { !$has{$_} } sort keys %$new;
 		last if defined Plugins::MallardHelper::Store::put('labels-cache', { %{ ref $d eq 'HASH' ? $d : {} }, entries => \@e }, $rev);
 	}
-	if ($tried) { my (undef, $rev) = Plugins::MallardHelper::Store::doc('labels-tried'); Plugins::MallardHelper::Store::put('labels-tried', $tried, $rev) }
+	_saveTried($tried) if $tried;
+}
+
+# The albums this scan tried, ADDED to what the store holds now (item 232): the scan's copy was read when it began,
+# minutes ago, and put back whole it wrote over whatever came meanwhile (a restore, a server's copy). Older than TRIED: let go.
+sub _saveTried {
+	my $tried = shift;
+	my $old = time() * 1000 - TRIED * 1000;
+	for (1 .. 3) {
+		my ($d, $rev) = Plugins::MallardHelper::Store::doc('labels-tried');
+		my %m = (ref $d eq 'HASH' ? %$d : ());
+		for (keys %$tried) { $m{$_} = $tried->{$_} if !defined $m{$_} || $tried->{$_} > $m{$_} }
+		delete $m{$_} for grep { !($m{$_} > $old) } keys %m;
+		return if defined Plugins::MallardHelper::Store::put('labels-tried', \%m, $rev);
+	}
 }
 
 sub start {

@@ -1575,6 +1575,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+232. **Labels' "already tried" list is added to, never written over** (owner, 5 Dec: "Fix the other race conditions
+     too"; found looking over the code after item 223). The plugin's label scan (LabelScan.pm) keeps the albums it
+     asked about and found nothing for (labels-tried: each rests 30 days before it is asked again). A scan read that
+     list when it began and, minutes later, put its copy back whole: anything written meanwhile (a restore, a server's
+     copy synced in) was lost, and those albums were asked about again at once. Now what a scan tried is ADDED to the
+     list as it stands at the moment of writing (the later time kept for an album both hold, the expired ones let go,
+     tried again on a write conflict). The server keeps its own tried list (lms-labels-tried.json) with one writer.
+     New lms-plugin/test/labelstried.t (4; 1 failing before). *On dev (testing).*
+
 231. **Covers are looked for in the newest library, never only the old one** (owner, 5 Dec: "Fix the other race conditions
      too"; found looking over the code after item 223). After each index build the plugin looks for covers for the
      albums that have none (ArtStore.pm sweep), one album at a time. A build that ended while a sweep still ran (a

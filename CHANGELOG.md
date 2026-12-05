@@ -30,6 +30,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - Away from home, a Qobuz or TIDAL track that Lyrion had to fetch a second time could arrive on your phone cut short.
 - Fixed - Each time Away from home's Tailscale restarted inside Lyrion, Lyrion added another round of status checks, so the checks multiplied. There is now always one.
 - Fixed - An album added while Mallard in Lyrion was still looking for covers had to wait for the next library change for its own cover. It is now looked for straight after.
+- Fixed - Mallard in Lyrion's label search could forget which albums it had already looked up, and look them all up again.
 
 ## v1.6.66
 
