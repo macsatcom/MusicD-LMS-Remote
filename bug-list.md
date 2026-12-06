@@ -1575,6 +1575,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+235. **The web page polls once, however often it is hidden and shown** (owner, 5 Dec: "Fix the other race conditions
+     too"; found looking over the code after item 223). The mini player asks for the zone's state every 2 s while
+     playing, stopping while the page is hidden. Shown again while a poll was still out, the page began a new round of
+     polling and the old round, once its answer came, went on too: two rounds, three after the next quick hide and
+     show, each asking Lyrion every 2 s. Now each round has its number and only the newest goes on. On a real Lyrion
+     9.2 (each answer held 0.8 s, three quick hides and shows): 12 asks in 12 s before, 4 now. *On dev (testing).*
+
 244. **Mallard: coming back on screen sends one batch of requests, not two** (owner, 6 Dec, from the server log of
      1.6.67t21). Brought back on screen, Android briefly reports none → off screen → home → on screen within 300 ms, and
      Home fires its requests for each change: /status four times and /library/albums six times at once. A quick

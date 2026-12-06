@@ -5964,18 +5964,18 @@ window.__qualityBadge = function (a) {
   // volume. Poll ~2s while actively playing, but back off to ~6s when paused or
   // stopped — nothing changes there, so the old fixed 1.5s hammered LMS for no
   // reason. A self-rescheduling timeout re-reads the interval from live state.
-  let polling = false;
+  let polling = false, pollGen = 0;   // pollGen: the running loop's number — a loop left out by a hide and show ends (item 235)
   function pollDelayMs() {
     const playing = currentZone && (currentZone.state === "playing" || currentZone.state === "loading");
     return playing ? 2000 : 6000;
   }
   function startPolling() {
     if (polling) return;
-    polling = true;
+    polling = true; const me = ++pollGen;
     const loop = async () => {
-      if (!polling) return;
+      if (!polling || me !== pollGen) return;
       await fetchState();
-      if (!polling) return;
+      if (!polling || me !== pollGen) return;
       pollTimer = setTimeout(loop, pollDelayMs());
     };
     loop();
