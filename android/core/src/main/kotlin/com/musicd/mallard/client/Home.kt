@@ -257,7 +257,10 @@ data class LocalView(val sort: String = "album", val dir: String = "asc", val se
     }
 }
 
-/** Where an album is from, in words (the web's source-badge.js): "from Qobuz", "from TIDAL", "from your library"; null for any other. */
+/** Where an album is from, in words (the web's source-badge.js): "from Qobuz", "from TIDAL", "from Spotify", "from YouSee", "from Telmore", "from your library"; null for any other. */
 object Sources {
-    fun words(source: String?): String? = when (source) { "qobuz" -> "from Qobuz"; "tidal" -> "from TIDAL"; "library" -> "from your library"; else -> null }
+    fun words(source: String?): String? = when (source) {
+        "qobuz" -> "from Qobuz"; "tidal" -> "from TIDAL"; "spotify" -> "from Spotify"; "yousee" -> "from YouSee"; "telmore" -> "from Telmore"
+        "library" -> "from your library"; else -> null
+    }
 }

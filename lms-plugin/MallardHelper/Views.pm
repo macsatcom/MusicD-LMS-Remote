@@ -20,7 +20,7 @@ sub localeCmp { Plugins::MallardHelper::Fold::cmpLocale($_[0] // '', $_[1] // ''
 
 my %SORTS = map { $_ => 1 } qw(album artist year released genre added plays lastplayed random);   # released: item 85
 my @ADDED = ([7, 'Week'], [30, 'Month'], [90, '3 months'], [365, 'Year']);
-my %SRC = (local => 'Local files', qobuz => 'Qobuz', tidal => 'TIDAL');
+my %SRC = (local => 'Local files', qobuz => 'Qobuz', tidal => 'TIDAL', spotify => 'Spotify', yousee => 'YouSee', telmore => 'Telmore');
 use constant MONTH_MS => 30 * 24 * 60 * 60 * 1000;
 use constant CHIP_MAX => 40;
 
@@ -53,7 +53,7 @@ sub facetDefs {
 	return [
 		{ id => 'genre', label => 'Genre', values => \&Plugins::MallardHelper::AlbumGenres::genresOf, sort => 'count' },   # every genre
 		{ id => 'tag', label => 'Tags', values => sub { $tagsOf ? [ map { "$_" } @{ $tagsOf->($_[0]) } ] : [] }, sort => 'count' },   # Mallard's own tags (item 83)
-		{ id => 'source', label => 'Source', values => sub { [ '' . ($_[0]{source} || 'local') ] }, order => [qw(local qobuz tidal)], labels => sub { $SRC{$_[0]} || $_[0] } },
+		{ id => 'source', label => 'Source', values => sub { [ '' . ($_[0]{source} || 'local') ] }, order => [qw(local qobuz tidal spotify yousee telmore)], labels => sub { $SRC{$_[0]} || $_[0] } },
 		{ id => 'decade', label => 'Decade', values => sub { my $y = _num($_[0]{year}); defined $y && $y >= 1000 ? [ '' . floor($y / 10) * 10 ] : [] },
 			sort => 'numeric-desc', labels => sub { "$_[0]s" } },
 		{ id => 'year', label => 'Year', values => sub { my $y = _num($_[0]{year}); defined $y && $y >= 1000 ? [ '' . floor($y) ] : [] },

@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- New - Albums imported into Lyrion’s library from Spotify (Spotty) and YouSee/Telmore Musik wear their service’s mark and say "from Spotify", "from YouSee" or "from Telmore" instead of looking like your own files, and the Library’s Source filter and the online library’s counts list them (both apps).
 - Fixed - Mallard's volume for another phone's room (slider, − and +) stays where it is set instead of springing back to the old level, and − and + move a phone whose volume has coarse steps.
 - Changed - A phone's page in Settings → Audio Devices says its volume is the phone's own instead of offering Lyrion's Fixed/Variable choice, which never changed its sound and went back to Fixed after each update. In both apps.
 - Changed - Split screen on a tablet held sideways shares the screen half and half, as on an opened fold, in both apps (the left side was a phone's width).

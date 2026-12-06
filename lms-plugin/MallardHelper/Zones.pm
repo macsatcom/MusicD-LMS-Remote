@@ -60,8 +60,8 @@ sub zonesOut {
 	} @$players ];
 }
 
-# Which service a playing track streams from, by its address (lib/zonesview.js trackSource): qobuz, tidal, or undef.
-sub trackSource { my $u = defined $_[0] ? '' . $_[0] : ''; $u =~ /^qobuz:/i ? 'qobuz' : $u =~ /^(?:tidal|wimp):/i ? 'tidal' : undef }
+# Which service a playing track streams from, by its address (lib/zonesview.js trackSource): qobuz, tidal, spotify, or undef.
+sub trackSource { my $u = defined $_[0] ? '' . $_[0] : ''; $u =~ /^qobuz:/i ? 'qobuz' : $u =~ /^(?:tidal|wimp):/i ? 'tidal' : $u =~ /^spotify:/i ? 'spotify' : undef }
 
 # A zone's state for Now playing and the transport bar (lib/zonesview.js zoneStateOut).
 sub zoneStateOut {

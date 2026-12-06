@@ -43,12 +43,18 @@ class CoverMarkTest {
         for ((r, want) in rows) assertEquals("${r.url} ${r.service}", want, r.source)
     }
 
-    @Test fun `only Qobuz and TIDAL wear one`() {
+    @Test fun `Qobuz, TIDAL, Spotify, YouSee and Telmore wear one`() {
         assertEquals("qobuz", CoverMark.of("qobuz"))
         assertEquals("tidal", CoverMark.of("tidal"))
         assertNull(CoverMark.of("library"))
         assertNull(CoverMark.of(null))
-        assertNull(CoverMark.of("spotify"))
+        assertEquals("spotify", CoverMark.of("spotify"))
+        assertEquals("yousee", CoverMark.of("yousee"))
+        assertEquals("telmore", CoverMark.of("telmore"))
+        assertNull(CoverMark.of("deezer"))
+        assertEquals("from Spotify", Sources.words("spotify"))
+        assertEquals("from YouSee", Sources.words("yousee"))
+        assertEquals("from Telmore", Sources.words("telmore"))
     }
 
     @Test fun `a bookmark's tile carries each cover's service, the same four as its covers`() {

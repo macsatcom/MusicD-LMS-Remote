@@ -1583,6 +1583,21 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+266. **Spotify, YouSee and Telmore albums look like your own files** (contributed, 6 Dec). Lyrion's library also holds
+     albums imported by Spotty (`spotify:album:…`) and by YouSee/Telmore Musik (Music247e, `music247e:yousee:album:…`,
+     `music247e:telmore:album:…`), but only Qobuz and TIDAL were told apart, so these wore the library's mark and counted
+     as local files. Now they are `spotify`, `yousee` and `telmore` wherever an album's service is shown: the album
+     record (Rows albumSource / lms.js), an artist page's versions (Discography sourceOf), a playing Spotify track (Zones
+     trackSource; a Music247e track's address doesn't name its service), the Library's Source filter (Views /
+     libraryview), Smart Picks' "from …" (SmartStore pickSource), the online library's counts (Services onlineAnswer /
+     onlinelib: listed once they have albums), and the marks: an initial in strokes, not the services' logos
+     (source-badge.js, cover-mark.js; Mallard CoverMark, Sources.words, TileSource, ServiceMark, src_spotify/yousee/
+     telmore). What needs the service's own plugin (add to/remove from its library, This phone, the Signal path, the
+     share card's mark, the Shelf's format) stays Qobuz and TIDAL; like theirs, these albums are not downloads of files
+     (core Downloads) and Mallard's multi-select doesn't merge them (WallSelect). Your own files win a tie with any
+     service's copy (albumversions / Layers). lib/plugin-parity-sources.test.js, sourcemarks.test.js,
+     core CoverMarkTest.
+
 265. **Mallard's volume for another phone's room sticks where it is set, and − and + move it** (owner, 6 Dec: "The volume
      slider on my phone with the t25 app doesn't control the r7 volume … it's now set at 28 but springs back and the - & +
      don't work … Webpage does it"). The log has every command reaching the R7 (43, 56, 66, 77, 80 from the slider), but

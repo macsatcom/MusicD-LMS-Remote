@@ -22,6 +22,8 @@ object CoverMark {
     const val PAGE_GLYPH = 16f / 275
     const val PAGE_ROUND = 8f / 275
 
-    /** The mark [source] wears: Qobuz's or TIDAL's; a file of the library (or anything else) none. */
-    fun of(source: String?): String? = source?.takeIf { it == "qobuz" || it == "tidal" }
+    /** The mark [source] wears: Qobuz's, TIDAL's, Spotify's, YouSee's or Telmore's; a file of the library (or anything else) none. */
+    fun of(source: String?): String? = source?.takeIf { it in SOURCES }
+
+    val SOURCES = setOf("qobuz", "tidal", "spotify", "yousee", "telmore")
 }

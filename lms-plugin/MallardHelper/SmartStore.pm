@@ -113,7 +113,7 @@ sub markAttempt { my ($all, $day, $info, $now) = @_; $all->{attempts}{$day} = { 
 # A pick's badge: the library album's source once the library has it, else the service it was found on.
 sub pickSource {
 	my ($p, $rec) = @_;
-	return (($rec->{source} // '') eq 'qobuz' || ($rec->{source} // '') eq 'tidal') ? $rec->{source} : 'library' if $rec;
+	return (($rec->{source} // '') =~ /^(?:qobuz|tidal|spotify|yousee|telmore)\z/) ? $rec->{source} : 'library' if $rec;
 	return ref $p eq 'HASH' && Plugins::MallardHelper::JS::truthy($p->{service}) ? $p->{service} : 'qobuz';
 }
 

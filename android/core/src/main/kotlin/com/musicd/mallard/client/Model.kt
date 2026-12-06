@@ -171,7 +171,7 @@ data class ZoneState(val revision: Long, val zone: Zone?) {
                             format = it.optJSONObject("format")?.let { f -> Format(f.optString("kind", ""), f.optString("text", "")) },
                             trackId = if (it.isNull("track_id")) null else it.optLong("track_id"),
                             signal = Signal.of(it.optJSONObject("signal")),
-                            source = it.optString("source", "").takeIf { s -> s == "qobuz" || s == "tidal" }
+                            source = it.optString("source", "").takeIf { s -> s in CoverMark.SOURCES }
                         )
                     },
                     outputs = outs,

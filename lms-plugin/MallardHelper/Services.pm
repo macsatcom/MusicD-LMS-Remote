@@ -9,7 +9,7 @@ use strict;
 use Plugins::MallardHelper::JS;
 
 our @SERVICE_TAGS = qw(qobuz tidal deezer spotty);
-our %SERVICE_LABEL = (qobuz => 'Qobuz', tidal => 'TIDAL', deezer => 'Deezer', spotty => 'Spotify');
+our %SERVICE_LABEL = (qobuz => 'Qobuz', tidal => 'TIDAL', deezer => 'Deezer', spotty => 'Spotify', music247e => 'YouSee/Telmore Musik');
 our @PREFS = ('plugin.state:OnlineLibrary', 'plugin.onlinelibrary:enable_PLUGIN_QOBUZ', 'plugin.onlinelibrary:enable_PLUGIN_TIDAL', 'plugin.qobuz:dontImportPurchases');
 
 # The Lyrion command a rescan choice sends (item 160) = lib/onlinelib.js rescanCommand: "full" is wipecache (Lyrion's
@@ -77,8 +77,9 @@ sub goneSay {
 # GET /api/library/online's answer. [prefs]: { olState, qobuz, tidal, purchases }, each text or undef when unset.
 sub onlineAnswer {
 	my ($records, $prefs, $list, $builtAt, $known) = @_;   # [known]: the services' list is an answer (one not in it is not installed)
-	my %counts = (qobuz => 0, tidal => 0, local => 0);
-	$counts{ ($_->{source} // '') eq 'qobuz' ? 'qobuz' : ($_->{source} // '') eq 'tidal' ? 'tidal' : 'local' }++ for @$records;
+	my %counts = (qobuz => 0, tidal => 0, spotty => 0, music247e => 0, local => 0);
+	my %by = (qobuz => 'qobuz', tidal => 'tidal', spotify => 'spotty', yousee => 'music247e', telmore => 'music247e');
+	$counts{ $by{ $_->{source} // '' } || 'local' }++ for @$records;
 	my $installed = sub { my $tag = shift; my ($s) = grep { $_->{tag} eq $tag } @$list; $s ? (_truthy($s->{installed}) ? \1 : \0) : ($known ? \0 : undef) };
 	my $onlineOn = defined $prefs->{olState} ? ($prefs->{olState} eq 'enabled' ? 1 : 0) : undef;
 	my $service = sub {
@@ -92,7 +93,9 @@ sub onlineAnswer {
 	};
 	return {
 		online_library => (defined $onlineOn ? ($onlineOn ? \1 : \0) : undef),
-		services => [ grep { !(defined $_->{installed} && !${ $_->{installed} }) || $_->{albums} > 0 } $service->('qobuz', $counts{qobuz}, $prefs->{qobuz}), $service->('tidal', $counts{tidal}, $prefs->{tidal}) ],
+		services => [ (grep { !(defined $_->{installed} && !${ $_->{installed} }) || $_->{albums} > 0 } $service->('qobuz', $counts{qobuz}, $prefs->{qobuz}), $service->('tidal', $counts{tidal}, $prefs->{tidal})),
+			# Spotty's and Music247e's imports have no Online Music Library switch to read: listed once they have albums.
+			(grep { $_->{albums} > 0 } $service->('spotty', $counts{spotty}, undef), $service->('music247e', $counts{music247e}, undef)) ],
 		import_purchases => (defined $prefs->{purchases} ? ($prefs->{purchases} ne '1' ? \1 : \0) : undef),
 		local_albums => $counts{local},
 		index_built_at => $builtAt,

@@ -48,6 +48,8 @@ sub albumSource {
 	my $e = lc('' . ($row->{extid} || $row->{url} || ''));
 	return 'qobuz' if index($e, 'qobuz') >= 0;
 	return 'tidal' if $e =~ /^(?:tidal|wimp):/ || index($e, 'tidal') >= 0;
+	return 'spotify' if $e =~ /^spotify:/;
+	return $1 if $e =~ /^music247e:(yousee|telmore):/;
 	return undef;
 }
 

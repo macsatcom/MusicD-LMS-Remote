@@ -196,12 +196,13 @@ private fun TileMosaic(keys: List<String>, sources: List<String?>, coverPx: Int,
 }
 
 /**
- * Where an album is from, at its cover's top right (the page's .album-source-badge, source-badge.js): Qobuz's or TIDAL's
- * mark, or the library's own for "library" (Smart Picks; bug-list item 28); nothing for any other.
+ * Where an album is from, at its cover's top right (the page's .album-source-badge, source-badge.js): Qobuz's, TIDAL's,
+ * Spotify's, YouSee's or Telmore's mark, or the library's own for "library" (Smart Picks; bug-list item 28); nothing for any other.
  */
 @Composable
 internal fun TileSource(source: String?, modifier: Modifier = Modifier) {
-    val icon = when (source) { "qobuz" -> R.drawable.src_qobuz; "tidal" -> R.drawable.src_tidal; "library" -> R.drawable.tn_library; else -> null } ?: return
+    val icon = when (source) { "qobuz" -> R.drawable.src_qobuz; "tidal" -> R.drawable.src_tidal; "spotify" -> R.drawable.src_spotify; "yousee" -> R.drawable.src_yousee
+        "telmore" -> R.drawable.src_telmore; "library" -> R.drawable.tn_library; else -> null } ?: return
     Box(modifier.padding(6.dp).size(22.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x9E0A0E14)), contentAlignment = Alignment.Center) {
         Icon(painterResource(icon), contentDescription = null, tint = Color.White.copy(alpha = 0.92f), modifier = Modifier.size(13.dp))
     }

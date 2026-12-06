@@ -75,7 +75,14 @@ sub editionRows { my ($rows, $artist, $k) = @_; [ grep { Plugins::MallardHelper:
 sub albumIdOf { my $s = Plugins::MallardHelper::JS::str($_[0] // ''); $s =~ /album[:\/]+([A-Za-z0-9]+)/i ? $1 : '' }
 
 # Where a library copy is from.
-sub sourceOf { my $x = _s($_[0]{extid}); !length $x ? 'library' : $x =~ /^(?:tidal|wimp):/i ? 'tidal' : $x =~ /^qobuz:/i ? 'qobuz' : 'library' }
+sub sourceOf {
+	my $x = _s($_[0]{extid});
+	return 'library' unless length $x;
+	return 'tidal' if $x =~ /^(?:tidal|wimp):/i;
+	return 'qobuz' if $x =~ /^qobuz:/i;
+	return 'spotify' if $x =~ /^spotify:/i;
+	return $x =~ /^music247e:(yousee|telmore):/i ? lc $1 : 'library';
+}
 
 # Mandarin's rule: [a] is a version of [rec] with an edition word on either, a year unknown, or a year apart at most.
 sub joins {

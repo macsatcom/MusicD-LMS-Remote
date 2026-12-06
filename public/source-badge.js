@@ -9,6 +9,8 @@
   "use strict";
   /** @type {any} */ const w = window;
   const SVG = (/** @type {string} */ body, /** @type {string} */ attrs) => `<svg viewBox="0 0 48 48" width="16" height="16" aria-hidden="true" ${attrs}>${body}</svg>`;
+  // an initial in strokes on Mallard's 24 grid (its src_spotify / src_yousee / src_telmore), at twice the size
+  const LETTER = (/** @type {string} */ d) => SVG(`<path transform="scale(2)" d="${d}"/>`, 'fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"');
   /** @type {Record<string, { name: string, words: string, svg: string }>} */
   const MARKS = {
     // Qobuz's "Q" (Arcticons, CC BY 4.0), as the header toggle's
@@ -16,12 +18,16 @@
       'fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"') },
     // TIDAL's diamonds (Mallard's src_tidal), at twice the 24-unit drawing
     tidal: { name: "TIDAL", words: "from TIDAL", svg: SVG('<path fill-rule="evenodd" d="M15.2 10.8L24 19.6L15.2 28.4L6.4 19.6ZM32.8 10.8L41.6 19.6L32.8 28.4L24 19.6ZM24 21.2L32.8 30L24 38.8L15.2 30Z"/>', 'fill="currentColor"') },
+    // Spotify (Spotty), YouSee and Telmore (Music247e): their initial, not their logos
+    spotify: { name: "Spotify", words: "from Spotify", svg: LETTER("M17 6.5C15.5 5 8 4.5 7.5 8.5C7 12 17 11 16.5 15.5C16 19.5 8.5 19 7 17.5") },
+    yousee: { name: "YouSee", words: "from YouSee", svg: LETTER("M6.5 5L12 12L17.5 5M12 12V19") },
+    telmore: { name: "Telmore", words: "from Telmore", svg: LETTER("M6 5H18M12 5V19") },
     // the library's own mark (index.html's #tnav-library, Mallard's tn_library)
     library: { name: "Your library", words: "from your library", svg: SVG('<path d="M10 8L10 40M20 8L20 40M29 9.2l9.2 29.6"/>',
       'fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"') },
   };
 
-  /** The chip for [source] ("qobuz", "tidal", "library"), or null for any other. @param {any} source @returns {HTMLElement|null} */
+  /** The chip for [source] ("qobuz", "tidal", "spotify", "yousee", "telmore", "library"), or null for any other. @param {any} source @returns {HTMLElement|null} */
   w.__sourceBadge = (source) => {
     const m = MARKS[String(source || "")];
     if (!m) return null;

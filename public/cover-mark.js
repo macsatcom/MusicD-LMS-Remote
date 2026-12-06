@@ -13,7 +13,7 @@
 (() => {
   "use strict";
   /** @type {any} */ const w = window;
-  const SOURCES = ["qobuz", "tidal"];
+  const SOURCES = ["qobuz", "tidal", "spotify", "yousee", "telmore"];
 
   /** @param {any} source @returns {HTMLElement|null} */
   function mark(source) {

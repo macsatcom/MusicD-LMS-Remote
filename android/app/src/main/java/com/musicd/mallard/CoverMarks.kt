@@ -25,7 +25,9 @@ import com.musicd.mallard.client.CoverMark
  */
 @Composable
 internal fun BoxScope.ServiceMark(source: String?, page: Boolean = false, modifier: Modifier = Modifier) {
-    val icon = when (CoverMark.of(source)) { "qobuz" -> R.drawable.src_qobuz; "tidal" -> R.drawable.src_tidal; else -> null } ?: return
+    val icon = when (CoverMark.of(source)) {
+        "qobuz" -> R.drawable.src_qobuz; "tidal" -> R.drawable.src_tidal; "spotify" -> R.drawable.src_spotify; "yousee" -> R.drawable.src_yousee
+        "telmore" -> R.drawable.src_telmore; else -> null } ?: return
     BoxWithConstraints(Modifier.matchParentSize()) {
         val s = if (maxWidth < maxHeight) maxWidth else maxHeight
         val chip = if (page) CoverMark.PAGE_CHIP else CoverMark.CHIP
