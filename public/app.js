@@ -5476,13 +5476,13 @@ window.__qualityBadge = function (a) {
   }
 
   async function fetchState() {
-    const zid = selectedZoneId();
+    const zid = selectedZoneId(), seq = fetchState.seq = (fetchState.seq || 0) + 1;
     if (!zid) return;  // zone not selected yet — leave bar as-is
     try {
       const r = await fetch("/api/zone-state?zone=" + encodeURIComponent(zid), { cache: "no-store" });
       if (!r.ok) return;  // server/network error — keep current state
       const j = await r.json();
-      if (selectedZoneId() !== zid) return;   // asked for a zone left meanwhile: never painted over the chosen one (item 234)
+      if (selectedZoneId() !== zid || seq !== fetchState.seq) return;   // a zone left meanwhile (item 234), or a newer ask out (239)
       renderZone(j.zone);
       saveTransportState(j.zone);
     } catch (e) {
@@ -5706,9 +5706,8 @@ window.__qualityBadge = function (a) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ zone_or_output_id: currentZone.zone_id, seconds })
-      });
-      setTimeout(fetchState, 200);
-    } catch (e) { /* seek is best-effort; fetchState() already scheduled above */ }
+      });   // asked again by play-watch.js, once (item 239: never a second fetch of our own)
+    } catch (e) { /* seek is best-effort */ }
   }
 
   async function control(command) {
@@ -5723,9 +5722,8 @@ window.__qualityBadge = function (a) {
         const j = await r.json().catch(() => ({}));
         console.warn("control failed:", j.error || r.status);
       }
-      // Refresh quickly so the icon updates
-      setTimeout(fetchState, 200);
-    } catch (e) { /* transport control is best-effort; fetchState() already scheduled above */ }
+      // the icon follows at once: play-watch.js asks again after it (item 239: one fetch per tap, not two)
+    } catch (e) { /* transport control is best-effort */ }
   }
 
   async function setVolume(value) {

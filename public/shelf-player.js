@@ -42,7 +42,11 @@
       return (active || zoneList[0]).zone_id;
     }
     let zoneTried = false;    // Rouen has answered a poll, so "no zone" means none, not "not yet asked"
+    // Item 239: a poll already out when play/pause is tapped answers with the zone from BEFORE the tap; it is
+    // dropped (the tap bumps pollSeq), so the button doesn't flip back until the poll after the command says.
+    let pollSeq = 0;
     async function pollNowPlaying() {
+      const mine = ++pollSeq;
       try {
         if (!zoneKnown) {
           const resolved = await pickZone();
@@ -51,6 +55,7 @@
           zoneKnown = true;
         }
         const j = await jget("/api/zone-state?zone=" + encodeURIComponent(zoneId));
+        if (mine !== pollSeq) return;   // a tap, or a newer poll, came after this was asked
         const zone = j && j.zone;
         if (!zone) { zoneKnown = false; zoneName = ""; paintNowPlaying(null, null); return; }   // gone (regrouped): picked again next time
         zoneName = zone.display_name || ((zoneList.find((z) => z.zone_id === zoneId) || {}).display_name) || "";
@@ -130,6 +135,7 @@
       if (!zoneKnown) return;
       const was = { zone: tZone, np: tNp };
       const playing = playingNow();
+      pollSeq++;   // a poll asked before this tap is not painted
       // Shown at once; the poll that follows says what the zone really did. The
       // position is taken forward first, or pausing would draw the line back to
       // where the last poll left it.

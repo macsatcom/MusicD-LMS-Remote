@@ -36,6 +36,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - The web page could check on the player several times over after being hidden and shown quickly, loading Lyrion for nothing. It now checks once.
 - Fixed - The web page's queue could show every track twice when it was reloaded quickly.
 - Fixed - In Mallard at home, choosing This phone and then a room straight away could leave the phone playing anyway.
+- Fixed - On the web page and the Shelf, the play/pause button could flip back for a moment just after a tap, and each tap checked on the player twice.
 
 ## v1.6.66
 

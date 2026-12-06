@@ -1575,6 +1575,38 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+249. **Wall display: Shelf at the top left, Remote at the top right** (owner, 6 Dec). Tapping the wall display shows
+     its controls; with them, a button at the top left goes back to the Shelf and one at the top right to the Remote, in
+     the Shelf's own button style (its "‹ Remote" / "Wall Display ›" pills). Every screen size, the web page and Mallard.
+
+248. **Wall display: Mallard's progress bar and Now playing's type** (owner, 6 Dec, with a photo of the wall). The thin
+     white line becomes Mallard's Now playing progress (the brass level meter, times under it), and the title and
+     artist lines take Now playing's fonts (the serif title, Manrope below). Every screen size, the web page and Mallard.
+
+247. **Wall display: a zone chooser in its controls bar, in Mallard's look** (owner, 6 Dec, with a photo of the wall).
+     Tapping the wall display shows its controls bar (Auto, Art, Photos, Bio, Review, Library); a zone chooser goes there,
+     looking as Mallard's zone chooser does. It ONLY changes which zone the display shows — it plays, moves and stops
+     nothing. The bar itself takes Mallard's look (dark glass, brass for the chosen one) instead of the white pill.
+
+246. **Split screen: the Shelf beside the Remote keeps only Spin** (owner, 6 Dec, with a photo of the tablet). With the
+     Shelf in one half and the Remote (Home or Now playing) in the other, the Shelf's own transport row (previous,
+     play/pause, next, the playing track, zone and volume) repeats what the other half shows: in split screen the Shelf
+     shows only its Spin button there, and no Wall Display button. Web tablets and desktops, and Mallard's tablets.
+
+245. **The Shelf's zone chooser and volume, as the mini player's** (owner, 6 Dec, with screenshots). The Shelf's "Play in"
+     list and its volume card are its own; they become the mini player's (which is Now playing's): the zone sheet with
+     All zones (Pause, Mute, Unmute), Play on, Group zones and Device power, and the same volume card. The Shelf bar's zone
+     and volume buttons turn Mallard brass. Every screen size, the web page and Mallard.
+
+239. **The web page: one state fetch per tap, and an older answer never repaints a tap** (owner, 5 Dec: "Fix the other
+     race conditions too"; found looking over the code after item 223). Play/pause on the web page asked for the zone's
+     state twice (its own refresh, then play-watch.js's), and seek did the same; two answers in flight could come back in
+     either order, and the older one drew the button back for a moment. Now a tap asks once (play-watch.js), and an
+     answer older than the newest ask is dropped. On the Shelf, a poll already out when play/pause is tapped answered
+     with the zone from before the tap and flipped the button back; such a poll is now dropped. On a real Lyrion 9.2:
+     state fetches in the 1.1 s after a tap 2 before, 1 now; on the Shelf (a poll held across the tap) the button went
+     Play → Pause → Play before, and stays Play now. *On dev (testing).*
+
 237. **Mallard: a room chosen just after This phone wins; the phone never plays anyway** (owner, 5 Dec: "Fix the other race
      conditions too"; found looking over the code after item 223). At home, choosing This phone says hello to Lyrion
      on a worker thread; choosing a room says goodbye. The goodbye looked for the phone's player at once — and while the
