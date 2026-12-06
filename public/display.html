@@ -42,6 +42,18 @@
     <div class="idle-sub">Enable “Wall display” in Mallard Settings</div>
   </div>
 
+  <!-- The ways out, shown with the controls (item 249, display-ways.js): back to
+       the Shelf at the top left (only while it is switched on), the Remote at the
+       top right — the Shelf's own corner pills. -->
+  <button id="to-shelf" class="corner corner-l hidden" type="button" aria-label="Open the Shelf">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+    <span>Shelf</span>
+  </button>
+  <button id="to-remote" class="corner corner-r" type="button" aria-label="Open the remote">
+    <span>Remote</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+
   <!-- Mode controls: revealed by tap/mouse, auto-hide. Auto = rotate; any
        other chip pins that screen; Video plays the clip through in full.
        The zone chooser at its start (item 247, display-controls.js) changes
@@ -89,5 +101,6 @@
 
   <script src="/display.js"></script>
   <script src="/display-controls.js"></script>
+  <script src="/display-ways.js"></script>
 </body>
 </html>

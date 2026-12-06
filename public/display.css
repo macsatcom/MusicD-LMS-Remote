@@ -236,6 +236,31 @@ body.show-ui .controls { opacity: 1; pointer-events: auto; }
 .zone-pop .np-device-list { max-height: min(60vh, 420px); }
 .zone-pop .np-device-item { font-family: var(--font-sans); }
 
+/* The ways out (item 249): the Shelf's corner pills (shelf.css .corner, its --pill-edge / --pill-text and its root
+   size, so a pill here is the Shelf's at the same screen width), on the bar's veil — the Shelf's stand on its dark
+   stage, these on album art. Shown with the controls bar. */
+.corner {
+  --r: clamp(14px, 0.55vw + 8.5px, 20px);
+  position: fixed; top: max(16px, env(safe-area-inset-top)); z-index: 11;
+  display: flex; align-items: center; gap: calc(var(--r) * .2);
+  height: calc(var(--r) * 2.6); border-radius: 999px;
+  border: 1px solid rgba(236,232,223,.26); color: rgba(236,232,223,.62);
+  background: var(--bg-veil);
+  font: 600 calc(var(--r) * .85) var(--font-sans); white-space: nowrap;
+  cursor: pointer;
+  opacity: 0; pointer-events: none;
+  transition: opacity .3s ease, color .2s, border-color .2s;
+}
+.corner svg { width: calc(var(--r) * 1.15); height: calc(var(--r) * 1.15); flex: 0 0 auto; }
+.corner-l { left: max(16px, env(safe-area-inset-left)); padding: 0 calc(var(--r) * 1) 0 calc(var(--r) * .6); }
+.corner-r { right: max(16px, env(safe-area-inset-right)); padding: 0 calc(var(--r) * .6) 0 calc(var(--r) * 1); }
+.corner:hover, .corner:focus-visible { color: var(--text); border-color: var(--text-faint); }
+body.show-ui .corner { opacity: 1; pointer-events: auto; }
+/* Beside the bar, on its centre line (the bar is 54px: its 40px zone button, 6px padding, the edge). */
+body:not(.controls-low) .corner { top: calc(max(16px, env(safe-area-inset-top)) + (54px - var(--r) * 2.6) / 2); }
+/* Where the bar would run under a pill, it drops below them (display-ways.js). */
+body.controls-low .controls { top: calc(max(16px, env(safe-area-inset-top)) + clamp(14px, 0.55vw + 8.5px, 20px) * 2.6 + 10px); }
+
 /* Tap-to-play panel (library grids) */
 .playpanel {
   position: fixed;

@@ -1599,6 +1599,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
 249. **Wall display: Shelf at the top left, Remote at the top right** (owner, 6 Dec). Tapping the wall display shows
      its controls; with them, a button at the top left goes back to the Shelf and one at the top right to the Remote, in
      the Shelf's own button style (its "‹ Remote" / "Wall Display ›" pills). Every screen size, the web page and Mallard.
+     Done: shown with the controls bar, "‹ Shelf" at the top left (only while the Shelf is switched on; it replaces the
+     wall display and takes the chosen zone) and "Remote ›" at the top right (the remote, or Lyrion's /mallard/), in the
+     Shelf's pill sizes, edge and ink on the bar's veil. Where the bar would run under a pill (a phone) it drops below
+     them. Web only: Mallard has no wall display. display-ways.js; lib/wallways.test.js. *On dev (testing).*
 
 248. **Wall display: Mallard's progress bar and Now playing's type** (owner, 6 Dec, with a photo of the wall). The thin
      white line becomes Mallard's Now playing progress (the brass level meter, times under it), and the title and
