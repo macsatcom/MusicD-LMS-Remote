@@ -351,6 +351,8 @@
     const zonesEl = $("#zones"), zonesList = $("#zones-list");
     if (typeof window.__showToast !== "function") window.__showToast = (msg) => toast(msg);
     if (window.__zoneViews) window.__zoneViews.attach(zonesEl, { room: () => zoneId || "", toast: (msg) => toast(msg), refresh: () => pollNowPlaying() });
+    // its volume at the picker's foot (item 257): the volume sheet's own panel, moved in while the picker is open
+    if (window.__zoneVolume) window.__zoneVolume.attach(zonesEl, $("#vol"), $("#mt-vol-btn"), { paint: () => volSheet.refresh() });
     function openZones() {
       pickZone().catch(() => false).then((ok) => {
         // a failed read says so, rather than claiming there are no zones

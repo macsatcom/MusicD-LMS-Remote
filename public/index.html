@@ -922,6 +922,11 @@
       </svg>
     </button>
 
+    <!-- Next, as Now playing's (item 257): shown on a phone only (touch-layout.css), mini-skip.js sends it. -->
+    <button class="mt-btn mt-skip" id="mt-next" type="button" data-mt-skip="next" aria-label="Next track">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM4.5 6l10 6-10 6z"/></svg>
+    </button>
+
     <div class="mt-info">
       <!-- Inside .mt-info, which is the region that opens Now playing: tapping
            the cover of the thing you are listening to should get you to it. -->
@@ -1967,6 +1972,8 @@
   <script src="/queue-options.js"></script>
   <script src="/queue-edit.js"></script>
   <script src="/zone-views.js"></script>
+  <script src="/zone-volume.js"></script>
+  <script src="/mini-skip.js"></script>
   <script src="/now-disc.js"></script>
   <script src="/artist-sort.js"></script>
   <script src="/streaming-lib.js"></script>

@@ -1583,6 +1583,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+257. **The volume at the foot of the zone picker; next on a phone's mini player** (owner, 6 Dec: "Add the volume bar (when
+     not set to fixed 100%) to the bottom of the zones selector … This will match across all the UI for the mini transport
+     bars. But will for the Android app on a phone and phone webpage allow us to move the zone selector across to the right
+     where the volume button is … to make space for the skip button"; "Android app and phone webpage … add a skip button
+     only in the same style as the now playing screen"; answer: "⏯ ⏭ art+track zone").
+     Done: the mini player's zone picker ends with VOLUME, the level with − and + over the slider, for a zone whose volume
+     isn't fixed — web `zone-volume.js` (the page's one volume panel moves in while the picker is open, so its handlers are
+     the sheet's: the remote's and the Shelf's), Mallard `ZoneVolume.kt` in PlayOnMenu (the sheet's slider and steps, shared).
+     On a phone (shorter side under 600: Mallard's ScreenSize.portraitOnly, touch-layout.css) the bar is play/pause, next
+     (Now playing's brass glyph; web `mini-skip.js`), the cover and the track, then the zone; the volume button goes.
+     Tablets and desktops keep it. lib/zonevolume.test.js. *On dev (testing).*
+
 256. **The web Shelf as the scrolling list on an upright tablet** (owner, 6 Dec: "the same changes to the shelf for portrait
      view … apply to the webpage portrait versions for tablets"; answer: "The scrolling list"). Item 250 made the phone held
      upright a list of rows; an upright iPad still drew the flicking shelf in a strip under the choices.

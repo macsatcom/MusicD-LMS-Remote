@@ -12,6 +12,7 @@
  *   const vol = ShelfVolume.create({ zone, zoneId, clamp, onOpen });
  *   vol.sync(zone)   after every poll: the button, and the sheet if open
  *   vol.close()
+ *   vol.refresh()  draw the panel for the zone now
  */
 (() => {
   "use strict";
@@ -159,9 +160,13 @@
       const v = volumeOf(zone);
       $("#mt-vol-btn").disabled = !v;
       if (!v) close();
-      else if (!$("#vol").classList.contains("hidden") && !held()) paint(v);
+      else if (shown_() && !held()) paint(v);
     }
-    return { sync, close };
+    // the panel shown, in its sheet or at the foot of the zone picker (zone-volume.js, item 257)
+    const shown_ = () => { const p = document.querySelector(".vol-panel"); return !!p && !p.closest(".hidden"); };
+    /** Draw the panel for the zone now (it has just moved into the zone picker). */
+    function refresh() { const v = volumeOf(o.zone()); if (v) paint(v); }
+    return { sync, close, refresh };
   }
 
   /** @type {any} */ (window).ShelfVolume = { create };

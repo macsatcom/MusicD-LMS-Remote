@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +33,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +43,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.Palette
+import com.musicd.mallard.client.ScreenSize
 import com.musicd.mallard.client.ServerClient
 
 /**
@@ -53,7 +56,8 @@ import com.musicd.mallard.client.ServerClient
  * foot, solid in that row's colour with a hairline above it, not rounded, the
  * meter the full width above the cover and the words. It shows [room], the page's
  * room [zoneId] as its screen follows it ([followRoom]); with no room it
- * says so, as the page's bar does.
+ * says so, as the page's bar does. On a phone (item 257) next stands after
+ * play/pause and the volume is at the foot of Play on, not a button.
  */
 @Composable
 internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerClient?, onOpen: () -> Unit, onRoom: (String) -> Unit, onPage: (String, String?) -> Unit, modifier: Modifier = Modifier) {
@@ -70,9 +74,12 @@ internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerCli
     }
     val cover = rememberCover(v?.imageKey, 120, client)
     val brass = MaterialTheme.colorScheme.primary
+    // On a phone (item 257): play/pause, Now playing's next, the cover and the track, the zone — the volume is at the foot of
+    // the zone picker (ZoneVolume.kt), so its button goes. A phone: a screen whose shorter side is under a tablet's.
+    val phone = ScreenSize.portraitOnly(LocalConfiguration.current.smallestScreenWidthDp)
     Box(modifier.fillMaxWidth()) {
         // The volume sheet just above the bar, as the page's is.
-        VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, room.volume, ::act, above = true, inset = (-14).dp)
+        if (!phone) VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, room.volume, ::act, above = true, inset = (-14).dp)
         Column(Modifier.fillMaxWidth().background(paletteColor(Palette.BG))) {
             // The hairline above (border-top 1, --border); the meter 9 under it and 14 in; the row 20 under the line, 12 above the foot.
             Box(Modifier.fillMaxWidth().height(1.dp).background(paletteColor(Palette.BORDER)))
@@ -83,6 +90,11 @@ internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerCli
                         disabledContainerColor = brass, disabledContentColor = MaterialTheme.colorScheme.onPrimary),
                     modifier = Modifier.parity("mini-player.playpause", Contract.label("mini-player.playpause", if (v?.playing == true) 1 else 0)).size(48.dp)) {
                     Icon(painterResource(if (v?.playing == true) R.drawable.np_pause else R.drawable.np_play), contentDescription = null, modifier = Modifier.size(30.dp))
+                }
+                // Next, as Now playing's: the brass glyph alone, faint when there is none.
+                if (phone) IconButton(onClick = { act { it.control(zoneId, "next") } }, enabled = v?.canNext == true,
+                    modifier = Modifier.parity("mini-player.next", Contract.label("now-playing.next")).size(46.dp)) {
+                    Icon(painterResource(R.drawable.np_next), contentDescription = null, tint = if (v?.canNext == true) brass else paletteColor(Palette.TEXT_FAINT), modifier = Modifier.size(28.dp))
                 }
                 // The cover and the text are one tap: Now playing.
                 Row(Modifier.weight(1f).parity("mini-player.open", Contract.label("mini-player.open")).clickable(enabled = v != null, onClick = onOpen),
@@ -111,8 +123,8 @@ internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerCli
                 // Play on and the volume side by side with nothing between (the page's .mt-controls, gap 0): in the row's own 10
                 // they stood 10 apart, and took that 10 from the title (bug list item 56).
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    PlayOnMenu(room.id, client, ::act, onRoom, size = 46.dp, iconSize = 28.dp)   // the room followed: away, this phone's (item 487)
-                    VolumeMenu(room.volume, room.muted, volumeOpen, { volumeOpen = it }, size = 46.dp, iconSize = 28.dp, fixedNote = false)
+                    PlayOnMenu(room.id, client, ::act, onRoom, size = 46.dp, iconSize = 28.dp, volume = room.volume)   // the room followed: away, this phone's (item 487); its volume at the foot (item 257)
+                    if (!phone) VolumeMenu(room.volume, room.muted, volumeOpen, { volumeOpen = it }, size = 46.dp, iconSize = 28.dp, fixedNote = false)
                 }
             }
         }

@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - The mini player's zone menu ends with the zone's volume (when it isn't fixed at 100%), in both apps and on every screen. On a phone the mini player is play/pause, next, the track and the zone, with no volume button.
 - Changed - On a tablet held upright, the web page's Shelf is the scrolling list of albums, as on a phone. A fold opened out, landscape and computers keep the flicking shelf.
 - Fixed - The volume of a phone playing as one of Lyrion's players (This phone) can be set from another device: its slider shows the phone's own level and moves it, including a USB DAC Mallard drives (both apps and the web page).
 - Fixed - Resuming a paused track on a phone playing as one of Lyrion's players (This phone) carries on where it paused. Lyrion used to restart the track, and a Qobuz track that failed to reopen skipped to the next one.

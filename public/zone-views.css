@@ -73,3 +73,11 @@ button.zp-row:hover { background: var(--bg-elev); }
 }
 .zp-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .zp-btn:disabled, .zp-row:disabled { opacity: .55; cursor: default; }
+
+/* The volume at the picker's foot (item 257, zone-volume.js): over a hairline, the level with its − and + on one line and
+   the slider the full width under them — the picker is too narrow for the sheet's single row. */
+.zone-volume { margin-top: 8px; padding: 10px 4px 2px; border-top: 1px solid var(--panel-hairline); }
+.zone-volume.hidden { display: none; }
+.zone-volume .vol-panel { flex-wrap: wrap; row-gap: 4px; padding: 0 4px; }
+.zone-volume .vol-num { margin-right: auto; }
+.zone-volume .vol-slide { order: 1; flex: 1 0 100%; }
