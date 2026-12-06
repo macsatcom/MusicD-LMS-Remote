@@ -135,7 +135,7 @@ sub look { fire(); steps() }
 open(my $kf, '>', "$dir/mallard-views.json") or die; print $kf '{"ids":["mallard-tag:old","mallard-tag:rock"]}'; close $kf;
 %rows = ('mallard-tag:late night' => $dg->([10, 11]), 'mallard-tag:rock' => 'stale');
 $V->can('init')->(undef);
-ok('a look every minute from the start', @timers == 1 && $timers[0]{at} - time() > 50 && $timers[0]{at} - time() <= 61);
+ok('a look every minute from the start', @timers == 1 && $timers[0]{at} - Time::HiRes::time() > 59 && $timers[0]{at} - Time::HiRes::time() <= 60.5);   # Time::HiRes both sides: Perl's time() can lag it (item 251)
 $scanning = 1; @did = (); fire();
 ok('never while Lyrion scans; looked at again later', !@did && @timers == 1 && $timers[0]{at} - time() > 200);
 $scanning = 0; @did = (); fire();

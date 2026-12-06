@@ -1583,6 +1583,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+251. **A tag-views test that failed now and then on CI** (found 6 Dec, PR #575's Tests run, passed when run again).
+     lms-plugin/test/lyrionviews.t checked the first look's time (Time::HiRes) against Perl's whole-second time(), which
+     can lag the fine clock, so a look due in exactly 60 s could read as over 61. Both sides are Time::HiRes now and the
+     window is 59–60.5 s, which a look at 59 or 61 s fails (the old 50–61 let both through).
+     Done. *On dev (testing).*
+
 250. **Phones held upright: the Shelf as rows you scroll up and down** (owner, 6 Dec). On a phone-sized screen in
      portrait (not a Fold or a flip), in Mallard and on the web page, the Shelf's albums run down the screen as
      horizontal spines you swipe up and down. Each spine has a small cover at the far left, then two lines: the artist
