@@ -59,13 +59,12 @@ internal val SHELF_BRASS_DIM = Color(0xFF8A7140)
  * The native Shelf's bar along its foot (bug list item 207; docs/specs/screens.json, shelf), as the page's shelf-bar.css
  * lays it out on a phone: flat and square, the progress line along its top; a slim row with where the shelf is, its order
  * and Spin; then previous, play/pause and next, the cover with the zone in small brass capitals over the track (a tap
- * brings that record to the front of the shelf), and the zone's and the volume's buttons — the mini player's own (item 245, the
- * owner: "to match that of the mini transport bar", in the brass): Play on's menu, and its volume sheet just above the bar.
+ * brings that record to the front of the shelf), and the zone's button — the mini player's own (item 245, the
+ * owner: "to match that of the mini transport bar", in the brass): Play on's menu, the zone's volume at its foot (item 261).
  * In split screen's left side (item 246) Now playing is beside it, so only the shelf's own row and Spin are drawn.
  */
 @Composable
-internal fun ShelfBar(shelf: ShelfControl, play: ShelfPlay, room: RoomState, rem: Dp, client: () -> ServerClient?, volumeOpen: Boolean,
-                      onVolume: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+internal fun ShelfBar(shelf: ShelfControl, play: ShelfPlay, room: RoomState, rem: Dp, client: () -> ServerClient?, modifier: Modifier = Modifier) {
     val v = room.view
     val brass = paletteColor(Palette.ACCENT)
     val scope = rememberCoroutineScope()
@@ -74,7 +73,6 @@ internal fun ShelfBar(shelf: ShelfControl, play: ShelfPlay, room: RoomState, rem
     Column(modifier.fillMaxWidth().background(paletteColor(Palette.BG_ELEV))) {
         // Split screen's left side (item 246): Now playing is beside it, so the bar keeps the shelf's own row and Spin alone.
         val split = LocalSplitLeft.current
-        if (!split) VolumeSheet(volumeOpen, { onVolume(false) }, play.zone, room.volume, ::act, above = true)
         Box(Modifier.fillMaxWidth().height(1.dp).background(paletteColor(Palette.BORDER)))
         // the track's position along the top, carried on by the room's clock
         if (!split) Box(Modifier.parity("shelf.progress").fillMaxWidth().height(2.dp)) {
@@ -119,8 +117,8 @@ internal fun ShelfBar(shelf: ShelfControl, play: ShelfPlay, room: RoomState, rem
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(rem * 0.1f)) {
-                    PlayOnMenu(play.zone, client, ::act, onRoom = { play.choose(it) }, size = rem * 2.6f, iconSize = rem * 1.45f)
-                    VolumeMenu(room.volume, room.muted, volumeOpen, onVolume, size = rem * 2.6f, iconSize = rem * 1.45f, fixedNote = false)
+                    // the zone's volume at the foot of Play on (item 261), as every mini player's: no button of its own
+                    PlayOnMenu(play.zone, client, ::act, onRoom = { play.choose(it) }, size = rem * 2.6f, iconSize = rem * 1.45f, volume = room.volume)
                 }
             }
         }

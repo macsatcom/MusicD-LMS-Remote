@@ -8,7 +8,9 @@
  * ONE volume panel per page: the page's own .vol-panel (the remote's in #mt-vol-popover, the Shelf's in #vol) MOVES into
  * the picker while the picker is open, and back into its sheet while that is open, so its slider, − and + keep their one
  * set of handlers and the page's own painting. It shows only while the volume button says the zone has a volume (not
- * hidden, not disabled: a zone fixed at 100% has none). Mallard's PlayOnMenu (ZoneVolume.kt) draws the same.
+ * hidden, not disabled: a zone fixed at 100% has none). Mallard's PlayOnMenu (ZoneVolume.kt) draws the same. The mini
+ * players' volume buttons are hidden on every screen (item 261: zone-views.css, shelf-bar.css), so the picker is where
+ * their volume is; Now playing keeps its own button and sheet (the owner) and is not attached.
  *   window.__zoneVolume.attach(picker, sheet, button, { paint })   paint: draw the panel for the zone now (the Shelf's
  *                                                                  only paints an open panel), when it moves in
  */

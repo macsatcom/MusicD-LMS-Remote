@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Every mini player and the Shelf's bar keep the zone's volume at the foot of the zone menu, with no volume button of their own, on every screen in both apps; its − and + sit a little further apart and higher above the slider. Now playing keeps its own volume button, and on the web page its volume sheet is the Android app's. Fixed - the web page's volume slider dot sat above the line on iPads.
 - Changed - Held landscape on a tablet or a computer, the bottom row and the mini player sit side by side at the foot of the screen (half and half on a tablet, a quarter and three quarters on a computer), 15% taller, and the mini player has previous, play/pause and next, as Now playing. In both apps.
 - Changed - The mini player's zone menu ends with the zone's volume (when it isn't fixed at 100%), in both apps and on every screen. On a phone the mini player is play/pause, next, the track and the zone, with no volume button.
 - Changed - On a tablet held upright, the web page's Shelf is the scrolling list of albums, as on a phone. A fold opened out, landscape and computers keep the flicking shelf.

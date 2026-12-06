@@ -66,14 +66,7 @@
 [data-palette="hifi"] .search-ico { color: var(--plum); }
 /* The side menu's icons. */
 [data-palette="hifi"] .menu-item svg { color: var(--plum); }
-/* Volume, on Now playing and above the mini player: the speaker, the number,
-   the 0 and 100, the − and + and the thumb all in the brass. */
-[data-palette="hifi"] .vol-readout .vol-icon,
-[data-palette="hifi"] .vol-readout .vol-value,
-[data-palette="hifi"] .vol-scale { color: var(--plum); }
-[data-palette="hifi"] .vol-step { color: var(--plum); border-color: var(--plum); }
-[data-palette="hifi"] input.vol-range::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -8px; background: var(--plum); }
-[data-palette="hifi"] input.vol-range::-moz-range-thumb { width: 22px; height: 22px; background: var(--plum); }
+/* Volume: the panel and its slider are zone-picker.css's alone (item 261: one slider, Mallard's, on every screen). */
 /* Glyphs on their own — the mini player's zone and volume, Now playing's
    device and volume, previous and next — in the brass. */
 [data-palette="hifi"] .mt-btn,

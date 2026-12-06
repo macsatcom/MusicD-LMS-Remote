@@ -23,14 +23,13 @@
  * NO TOP INSET anywhere in this file: the modal family must never carry one (lib/safearea.test.js reads this file too).
  */
 /* THE MINI PLAYER ON A PHONE (item 257, as Mallard's MiniPlayer on a phone): play/pause, Now playing's next (mini-skip.js),
-   the cover and the track, the zone — the volume is at the foot of the zone picker (zone-volume.js), so its button goes.
+   the cover and the track, the zone — the volume is at the foot of the zone picker (zone-volume.js; no volume button on
+   any screen, zone-views.css, item 261).
    A phone is a touch screen whose shorter side is under a tablet's 600, Mallard's ScreenSize.portraitOnly. */
 .mt-skip { display: none; }
 @media (hover: none) and (max-width: 599px), (hover: none) and (max-height: 599px),
        (pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 599px) {
   [data-palette="hifi"] #mt-next { display: inline-flex; }
-  [data-palette="hifi"] .mini-transport #mt-vol-btn { display: none; }
-  [data-palette="hifi"] #mt-zone-popover { right: 12px; }   /* over the zone button, now at the bar's end */
 }
 @media (hover: none), (pointer: coarse) {
   html[data-palette="hifi"] {

@@ -106,10 +106,6 @@
   width: min(480px, calc(100% - 20px)); padding: 14px; box-sizing: border-box;
   border-radius: 16px; border: 1px solid var(--glass-edge); background: var(--bg-veil); box-shadow: var(--shadow-modal);
 }
-.vol .vol-scale { color: var(--accent); }
-.vol .vol-range { cursor: pointer; }
-.vol .vol-range::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -8px; background: var(--accent); }
-.vol .vol-range::-moz-range-thumb { width: 22px; height: 22px; background: var(--accent); }
 .zones {
   position: absolute; right: max(16px, 1.25rem); bottom: calc(var(--foot-h, 6rem) + .5rem); z-index: 25;
   max-height: 70%; overflow-y: auto; box-sizing: border-box; max-width: calc(100% - 2rem);
@@ -117,8 +113,11 @@
 }
 .zones .np-device-item { width: 100%; font-family: inherit; }
 #zones .zp-btn { text-align: center; }   /* the shelf's buttons inherit their alignment; the remote's centre */
-/* The bar's zone and volume buttons in the brass (the owner: "make it mallard brass"), as the mini player's. */
+/* The bar's zone button in the brass (the owner: "make it mallard brass"), as the mini player's; the volume is the zone
+   menu's, at its foot (item 261, zone-volume.js), so its button is hidden — by the stylesheet, never by its class, which
+   zone-volume.js reads to know whether the zone's volume is fixed. */
 .mt-controls .mt-btn { color: var(--accent); }
+#mt-vol-btn { display: none; }
 .mt-controls .mt-btn:disabled { color: var(--text-faint); opacity: .5; }
 /* The zone menu and volume sheet live on the screen (shelf.html, item 69: over the album view on an iPad), so they are
    placed against the shelf column by the columns' own widths: wide, between the picker and the queue; stacked (the

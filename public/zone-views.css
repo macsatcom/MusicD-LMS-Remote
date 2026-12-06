@@ -74,10 +74,30 @@ button.zp-row:hover { background: var(--bg-elev); }
 .zp-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .zp-btn:disabled, .zp-row:disabled { opacity: .55; cursor: default; }
 
-/* The volume at the picker's foot (item 257, zone-volume.js): over a hairline, the level with its − and + on one line and
-   the slider the full width under them — the picker is too narrow for the sheet's single row. */
+/* The volume at the picker's foot (item 257, zone-volume.js), as Mallard's ZoneVolume.kt: over a hairline, the speaker
+   and the level in brass with − and + at the right, 16 apart (item 261, the owner: "a slightly bigger space between them"),
+   and the slider the full width under them, the row lifted 14 clear of it ("move up slightly from the slider"). The
+   picker is too narrow for Now playing's single row. */
 .zone-volume { margin-top: 8px; padding: 10px 4px 2px; border-top: 1px solid var(--panel-hairline); }
 .zone-volume.hidden { display: none; }
-.zone-volume .vol-panel { flex-wrap: wrap; row-gap: 4px; padding: 0 4px; }
-.zone-volume .vol-num { margin-right: auto; }
-.zone-volume .vol-slide { order: 1; flex: 1 0 100%; }
+.zone-volume .vol-panel { flex-wrap: wrap; column-gap: 8px; row-gap: 14px; padding: 0 8px 4px; box-sizing: border-box; }
+.zone-volume .vol-ico { margin-right: 0; }
+.zone-volume .vol-ico svg { width: 22px; height: 22px; }
+.zone-volume .vol-num { margin-right: auto; min-width: 34px; font-size: 18px; }
+.zone-volume .vol-round { width: 38px; height: 38px; font-size: 20px; }
+.zone-volume .vol-round:last-child { margin-left: 8px; }
+.zone-volume .vol-slide { order: 1; flex: 1 0 100%; padding-top: 0; }
+
+/* The mini player's volume is the picker's, on every screen (item 261): no button of its own. Hidden by the stylesheet,
+   never by its class — zone-volume.js reads the class (and disabled) to know whether the zone's volume is fixed. */
+.mini-transport #mt-vol-btn { display: none; }
+#mt-zone-popover { right: 12px; }
+
+/* Now playing keeps its own volume button (the owner), and its sheet is Mallard's Now playing sheet (NowPlayingMenus.kt
+   VolumeSheet): a glass pill across the screen, the speaker and the level in brass, the slider, − and +. */
+.np-vol-popover {
+  left: 0; right: 0; min-width: 0;
+  padding: 16px 16px 30px; border-radius: 16px;
+}
+.np-vol-popover .vol-panel { padding: 0; }
+.np-vol-popover .vol-range { max-width: none; }   /* style.css's old 150 px cap on .np-vol-slider */

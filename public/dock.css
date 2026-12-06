@@ -63,7 +63,6 @@
   [data-palette="hifi"] .mt-skip { display: inline-flex; flex: 0 0 auto; }
   [data-palette="hifi"] .mt-prev { order: -2; }
   [data-palette="hifi"] .mt-playpause { order: -1; }
-  [data-palette="hifi"] #mt-zone-popover { right: 60px; }
 
   /* The page's foot keeps room for the dock; an album's page and Now playing clear it too. */
   [data-palette="hifi"] main { padding-bottom: calc(var(--dock-h) + 24px + env(safe-area-inset-bottom)); }

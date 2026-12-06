@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -52,6 +53,12 @@ import com.musicd.mallard.client.VolumeScale
  * ([VolumeSlider], [step]), so the two can't drift.
  */
 
+/** The picker's − and + this far apart, as the page's .zone-volume (zone-views.css). */
+private val STEP_GAP = 16.dp
+
+/** The level's row lifted this far clear of the slider, as the page's. */
+private val SLIDER_GAP = 14.dp
+
 /** The picker's volume, for [zoneId] on its scale [s]. */
 @Composable
 internal fun ZoneVolume(zoneId: String, s: VolumeScale, act: ((ServerClient) -> Unit) -> Unit) {
@@ -60,16 +67,18 @@ internal fun ZoneVolume(zoneId: String, s: VolumeScale, act: ((ServerClient) -> 
     PopHairline()
     PopTitle("Volume", Modifier.parity("mini-player.volume-title"))
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        // − and + a little apart (STEP_GAP) and lifted clear of the slider (SLIDER_GAP): the owner, 6 Dec (item 261).
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(painterResource(R.drawable.np_volume), contentDescription = null, tint = brass, modifier = Modifier.size(22.dp))
             Text((dragging ?: s.value)?.let { Math.round(it).toString() } ?: "—", Modifier.parity("mini-player.volume-level").widthIn(min = 34.dp),
                 fontSize = 18.sp, fontWeight = FontWeight.W600, color = brass, maxLines = 1)
             Spacer(Modifier.weight(1f))
             VolumeStep(zoneId, s, -1, act, 38.dp)
+            Spacer(Modifier.width(STEP_GAP - 8.dp))
             VolumeStep(zoneId, s, 1, act, 38.dp)
         }
         if (!s.incremental) VolumeSlider(s, dragging, { dragging = it }, { d -> act { it.zoneVolume(zoneId, d) } },
-            Modifier.parity("mini-player.volume-slider", Contract.label("mini-player.volume-slider")).padding(top = 4.dp, bottom = 22.dp).fillMaxWidth())
+            Modifier.parity("mini-player.volume-slider", Contract.label("mini-player.volume-slider")).padding(top = SLIDER_GAP, bottom = 22.dp).fillMaxWidth())
     }
 }
 

@@ -21,11 +21,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,14 +47,14 @@ import com.musicd.mallard.client.ServerClient
  * The mini player, natively (docs/specs/screens.json, mini-player), as the
  * page's bar along the foot of an album's page: a brass play/pause disc, the
  * cover and the track (a tap: Now playing), the room and the format above
- * it, Play on and the volume (Now playing's own menus), and the track's
+ * it, Play on (Now playing's own menu, the room's volume at its foot), and the track's
  * progress as a level meter along the top. Docked (bug list item 102, as the
  * owner chose it; android.css): the full width, straight on the row along the
  * foot, solid in that row's colour with a hairline above it, not rounded, the
  * meter the full width above the cover and the words. It shows [room], the page's
  * room [zoneId] as its screen follows it ([followRoom]); with no room it
  * says so, as the page's bar does. On a phone (item 257) next stands after
- * play/pause and the volume is at the foot of Play on, not a button.
+ * play/pause; on every screen the volume is at the foot of Play on, not a button (item 261).
  */
 @Composable
 internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerClient?, onOpen: () -> Unit, onRoom: (String) -> Unit, onPage: (String, String?) -> Unit, modifier: Modifier = Modifier) {
@@ -67,7 +63,6 @@ internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerCli
     if (LocalNow.active.value && !LocalNow.awayList.value) { LocalMini(client, onPage, onRoom, modifier); return }
     val v = room.view
     val scope = rememberCoroutineScope()
-    var volumeOpen by remember { mutableStateOf(false) }
     val context = LocalContext.current
     fun act(block: (ServerClient) -> Unit) {
         val c = client() ?: return
@@ -75,15 +70,13 @@ internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerCli
     }
     val cover = rememberCover(v?.imageKey, 120, client)
     val brass = MaterialTheme.colorScheme.primary
-    // On a phone (item 257): play/pause, Now playing's next, the cover and the track, the zone — the volume is at the foot of
-    // the zone picker (ZoneVolume.kt), so its button goes. A phone: a screen whose shorter side is under a tablet's.
+    // On a phone (item 257): play/pause, Now playing's next, the cover and the track, the zone. On every screen the volume is at
+    // the foot of the zone picker (ZoneVolume.kt, item 261), with no button of its own. A phone: a shorter side under a tablet's.
     val phone = ScreenSize.portraitOnly(LocalConfiguration.current.smallestScreenWidthDp)
     // Docked beside the row (item 258, BottomDock): grown by 15% (core Dock), the cover 74, and ⏮ ⏯ ⏭ as Now playing's.
     val docked = LocalDocked.current
     val coverDp = if (docked) Dock.COVER_DP.dp else 64.dp
     Box(modifier.fillMaxWidth()) {
-        // The volume sheet just above the bar, as the page's is.
-        if (!phone) VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, room.volume, ::act, above = true, inset = (-14).dp)
         Column(Modifier.fillMaxWidth().background(paletteColor(Palette.BG))) {
             // The hairline above (border-top 1, --border); the meter 9 under it and 14 in; the row 20 under the line, 12 above the foot.
             Box(Modifier.fillMaxWidth().height(1.dp).background(paletteColor(Palette.BORDER)))
@@ -121,12 +114,7 @@ internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerCli
                         Text(sub, Modifier.parity("mini-player.artist"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 19.1.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                // Play on and the volume side by side with nothing between (the page's .mt-controls, gap 0): in the row's own 10
-                // they stood 10 apart, and took that 10 from the title (bug list item 56).
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    PlayOnMenu(room.id, client, ::act, onRoom, size = 46.dp, iconSize = 28.dp, volume = room.volume)   // the room followed: away, this phone's (item 487); its volume at the foot (item 257)
-                    if (!phone) VolumeMenu(room.volume, room.muted, volumeOpen, { volumeOpen = it }, size = 46.dp, iconSize = 28.dp, fixedNote = false)
-                }
+                PlayOnMenu(room.id, client, ::act, onRoom, size = 46.dp, iconSize = 28.dp, volume = room.volume)   // the room followed: away, this phone's (item 487); its volume at the foot (items 257, 261)
             }
         }
     }

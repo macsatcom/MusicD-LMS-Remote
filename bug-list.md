@@ -1583,6 +1583,20 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+261. **The volume in every mini player's zone picker, one slider everywhere** (owner, 6 Dec: "The home screen of the Android
+     app on a phone is near perfect for the zone selector and volume control / Just need the - & + to move up slightly from
+     the slider and a slightly bigger space between them / Then apply that layout to all mini transport bars"; "The tablet
+     non split view is wrong. It shows the volume control still as a separate button and the slider indicator dot is not
+     centred on the line"; "The shelf in landscape non split screen view is the same"; then: "All Now playing screens have
+     separate zone selectors and volume buttons … the sliders need to all match. Use the one from the android app now
+     playing screen … Applies to tablets, phones, desktops, TV's").
+     Done: every mini player and Shelf bar, both apps, every screen size, has no volume button; the zone's volume is at the
+     foot of its zone picker, as Mallard's phone Home had it, with − and + 16 apart and lifted 14 clear of the slider (Mallard
+     `ZoneVolume.kt` STEP_GAP/SLIDER_GAP; web `zone-views.css`). Now playing keeps its own zone and volume buttons; the web's
+     volume sheet is Mallard's Now playing sheet (the speaker and level 26 in brass, the slider across, − and + 44 brass
+     rings). ONE slider, Mallard's, on every web screen (`zone-picker.css`): a 6 px track drawn as the track, the 22 px brass
+     thumb lifted −8 onto its middle — Safari centred a thumb on the old unstyled track and the −8 lifted it off the line —
+     and no other stylesheet moves it. lib/zonevolume.test.js. *On dev (testing).*
 258. **The bottom row and the mini player docked side by side in landscape** (owner, 6 Dec: "On large desktop screens …
      To the left of it, add the bottom bar like a tablet in landscape has, reduce the length of the mini transport bar to
      accommodate it / 25/75 split … The height will match the mini transport bars height which needs to increase by 15% …

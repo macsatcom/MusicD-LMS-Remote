@@ -8,51 +8,67 @@
  */
 
 /* ------------------------------------------------------------------ */
-/*  Roon-style volume panel (shared: mini-bar + now-playing popovers)  */
-/*  [icon value] [ slider + 0/100 scale ] [− +]                        */
+/*  The volume panel (mini player's picker, Now playing's sheet, the   */
+/*  Shelf): [speaker level] [ slider over 0 … 100 ] [− +]               */
 /* ------------------------------------------------------------------ */
-.vol-panel { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; }
+/* ONE SLIDER on every screen, Mallard's (owner, 6 Dec, item 261: "Use the one from the android app now playing screen …
+   Applies to tablets, phones, desktops, TV's"; ZoneVolume.kt VolumeSlider): a 6 px track, brass to the thumb, a 22 px
+   brass thumb with its shadow a pixel under it, the scale's ends in brass under it. The track is drawn as the TRACK, and
+   the thumb is lifted by (6 − 22) / 2 = −8 onto its middle: Chrome hangs the thumb from the track's top, so a margin is
+   needed there — and with the track left unstyled Safari centred the thumb itself and the −8 put it above the line (the
+   owner's iPad). Styled, both hang it from the track. */
+.vol-panel { display: flex; align-items: center; gap: 14px; width: 100%; min-width: 0; }
 .vol-panel.hidden { display: none; }
-.vol-ico { display: flex; flex: 0 0 auto; color: var(--text); }
-.vol-ico svg { width: 22px; height: 22px; }
+.vol-ico { display: flex; flex: 0 0 auto; color: var(--accent); margin-right: -6px; }   /* 8 to the level, as Mallard's */
+.vol-ico svg { width: 26px; height: 26px; }
 .vol-num {
-  flex: 0 0 auto; min-width: 30px;
-  font-size: 16px; color: var(--text);
+  flex: 0 0 auto; min-width: 42px;
+  font-size: 26px; font-weight: 600; line-height: 1.2; color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
-.vol-slide { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.vol-slide { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 19px; }   /* the scale's height over it too: the track on the row's middle */
 .vol-scale {
   display: flex; justify-content: space-between;
-  font-size: 12px; color: var(--text-faint);
-  padding: 0 2px;
+  font-size: 14px; line-height: 1.2; color: var(--accent);
+  padding: 0 4px;
   font-variant-numeric: tabular-nums;
 }
 .vol-range {
   -webkit-appearance: none; appearance: none;
-  width: 100%; height: 4px; border-radius: 2px;
+  width: 100%; height: 30px; margin: 0; padding: 0;
+  background: transparent; outline: none; cursor: pointer;
+}
+.vol-range::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px; border: 0;
   background: linear-gradient(to right,
     var(--accent) 0%, var(--accent) var(--vol-fill, 50%),
     var(--border) var(--vol-fill, 50%), var(--border) 100%);
-  outline: none; margin: 9px 0 0;
+}
+.vol-range::-moz-range-track {
+  height: 6px; border-radius: 3px; border: 0;
+  background: linear-gradient(to right,
+    var(--accent) 0%, var(--accent) var(--vol-fill, 50%),
+    var(--border) var(--vol-fill, 50%), var(--border) 100%);
 }
 .vol-range::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none;
-  width: 22px; height: 22px; border-radius: 50%;
-  background: #fff; border: none;
-  box-shadow: 0 1px 6px rgba(0,0,0,.45);
+  width: 22px; height: 22px; margin-top: -8px; border-radius: 50%;
+  background: var(--accent); border: none;
+  box-shadow: 0 1px 0 rgba(0,0,0,.45);
   cursor: pointer;
 }
 .vol-range::-moz-range-thumb {
   width: 22px; height: 22px; border-radius: 50%;
-  background: #fff; border: none;
-  box-shadow: 0 1px 6px rgba(0,0,0,.45);
+  background: var(--accent); border: none;
+  box-shadow: 0 1px 0 rgba(0,0,0,.45);
   cursor: pointer;
 }
+/* − and +: brass rings on the raised ground (Mallard's VolumeStep), 44 on Now playing, 38 in the picker. */
 .vol-round {
-  flex: 0 0 auto; width: 38px; height: 38px;
-  border-radius: 50%; border: 1px solid var(--border);
-  background: var(--bg-elev); color: var(--text);
-  font-size: 20px; line-height: 1; cursor: pointer;
+  flex: 0 0 auto; width: 44px; height: 44px;
+  border-radius: 50%; border: 1px solid var(--accent);
+  background: var(--bg-elev-2); color: var(--accent);
+  font-size: 24px; line-height: 1; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   padding: 0;
 }
