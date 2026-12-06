@@ -42,6 +42,25 @@
     window.visualViewport.addEventListener("scroll", pinWindow, { passive: true });
   }
 
+  // ---- Split screen's left side (item 246) ----------------------------------
+  // Opened from the remote in Split Screen Mode, Shelf is the left frame (split-screen.js) and Now playing is beside it,
+  // so <html> is marked shelf-split while the page around it is split: the bar keeps the shelf's own row and Spin, and
+  // the Wall Display pill goes (shelf-bar.css). Looked at again whenever the page around it changes or the frame resizes.
+  {
+    const root = document.documentElement;
+    const look = () => {
+      let on = false;
+      try { on = window.top !== window && window.top.document.documentElement.classList.contains("split"); }
+      catch (e) { /* another site's frame: not split */ }
+      root.classList.toggle("shelf-split", on);
+    };
+    look();
+    window.addEventListener("resize", look);
+    try {
+      if (window.top !== window) new MutationObserver(look).observe(window.top.document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    } catch (e) { /* another site's frame */ }
+  }
+
   // ---- No zoom (v1.9.3) -------------------------------------------------------
   // A pinch on a shelf you flick through is meant for the shelf. The viewport
   // meta says so where a browser listens (Chrome on Android); iOS Safari has

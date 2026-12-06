@@ -31,17 +31,19 @@
     let backTimer = null;
     // The remote's address: "/" on the server, Lyrion's /mallard/ when the plugin serves this page (its meta says so).
     const HOME = (document.querySelector('meta[name="mallard-home"]') || {}).content || "/";
+    // In split screen's left frame the remote goes back as the frame's own page (?split=left), never a second split.
+    const home = () => (document.documentElement.classList.contains("shelf-split") ? HOME + (HOME.includes("?") ? "&" : "?") + "split=left" : HOME);
     function goRemote() {
       let fromRemote = false;
       try { fromRemote = sessionStorage.getItem("rra-display-from-remote") === "1"; }
       catch (e) { /* storage blocked — load the remote, which always works */ }
       if (fromRemote && window.history.length > 1) {
         clearTimeout(backTimer);
-        backTimer = setTimeout(() => location.assign(HOME), 3000);
+        backTimer = setTimeout(() => location.assign(home()), 3000);
         window.history.back();
         return;
       }
-      location.assign(HOME);
+      location.assign(home());
     }
     // Only a zone that was GIVEN goes along — by the remote, or picked here (the
     // chooser writes it into the address). A wall display opened without one
@@ -85,7 +87,7 @@
     let leaving = false;
     function checkIdle() {
       const mins = idleMins();
-      if (leaving || !mins || document.hidden || !wallOn) return;
+      if (leaving || !mins || document.hidden || !wallOn || document.documentElement.classList.contains("shelf-split")) return;   // split: the remote is beside it
       // In use — a finger on the shelf, a spin still landing, the zone list
       // open: wait for it, then go.
       if (h.drag || h.mode === "spin" || h.player.zonesOpen() || !$("#vol").classList.contains("hidden")) return;

@@ -1607,6 +1607,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
      Shelf in one half and the Remote (Home or Now playing) in the other, the Shelf's own transport row (previous,
      play/pause, next, the playing track, zone and volume) repeats what the other half shows: in split screen the Shelf
      shows only its Spin button there, and no Wall Display button. Web tablets and desktops, and Mallard's tablets.
+     Done: the web Shelf marks itself shelf-split while it is the left side of a split page (shelf-page.js): its bar keeps
+     the shelf's own row and Spin; the Wall Display pill, zone menu and volume go; Remote goes back to the left side; and
+     it never leaves for the wall display when idle. Mallard's Shelf bar draws only that row in the left side
+     (LocalSplitLeft). lib/splitlayout.test.js holds both. *On dev (testing).*
 
 245. **The Shelf's zone chooser and volume, as the mini player's** (owner, 6 Dec, with screenshots). The Shelf's "Play in"
      list and its volume card are its own; they become the mini player's (which is Now playing's): the zone sheet with

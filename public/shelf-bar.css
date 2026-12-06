@@ -129,3 +129,9 @@
   .zones { right: max(16px, 1.25rem); }
   .vol { left: 50%; }
 }
+
+/* Split screen's left side (item 246, shelf-page.js marks <html>): Now playing is beside the Shelf, so the bar keeps only
+   the shelf's own row — where it is, its order and Spin — and the Wall Display pill goes. */
+.shelf-split .shelf-foot.mt > :not(.mt-shelf) { display: none !important; }
+.shelf-split .shelf-foot.mt .mt-shelf { flex: 1 1 auto; justify-content: space-between; }
+.shelf-split #to-wall, .shelf-split #zones, .shelf-split #vol { display: none !important; }

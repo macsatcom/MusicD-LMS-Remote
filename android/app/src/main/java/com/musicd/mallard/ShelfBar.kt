@@ -61,6 +61,7 @@ internal val SHELF_BRASS_DIM = Color(0xFF8A7140)
  * and Spin; then previous, play/pause and next, the cover with the zone in small brass capitals over the track (a tap
  * brings that record to the front of the shelf), and the zone's and the volume's buttons — the mini player's own (item 245, the
  * owner: "to match that of the mini transport bar", in the brass): Play on's menu, and its volume sheet just above the bar.
+ * In split screen's left side (item 246) Now playing is beside it, so only the shelf's own row and Spin are drawn.
  */
 @Composable
 internal fun ShelfBar(shelf: ShelfControl, play: ShelfPlay, room: RoomState, rem: Dp, client: () -> ServerClient?, volumeOpen: Boolean,
@@ -71,16 +72,18 @@ internal fun ShelfBar(shelf: ShelfControl, play: ShelfPlay, room: RoomState, rem
     val context = LocalContext.current
     fun act(block: (ServerClient) -> Unit) { val c = client() ?: return; scope.sendTap(context, c, block) }
     Column(modifier.fillMaxWidth().background(paletteColor(Palette.BG_ELEV))) {
-        VolumeSheet(volumeOpen, { onVolume(false) }, play.zone, room.volume, ::act, above = true)
+        // Split screen's left side (item 246): Now playing is beside it, so the bar keeps the shelf's own row and Spin alone.
+        val split = LocalSplitLeft.current
+        if (!split) VolumeSheet(volumeOpen, { onVolume(false) }, play.zone, room.volume, ::act, above = true)
         Box(Modifier.fillMaxWidth().height(1.dp).background(paletteColor(Palette.BORDER)))
         // the track's position along the top, carried on by the room's clock
-        Box(Modifier.parity("shelf.progress").fillMaxWidth().height(2.dp)) {
+        if (!split) Box(Modifier.parity("shelf.progress").fillMaxWidth().height(2.dp)) {
             Box(Modifier.fillMaxWidth(v?.fraction(room.now) ?: 0f).fillMaxHeight().background(brass))
         }
         Column(Modifier.fillMaxWidth().padding(start = rem * 1.25f, end = rem * 1.25f, top = rem * 0.35f, bottom = rem * 0.35f).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(rem * 0.2f)) {
             ShelfOwn(shelf, rem)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(rem * 0.5f)) {
+            if (!split) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(rem * 0.5f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(rem * 0.15f)) {
                     val prevOn = v?.canPrevious == true; val nextOn = v?.canNext == true
                     Box(Modifier.parity("shelf.prev", Contract.label("shelf.prev")).size(rem * 2.6f).clip(CircleShape).clickable(enabled = prevOn) { play.control("previous") }.alpha(if (prevOn) 1f else 0.45f),
