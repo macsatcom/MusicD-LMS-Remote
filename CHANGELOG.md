@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Resuming a paused track on a phone playing as one of Lyrion's players (This phone) carries on where it paused. Lyrion used to restart the track, and a Qobuz track that failed to reopen skipped to the next one.
 - New - Tap a track still to come in the queue for Play from here, Play next, Move to end or Remove, in the same style as a played track's options (both apps).
 - New - The queue keeps the tracks already played, above Now playing under "N played earlier" (both apps). Tap one for Play next, Play from here or Add to queue, in the zone chooser's style; long press, or the ⋯'s Select played tracks, to choose several and put them back in together.
 - Changed - On tablets and desktops (the web page, and Mallard in landscape) the Shelf starts just below the Remote and Wall Display buttons, with no empty strip above the spines.

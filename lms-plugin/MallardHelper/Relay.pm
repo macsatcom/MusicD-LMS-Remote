@@ -14,7 +14,7 @@ package Plugins::MallardHelper::Relay;
 #   new({ mac, name, maxRate, dir, log, send(ev), stalled(), identify(fresh, cb(id|undef, start ms, ready)) })
 #   ->start, ->stop, ->phoneEvent({ ev, seq, ms, playing, form }), ->item(seq, opus), ->whole(seq, opus, ms, cb(ok)) —
 #   [opus] 0 the file, else the Opus bitrate (256, 128, 96: item 177) —
-#   ->quiet (seconds since the phone was heard), ->nowPlaying, ->playing
+#   ->quiet (seconds since the phone was heard), ->nowPlaying, ->playing, ->holdsCurrent
 
 use strict;
 use Time::HiRes ();
@@ -406,6 +406,9 @@ sub stop {
 sub quiet { (_now() - shift->{lastPhone}) / 1000 }
 
 sub playing { shift->{pos}{playing} ? 1 : 0 }
+
+# The phone has the track it was playing, and Lyrion's connection is up: a strm u reaches it (item 259).
+sub holdsCurrent { my $self = shift; return $self->{current} && $self->{sock} && !$self->{stopped} ? 1 : 0 }
 
 # What the phone plays now, for Now playing's quality line: as Opus or the file ({form}), and Lyrion's gain for it.
 sub nowPlaying {

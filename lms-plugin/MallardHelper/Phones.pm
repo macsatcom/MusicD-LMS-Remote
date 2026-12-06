@@ -7,7 +7,7 @@ package Plugins::MallardHelper::Phones;
 # own (the player is fixed at 100% here). The player's commands reach the phone over its event channel (SSE, events()).
 #   macFor($deviceId), isPhonePlayer($id)          pure (lib/plugin-parity-relay.test.js)
 #   hello({deviceId, name, ip, maxRate}), bye($id, $now), events($id, $httpClient, $response), report($id, $ev),
-#   relayOf($id), playerFor($ip), list(), nameOf($id), say($id, $text)
+#   relayOf($id), playerFor($ip), list(), nameOf($id), say($id, $text), resumesInPlace($id)
 
 use strict;
 use Plugins::MallardHelper::Nested;
@@ -164,6 +164,10 @@ sub report {
 	$p->{relay}->phoneEvent($ev);
 	return 1;
 }
+
+# Whether phone [id]'s paused track can simply go on (item 259, ResumeInPlace.pm): its relay holds the track the phone was
+# playing, connected to Lyrion, and the phone listens on its channel to be told "resume".
+sub resumesInPlace { my $p = $phones{ shift // '' }; return $p && $p->{relay} && %{ $p->{events} } && $p->{relay}->holdsCurrent ? 1 : 0 }
 
 sub relayOf { my $p = $phones{ shift // '' }; $p && $p->{relay} ? $p->{relay} : undef }
 

@@ -1583,6 +1583,20 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+259. **A paused track on This phone skipped to the next one when resumed** (owner, 6 Dec: "Playback to the Android app on
+     the FiiO R7 has stopped a few times and I don't know why"; the 10:37 log). At 10:36 the R7 paused itself (Android
+     said its sound output had gone) and Lyrion was told; resumed from the Nothing Phone at 10:36:57, Lyrion RESTARTED the
+     paused Qobuz track at the paused place, the restart failed ("stream failed to open [qobuz://18440954.flac]") and Lyrion
+     went on to the next track, 1 min 30 s of the song lost. Lyrion restarts a paused track whenever nothing is streaming
+     (StreamingController _JumpOrResume), and a phone's player is always in that state: a track it plays by its id is let
+     go at once and said delivered (Relay.pm _fromPlugin). Every resume on a phone reopened the track.
+     Done: `ResumeInPlace.pm` wraps the controller's resume and pause. For a phone player alone in its group, paused with
+     nothing streaming, whose relay holds the paused track for a phone that is listening (Phones::resumesInPlace, Relay
+     holdsCurrent), it drops the controller's resumeTime first, so Lyrion sends strm u and the phone plays on where it
+     stopped. Any other player resumes as Lyrion always did. lms-plugin/test/resumeinplace.t (9; two failing without the
+     drop). End to end against the sandbox Lyrion with a fake phone: before, resuming told the phone "stop" and the track
+     again from 5.7 s; now it tells it "resume". *On dev (testing).*
+
 255. **The live queue's own options** (owner, 6 Dec: "The queue history selection options, apply this to the live queue as
      well"; answered "Play from here, Next, End, Remove"), every screen, both apps.
      Done: a tap on an upcoming track (not the playing one, not while choosing) opens its options in the same zone-picker
