@@ -1575,6 +1575,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+238. **Mallard: a late answer from the network just left never raises "can't reach the server"** (owner, 5 Dec: "Fix the
+     other race conditions too"; found looking over the code after item 223). Mallard looks at the server on a thread of
+     its own; coming back on screen, a network change or Try again starts a new look but never took back the one already
+     out. That older look, answering after the newer began (often a miss from the Wi-Fi just left), counted toward the
+     two misses in a row that raise the banner, and what it said could overwrite the newer look's answer. Now each look
+     has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
+     ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
+
 249. **Wall display: Shelf at the top left, Remote at the top right** (owner, 6 Dec). Tapping the wall display shows
      its controls; with them, a button at the top left goes back to the Shelf and one at the top right to the Remote, in
      the Shelf's own button style (its "‹ Remote" / "Wall Display ›" pills). Every screen size, the web page and Mallard.

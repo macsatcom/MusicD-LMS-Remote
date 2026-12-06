@@ -37,7 +37,7 @@ internal class ServerReach(private val a: MainActivity) {
 
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var onScreen = false
-    private var misses = 0
+    private val looks = com.musicd.mallard.client.ReachLooks()   // only the newest look's answer counts (item 238)
 
     fun start() {
         runCatching { a.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(netWatch) }
@@ -61,18 +61,23 @@ internal class ServerReach(private val a: MainActivity) {
         if (!onScreen) return@Runnable
         if (OfflineMode.on.value) { state.value = Reach.Up; return@Runnable }   // offline (item 174): its own looks find the server again
         val client = Store.client(a) ?: return@Runnable
+        val turn = looks.begin()
         Thread({
             val health = runCatching { Health.parse(client.getJson("/api/status", 4000)) }
             main.post {
                 val h = health.getOrNull()
+                // a look begun before the newest (the network changed, back on screen): its answer, often a miss from the
+                // network just left, means nothing — never a miss toward the banner, never what it says (item 238)
+                val verdict = looks.answered(turn, ok = h != null, busy = Away.busy)
+                if (verdict == com.musicd.mallard.client.ReachLooks.Verdict.STALE) return@post
                 if (h == null) {
                     AppLog.line("REACH", "the server didn't answer: " + (health.exceptionOrNull()?.message ?: "?"), anomaly = true)
                     Away.lookSoon(0)   // home or away again
                     // Not said at once (Mandarin's "two missed in a row"): the Wi-Fi gone is the way changing to away, which
                     // takes a moment, and one slow answer isn't out of reach. Said once two looks in a row have missed with
                     // no look at the way under way; until then the screens keep what they last drew.
-                    if (++misses < 2 || Away.busy) { if (onScreen) lookSoon(2_500); return@post }
-                } else { misses = 0; Store.setAwayLearned(a, h.tailscale) }   // its tailnet address kept
+                    if (verdict == com.musicd.mallard.client.ReachLooks.Verdict.AGAIN) { if (onScreen) lookSoon(2_500); return@post }
+                } else Store.setAwayLearned(a, h.tailscale)   // its tailnet address kept
                 // the server has moved into Lyrion and retired (Step 80): followed, by itself (MoveFollow)
                 if (h != null && h.retired) { MoveFollow.follow(a, client, h); return@post }
                 state.value = when {
