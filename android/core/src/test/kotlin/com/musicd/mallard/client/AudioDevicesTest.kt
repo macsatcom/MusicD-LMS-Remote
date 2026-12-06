@@ -29,4 +29,10 @@ class AudioDevicesTest {
         assertEquals("Idle", phone.stateShown)   // not yet running: idle, never "Offline"
         assertEquals("upnp", AudioDevices.parse(j, null)[0].kind)
     }
+
+    @Test fun `a phone's player offers no volume control - its volume is the phone's own (item 264)`() {
+        assertFalse(AudioDevices.prefShown("digitalVolumeControl", phone = true))
+        assertTrue(AudioDevices.prefShown("digitalVolumeControl", phone = false))
+        for (p in listOf("transitionType", "replayGainMode", "powerOnResume", "syncVolume")) assertTrue(AudioDevices.prefShown(p, phone = true))
+    }
 }

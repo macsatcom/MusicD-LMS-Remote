@@ -1583,6 +1583,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+264. **A phone's Audio Devices page has no Fixed/Variable volume choice** (owner, 6 Dec: "if I go to a devices audio devices
+     settings which partially mirror LMS settings and set the volume from fixed 100% to variable it is fine until an
+     update and it reverts to fixed 100% … Is it because Mallard doesn't have a save button like LMS"). Not a save button:
+     the choice was saved in Lyrion, but a phone's own player (the R7's) is set back to fixed at 100% by the plugin
+     whenever it starts it (Phones.pm _up — every Lyrion restart, so every update), and the choice never changed the sound:
+     the phone's volume is its own, and every device's slider already sets it (item 260; the log has the R7 going 30 → 34
+     from the Nothing Phone). Owner's choice: say so. A phone's page (02:6d:…) shows "Volume control — The phone's own",
+     its ⓘ explaining, in place of the choice; every other player keeps it. Both apps, one rule and the same words (core
+     AudioDevices.prefShown / PHONE_VOLUME[_INFO], web audio-devices.js); AudioDevicesTest, lib/audiodevices.test.js (the
+     web page drawn for a phone and a Squeezebox). *On dev (testing).*
+
 263. **Split screen on a tablet is half and half** (owner, 6 Dec: "Tablet webpage and android app split screen view set to
      50/50 split"). A tablet held sideways shares the screen half and half, as an opened fold does; its left side was a
      phone's width (430). One rule in both apps (core SplitScreen.left, public/split-layout.js left), one table

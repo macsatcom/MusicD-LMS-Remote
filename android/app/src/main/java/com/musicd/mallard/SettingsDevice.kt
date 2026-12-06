@@ -143,13 +143,13 @@ internal fun DevicePane(id: String, client: () -> ServerClient?, onBack: () -> U
                 }
             }
         }
-        PlayerSettings(id, s, info) { said, block -> act(said, block) }
+        PlayerSettings(id, phone, s, info) { said, block -> act(said, block) }
     }
 }
 
 /** Lyrion's own settings for the player: its play modes, Don't Stop The Music, its prefs, sync. */
 @Composable
-private fun PlayerSettings(id: String, s: JSONObject, info: (String) -> Unit, act: (String, (ServerClient) -> Unit) -> Unit) {
+private fun PlayerSettings(id: String, phone: Boolean, s: JSONObject, info: (String) -> Unit, act: (String, (ServerClient) -> Unit) -> Unit) {
     val context = LocalContext.current
     SettingsDivider(18, 18)
     Block {
@@ -182,13 +182,17 @@ private fun PlayerSettings(id: String, s: JSONObject, info: (String) -> Unit, ac
             }
         }
         val prefs = s.optJSONObject("prefs") ?: JSONObject()
-        for (row in PREF_ROWS.filter { prefs.has(it.pref) && !prefs.isNull(it.pref) }) {
+        for (row in PREF_ROWS.filter { prefs.has(it.pref) && !prefs.isNull(it.pref) && AudioDevices.prefShown(it.pref, phone) }) {
             val v = prefs.optString(row.pref)
             SetupRow(row.name, Modifier, Modifier.clickable { info(row.info) }) {
                 SelectBox(choiceWords(row.choices, v), row.choices, Modifier, Modifier.clickable {
                     pickChoice(context, row.choices, v) { n -> act("Saved ✓") { it.playerPref(id, row.pref, n) } }
                 }, width = 170.dp)
             }
+        }
+        // A phone's own player: no Fixed/Variable choice, its volume is the phone's (item 264, core AudioDevices.prefShown).
+        if (phone) SetupRow("Volume control", Modifier, Modifier.clickable { info(AudioDevices.PHONE_VOLUME_INFO) }) {
+            Text(AudioDevices.PHONE_VOLUME, color = paletteColor(Palette.TEXT_DIM), fontSize = 15.sp)
         }
     }
     val sync = s.optJSONObject("sync")

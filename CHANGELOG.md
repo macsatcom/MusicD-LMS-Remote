@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - A phone's page in Settings → Audio Devices says its volume is the phone's own instead of offering Lyrion's Fixed/Variable choice, which never changed its sound and went back to Fixed after each update. In both apps.
 - Changed - Split screen on a tablet held sideways shares the screen half and half, as on an opened fold, in both apps (the left side was a phone's width).
 - Fixed - The Shelf's album view on the web page has only the brass back button at its top left, as the Android app has, on every screen: no × at the top right on tablets and computers, and no "Remote" button under it in split screen.
 - Changed - Every mini player and the Shelf's bar keep the zone's volume at the foot of the zone menu, with no volume button of their own, on every screen in both apps; its − and + sit a little further apart and higher above the slider. Now playing keeps its own volume button, and on the web page its volume sheet is the Android app's. Fixed - the web page's volume slider dot sat above the line on iPads.

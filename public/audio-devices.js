@@ -16,6 +16,12 @@
     phone: "M9,2 H15 A2,2,0,0,1,17,4 V20 A2,2,0,0,1,15,22 H9 A2,2,0,0,1,7,20 V4 A2,2,0,0,1,9,2 Z M11,18 A1,1,0,1,0,13,18 A1,1,0,1,0,11,18 Z",
     upnp: "M4,7 H20 A2,2,0,0,1,22,9 V15 A2,2,0,0,1,20,17 H4 A2,2,0,0,1,2,15 V9 A2,2,0,0,1,4,7 Z M15,12 A2,2,0,1,0,19,12 A2,2,0,1,0,15,12 Z M5,12 H12",
   };
+  // A phone's own player has no Volume control (item 264): Lyrion keeps it fixed at 100% and its volume is the phone's,
+  // which every device's slider sets — the choice changed nothing and came back as "fixed" after each update. Core
+  // AudioDevices.prefShown / PHONE_VOLUME / PHONE_VOLUME_INFO, the same words (lib/audiodevices.test.js).
+  const PHONE_VOLUME = "The phone's own";
+  const PHONE_VOLUME_INFO = "A phone's volume is its own: the phone's buttons, or the volume slider on any device, set it. Lyrion keeps the phone's player fixed at 100%, so there is nothing to choose here.";
+  const prefShown = (pref, phone) => !(phone && pref === "digitalVolumeControl");
   const ch = (pairs) => pairs.map(([v, t]) => ({ v: String(v), t }));
   const OFF_ON = ch([[0, "Off"], [1, "On"]]);
   /** Lyrion's prefs shown on a player's page, as Mallard's PREF_ROWS: only those the player has. */
@@ -105,7 +111,8 @@
       (d.options.some((o) => String(o.key) === "0") ? [] : [{ v: "0", t: "Off" }]).concat(d.options.map((o) => ({ v: String(o.key), t: o.text }))),
       d.current == null ? "0" : d.current, "dstm"));
     const prefs = s.prefs || {};
-    for (const [pref, name, help, choices] of PREF_ROWS) if (prefs[pref] != null) play.push(selectRow(name, help, choices, prefs[pref], "pref:" + pref));
+    for (const [pref, name, help, choices] of PREF_ROWS) if (prefs[pref] != null && prefShown(pref, phone)) play.push(selectRow(name, help, choices, prefs[pref], "pref:" + pref));
+    if (phone) play.push(`<div class="settings-row"><span class="settings-label">Volume control${info(PHONE_VOLUME_INFO)}</span><span style="color: var(--text-dim); font-size: 15px">${esc(PHONE_VOLUME)}</span></div>`);
     if (play.length) parts.push('<div class="settings-divider"></div><div class="settings-block">' + title("Playback") + play.join("") + "</div>");
     const sync = s.sync || {};
     if (Array.isArray(sync.others) && sync.others.length) parts.push('<div class="settings-divider"></div><div class="settings-block">' +
