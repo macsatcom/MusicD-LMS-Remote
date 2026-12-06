@@ -8,7 +8,7 @@ use FindBin;
 use Perl::MinimumVersion;
 my $floor = version->parse('5.010');
 my @over;
-for my $f (glob "$FindBin::Bin/../MallardHelper/*.pm $FindBin::Bin/../MallardHelper/ListenLater/*.pm") {
+for my $f (glob "$FindBin::Bin/../MallardHelper/*.pm $FindBin::Bin/../MallardHelper/*.pl $FindBin::Bin/../MallardHelper/ListenLater/*.pm") {
 	my $o = Perl::MinimumVersion->new($f) or die "$f: could not be parsed\n";
 	my $v = $o->minimum_version;
 	push @over, "$f needs Perl $v" if $v > $floor;

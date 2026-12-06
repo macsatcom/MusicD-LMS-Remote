@@ -9,7 +9,9 @@ package Plugins::MallardHelper::IndexDisk;
 # Lyrion's library has moved since, that index answers while the new one is built behind it.
 #   encode($rows, $facts, $lyrion)   the bytes to keep (taken at once: the build then changes the rows in place)
 #   keep($bytes)                     written (a temporary file, then renamed: a half-written file is never read)
-#   read()                           ($rows, $facts, $lyrion) as kept, or () when nothing usable is
+#   read($file, $empty)              ($rows, $facts, $lyrion) as kept (in [file], else the kept one; with no rows only when
+#                                    [empty] allows), or () when nothing usable is
+#   adopt($file)                     [file] (the index helper program's, item 241: the same bytes) becomes the kept one
 
 use strict;
 use JSON::XS ();
@@ -36,15 +38,22 @@ sub keep {
 }
 
 sub read {
-	my $file = _file() or return;
+	my ($file, $empty) = @_;
+	$file //= _file() or return;
 	open(my $fh, '<', $file) or return;
 	binmode $fh;
 	local $/;
 	my $raw = <$fh>;
 	close $fh;
 	my $kept = eval { $JSON->decode($raw) };
-	return unless ref $kept eq 'HASH' && ($kept->{format} // 0) == FORMAT && ref $kept->{rows} eq 'ARRAY' && @{ $kept->{rows} };
+	return unless ref $kept eq 'HASH' && ($kept->{format} // 0) == FORMAT && ref $kept->{rows} eq 'ARRAY' && ($empty || @{ $kept->{rows} });
 	return ($kept->{rows}, ref $kept->{facts} eq 'HASH' ? $kept->{facts} : {}, $kept->{lyrion} // '');
+}
+
+sub adopt {
+	my $from = shift;
+	my $file = _file();
+	rename $from, $file if defined $from && $file && -f $from;
 }
 
 1;

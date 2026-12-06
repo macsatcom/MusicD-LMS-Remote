@@ -145,5 +145,34 @@ ok('a file that can\'t be read: not used, the ask waits for a build', !$seen && 
 run();
 ok('…which answers it', $seen && @{ $seen->{records} } == 2501);
 
+# THE HELPER PROGRAM (item 241): the rows read off Lyrion's thread; here they are only laid on and swapped in
+my @jobs;
+{ no warnings 'redefine'; *Plugins::MallardHelper::IndexJob::start = sub { push @jobs, [@_]; 1 }; }
+push @albums, { id => 2502, title => 'HELPED' };
+($reads, $seen) = (0, undef);
+$rev = 9; $I->can('invalidate')->();
+$I->can('ready')->(sub { $seen = shift });
+ok('a build asks the helper program, with what Lyrion\'s library is (' . ($jobs[0][0] // '') . ')', @jobs == 1 && $jobs[0][0] eq '1|2502' && $I->can('building')->() && !$seen && !$reads);
+my $hfile = "$dir/mallard-index-helper.json";
+open(my $hf, '>', $hfile); binmode $hf; print $hf Plugins::MallardHelper::IndexDisk::encode([ map { +{ %$_ } } @albums ], {}, '1|2502'); close $hf;
+my ($hrows, $hfacts) = Plugins::MallardHelper::IndexDisk::read($hfile);
+$jobs[0][2]->(0.5);
+ok('…its progress is the build\'s', $I->can('progress')->() == 0.5);
+$jobs[0][1]->($hrows, $hfacts, $hfile);
+ok('its rows laid on: the waiter answered, no page of Lyrion\'s read on its thread', $seen && titles($seen) =~ /HELPED/ && @{ $seen->{records} } == 2502 && !$reads && !$I->can('building')->());
+ok('…its file is the one kept on disk (item 243)', !-e $hfile && (Plugins::MallardHelper::IndexDisk::read())[2] eq '1|2502');
+($reads, $seen) = (0, undef);
+$rev = 10; $I->can('invalidate')->();
+$I->can('ready')->(sub { $seen = shift });
+$jobs[1][1]->();   # the program failed
+run();
+ok('the program failed: the rows read on Lyrion\'s thread, as before', @jobs == 2 && $seen && @{ $seen->{records} } == 2502 && $reads == 3);
+{ no warnings 'redefine'; *Plugins::MallardHelper::IndexJob::start = sub { 0 }; }
+($reads, $seen) = (0, undef);
+$rev = 11; $I->can('invalidate')->();
+$I->can('ready')->(sub { $seen = shift });
+run();
+ok('…and where it can\'t run at all', $seen && $reads == 3);
+
 print "\n$pass/" . ($pass + $fail) . " index tests passed.\n";
 exit($fail ? 1 : 0);

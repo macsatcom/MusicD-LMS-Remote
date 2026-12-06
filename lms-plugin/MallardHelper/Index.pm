@@ -9,6 +9,8 @@ package Plugins::MallardHelper::Index;
 # Rescued covers (ArtStore.pm) are laid on after the edits, as the server's buildIndex does.
 # The rows each build read are kept on disk (IndexDisk.pm, item 243): after a restart the first ask is answered from them at
 # once, and from them while a new build runs when Lyrion's library moved meanwhile.
+# The rows and facts are read by a helper program off Lyrion's thread (IndexJob.pm, IndexHelper.pl: item 241); Lyrion's
+# thread lays the store's documents on and swaps the index in. Where the program can't run, they are read here as before.
 
 use strict;
 use Plugins::MallardHelper::Nested;
@@ -25,6 +27,7 @@ use Plugins::MallardHelper::Library;
 use Plugins::MallardHelper::Store;
 use Plugins::MallardHelper::Offsets;
 use Plugins::MallardHelper::IndexDisk;
+use Plugins::MallardHelper::IndexJob;
 
 use constant PAGE   => 1000;
 use constant TAGS   => 'laySjeEMKgGwW';
@@ -43,6 +46,7 @@ my $gen = 0;
 
 sub init {
 	$log = shift;
+	Plugins::MallardHelper::IndexJob::init($log);
 	# a scan done: built AGAIN AT ONCE, in the background (not by the first screen that asks after it)
 	Slim::Control::Request::subscribe(sub {
 		$checkedAt = 0;
@@ -103,7 +107,7 @@ sub _fromDisk {
 	my $now = signature();
 	my $same = _lyrion($now) eq $lyrion;
 	$buildStarted = Time::HiRes::time();
-	return unless _finish($rows, $facts, $same ? $now : 'disk', $gen, undef, 1);
+	return unless _finish($rows, $facts, $same ? $now : 'disk', $gen, undef, 'disk');
 	build($now) unless $same || $building;
 }
 
@@ -113,6 +117,18 @@ sub build {
 	$building = 1;
 	$buildStarted = Time::HiRes::time();
 	$progress = 0;
+	# read by the helper program (item 241): here only its rows laid on; its file is the one kept on disk (item 243)
+	return if Plugins::MallardHelper::IndexJob::start(_lyrion($want), sub {
+		my ($rows, $facts, $file) = @_;
+		return _here($want, $saw) unless $rows;
+		Plugins::MallardHelper::IndexDisk::adopt($file) if _finish($rows, $facts, $want, $saw, undef, 'helper');
+	}, sub { $progress = shift });
+	_here($want, $saw);
+}
+
+# The rows read on Lyrion's thread, a page at a time (where the helper program can't run).
+sub _here {
+	my ($want, $saw) = @_;
 	my $count = eval { Slim::Control::Request::executeRequest(undef, ['albums', 0, 1])->getResult('count') } // 0;
 	my (@rows, %facts);
 	my $start = 0;
@@ -139,10 +155,12 @@ sub build {
 	$step->();
 }
 
-# [disk]: made from the rows kept on disk (item 243) — nothing written back (a merge repair) and nothing started from it
-# (covers, labels, release dates): those wait for an index made from Lyrion's rows now. The index made, or undef.
+# [how] 'disk': made from the rows kept on disk (item 243) — nothing written back (a merge repair) and nothing started from
+# it (covers, labels, release dates): those wait for an index made from Lyrion's rows now. 'helper': the helper program's
+# rows (item 241). The index made, or undef.
 sub _finish {
-	my ($rows, $facts, $want, $saw, $err, $disk) = @_;
+	my ($rows, $facts, $want, $saw, $err, $how) = @_;
+	my $disk = ($how // '') eq 'disk';
 	$saw //= $gen;
 	my $built = $err ? undef : eval {
 		Plugins::MallardHelper::Offsets::stable($rows);   # each album keeps its offset from build to build (item 233)
@@ -171,8 +189,8 @@ sub _finish {
 		Plugins::MallardHelper::Layers::applyVersions($ix, $versions || {});
 		$ix;
 	};
-	Plugins::MallardHelper::Perf::job($disk ? 'Library index from disk' : 'Library index build', Time::HiRes::time() - $buildStarted, $built ? (0 + @{ $built->{records} }) . ' albums' : 'failed');
-	if ($built) { $built->{builtAt} = int(Time::HiRes::time() * 1000); $index = $built; $sig = $want; $log->info('mallard index: ' . (0 + @{ $built->{records} }) . ' albums' . ($disk ? ' (from disk)' : '')) if $log }
+	Plugins::MallardHelper::Perf::job($disk ? 'Library index from disk' : ($how // '') eq 'helper' ? 'Library index build (helper program)' : 'Library index build', Time::HiRes::time() - $buildStarted, $built ? (0 + @{ $built->{records} }) . ' albums' : 'failed');
+	if ($built) { $built->{builtAt} = int(Time::HiRes::time() * 1000); $index = $built; $sig = $want; $log->info('mallard index: ' . (0 + @{ $built->{records} }) . ' albums' . ($disk ? ' (from disk)' : ($how // '') eq 'helper' ? ' (read by the helper program)' : '')) if $log }
 	else { $err //= $@; $log->error("mallard index: the build failed: $err") if $log }
 	$building = 0;
 	$progress = 1;

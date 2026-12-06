@@ -1583,6 +1583,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+250. **Phones held upright: the Shelf as rows you scroll up and down** (owner, 6 Dec). On a phone-sized screen in
+     portrait (not a Fold or a flip), in Mallard and on the web page, the Shelf's albums run down the screen as
+     horizontal spines you swipe up and down. Each spine has a small cover at the far left, then two lines: the artist
+     (top) and the album (bottom). At the far right are the quality (top) and the date (bottom). The genre sits a little
+     right of centre, one word to a line ("Alternative & Indie" shows Alternative over & Indie). No big cover in the
+     middle as on the upright shelf. A tap opens the album page in use. Normal phones only (not flip), both apps.
+
 249. **Wall display: Shelf at the top left, Remote at the top right** (owner, 6 Dec). Tapping the wall display shows
      its controls; with them, a button at the top left goes back to the Shelf and one at the top right to the Remote, in
      the Shelf's own button style (its "‹ Remote" / "Wall Display ›" pills). Every screen size, the web page and Mallard.
@@ -1672,14 +1679,24 @@ archives of 8 MB — was already in place on both the server and the plugin):
      (lib/lmslabels.js) can't reach the Qobuz plugin's API and is unchanged. New lms-plugin/test/labelqobuz.t (7; four
      failing on the old way). *On dev (testing).*
 
-241. **The plugin's library index built by a helper program, off Lyrion's thread** (owner, 6 Dec: "add the index helper
-     as an item"). Lyrion runs on one thread; heavy work goes to separate programs (its own scanner.pl, the transcoders).
-     The plugin's index (Index.pm: every album row, facts, edits, merges, versions) is built on Lyrion's thread, in steps,
-     after every scan: on a large library that is minutes of steps between everything else Lyrion does. To do: build it
-     in a separate helper program, started as Lyrion starts its scanner (every platform Lyrion runs on, Windows
-     included), reading Lyrion's library database READ-ONLY (never a lock that holds up the scanner: the "database
-     table is locked" report) and handing the built index back; Lyrion's thread only swaps it in. The current in-thread
-     build stays as the fallback wherever the helper can't run.
+241. **The plugin's library index read by a helper program, off Lyrion's thread** (owner, 6 Dec: "add the index helper
+     as an item"). Lyrion runs on one thread; heavy work goes to separate programs (its own scanner, the transcoders).
+     The plugin's index read every album row and its facts on that thread, a page at a time, after every scan: on a
+     large library, minutes of steps between everything else Lyrion does. Now a helper program does that reading
+     (`IndexHelper.pl`, started and watched by `IndexJob.pm`): Lyrion's own perl starts it, as Lyrion starts its scanner,
+     on every platform (one quoted command line on Windows). It opens Lyrion's library database READ-ONLY (WAL: a reader
+     never holds up the scanner's writes) and its persistent database for the plays. It makes the rows by the same SQL
+     and rules as Lyrion's albums query (`AlbumRows.pm`: its join, its collation, the disc in the title, favorites_url,
+     artwork, release types) and the facts by the same queries (`Facts.pm`, moved out of Library.pm). It writes them
+     where item 243 keeps them. Lyrion's thread now only reads that file, lays the edits, merges and versions on, and
+     swaps the index in; that last step is still on its thread, as one step. Wherever the program can't run (Lyrion not
+     on its own perl, a database that isn't SQLite, the program failing or taking over 15 minutes), the rows are read on
+     Lyrion's thread as before, and after a failure the program rests an hour. New lms-plugin/test/indexhelper.t (32,
+     on a real SQLite stand-in of Lyrion's database in WAL mode: the rows as Lyrion's, the program run for real while a
+     write is held open, failures, the starter). index.t +6 (helper rows used, its file kept, both fallbacks; failing
+     on the old Index.pm). On a real Lyrion 9.2 the program ran inside it: its rows and facts are the same as the build on
+     Lyrion's thread (as parsed JSON), and so are eight answers (library, facets, two albums, stats, artists, random,
+     search). *On dev (testing).*
 
 234. **The web page, on a zone switch: the old zone's late answer is never shown, and a tap never goes to it** (owner,
      5 Dec: "Fix the other race conditions too"; found looking over the code after item 223). The mini player and Now
