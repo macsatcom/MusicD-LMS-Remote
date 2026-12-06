@@ -7,6 +7,8 @@ package Plugins::MallardHelper::Index;
 # server mirrors (lib/pluginstore.js). Lyrion has ONE thread: the rows are read a page at a time, each page in a timer
 # of its own. Built again when a scan ends, when the album count moves, or when the edits, merges or versions change.
 # Rescued covers (ArtStore.pm) are laid on after the edits, as the server's buildIndex does.
+# The rows each build read are kept on disk (IndexDisk.pm, item 243): after a restart the first ask is answered from them at
+# once, and from them while a new build runs when Lyrion's library moved meanwhile.
 
 use strict;
 use Plugins::MallardHelper::Nested;
@@ -22,12 +24,15 @@ use Plugins::MallardHelper::Albums;
 use Plugins::MallardHelper::Library;
 use Plugins::MallardHelper::Store;
 use Plugins::MallardHelper::Offsets;
+use Plugins::MallardHelper::IndexDisk;
 
 use constant PAGE   => 1000;
 use constant TAGS   => 'laySjeEMKgGwW';
 use constant CHECK  => 10;   # seconds between looks at whether the library moved
 
 my ($log, $index, $sig, $checkedAt, $building, @waiters) = (undef, undef, '', 0, 0);
+my $buildStarted = 0;
+my $diskTried = 0;   # the rows kept on disk looked for once, at the first ask (item 243)
 my $progress = 0;   # how far the build is, 0..1 (/api/search-status)
 
 my $mustWait = 0;   # a write here changed what it is built from: the next answer waits for the build (they see their change)
@@ -74,6 +79,7 @@ sub rebuild { $gen++; $sig = ''; $checkedAt = 0; $mustWait = 1; ready(sub {}) }
 # [cb] called with the index once it is current (at once when it is).
 sub ready {
 	my $cb = shift;
+	_fromDisk() if !$index && !$diskTried++;
 	# never the old one while a build a write asked for runs (rebuild: its ready() just looked, so CHECK alone would pass)
 	if ($index && !($building && $mustWait) && time() - $checkedAt < CHECK) { return $cb->($index) }
 	my $now = signature();
@@ -87,7 +93,20 @@ sub ready {
 	build($now) unless $building;
 }
 
-my $buildStarted = 0;
+# What Lyrion's library was ([sig] a signature): its last scan and album count, what the rows kept on disk depend on.
+sub _lyrion { join '|', (split /\|/, shift // '', -1)[0, 1] }
+
+# After a restart (item 243): the index made at once from the rows the last build read, the store's documents laid on as
+# usual. Lyrion's library unchanged since: it is the current index. Changed: it answers while a build reads the new rows.
+sub _fromDisk {
+	my ($rows, $facts, $lyrion) = Plugins::MallardHelper::IndexDisk::read() or return;
+	my $now = signature();
+	my $same = _lyrion($now) eq $lyrion;
+	$buildStarted = Time::HiRes::time();
+	return unless _finish($rows, $facts, $same ? $now : 'disk', $gen, undef, 1);
+	build($now) unless $same || $building;
+}
+
 sub build {
 	my $want = shift // signature();
 	my $saw = $gen;
@@ -113,13 +132,17 @@ sub build {
 		if ($more) { Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 0.01, $step); return }
 		my $err = defined $more ? undef : ($@ || 'unknown');
 		undef $step;
-		_finish($err ? undef : \@rows, \%facts, $want, $saw, $err);
+		my $kept = $err ? undef : Plugins::MallardHelper::IndexDisk::encode(\@rows, \%facts, _lyrion($want));   # before _finish changes them
+		my $built = _finish($err ? undef : \@rows, \%facts, $want, $saw, $err);
+		Slim::Utils::Timers::setTimer(undef, Time::HiRes::time() + 1, sub { Plugins::MallardHelper::IndexDisk::keep($kept) }) if $built && defined $kept;
 	};
 	$step->();
 }
 
+# [disk]: made from the rows kept on disk (item 243) — nothing written back (a merge repair) and nothing started from it
+# (covers, labels, release dates): those wait for an index made from Lyrion's rows now. The index made, or undef.
 sub _finish {
-	my ($rows, $facts, $want, $saw, $err) = @_;
+	my ($rows, $facts, $want, $saw, $err, $disk) = @_;
 	$saw //= $gen;
 	my $built = $err ? undef : eval {
 		Plugins::MallardHelper::Offsets::stable($rows);   # each album keeps its offset from build to build (item 233)
@@ -137,7 +160,7 @@ sub _finish {
 		my $auto = Plugins::MallardHelper::DiscSets::discSets($rows, \%taken, ref $merges eq 'HASH' && ref $merges->{refused} eq 'ARRAY' ? $merges->{refused} : []);
 		my $r = Plugins::MallardHelper::Layers::applyMerges($rows, [ @$stored, @$auto ]);
 		# the repair is used at once; it is KEPT only when no server mirrors the store (Store.pm mirrored: it repairs too)
-		if (@{ $r->[1] } && $merges && Plugins::MallardHelper::Layers::healParts($merges, $r->[1]) && !Plugins::MallardHelper::Store::mirrored()) {
+		if (!$disk && @{ $r->[1] } && $merges && Plugins::MallardHelper::Layers::healParts($merges, $r->[1]) && !Plugins::MallardHelper::Store::mirrored()) {
 			Plugins::MallardHelper::Store::put('album-merges', $merges, $mrev) or $log && $log->warn('mallard index: a merge repair met a newer copy; next build');
 		}
 		my $ix = Plugins::MallardHelper::Search::loadRecords(Plugins::MallardHelper::Search::makeIndex(), $r->[0]);
@@ -148,8 +171,8 @@ sub _finish {
 		Plugins::MallardHelper::Layers::applyVersions($ix, $versions || {});
 		$ix;
 	};
-	Plugins::MallardHelper::Perf::job('Library index build', Time::HiRes::time() - $buildStarted, $built ? (0 + @{ $built->{records} }) . ' albums' : 'failed');
-	if ($built) { $built->{builtAt} = int(Time::HiRes::time() * 1000); $index = $built; $sig = $want; $log->info('mallard index: ' . (0 + @{ $built->{records} }) . ' albums') if $log }
+	Plugins::MallardHelper::Perf::job($disk ? 'Library index from disk' : 'Library index build', Time::HiRes::time() - $buildStarted, $built ? (0 + @{ $built->{records} }) . ' albums' : 'failed');
+	if ($built) { $built->{builtAt} = int(Time::HiRes::time() * 1000); $index = $built; $sig = $want; $log->info('mallard index: ' . (0 + @{ $built->{records} }) . ' albums' . ($disk ? ' (from disk)' : '')) if $log }
 	else { $err //= $@; $log->error("mallard index: the build failed: $err") if $log }
 	$building = 0;
 	$progress = 1;
@@ -162,9 +185,11 @@ sub _finish {
 	if ($built && $gen > $saw) { $sig = '' } else { $mustWait = 0 }
 	$_->[0]->($index) for grep { !$later{$_} } @w;
 	if (@later) { push @waiters, @later; build() unless $building }
+	return $built if $disk;
 	Plugins::MallardHelper::ArtStore::sweep($index->{records}) if $index && $built;   # covers for albums with none, in the background
 	Plugins::MallardHelper::LabelScan::start() if $index && $built;
 	Plugins::MallardHelper::ReleaseDates::start($index->{records}) if $index && $built;   # release dates not asked yet (item 85)   # labels for albums with none (only while Labels is on and no server finds them)
+	return $built;
 }
 
 1;

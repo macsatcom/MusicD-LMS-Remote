@@ -105,5 +105,45 @@ $I->can('ready')->(sub { $again = shift });
 run();
 ok('…the next build works', $again && @{ $again->{records} } == 2500);
 
+# THE ROWS KEPT ON DISK (item 243): a restart answers the first ask from them at once
+use File::Temp qw(tempdir);
+my $dir = tempdir(CLEANUP => 1);
+{ no warnings 'once'; *Slim::Utils::Prefs::preferences = sub { bless {}, 'Prefs' }; }
+package Prefs { sub get { $dir } }
+package main;
+my $restart = sub { no warnings 'redefine'; do "$FindBin::Bin/../MallardHelper/Index.pm" or die "reload: $@" };
+$rev = 8; $I->can('invalidate')->();
+$I->can('ready')->(sub {});
+run();
+ok('a build keeps its rows in Lyrion\'s cache folder', -s "$dir/mallard-index-rows.json");
+
+my $sweeps = 0;
+{ no warnings 'redefine'; *Plugins::MallardHelper::ArtStore::sweep = sub { $sweeps++ }; }
+$restart->();
+($reads, $seen) = (0, undef);
+$I->can('ready')->(sub { $seen = shift });
+ok('an index from disk starts nothing in the background (covers, labels, dates wait for Lyrion\'s rows)', !$sweeps);
+ok('after a restart: answered at once, before any page of Lyrion\'s is read', $seen && @{ $seen->{records} } == 2500 && !$reads);
+ok('…and nothing builds (Lyrion\'s library hasn\'t moved)', !$I->can('building')->());
+
+push @albums, { id => 2501, title => 'ADDED' };   # added while Lyrion was off
+$restart->();
+($reads, $seen) = (0, undef);
+$I->can('ready')->(sub { $seen = shift });
+ok('the library moved meanwhile: still answered at once, from the rows kept', $seen && @{ $seen->{records} } == 2500);
+ok('…while a build reads the new rows', $I->can('building')->());
+run();
+my $now;
+$I->can('ready')->(sub { $now = shift });
+ok('…then the new index: the album added is there', titles($now) =~ /ADDED/ && @{ $now->{records} } == 2501);
+
+open(my $bad, '>', "$dir/mallard-index-rows.json"); print $bad '{"format":1,"rows":[{"tit'; close $bad;   # cut short
+$restart->();
+($reads, $seen) = (0, undef);
+$I->can('ready')->(sub { $seen = shift });
+ok('a file that can\'t be read: not used, the ask waits for a build', !$seen && $I->can('building')->());
+run();
+ok('…which answers it', $seen && @{ $seen->{records} } == 2501);
+
 print "\n$pass/" . ($pass + $fail) . " index tests passed.\n";
 exit($fail ? 1 : 0);

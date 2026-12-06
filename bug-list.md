@@ -1647,13 +1647,19 @@ archives of 8 MB — was already in place on both the server and the plugin):
      ServerClient.getJson; nothing is kept once it lands, so the next read asks again). New core SharedReadsTest (4; the
      two "asked once" cases failing with sharing off). *On dev (testing).*
 
-243. **Lyrion restarting: the apps wait for the library instead of calling it offline** (owner, 6 Dec, from the server
-     log of 1.6.67t21). Each time Lyrion starts, the plugin's library index takes 11–15 s to build, and Mallard's Home
-     asks for about 15 things at once (favourites, Listen Later, ListenBrainz new, the library, Smart Picks). They wait
-     10–29.5 s behind the build, Mallard's requests time out and it logs "[OFFLINE] a request missed". To do: keep the
-     built index on disk (as the old server's index-cache.json did, keyed on Lyrion's last scan and album count) so a
-     restart answers at once; say "Lyrion is starting" (a status the apps know) rather than letting requests time out;
-     and never count a miss while that status says starting as being offline.
+243. **Lyrion restarting: the library answers at once, from the rows kept on disk** (owner, 6 Dec, from the server log of
+     1.6.67t21). Each time Lyrion started, the plugin's library index was read again from Lyrion's albums (11–15 s), and
+     Mallard's Home asks for about 15 things at once: they waited 10–29.5 s behind the build, Mallard's requests timed
+     out and it logged "[OFFLINE] a request missed". Now each build keeps the rows it read (Lyrion's own, before the
+     edits, merges and versions, which are laid on fresh each time) in Lyrion's cache folder with Lyrion's last scan and
+     album count (`IndexDisk.pm`, as the old server's index-cache.json). The first ask after a restart is answered from
+     them at once; when the library moved while Lyrion was off, they answer while the new index is built behind them. An
+     index made from them writes nothing back and starts nothing in the background (covers, labels, release dates wait
+     for Lyrion's rows); a file that can't be read is not used. Not done: a "Lyrion is starting" status — with the rows
+     kept, a restart no longer waits, so only the very first start (no file yet) still builds while screens wait.
+     lms-plugin/test/index.t (+9; four failing on the old Index.pm). On a real Lyrion 9.2: eight answers (library,
+     facets, two albums, stats, artists, random, search) the same, types included, from a fresh build and after a
+     restart from disk (no build after it: the file was not written again). *On dev (testing).*
 
 242. **The label search asks the Qobuz plugin, not Lyrion's album info four times** (owner, 6 Dec, from the server log of
      1.6.67t21: the Listen Later handler ran four times per Qobuz album, twice within 22 ms and again 2.5 s later). Not a
