@@ -1575,6 +1575,37 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+244. **Mallard: coming back on screen sends one batch of requests, not two** (owner, 6 Dec, from the server log of
+     1.6.67t21). Brought back on screen, Android briefly reports none → off screen → home → on screen within 300 ms, and
+     Home fires its requests for each change: /status four times and /library/albums six times at once. A quick
+     off-and-on is to count as one return (Home refreshes once it has been on screen a moment), and the same read already
+     on its way is shared, never asked twice.
+
+243. **Lyrion restarting: the apps wait for the library instead of calling it offline** (owner, 6 Dec, from the server
+     log of 1.6.67t21). Each time Lyrion starts, the plugin's library index takes 11–15 s to build, and Mallard's Home
+     asks for about 15 things at once (favourites, Listen Later, ListenBrainz new, the library, Smart Picks). They wait
+     10–29.5 s behind the build, Mallard's requests time out and it logs "[OFFLINE] a request missed". To do: keep the
+     built index on disk (as the old server's index-cache.json did, keyed on Lyrion's last scan and album count) so a
+     restart answers at once; say "Lyrion is starting" (a status the apps know) rather than letting requests time out;
+     and never count a miss while that status says starting as being offline.
+
+242. **The label search asks Lyrion's album info once, not four times** (owner, 6 Dec, from the server log of
+     1.6.67t21: the Listen Later handler ran four times per Qobuz album, twice within 22 ms and again 2.5 s later). Not a
+     race: the handler only builds its menu row and writes nothing. It is the plugin's label search (LabelScan.pm
+     `_lyrion`): it asks Lyrion's album info, then its Qobuz section (Lyrion builds the whole menu again for that, every
+     plugin's handler with it), then both once more 2.5 s later if no label was found. Each ask runs every album-info
+     handler on Lyrion's one thread. To do: read the label from the Qobuz plugin directly where it can say, else ask
+     once, and retry only when the Qobuz section said it was still loading.
+
+241. **The plugin's library index built by a helper program, off Lyrion's thread** (owner, 6 Dec: "add the index helper
+     as an item"). Lyrion runs on one thread; heavy work goes to separate programs (its own scanner.pl, the transcoders).
+     The plugin's index (Index.pm: every album row, facts, edits, merges, versions) is built on Lyrion's thread, in steps,
+     after every scan: on a large library that is minutes of steps between everything else Lyrion does. To do: build it
+     in a separate helper program, started as Lyrion starts its scanner (every platform Lyrion runs on, Windows
+     included), reading Lyrion's library database READ-ONLY (never a lock that holds up the scanner: the "database
+     table is locked" report) and handing the built index back; Lyrion's thread only swaps it in. The current in-thread
+     build stays as the fallback wherever the helper can't run.
+
 234. **The web page, on a zone switch: the old zone's late answer is never shown, and a tap never goes to it** (owner,
      5 Dec: "Fix the other race conditions too"; found looking over the code after item 223). The mini player and Now
      playing ask for the chosen zone's state every 2 s. A poll for the zone just left, answered after the switch,
