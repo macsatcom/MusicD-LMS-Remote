@@ -1603,6 +1603,10 @@ archives of 8 MB — was already in place on both the server and the plugin):
 248. **Wall display: Mallard's progress bar and Now playing's type** (owner, 6 Dec, with a photo of the wall). The thin
      white line becomes Mallard's Now playing progress (the brass level meter, times under it), and the title and
      artist lines take Now playing's fonts (the serif title, Manrope below). Every screen size, the web page and Mallard.
+     Done: the strip's track is in Young Serif, the artist brass under it and the album dim on its own line, as Now
+     playing; the progress is Mallard's level meter (hifi.css's segments, brass over faint) with elapsed and length under
+     it, left and right. The slides leave the taller strip its room. Web only: Mallard has no wall display.
+     lib/wallstrip.test.js holds it to hifi.css and the Mallard palette. *On dev (testing).*
 
 247. **Wall display: a zone chooser in its controls bar, in Mallard's look** (owner, 6 Dec, with a photo of the wall).
      Tapping the wall display shows its controls bar (Auto, Art, Photos, Bio, Review, Library); a zone chooser goes there,

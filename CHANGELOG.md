@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - The wall display's track, artist and album are in Now playing's type (the serif title, the artist in brass, the album under it), and its progress is Now playing's level meter with the times under it.
 - New - The wall display's controls bar has a zone chooser: pick the zone the display shows, or Follow the music. It changes nothing that plays. The bar is now in the Mallard look.
 - Changed - In split screen, the Shelf beside the remote shows only its own row and Spin: the transport, zone and volume are on the other side already, and the Wall Display button is gone there. Web tablets and computers, and Mallard on tablets.
 - Changed - The Shelf's zone menu and volume are now the mini player's, on the web page and in Mallard: All zones, Play on, Group zones and Device power, the same volume panel, and the zone and volume buttons in brass.

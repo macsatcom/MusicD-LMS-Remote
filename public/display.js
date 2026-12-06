@@ -8,7 +8,7 @@
  *    display-controls.js; otherwise the first zone that is actually playing, re-scanned when it stops),
  *  - rotates between album art / artist photos / review card / muted video
  *    (whatever /api/display/content found for the current album),
- *  - Nest-Hub-style progress strip along the bottom,
+ *  - Now playing's lines and level-meter progress along the bottom (item 248),
  *  - honours the Settings toggle: when off it fetches nothing and shows a
  *    "turned off" note (re-checked every 30s so flipping the toggle works
  *    without touching the wall device).
@@ -25,7 +25,7 @@
   const offEl    = $("off");
   const barEl    = $("bottombar");
   const bbTitle  = $("bb-title");
-  const bbArtist = $("bb-artist");
+  const bbArtist = $("bb-artist"), bbAlbum = $("bb-album");
   const bbCur    = $("bb-cur");
   const bbTot    = $("bb-tot");
   const bbFill   = $("bb-fill");
@@ -137,7 +137,7 @@
       barEl.classList.remove("hidden");
 
       bbTitle.textContent  = np.line1 || "—";
-      bbArtist.textContent = [np.line2, np.line3].filter(Boolean).join(" · ");
+      bbArtist.textContent = np.line2 || ""; bbAlbum.textContent = np.line3 || "";   // as Now playing: artist, album under it
       bbTot.textContent    = fmt(np.length);
       seekBase   = np.seek_position || 0;
       seekBaseAt = Date.now();

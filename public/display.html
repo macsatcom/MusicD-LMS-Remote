@@ -69,16 +69,21 @@
     </div>
   </div>
 
-  <!-- Bottom progress strip (Nest-Hub style) -->
+  <!-- Bottom strip: Now playing's lines and progress (item 248) — the track in the
+       serif, the artist in brass, the album under it; Mallard's level meter with
+       the times beneath it, elapsed left and length right. -->
   <div id="bottombar" class="bottombar hidden">
     <div class="bb-text">
       <div id="bb-title" class="bb-title">—</div>
       <div id="bb-artist" class="bb-artist">—</div>
+      <div id="bb-album" class="bb-album"></div>
     </div>
-    <div class="bb-progress-row">
-      <span id="bb-cur" class="bb-time">0:00</span>
+    <div class="bb-progress">
       <div class="bb-track"><div id="bb-fill" class="bb-fill"></div></div>
-      <span id="bb-tot" class="bb-time">0:00</span>
+      <div class="bb-times">
+        <span id="bb-cur" class="bb-time">0:00</span>
+        <span id="bb-tot" class="bb-time">0:00</span>
+      </div>
     </div>
   </div>
 

@@ -76,7 +76,7 @@ body {
   display: flex; align-items: center; justify-content: center;
   opacity: 0;
   transition: opacity .9s ease;
-  padding: 4vh 4vw 14vh;              /* keep clear of the bottom strip */
+  padding: 4vh 4vw max(14vh, 180px);  /* keep clear of the bottom strip (three lines and the meter, item 248) */
   /* Both layers cover the whole screen; opacity:0 does NOT stop hit-testing,
      so the layer stacked on top (slide-b, later in the DOM) would swallow
      every tap even while invisible/empty — leaving whichever grid sits on the
@@ -90,7 +90,7 @@ body {
 /* Album art slide */
 .slide img.art {
   max-width: min(72vh, 88vw);
-  max-height: 72vh;
+  max-height: min(72vh, calc(96vh - max(14vh, 180px)));
   border-radius: 12px;
   box-shadow: 0 24px 80px rgba(0,0,0,.6);
 }
@@ -99,7 +99,7 @@ body {
    different shape from the screen. The slide leaves room for the bottom
    progress strip so the full photo stays clear of it. */
 .slide.full { padding: 0; }
-.slide.photo-slide { bottom: calc(112px + env(safe-area-inset-bottom)); }
+.slide.photo-slide { bottom: calc(156px + env(safe-area-inset-bottom)); }
 .slide img.photo {
   width: 100%; height: 100%;
   object-fit: contain;
@@ -260,7 +260,7 @@ body.show-ui .controls { opacity: 1; pointer-events: auto; }
 .pp-btn {
   border: 1px solid rgba(255,255,255,.10); border-radius: 999px;
   padding: 12px 20px;
-  font: 600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font: 600 15px var(--font-sans);
   background: rgba(255,255,255,.07); color: #f2f3f5;   /* the --glass-fill wash */
   cursor: pointer;
 }
@@ -291,30 +291,41 @@ body.show-ui .controls { opacity: 1; pointer-events: auto; }
   background: linear-gradient(to top, rgba(0,0,0,.78) 0%, rgba(0,0,0,.45) 65%, transparent 100%);
 }
 .bottombar.hidden { display: none; }
-.bb-title  { font-size: clamp(18px, 2.6vw, 30px); font-weight: 700; }
-.bb-artist { font-size: clamp(13px, 1.8vw, 19px); color: #b9bfc6; margin-top: 2px; }
-.bb-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Now playing's type (item 248, the owner: "the now playing screens" font style): the track in Young Serif, the artist
+   in brass 600, the album dim under it — Mallard's NowPlayingScreen and the web's .np-track / .np-artist / .np-album. */
+.bb-title {
+  font-family: var(--font-display); font-weight: 400; letter-spacing: .01em;
+  font-size: clamp(20px, 2.8vw, 34px); line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 /* The now-playing artist may carry several performers — let it wrap to two
    lines rather than clipping mid-name, while the fixed bottom bar stays put. */
 .bb-artist {
+  font-size: clamp(14px, 1.9vw, 21px); font-weight: 600; color: var(--accent-text); margin-top: 4px;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   overflow: hidden;
 }
-.bb-progress-row {
-  display: flex; align-items: center; gap: 14px;
-  margin-top: 12px;
+.bb-album {
+  font-size: clamp(12px, 1.5vw, 17px); color: var(--text-dim); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.bb-time { font-size: 12px; color: #9aa0a7; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.bb-artist:empty, .bb-album:empty { display: none; }
+/* Progress: Mallard's level meter (hifi.css's .mt-progress / Now playing's seek bar) — brass segments over faint ones
+   — with the times under it, elapsed at the left and the length at the right, as Now playing's .np-times. */
+.bb-progress { margin-top: 14px; }
 .bb-track {
-  flex: 1 1 auto; height: 4px; border-radius: 2px;
-  background: rgba(255,255,255,.18);
+  height: 4px;
+  background: var(--meter-off);
   overflow: hidden;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 10px);
+          mask-image: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 10px);
 }
 .bb-fill {
   height: 100%; width: 0%;
-  border-radius: 2px;
-  background: #f2f3f5;
+  background: var(--accent);
   transition: width .25s linear;
 }
+.bb-times { display: flex; justify-content: space-between; margin-top: 8px; }
+.bb-time { font-size: clamp(12px, 1.1vw, 15px); color: var(--text-faint); font-variant-numeric: tabular-nums; }
 
 .hidden { display: none !important; }
