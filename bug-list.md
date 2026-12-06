@@ -1575,6 +1575,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+237. **Mallard: a room chosen just after This phone wins; the phone never plays anyway** (owner, 5 Dec: "Fix the other race
+     conditions too"; found looking over the code after item 223). At home, choosing This phone says hello to Lyrion
+     on a worker thread; choosing a room says goodbye. The goodbye looked for the phone's player at once — and while the
+     hello was still out there was none yet, so it did nothing; the hello, answered, then started the phone's player
+     and its sound though a room had been chosen. Now each choice only says what is wanted, and the steps toward it run
+     in order on the one worker thread (core `HereSwitch`): a hello answered after a room was chosen is said goodbye to
+     at once and never played. New core HereSwitchTest (5; the late hello's case failing without the check).
+     *On dev (testing).*
+
 236. **The web page's queue is drawn once, whatever order its loads come back in** (owner, 5 Dec: "Fix the other race
      conditions too"; found looking over the code after item 223). Each load of the queue (opening the Queue tab, a
      move, Play from here) cleared the list, asked the server and drew what came back. Two loads at once both drew:

@@ -64,28 +64,37 @@ internal object PhoneZone {
      * Mandarin's): its player started and its sound played here, as away. Choosing a room stops it again ([leaveHere]).
      */
     fun here(c: Context) {
-        val app = c.applicationContext
-        work.execute {
-            if (id != null) return@execute
-            val client = Store.client(app) ?: return@execute
-            val h = runCatching { client.phoneHello(Store.deviceId(app), phoneName(app), maxRate(app)) }.getOrElse {
-                AppLog.line("PHONE", "the server didn't start this phone's player: ${it.message}", anomaly = true); return@execute
-            }
-            id = h.playerId; name = h.name
-            AppLog.line("PHONE", "at home: Lyrion plays to this phone (${h.name})")
-            play(app)
-        }
+        wantHere = true
+        settleHere(c.applicationContext)
     }
 
     /** A room chosen at home while this phone played: its player stopped, its sound too. */
     fun leaveHere(c: Context) {
         if (Store.awayVia) return
-        val p = id ?: return
-        id = null
-        PhoneStreamService.stop(c)
-        val app = c.applicationContext
-        work.execute { runCatching { Store.client(app)?.phoneBye(p) } }
-        AppLog.line("PHONE", "at home: this phone's own player stopped")
+        wantHere = false
+        settleHere(c.applicationContext)
+    }
+
+    /**
+     * What was chosen last at home ([here] / [leaveHere]), and the step toward it on the one worker thread, in order (item
+     * 237): a room chosen while This phone's hello was still out used to find no player to stop, and the hello, answered,
+     * then played the phone anyway. core HereSwitch decides; a hello answered after a room was chosen is said goodbye to.
+     */
+    @Volatile private var wantHere = false
+
+    private fun settleHere(app: Context) = work.execute {
+        if (Store.awayVia) return@execute
+        val client = Store.client(app) ?: return@execute
+        id = com.musicd.mallard.client.HereSwitch.settle(
+            want = { wantHere }, id = id,
+            hello = {
+                runCatching { client.phoneHello(Store.deviceId(app), phoneName(app), maxRate(app)) }
+                    .onSuccess { name = it.name }
+                    .getOrElse { AppLog.line("PHONE", "the server didn't start this phone's player: ${it.message}", anomaly = true); null }?.playerId
+            },
+            start = { p -> AppLog.line("PHONE", "at home: Lyrion plays to this phone ($name)"); PhoneStreamService.start(app, p, name) },
+            stop = { PhoneStreamService.stop(app) },
+            bye = { p -> runCatching { client.phoneBye(p) }; AppLog.line("PHONE", "at home: this phone's own player stopped") })
     }
 
     /** The highest rate this phone takes: the USB DAC's, with USB direct on and one on the port; else 192 kHz. */
