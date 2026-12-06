@@ -1583,6 +1583,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+255. **The live queue's own options** (owner, 6 Dec: "The queue history selection options, apply this to the live queue as
+     well"; answered "Play from here, Next, End, Remove"), every screen, both apps.
+     Done: a tap on an upcoming track (not the playing one, not while choosing) opens its options in the same zone-picker
+     popover as a played track's: Play from here, Play next, Move to end, Remove (QueueMenu.LIVE in web queue-edit.js =
+     core QueueMenu; the popover is public/queue-options.js, Mallard QueuePlayed.kt QueueOptions). Play from here no longer
+     asks first; Remove still does. The moves go through /api/queue/move as the ⋯'s do. lib/queueedit.test.js (a tap
+     opens the four, each does its work), QueueMenuTest. *On dev (testing).*
+
 253. **The Queue's played tracks** (owner, 6 Dec: "Once tracks have played they disappear from the queue. I'd like a
      history of the tracks played, so if I wanted I can go back … up the queue and select a track again which would give
      me the option to play track next, play from here and add to end of queue … Multi-select would be added as well. This

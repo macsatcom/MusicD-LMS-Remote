@@ -33,7 +33,7 @@ import com.musicd.mallard.client.QueueMenu
  * Queue shows it above "Now playing" behind a fold, "N played earlier", shut until opened (kept for the app's life, as
  * the page keeps it on the device). A tap on a played track opens its options in the zone picker's look — Play next,
  * Play from here, Add to queue (core QueueMenu.ONE) — and a long press, or the ⋯'s "Select played tracks", chooses
- * among them as the upcoming tracks are chosen.
+ * among them as the upcoming tracks are chosen. An upcoming track's tap opens the same, with its own (item 255).
  */
 internal object PlayedFold {
     var open by mutableStateOf(false)
@@ -53,23 +53,31 @@ internal fun PlayedToggle(count: Int, open: Boolean, onToggle: () -> Unit) {
 }
 
 /**
- * A played track's options (the web's #queue-again-pop): the zone picker's popover — 252 wide on its darker ground, the
- * brass edge, corners of 14 — the track's name as its title, then the three boxed buttons of All zones' row.
+ * A queue track's own options (the web's queue-options.js #queue-again-pop): the zone picker's popover — on its darker
+ * ground, the brass edge, corners of 14; 252 wide, 300 for four — the track's name as its title, then the boxed buttons
+ * of All zones' row: [ids] is QueueMenu.ONE for a played track (item 253), QueueMenu.LIVE for an upcoming one (item 255).
  */
 @Composable
-internal fun PlayedOptions(title: String, expanded: Boolean, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+internal fun QueueOptions(title: String, ids: List<String>, expanded: Boolean, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, shape = RoundedCornerShape(14.dp), containerColor = paletteColor(Palette.PICKER_BG),
-        border = BorderStroke(1.dp, paletteColor(Palette.GLASS_EDGE)), modifier = Modifier.width(252.dp).padding(horizontal = 10.dp, vertical = 2.dp)) {
+        border = BorderStroke(1.dp, paletteColor(Palette.GLASS_EDGE)), modifier = Modifier.width(if (ids.size > 3) 300.dp else 252.dp).padding(horizontal = 10.dp, vertical = 2.dp)) {
         PopTitle(title, Modifier.parity("queue.history-track", Contract.label("queue.history-track", 0, title)))
         PopButtons {
-            for (id in QueueMenu.ONE) {
-                val (icon, key) = when (id) {
-                    "again-next" -> R.drawable.queue_again_next to "queue.history-play-next"
-                    "again-from" -> R.drawable.queue_again_from to "queue.history-play-from"
-                    else -> R.drawable.queue_again_end to "queue.history-add"
-                }
-                PopButton(icon, QueueMenu.LABELS.getValue(id), Modifier.parity(key, Contract.label(key))) { onDismiss(); onPick(id) }
+            for (id in ids) {
+                val (icon, key) = OPTION.getValue(id)
+                PopButton(icon, QueueMenu.word(id), Modifier.parity(key, Contract.label(key)), lines = 2) { onDismiss(); onPick(id) }
             }
         }
     }
 }
+
+/** Each option's glyph (queue-options.js ICONS) and its contract key. */
+private val OPTION = mapOf(
+    "again-next" to (R.drawable.queue_again_next to "queue.history-play-next"),
+    "again-from" to (R.drawable.queue_again_from to "queue.history-play-from"),
+    "again-end" to (R.drawable.queue_again_end to "queue.history-add"),
+    "live-from" to (R.drawable.queue_again_from to "queue.live-from"),
+    "play-next" to (R.drawable.queue_again_next to "queue.live-next"),
+    "move-end" to (R.drawable.queue_move_end to "queue.live-end"),
+    "remove" to (R.drawable.queue_remove to "queue.live-remove"),
+)

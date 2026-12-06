@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -55,13 +56,13 @@ internal fun PopButtons(content: @Composable RowScope.() -> Unit) {
 
 /** One boxed button (.zone-all-btn in zone-views.css, item 214): an 18 brass icon over its word at 11/600, on the raised ground in a brass edge with corners of 10. */
 @Composable
-internal fun RowScope.PopButton(icon: Int, word: String, modifier: Modifier, onClick: () -> Unit) {
+internal fun RowScope.PopButton(icon: Int, word: String, modifier: Modifier, lines: Int = 1, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Column(modifier.weight(1f).clip(shape).background(paletteColor(Palette.BG_ELEV)).border(1.dp, paletteColor(Palette.GLASS_EDGE), shape).clickable(onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(painterResource(icon), contentDescription = null, tint = paletteColor(Palette.ACCENT_TEXT), modifier = Modifier.size(18.dp))
-        Text(word, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.W600, color = paletteColor(Palette.TEXT), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(word, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.W600, color = paletteColor(Palette.TEXT), maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
 

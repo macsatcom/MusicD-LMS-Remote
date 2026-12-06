@@ -34,6 +34,11 @@ class QueueMenuTest {
         assertEquals("4 tracks selected", QueueMenu.heading(true, 4))
         assertEquals(mapOf("select" to "Select tracks", "clear" to "Clear upcoming tracks", "play-now" to "Play now", "play-next" to "Play next",
             "move-end" to "Move to end", "remove" to "Remove from queue", "select-all" to "Select all", "done" to "Done",
-            "select-played" to "Select played tracks", "again-next" to "Play next", "again-from" to "Play from here", "again-end" to "Add to queue"), QueueMenu.LABELS)
+            "select-played" to "Select played tracks", "again-next" to "Play next", "again-from" to "Play from here", "again-end" to "Add to queue",
+            "live-from" to "Play from here"), QueueMenu.LABELS)
+        // item 255: an upcoming track's own options
+        assertEquals(listOf("live-from", "play-next", "move-end", "remove"), QueueMenu.LIVE)
+        assertEquals(listOf("Play from here", "Play next", "Move to end", "Remove"), QueueMenu.LIVE.map(QueueMenu::word))
+        assertEquals(listOf("Play next", "Play from here", "Add to queue"), QueueMenu.ONE.map(QueueMenu::word))
     }
 }

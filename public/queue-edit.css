@@ -68,3 +68,6 @@
 .queue-again-pop.hidden { display: none; }
 .queue-again-pop .np-popover-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .queue-again-pop .zone-all-row { border-bottom: 0; margin-bottom: 0; padding-bottom: 2px; }
+/* an upcoming track's four (item 255): the same buttons, the popover a little wider so each word has its room */
+#queue-again-pop.is-four { width: 300px; }
+.queue-again-pop .zone-all-btn span { text-align: center; line-height: 1.25; }

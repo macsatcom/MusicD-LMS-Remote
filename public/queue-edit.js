@@ -31,9 +31,14 @@
   const QueueMenu = {
     LABELS: /** @type {Record<string, string>} */ ({ select: "Select tracks", clear: "Clear upcoming tracks", "play-now": "Play now", "play-next": "Play next",
       "move-end": "Move to end", remove: "Remove from queue", "select-all": "Select all", done: "Done",
-      "select-played": "Select played tracks", "again-next": "Play next", "again-from": "Play from here", "again-end": "Add to queue" }),
+      "select-played": "Select played tracks", "again-next": "Play next", "again-from": "Play from here", "again-end": "Add to queue",
+      "live-from": "Play from here" }),
     /** A played track's own options (item 253). */
     ONE: ["again-next", "again-from", "again-end"],
+    /** An upcoming track's own options, tapped (item 255). */
+    LIVE: ["live-from", "play-next", "move-end", "remove"],
+    /** A button's word in a track's options: the label, Remove short. @param {string} id */
+    word(id) { return id === "remove" ? "Remove" : QueueMenu.LABELS[id]; },
     /**
      * @param {boolean} selecting @param {number} picked @param {number} upcoming the tracks after the playing one
      * @param {number} [played] those before it @param {boolean} [inPlayed] choosing among the played @returns {string[]}
@@ -263,11 +268,6 @@
 
   const clock = (/** @type {number} */ t) => { const x = Math.max(0, Math.floor(t || 0)), h = Math.floor(x / 3600), m = Math.floor((x % 3600) / 60), p = (/** @type {number} */ n) => String(n).padStart(2, "0");
     return h ? `${h}:${p(m)}:${p(x % 60)}` : `${m}:${p(x % 60)}`; };
-  const ICONS = /** @type {Record<string, string>} */ ({   // the zone picker's outlined 24-box glyphs
-    "again-next": '<path d="M5 5l8 7-8 7z"/><line x1="16" y1="7" x2="21" y2="7"/><line x1="16" y1="12" x2="21" y2="12"/><line x1="16" y1="17" x2="21" y2="17"/>',
-    "again-from": '<path d="M7 4.5l12 7.5-12 7.5z"/>',
-    "again-end": '<line x1="3" y1="6" x2="14" y2="6"/><line x1="3" y1="11" x2="14" y2="11"/><line x1="3" y1="16" x2="9" y2="16"/><line x1="17" y1="13" x2="17" y2="21"/><line x1="13" y1="17" x2="21" y2="17"/>',
-  });
   const svg = (/** @type {string} */ inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 
   /** A played row: the queue's row (tick, cover, number, names, length), its pad's place kept. @param {any} it */
@@ -307,34 +307,16 @@
     /** @type {HTMLElement} */ (box.querySelector(".queue-played-toggle span")).textContent = `${played.length} played earlier`;
   }
 
-  /** A played track's options, in the zone picker's look, by its row. @param {HTMLElement} li */
-  function openAgain(li) {
-    const it = played.find((p) => p.queue_item_id === qidOf(li));
-    if (!it) return;
-    let pop = document.getElementById("queue-again-pop");
-    if (!pop) {
-      pop = document.createElement("div"); pop.id = "queue-again-pop"; pop.className = "np-popover queue-again-pop hidden"; pop.setAttribute("role", "dialog");
-      document.body.appendChild(pop);
-      const p = pop;
-      document.addEventListener("pointerdown", (e) => { if (!p.classList.contains("hidden") && !p.contains(/** @type {Node} */ (e.target))) p.classList.add("hidden"); }, true);
-      document.addEventListener("keydown", (e) => { if (e.key === "Escape") p.classList.add("hidden"); });
-    }
-    const p = pop;
-    p.textContent = "";
-    p.setAttribute("aria-label", it.title || "This track");
-    const title = document.createElement("div"); title.className = "np-popover-title"; title.textContent = it.title || "This track";
-    const row = document.createElement("div"); row.className = "zone-all-row";
-    for (const id of QueueMenu.ONE) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "zone-all-btn"; b.dataset.again = id; b.innerHTML = svg(ICONS[id]);
-      b.appendChild(Object.assign(document.createElement("span"), { textContent: QueueMenu.LABELS[id] }));
-      b.addEventListener("click", () => { p.classList.add("hidden"); again(id, [it.queue_item_id]); });
-      row.appendChild(b);
-    }
-    p.append(title, row);
-    p.classList.remove("hidden");
-    const r = li.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight;
-    p.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - pw - 8, r.right - pw - 8))) + "px";
-    p.style.top = Math.round(r.bottom + 6 + ph > window.innerHeight - 8 ? Math.max(8, r.top - ph - 6) : r.bottom + 6) + "px";
+  /** A track's own options by its row (queue-options.js): a played one's (item 253), an upcoming one's (item 255). @param {HTMLElement} li */
+  function openOptions(li) {
+    const id = qidOf(li), up = !li.classList.contains("is-played");
+    const it = (up ? q && q.items : played).find((/** @type {any} */ p) => p.queue_item_id === id);
+    if (!it || !w.__queueOptions) return;
+    w.__queueOptions(li, it.title, up ? QueueMenu.LIVE : QueueMenu.ONE, (/** @type {string} */ o) => {
+      if (!up) return again(o, [id]);
+      if (o === "live-from") return send("/api/play-from-here", { queue_item_id: id }, "");
+      inPlayed = false; picked.clear(); picked.add(id); run(o);   // Play next, Move to end, Remove: as the ⋯ does them, on this one
+    });
   }
 
   /** After each draw (app.js loadQueue): the rows named, ticked and given their pads; the played tracks above them. */
@@ -370,7 +352,7 @@
     const pl = /** @type {HTMLElement|null} */ (t.closest("#queue-played .queue-played-list > li"));
     if (pl) {   // a played row: its options; its tick box chooses; choosing among the played, it ticks
       e.stopPropagation(); e.preventDefault();
-      if (!selecting) { if (t.closest(".q-check")) { setSelecting(true, true); picked.add(qidOf(pl)); paint(); } else openAgain(pl); return; }
+      if (!selecting) { if (t.closest(".q-check")) { setSelecting(true, true); picked.add(qidOf(pl)); paint(); } else openOptions(pl); return; }
       if (!inPlayed) return;
       const id = qidOf(pl);
       if (picked.has(id)) picked.delete(id); else picked.add(id);
@@ -380,7 +362,10 @@
     if (selecting && inPlayed) { e.stopPropagation(); e.preventDefault(); return; }   // choosing played tracks: the rows below are not chosen
     if (t.closest(".q-grip")) { e.stopPropagation(); e.preventDefault(); return; }
     if (!selecting) {
-      if (t.closest(".q-check")) { e.stopPropagation(); const li = /** @type {HTMLElement} */ (t.closest("li")); setSelecting(true); picked.add(qidOf(li)); paint(); }
+      const li = /** @type {HTMLElement|null} */ (t.closest("li"));
+      if (!li || li.classList.contains("is-now") || li.classList.contains("q-divider") || !li.dataset.qid) return;
+      e.stopPropagation(); e.preventDefault();
+      if (t.closest(".q-check")) { setSelecting(true); picked.add(qidOf(li)); paint(); } else openOptions(li);   // a tap: its options (item 255)
       return;
     }
     const li = /** @type {HTMLElement|null} */ (t.closest("li"));

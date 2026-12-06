@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- New - Tap a track still to come in the queue for Play from here, Play next, Move to end or Remove, in the same style as a played track's options (both apps).
 - New - The queue keeps the tracks already played, above Now playing under "N played earlier" (both apps). Tap one for Play next, Play from here or Add to queue, in the zone chooser's style; long press, or the ⋯'s Select played tracks, to choose several and put them back in together.
 - Changed - On tablets and desktops (the web page, and Mallard in landscape) the Shelf starts just below the Remote and Wall Display buttons, with no empty strip above the spines.
 - New - On a phone held upright (Mallard and the web page) and in split screen's Shelf, the Shelf is a list you scroll up and down: each album a row with its cover, artist and album, and at the right its genre over its quality and year. A tap opens the album; Spin turns the list and marks the album it lands on.

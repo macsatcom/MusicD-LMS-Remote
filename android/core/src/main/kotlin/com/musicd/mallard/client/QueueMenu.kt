@@ -10,10 +10,17 @@ object QueueMenu {
         "select" to "Select tracks", "clear" to "Clear upcoming tracks", "play-now" to "Play now", "play-next" to "Play next",
         "move-end" to "Move to end", "remove" to "Remove from queue", "select-all" to "Select all", "done" to "Done",
         "select-played" to "Select played tracks", "again-next" to "Play next", "again-from" to "Play from here", "again-end" to "Add to queue",
+        "live-from" to "Play from here",
     )
 
     /** A played track's own options (item 253: tapped, in the zone picker's look): Play next, Play from here, Add to queue. */
     val ONE: List<String> = listOf("again-next", "again-from", "again-end")
+
+    /** An upcoming track's own options (item 255: tapped, the same look): Play from here, Play next, Move to end, Remove. */
+    val LIVE: List<String> = listOf("live-from", "play-next", "move-end", "remove")
+
+    /** A button's word in a track's options: its label, Remove short. */
+    fun word(id: String): String = if (id == "remove") "Remove" else LABELS.getValue(id)
 
     /**
      * The rows: [upcoming] is the count of tracks after the playing one, [played] of those before it (item 253), [picked]
