@@ -1653,13 +1653,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
      restart answers at once; say "Lyrion is starting" (a status the apps know) rather than letting requests time out;
      and never count a miss while that status says starting as being offline.
 
-242. **The label search asks Lyrion's album info once, not four times** (owner, 6 Dec, from the server log of
+242. **The label search asks the Qobuz plugin, not Lyrion's album info four times** (owner, 6 Dec, from the server log of
      1.6.67t21: the Listen Later handler ran four times per Qobuz album, twice within 22 ms and again 2.5 s later). Not a
-     race: the handler only builds its menu row and writes nothing. It is the plugin's label search (LabelScan.pm
-     `_lyrion`): it asks Lyrion's album info, then its Qobuz section (Lyrion builds the whole menu again for that, every
-     plugin's handler with it), then both once more 2.5 s later if no label was found. Each ask runs every album-info
-     handler on Lyrion's one thread. To do: read the label from the Qobuz plugin directly where it can say, else ask
-     once, and retry only when the Qobuz section said it was still loading.
+     race: the handler only builds its menu row and writes nothing. It was the plugin's label search (LabelScan.pm
+     `_lyrion`): it asked Lyrion's album info, then its Qobuz section (Lyrion builds the whole menu again for that, every
+     plugin's handler with it), then both once more 2.5 s later if no label was found — every ask on Lyrion's one thread.
+     Now a Qobuz album's label is read from the Qobuz plugin's own album (`ById::qobuzLabel`, its API's getAlbum, as
+     ById's covers): no album-info menu at all, and a Qobuz album with no label is believed. Lyrion's album info is asked
+     only when Qobuz can't be (not enabled, no account, the album not found). The server's own label scan
+     (lib/lmslabels.js) can't reach the Qobuz plugin's API and is unchanged. New lms-plugin/test/labelqobuz.t (7; four
+     failing on the old way). *On dev (testing).*
 
 241. **The plugin's library index built by a helper program, off Lyrion's thread** (owner, 6 Dec: "add the index helper
      as an item"). Lyrion runs on one thread; heavy work goes to separate programs (its own scanner.pl, the transcoders).

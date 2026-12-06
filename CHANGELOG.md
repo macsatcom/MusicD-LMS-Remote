@@ -38,6 +38,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - In Mallard at home, choosing This phone and then a room straight away could leave the phone playing anyway.
 - Fixed - On the web page and the Shelf, the play/pause button could flip back for a moment just after a tap, and each tap checked on the player twice.
 - Fixed - Mallard could say it couldn't reach the server just after changing network, because of a late answer from the network it had left.
+- Fixed - Finding record labels for Qobuz albums no longer makes Lyrion build each album's info menu up to four times; the label is read from the Qobuz plugin directly.
 
 ## v1.6.66
 

@@ -21,6 +21,7 @@ use File::Spec::Functions qw(catfile);
 use Time::HiRes ();
 use Plugins::MallardHelper::Perf;
 use Plugins::MallardHelper::Ask;
+use Plugins::MallardHelper::ById;
 use Plugins::MallardHelper::Gate;
 use Plugins::MallardHelper::JS;
 use Plugins::MallardHelper::LabelSources;
@@ -162,7 +163,12 @@ sub lookup {
 	my @steps = (
 		sub { my $then = shift; my $qid = Plugins::MallardHelper::Search::qobuzIdFromExtid($al->{extid});
 			return $then->() unless $qid && defined $al->{id};
-			$lms->slot(sub { _lyrion($al->{id}, 0, $then) }) },
+			# the Qobuz plugin's own album first (item 242); Lyrion's album info only when Qobuz can't be asked
+			$lms->slot(sub { Plugins::MallardHelper::ById::qobuzLabel($qid, sub {
+				my $label = shift;
+				return $then->(length $label ? $label : undef) if defined $label;
+				_lyrion($al->{id}, 0, $then);
+			}) }) },
 		sub { my $then = shift; return $then->() unless Plugins::MallardHelper::JS::truthy($al->{mbid});
 			(my $base = $Plugins::MallardHelper::MusicBrainz::ARTIST_BASE) =~ s{/artist\z}{/release};
 			Plugins::MallardHelper::MusicBrainz::get("$base/" . Plugins::MallardHelper::JS::encodeURIComponent($al->{mbid}) . '?inc=labels&fmt=json', sub { $then->(Plugins::MallardHelper::LabelSources::mbReleaseLabel(shift)) }) },

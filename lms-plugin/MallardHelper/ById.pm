@@ -26,6 +26,7 @@ use Slim::Utils::Log;
 use Slim::Utils::PluginManager;
 use Slim::Utils::Prefs;
 use Slim::Utils::Timers;
+use Plugins::MallardHelper::JS;
 
 use constant WAIT => 20;   # seconds a service is given to answer
 
@@ -257,6 +258,28 @@ sub cover {
 		1;
 	};
 	if (!$ok && $@) { $log->warn("cover: $@") if $log; $done->(undef) }
+}
+
+# A Qobuz album's record label from the Qobuz plugin's own API (the album it holds), for the label scan (item 242): the
+# name; '' when Qobuz answered with none; undef when Qobuz couldn't be asked (not enabled, no account, no answer) — then
+# the scan asks Lyrion's album info instead. Never through Lyrion's album info menu, which runs every plugin's handler.
+sub qobuzLabel {
+	my ($id, $cb) = @_;
+	my $answered = 0;
+	my $done = sub { return if $answered++; $cb->(shift) };
+	Slim::Utils::Timers::setTimer(undef, time() + WAIT, sub { $done->(undef) });
+	my ($api) = _api('qobuz', undef);
+	return $done->(undef) unless $api && length($id // '') && $api->can('getAlbum');
+	my $ok = eval {
+		$api->getAlbum(sub {
+			my $al = shift;
+			return $done->(undef) unless ref $al eq 'HASH' && defined $al->{id};
+			my $l = ref $al->{label} eq 'HASH' ? $al->{label}{name} : undef;
+			$done->(defined $l ? Plugins::MallardHelper::JS::trim('' . $l) : '');
+		}, $id);
+		1;
+	};
+	if (!$ok && $@) { $log->warn("qobuzLabel: $@") if $log; $done->(undef) }
 }
 
 sub _cover {

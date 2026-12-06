@@ -11,7 +11,7 @@ sub ok { my ($label, $cond) = @_; if ($cond) { $pass++; print "  [PASS] $label\n
 my %docs;   # name → [doc, rev]
 BEGIN {
 	unshift @INC, sub { my (undef, $f) = @_; return unless $f =~ m{^Plugins/MallardHelper/(.+)$}; open(my $fh, '<', "$FindBin::Bin/../MallardHelper/$1") or return; return $fh };
-	$INC{"Plugins/MallardHelper/$_.pm"} = 1 for qw(Perf Ask Gate JS LabelSources Labels MusicBrainz Search Settings Store Web);
+	$INC{"Plugins/MallardHelper/$_.pm"} = 1 for qw(Perf Ask ById Gate JS LabelSources Labels MusicBrainz Search Settings Store Web);
 }
 { no warnings 'once';
 	*Plugins::MallardHelper::Gate::new = sub { bless {}, 'Gate' };
