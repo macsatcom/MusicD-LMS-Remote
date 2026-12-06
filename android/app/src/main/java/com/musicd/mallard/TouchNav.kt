@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.Contract
+import com.musicd.mallard.client.Dock
 
 /**
  * The touch layout's row along the foot of the screen, natively
@@ -35,9 +37,11 @@ import com.musicd.mallard.client.Contract
 @Composable
 internal fun TouchNav(lit: String, onTap: (String) -> Unit, modifier: Modifier = Modifier) {
     val shelf = NavShelf.on.value
+    // Docked beside the mini player (item 258, BottomDock): the dock's height, under the same hairline.
+    val h = if (LocalDocked.current) (Dock.HEIGHT_DP - 1).dp else 58.dp
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(h).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             NavButton(R.drawable.tn_menu, Contract.label("nav.menu"), false, Modifier.weight(1f).parity("nav.menu", Contract.label("nav.menu")).clickable { onTap("menu") })
             NavButton(R.drawable.tn_home, Contract.label("nav.home"), lit == "home", Modifier.weight(1f).parity("nav.home", Contract.label("nav.home")).clickable { onTap("home") })
             NavButton(R.drawable.tn_library, Contract.label("nav.library"), lit == "library", Modifier.weight(1f).parity("nav.library", Contract.label("nav.library")).clickable { onTap("library") })
@@ -52,7 +56,7 @@ internal fun TouchNav(lit: String, onTap: (String) -> Unit, modifier: Modifier =
 @Composable
 private fun NavButton(icon: Int, text: String, lit: Boolean, modifier: Modifier) {
     val color = if (lit) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(modifier.height(58.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(26.dp))
         Spacer(Modifier.height(3.dp))
         Text(text, color = color, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.W600, letterSpacing = 0.02.em, maxLines = 1)

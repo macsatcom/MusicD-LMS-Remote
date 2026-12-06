@@ -1,0 +1,93 @@
+/*
+ * dock.css — the bottom row and the mini player docked side by side in landscape (owner, 6 Dec, item 258: "To the left of
+ * it, add the bottom bar like a tablet in landscape has … 25/75 split"; "Tablet webpage and android app - 50/50 split, once
+ * the bottom bar is moved the combined bottom button bar and mini transport bar will drop to the bottom of the screen";
+ * "The height will match the mini transport bars height which needs to increase by 15%"; "add back and skip buttons to all
+ * the landscape mini transport bars … Use the same style as the now playing screen"). Mallard's BottomDock.kt the same
+ * (core Dock: one rule, one table). Copyright (c) 2026 Lewis Menzies (Music Duck / MusicD)
+ * Released under the MIT License. See the LICENSE file for details.
+ *
+ * WHERE: the Mallard theme (hifi), held landscape, never a phone: a touch screen whose shorter side is 600 or more (a
+ * tablet; touch-layout.css's phone is under 600), or a computer (25/75 there, 50/50 on a tablet). Loaded after
+ * touch-layout.css, so equal selectors here win.
+ *
+ * THE ROW (touch-nav.js, the same buttons, a switched-off feature's hidden, evenly spaced) takes the left of the foot and
+ * the mini player the rest, both --dock-h tall: the docked bar's 97 grown by 15% (112), its cover 74. The row PADS for the
+ * home indicator (welded to the bottom edge, as ever); the mini player is lifted by the base rule's one `bottom`
+ * (--mt-gap and --tnav-lift both 0 here) and its ::after fills the strip under it with the ground — LIFT OR PAD, NEVER
+ * BOTH: no inset in any mini player rule here (lib/safearea.test.js reads this file). Nothing here touches a top inset.
+ * With no mini player (nothing playing, Now playing open, split screen's left side) the row is the full width again, at
+ * its own 58.
+ */
+@media (orientation: landscape) and (hover: none) and (min-height: 600px),
+       (orientation: landscape) and (pointer: coarse) and (min-height: 600px),
+       (orientation: landscape) and (hover: hover) and (pointer: fine) {
+  html[data-palette="hifi"] {
+    --tnav-h: 58px; --dock-h: 112px; --dock-nav: 50%;
+    --tnav-lift: 0px; --mt-gap: 0px; --mt-h: var(--dock-h); --mt-reach: calc(var(--dock-h) + 8px);
+  }
+  html[data-palette="hifi"].tn-over { --tnav-lift: 0px; }   /* over an album's page too: side by side, nothing lifted */
+  html[data-palette="hifi"] body:not(.menu-open) .touch-nav {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center;
+    position: fixed; left: 0; bottom: 0; z-index: 69;
+    right: calc(100% - var(--dock-nav));
+    height: calc(var(--dock-h) + env(safe-area-inset-bottom));
+    padding: 0 10px env(safe-area-inset-bottom) max(10px, env(safe-area-inset-left));
+    background: var(--bg); border-top: 1px solid var(--border); border-right: 1px solid var(--border);
+  }
+  html[data-palette="hifi"] .tnav-btn { height: var(--dock-h); }
+  /* No mini player: the row across the whole foot, its own height. */
+  html[data-palette="hifi"]:has(#mini-transport.hidden) body:not(.menu-open) .touch-nav {
+    right: 0; border-right: 0; height: calc(var(--tnav-h) + env(safe-area-inset-bottom));
+  }
+  html[data-palette="hifi"]:has(#mini-transport.hidden) .tnav-btn { height: var(--tnav-h); }
+
+  [data-palette="hifi"] .mini-transport {
+    left: var(--dock-nav); right: 0; border-radius: 0;
+    border-width: 1px 0 0; border-color: var(--border);
+    box-shadow: none; background: var(--bg);
+    padding: 23px 14px 14px; gap: 10px;
+  }
+  [data-palette="hifi"] .mini-transport::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 48px; background: var(--bg); pointer-events: none;
+  }
+  [data-palette="hifi"] .mt-progress { inset: 10px 14px auto 14px; }
+  [data-palette="hifi"] .mt-info { gap: 12px; }
+  [data-palette="hifi"] .mt-controls { gap: 0; }
+  [data-palette="hifi"] .mt-btn { width: 46px; height: 46px; }
+  [data-palette="hifi"] .mt-btn svg { width: 28px; height: 28px; }
+  [data-palette="hifi"] .mt-playpause { width: 52px; height: 52px; }
+  [data-palette="hifi"] .mt-playpause svg { width: 32px; height: 32px; }
+  [data-palette="hifi"] .mt-art { width: 74px; height: 74px; border-radius: 11px; }
+  /* ⏮ ⏯ ⏭, Now playing's glyphs either side of its disc (mini-skip.js). */
+  [data-palette="hifi"] .mt-skip { display: inline-flex; flex: 0 0 auto; }
+  [data-palette="hifi"] .mt-prev { order: -2; }
+  [data-palette="hifi"] .mt-playpause { order: -1; }
+  [data-palette="hifi"] #mt-zone-popover { right: 60px; }
+
+  /* The page's foot keeps room for the dock; an album's page and Now playing clear it too. */
+  [data-palette="hifi"] main { padding-bottom: calc(var(--dock-h) + 24px + env(safe-area-inset-bottom)); }
+  [data-palette="hifi"] .modal:not(.np-mode) .modal-body {
+    padding-bottom: calc(var(--dock-h) + 24px + env(safe-area-inset-bottom)); --av-foot: calc(var(--dock-h) + 24px + env(safe-area-inset-bottom));
+  }
+  [data-palette="hifi"] .modal.np-mode.tab-album .modal-body,
+  [data-palette="hifi"] .modal.np-mode.tab-queue .modal-body { padding-bottom: calc(var(--tnav-h) + 14px + env(safe-area-inset-bottom)); }
+  .toast, .settings-info-toast { margin-bottom: var(--dock-h); }
+}
+/* A computer: a quarter for the row, and the row's buttons as the touch layout draws them (style.css draws them only
+   there): the icon over its word, dim, brass where the page is; a switched-off feature's gone. */
+@media (orientation: landscape) and (hover: hover) and (pointer: fine) {
+  html[data-palette="hifi"] { --dock-nav: 25%; }
+  html[data-palette="hifi"] .tnav-btn {
+    width: 100%; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    background: none; border: 0; padding: 0; color: var(--text-dim); font: inherit; cursor: pointer;
+  }
+  html[data-palette="hifi"] .tnav-btn:hover { color: var(--text); }
+  html[data-palette="hifi"] .tnav-btn.feature-off { display: none; }
+  html[data-palette="hifi"] .tnav-btn svg { width: 26px; height: 26px; }
+  html[data-palette="hifi"] .tnav-btn span { font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+  html[data-palette="hifi"].tn-home:not(.tn-search) #tnav-home, html[data-palette="hifi"].tn-lib #tnav-library,
+  html[data-palette="hifi"].tn-artists:not(.tn-over) #tnav-artists, html[data-palette="hifi"].tn-search #tnav-search { color: var(--accent-text); }
+  html[data-palette="hifi"] #menu-item-shelf { display: none !important; }   /* the Shelf is the row's where there is one (item 37) */
+}

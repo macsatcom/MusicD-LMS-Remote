@@ -4,7 +4,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -236,8 +235,7 @@ internal fun ArtistScreen(asked: String, prefs: WallPrefs, zoneId: String, clien
             PageMenuButton(page, { id -> pageRow(id, page, all, { w, l -> act(w, l) }) { tab = "discography"; selecting = true } },
                 Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp))
         }
-        Column(Modifier.align(Alignment.BottomCenter)) {
-            MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
+        BottomDock(Modifier.align(Alignment.BottomCenter), mini = { MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage) }) {
             if (selecting && picks.isEmpty()) SelectBar(onCancel = { selecting = false })
             else TouchNav("", onTap = onNav)
         }

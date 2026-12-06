@@ -28,7 +28,7 @@
 .mt-skip { display: none; }
 @media (hover: none) and (max-width: 599px), (hover: none) and (max-height: 599px),
        (pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 599px) {
-  [data-palette="hifi"] .mt-skip { display: inline-flex; }
+  [data-palette="hifi"] #mt-next { display: inline-flex; }
   [data-palette="hifi"] .mini-transport #mt-vol-btn { display: none; }
   [data-palette="hifi"] #mt-zone-popover { right: 12px; }   /* over the zone button, now at the bar's end */
 }

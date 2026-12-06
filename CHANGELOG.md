@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - Held landscape on a tablet or a computer, the bottom row and the mini player sit side by side at the foot of the screen (half and half on a tablet, a quarter and three quarters on a computer), 15% taller, and the mini player has previous, play/pause and next, as Now playing. In both apps.
 - Changed - The mini player's zone menu ends with the zone's volume (when it isn't fixed at 100%), in both apps and on every screen. On a phone the mini player is play/pause, next, the track and the zone, with no volume button.
 - Changed - On a tablet held upright, the web page's Shelf is the scrolling list of albums, as on a phone. A fold opened out, landscape and computers keep the flicking shelf.
 - Fixed - The volume of a phone playing as one of Lyrion's players (This phone) can be set from another device: its slider shows the phone's own level and moves it, including a USB DAC Mallard drives (both apps and the web page).

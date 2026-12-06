@@ -59,6 +59,7 @@
   <link rel="stylesheet" href="/smart-picks-tune.css">
   <link rel="stylesheet" href="/tags.css">
   <link rel="stylesheet" href="/touch-layout.css">
+  <link rel="stylesheet" href="/dock.css">
   <link rel="stylesheet" href="/np-landscape.css">
   <link rel="stylesheet" href="/ui-prefs.css">
   <link rel="stylesheet" href="/cover-mark.css">
@@ -922,7 +923,11 @@
       </svg>
     </button>
 
-    <!-- Next, as Now playing's (item 257): shown on a phone only (touch-layout.css), mini-skip.js sends it. -->
+    <!-- Previous and next, as Now playing's: next on a phone (item 257, touch-layout.css), both in landscape either side
+         of play/pause (item 258, dock.css); mini-skip.js sends them. -->
+    <button class="mt-btn mt-skip mt-prev" id="mt-prev" type="button" data-mt-skip="previous" aria-label="Previous track">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zM9.5 12l10-6v12z"/></svg>
+    </button>
     <button class="mt-btn mt-skip" id="mt-next" type="button" data-mt-skip="next" aria-label="Next track">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM4.5 6l10 6-10 6z"/></svg>
     </button>

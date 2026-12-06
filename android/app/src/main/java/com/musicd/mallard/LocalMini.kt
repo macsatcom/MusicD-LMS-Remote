@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.Contract
+import com.musicd.mallard.client.Dock
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
 import androidx.compose.material3.IconButton
@@ -58,7 +59,8 @@ internal fun LocalMini(client: () -> ServerClient?, onPage: (String, String?) ->
     val cover = rememberCover(LocalNow.imageKey.value, 120, client)
     var fraction by remember { mutableStateOf(0f) }
     LaunchedEffect(Unit) { while (true) { val d = LocalNow.duration(); fraction = if (d > 0) (LocalNow.position().toFloat() / d).coerceIn(0f, 1f) else 0f; kotlinx.coroutines.delay(500) } }
-    Column(modifier.fillMaxWidth().background(paletteColor(Palette.BG))) {
+    // Docked (item 258): the dock's height, its words and buttons centred in it.
+    Column(modifier.fillMaxWidth().then(if (LocalDocked.current) Modifier.height(Dock.HEIGHT_DP.dp) else Modifier).background(paletteColor(Palette.BG))) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(paletteColor(Palette.BORDER)))
         Meter(fraction, brass, Modifier.fillMaxWidth().padding(start = 14.dp, top = 9.dp, end = 14.dp).height(4.dp))
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = 7.dp, end = 14.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

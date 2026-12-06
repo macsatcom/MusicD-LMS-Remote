@@ -54,8 +54,7 @@ internal fun CollectionFrame(zoneId: String, client: () -> ServerClient?, nav: C
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         content(zone)
         WallBack(nav.onBack)
-        Column(Modifier.align(Alignment.BottomCenter)) {
-            MiniPlayer(zone, room, client, onOpen = { nav.onNowPlaying(zone) }, onRoom = { id -> zone = id; nav.onRoom(id) }, onPage = nav.onPage)
+        BottomDock(Modifier.align(Alignment.BottomCenter), mini = { MiniPlayer(zone, room, client, onOpen = { nav.onNowPlaying(zone) }, onRoom = { id -> zone = id; nav.onRoom(id) }, onPage = nav.onPage) }) {
             TouchNav("", onTap = nav.onNav)
         }
     }

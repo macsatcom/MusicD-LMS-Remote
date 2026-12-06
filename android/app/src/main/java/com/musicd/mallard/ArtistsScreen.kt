@@ -167,8 +167,7 @@ internal fun ArtistsScreen(prefs: WallPrefs, zoneId: String, client: () -> Serve
                 }
             }, Modifier.padding(top = 12.dp, end = 14.dp))
         }
-        Column(Modifier.align(Alignment.BottomCenter)) {
-            MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
+        BottomDock(Modifier.align(Alignment.BottomCenter), mini = { MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage) }) {
             if (selecting && chosen.isEmpty()) SelectBar(onCancel = ::endSelect, hint = ArtistsWall.selected(0))
             else TouchNav("artists", onTap = { what -> if (what == "search") finding = true else onNav(what) })
         }

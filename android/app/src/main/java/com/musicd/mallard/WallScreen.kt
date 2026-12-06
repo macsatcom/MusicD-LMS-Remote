@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -137,8 +136,7 @@ internal fun WallScreen(kind: String, filterQuery: String, prefs: WallPrefs, zon
             val page = if (own || !wall.loaded) null else PageMenu.of(null, null, shown.map { it.offset })
             PageMenuButton(page, { id -> pageRow(id, page, shown, { w, l -> act(w, l) }) { selecting = true } })
         }
-        Column(Modifier.align(Alignment.BottomCenter)) {
-            MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
+        BottomDock(Modifier.align(Alignment.BottomCenter), mini = { MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage) }) {
             if (selecting && picks.isEmpty()) SelectBar(onCancel = { selecting = false })
             else TouchNav("", onTap = onNav)
         }

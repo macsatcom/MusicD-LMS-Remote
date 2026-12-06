@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.Contract
+import com.musicd.mallard.client.Dock
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ScreenSize
 import com.musicd.mallard.client.ServerClient
@@ -77,6 +78,9 @@ internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerCli
     // On a phone (item 257): play/pause, Now playing's next, the cover and the track, the zone — the volume is at the foot of
     // the zone picker (ZoneVolume.kt), so its button goes. A phone: a screen whose shorter side is under a tablet's.
     val phone = ScreenSize.portraitOnly(LocalConfiguration.current.smallestScreenWidthDp)
+    // Docked beside the row (item 258, BottomDock): grown by 15% (core Dock), the cover 74, and ⏮ ⏯ ⏭ as Now playing's.
+    val docked = LocalDocked.current
+    val coverDp = if (docked) Dock.COVER_DP.dp else 64.dp
     Box(modifier.fillMaxWidth()) {
         // The volume sheet just above the bar, as the page's is.
         if (!phone) VolumeSheet(volumeOpen, { volumeOpen = false }, zoneId, room.volume, ::act, above = true, inset = (-14).dp)
@@ -84,23 +88,20 @@ internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerCli
             // The hairline above (border-top 1, --border); the meter 9 under it and 14 in; the row 20 under the line, 12 above the foot.
             Box(Modifier.fillMaxWidth().height(1.dp).background(paletteColor(Palette.BORDER)))
             RoomMeter(room, brass, Modifier.parity("mini-player.progress").fillMaxWidth().padding(start = 14.dp, top = 9.dp, end = 14.dp).height(4.dp))
-            Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = 7.dp, end = 14.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = if (docked) Dock.ROW_TOP.dp else 7.dp, end = 14.dp, bottom = if (docked) Dock.ROW_BOTTOM.dp else 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (docked) SkipButton(zoneId, "previous", v?.canPrevious == true, ::act)
                 FilledIconButton(onClick = { act { it.control(zoneId, "playpause") } }, enabled = v != null, shape = CircleShape,
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = brass, contentColor = MaterialTheme.colorScheme.onPrimary,
                         disabledContainerColor = brass, disabledContentColor = MaterialTheme.colorScheme.onPrimary),
-                    modifier = Modifier.parity("mini-player.playpause", Contract.label("mini-player.playpause", if (v?.playing == true) 1 else 0)).size(48.dp)) {
-                    Icon(painterResource(if (v?.playing == true) R.drawable.np_pause else R.drawable.np_play), contentDescription = null, modifier = Modifier.size(30.dp))
+                    modifier = Modifier.parity("mini-player.playpause", Contract.label("mini-player.playpause", if (v?.playing == true) 1 else 0)).size(if (docked) 52.dp else 48.dp)) {
+                    Icon(painterResource(if (v?.playing == true) R.drawable.np_pause else R.drawable.np_play), contentDescription = null, modifier = Modifier.size(if (docked) 32.dp else 30.dp))
                 }
-                // Next, as Now playing's: the brass glyph alone, faint when there is none.
-                if (phone) IconButton(onClick = { act { it.control(zoneId, "next") } }, enabled = v?.canNext == true,
-                    modifier = Modifier.parity("mini-player.next", Contract.label("now-playing.next")).size(46.dp)) {
-                    Icon(painterResource(R.drawable.np_next), contentDescription = null, tint = if (v?.canNext == true) brass else paletteColor(Palette.TEXT_FAINT), modifier = Modifier.size(28.dp))
-                }
+                if (phone || docked) SkipButton(zoneId, "next", v?.canNext == true, ::act)
                 // The cover and the text are one tap: Now playing.
                 Row(Modifier.weight(1f).parity("mini-player.open", Contract.label("mini-player.open")).clickable(enabled = v != null, onClick = onOpen),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (v?.imageKey != null) Box(Modifier.parity("mini-player.cover").size(64.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                        cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp)) }
+                    if (v?.imageKey != null) Box(Modifier.parity("mini-player.cover").size(coverDp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                        cover?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(coverDp)) }
                         ServiceMark(v.source)   // its service's mark, in a tile's proportion (item 202)
                     }
                     Column(Modifier.weight(1f)) {
@@ -128,6 +129,17 @@ internal fun MiniPlayer(zoneId: String, room: RoomState, client: () -> ServerCli
                 }
             }
         }
+    }
+}
+
+/** Next or previous ([command]), as Now playing's: the brass glyph alone, faint when there is none ([on]). */
+@Composable
+private fun SkipButton(zoneId: String, command: String, on: Boolean, act: ((ServerClient) -> Unit) -> Unit) {
+    val next = command == "next"
+    IconButton(onClick = { act { it.control(zoneId, command) } }, enabled = on,
+        modifier = Modifier.parity(if (next) "mini-player.next" else "mini-player.previous", Contract.label(if (next) "now-playing.next" else "now-playing.previous")).size(46.dp)) {
+        Icon(painterResource(if (next) R.drawable.np_next else R.drawable.np_previous), contentDescription = null,
+            tint = if (on) MaterialTheme.colorScheme.primary else paletteColor(Palette.TEXT_FAINT), modifier = Modifier.size(28.dp))
     }
 }
 

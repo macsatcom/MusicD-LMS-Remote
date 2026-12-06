@@ -224,8 +224,7 @@ internal fun HomeScreen(prefs: WallPrefs, zoneId: String, client: () -> ServerCl
             }
         }
         if (offline && OFFLINE_ROWS.all { HomeKept.rows[it]?.albums.isNullOrEmpty() }) OfflineNote(Modifier.padding(bottom = 164.dp))
-        Column(Modifier.align(Alignment.BottomCenter)) {
-            MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
+        BottomDock(Modifier.align(Alignment.BottomCenter), mini = { MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage) }) {
             // Home, tapped where it is already: its top, as the page's row does.
             TouchNav("home", onTap = { what -> if (what == "home") scope.launch { HomeKept.list.animateScrollToItem(0) } else onNav(what) })
         }

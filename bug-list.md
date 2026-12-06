@@ -1583,6 +1583,19 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+258. **The bottom row and the mini player docked side by side in landscape** (owner, 6 Dec: "On large desktop screens …
+     To the left of it, add the bottom bar like a tablet in landscape has, reduce the length of the mini transport bar to
+     accommodate it / 25/75 split … The height will match the mini transport bars height which needs to increase by 15% …
+     Tablet webpage and android app - 50/50 split, once the bottom bar is moved the combined bottom button bar and mini
+     transport bar will drop to the bottom of the screen … Also add back and skip buttons to all the landscape mini
+     transport bars / < Play/pause > / Use the same style as the now playing screen"; answer: "Docked, no phones").
+     Done: held landscape on a tablet (shorter side 600 or more) or a computer, the row (the same buttons, a switched-off
+     feature's hidden, evenly spaced) takes the left of the foot and the mini player the rest, both 112 tall (the docked
+     bar's 97 grown by 15%, its cover 74), welded to the bottom of the screen; the mini player gets ⏮ ⏯ ⏭ in Now playing's
+     style. 50/50 on a tablet, 25/75 on a computer. Web `dock.css` (the row pads for the home indicator, the mini player is
+     lifted by the base rule alone; with no mini player the row is the full width at 58); Mallard `BottomDock.kt` on every
+     screen with the mini player (MiniPlayer, LocalMini and TouchNav read `LocalDocked`), core `Dock` (DockTest = the same
+     screens). Phones and upright tablets are unchanged. lib/dock.test.js (+ lib/safearea.test.js). *On dev (testing).*
 257. **The volume at the foot of the zone picker; next on a phone's mini player** (owner, 6 Dec: "Add the volume bar (when
      not set to fixed 100%) to the bottom of the zones selector … This will match across all the UI for the mini transport
      bars. But will for the Android app on a phone and phone webpage allow us to move the zone selector across to the right

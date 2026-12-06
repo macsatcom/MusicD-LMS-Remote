@@ -167,8 +167,7 @@ internal fun AppsScreen(kind: String, zoneId: String, client: () -> ServerClient
             }
         }
         WallBack(onBack)
-        Column(Modifier.align(Alignment.BottomCenter)) {
-            MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
+        BottomDock(Modifier.align(Alignment.BottomCenter), mini = { MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage) }) {
             TouchNav("", onTap = onNav)
         }
     }
@@ -306,8 +305,7 @@ internal fun AppMenuScreen(token: String, title: String, term: String, zoneId: S
             }
         }
         WallBack { if (albumRow != null && !alone) albumRow = null else onBack() }
-        Column(Modifier.align(Alignment.BottomCenter)) {
-            MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage)
+        BottomDock(Modifier.align(Alignment.BottomCenter), mini = { MiniPlayer(zone, room, client, onOpen = { onNowPlaying(zone) }, onRoom = { id -> zone = id; onRoom(id) }, onPage = onPage) }) {
             TouchNav("", onTap = onNav)
         }
     }
