@@ -2919,7 +2919,7 @@ window.__qualityBadge = function (a) {
   }
 
   async function loadQueue() {
-    if (!currentSourceZoneId) return;
+    if (!currentSourceZoneId) return; const seq = loadQueue.seq = (loadQueue.seq || 0) + 1;   // only the newest load draws (item 236)
     const summary = document.getElementById("queue-summary");
     const list    = document.getElementById("queue-list");
     const empty   = document.getElementById("queue-empty");
@@ -2928,7 +2928,7 @@ window.__qualityBadge = function (a) {
     empty.classList.add("hidden");
     try {
       const r = await fetch(`/api/queue?zone=${encodeURIComponent(currentSourceZoneId)}`);
-      const j = await r.json();
+      const j = await r.json(); if (seq !== loadQueue.seq) return;   // a newer load began meanwhile: it draws, never both
       const items = j.items || [];
       if (!items.length) {
         summary.textContent = "";
@@ -3006,7 +3006,7 @@ window.__qualityBadge = function (a) {
       }
       if (window.__queueDrawn) window.__queueDrawn({ list, items, cur: j.cur_index, zone: currentSourceZoneId, reload: loadQueue });
     } catch (e) {
-      summary.textContent = "Couldn't load queue: " + e.message;
+      if (seq === loadQueue.seq) summary.textContent = "Couldn't load queue: " + e.message;
     }
   }
   function fmtDuration(secs) {

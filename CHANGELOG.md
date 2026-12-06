@@ -34,6 +34,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - After a rescan or a new Qobuz/TIDAL favourite, an album page that was already open could play, tag or edit the album next to it. Each album now keeps its own number for good.
 - Fixed - On the web page, just after choosing another zone, the previous zone's track could come back on screen and a tap on Play/Pause could control the zone you had just left.
 - Fixed - The web page could check on the player several times over after being hidden and shown quickly, loading Lyrion for nothing. It now checks once.
+- Fixed - The web page's queue could show every track twice when it was reloaded quickly.
 
 ## v1.6.66
 

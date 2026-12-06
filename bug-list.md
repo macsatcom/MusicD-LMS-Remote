@@ -1575,6 +1575,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+236. **The web page's queue is drawn once, whatever order its loads come back in** (owner, 5 Dec: "Fix the other race
+     conditions too"; found looking over the code after item 223). Each load of the queue (opening the Queue tab, a
+     move, Play from here) cleared the list, asked the server and drew what came back. Two loads at once both drew:
+     every track twice, two "Now playing" dividers, and the ticks and grab pads put on twice. Now each load has its
+     number and only the newest draws (an older one's error doesn't overwrite it either). On a real Lyrion 9.2 (the first
+     load's answer held 1.5 s, a second load 0.2 s after it): 4 rows and 2 dividers for a 2-track queue before; 2 and 1
+     now. *On dev (testing).*
+
 235. **The web page polls once, however often it is hidden and shown** (owner, 5 Dec: "Fix the other race conditions
      too"; found looking over the code after item 223). The mini player asks for the zone's state every 2 s while
      playing, stopping while the page is hidden. Shown again while a poll was still out, the page began a new round of
