@@ -61,6 +61,7 @@ import com.musicd.mallard.client.ShelfChoices
 import com.musicd.mallard.client.ShelfCorners
 import com.musicd.mallard.client.ShelfMotion
 import com.musicd.mallard.client.ShelfPlaying
+import com.musicd.mallard.client.ShelfRows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -125,14 +126,17 @@ internal fun ShelfScreen(zoneArg: String, client: () -> ServerClient?, onBack: (
     BoxWithConstraints(Modifier.fillMaxSize().background(paletteColor(Palette.BG))) {
         val rem = (maxWidth.value * 0.0055f + 8.5f).coerceIn(14f, 20f).dp
         val drawer = minOf(270.dp, maxWidth * 0.86f)
+        val rows = ShelfRows.on(maxWidth.value.toInt(), maxHeight.value.toInt())   // a normal phone upright (item 250)
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 val c = shelf.centre()
                 val said = if (c == null) arrayOf("", "", "0", "0")
                     else arrayOf(c.title, c.artist, ShelfChoices.fmt(ShelfMotion.mod(shelf.p.roundToInt(), shelf.n) + 1), ShelfChoices.fmt(shelf.n))
-                ShelfStage(shelf, art, said, { a -> shelf.lib?.let { shelf.choices.lineOf(it, a) }.orEmpty() },
-                    onTouch = { touched = System.currentTimeMillis(); volumeOpen = false },
-                    modifier = Modifier.fillMaxSize().statusBarsPadding().padding(top = 16.dp + rem * 3f))
+                val onTouch = { touched = System.currentTimeMillis(); volumeOpen = false }
+                val stageAt = Modifier.fillMaxSize().statusBarsPadding().padding(top = 16.dp + rem * 3f)
+                // a normal phone upright: the shelf as rows (item 250, ShelfRowsList); else the shelf itself
+                if (rows) ShelfRowsList(shelf, client, onTouch, stageAt)
+                else ShelfStage(shelf, art, said, { a -> shelf.lib?.let { shelf.choices.lineOf(it, a) }.orEmpty() }, onTouch = onTouch, modifier = stageAt)
                 shelf.note?.let { (title, why, acts) -> Note(shelf, title, why, acts, rem, Modifier.align(Alignment.Center)) }
                 // the queue, drawn in from the right down to the bar, its tab going with it (AnimatedVisibility named in full:
                 // inside the Column the bare name is ColumnScope's)
@@ -178,7 +182,8 @@ internal fun ShelfScreen(zoneArg: String, client: () -> ServerClient?, onBack: (
                     .padding(horizontal = rem * 1.15f, vertical = rem * 0.65f), color = paletteColor(Palette.TEXT), fontSize = (rem.value * 0.9f).sp, fontWeight = FontWeight.W600, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        help?.let { version -> ShelfHelp(rem) { never -> Store.setShelf(context, "help", JSONObject().put("seen", version).put("never", never).toString()); help = null } }
+        // how to flick the shelf: not while it is rows
+        if (!rows) help?.let { version -> ShelfHelp(rem) { never -> Store.setShelf(context, "help", JSONObject().put("seen", version).put("never", never).toString()); help = null } }
     }
 }
 

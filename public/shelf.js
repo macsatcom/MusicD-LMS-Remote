@@ -396,5 +396,5 @@
   // For the test suite: where the shelf is, without reaching into its closure.
   window.__shelfState = () => { const c = centre(), tsel = back.tsel(); return { p, mode, N, look: "spines", title: c && c.t, zone: player.zoneId(), flipped: flippedV, picks: tsel ? [...tsel.picks].sort((x, y) => x - y) : [],
     pick: !screenEl.classList.contains("pick-off"), queue: queue.isOpen(), swipe: stepPx * touch.SWIPE }; };
-  window.__shelfOrder = () => list.map((a) => a.t); window.__shelfCentre = centre;   // the album in front (shelf-later.js)
+  window.__shelfOrder = () => list.map((a) => a.t); window.__shelfCentre = centre; window.__shelfHub = hub;   // the album in front (shelf-later.js); the hub (shelf-rows.js)
 })();

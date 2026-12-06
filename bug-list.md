@@ -1595,6 +1595,12 @@ archives of 8 MB — was already in place on both the server and the plugin):
      (top) and the album (bottom). At the far right are the quality (top) and the date (bottom). The genre sits a little
      right of centre, one word to a line ("Alternative & Indie" shows Alternative over & Indie). No big cover in the
      middle as on the upright shelf. A tap opens the album page in use. Normal phones only (not flip), both apps.
+     Done: narrower than 600 and half again as tall as wide (core ShelfRows.on: a phone upright, a Flip opened or a
+     Fold's cover screen — not a phone on its side, an opened Fold, a flip phone's outer screen or a tablet), the shelf
+     is a list in its own order and choices: cover, artist over album, the genre just left of the quality and year (its
+     first word over the rest; owner, 6 Dec: closer to them), the quality over the year. A tap opens the album page as tapping the case in front does.
+     Entering, the album in front is at the top; the "flicking through the shelf" help waits while it is rows.
+     Web shelf-rows.js/.css, Mallard ShelfRowsList.kt; one table (ShelfRowsTest / lib/shelfrows.test.js). *On dev (testing).*
 
 249. **Wall display: Shelf at the top left, Remote at the top right** (owner, 6 Dec). Tapping the wall display shows
      its controls; with them, a button at the top left goes back to the Shelf and one at the top right to the Remote, in

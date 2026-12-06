@@ -42,6 +42,7 @@
   <link rel="stylesheet" href="/shelf-bar.css">
   <link rel="stylesheet" href="/shelf-open.css">
   <link rel="stylesheet" href="/cover-mark.css">
+  <link rel="stylesheet" href="/shelf-rows.css">
 </head>
 <body>
   <!-- A phone turned sideways (2026-11-29, the owner: the phone web page "including no landscape view", as Mallard holds a
@@ -122,6 +123,8 @@
           </div>
         </div>
       </div>
+      <!-- On a phone held upright, the shelf as rows you scroll up and down (item 250, shelf-rows.js). -->
+      <div class="rows" id="rows" aria-label="Shelf"></div>
       <!-- The remote's mini transport (v1.9.3), fixed under the shelf and flat
            rather than a floating pill: previous, play/pause and next, what is
            playing and where, the album in front's Play now and Queue (v1.9.10:
@@ -302,5 +305,6 @@
   <script src="/shelf-touch.js"></script>
   <script src="/shelf.js"></script>
   <script src="/shelf-later.js"></script>
+  <script src="/shelf-rows.js"></script>
 </body>
 </html>

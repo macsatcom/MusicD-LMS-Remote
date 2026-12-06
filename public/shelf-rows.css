@@ -1,0 +1,42 @@
+/*
+ * shelf-rows.css — the Shelf as rows on a phone held upright (bug-list item 250; shelf-rows.js marks <html> shelf-rows).
+ * Copyright (c) 2026 Lewis Menzies (Music Duck / MusicD)
+ * Released under the MIT License. See the LICENSE file for details.
+ *
+ * Each album a spine lying down, Mallard's ShelfRowsList.kt the same: the cover at the left, the artist over the album,
+ * the genre on two lines just left of the facts, the quality over the year at the right. Loaded after shelf.css.
+ */
+.rows { display: none; }
+.shelf-rows #stage { display: none; }
+/* how to flick the shelf: not while it is rows */
+.shelf-rows #help { display: none; }
+.shelf-rows .rows {
+  display: block; position: relative;
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior: contain; touch-action: pan-y;
+  /* under the corner pills (shelf.css .corner) */
+  margin-top: calc(max(16px, env(safe-area-inset-top)) + 2.6rem + 10px);
+}
+.rows-spacer { width: 1px; }
+.row {
+  position: absolute; top: 0; left: 12px; right: 12px; height: 60px;
+  display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 6.8em) minmax(2.7em, auto);
+  align-items: center; gap: 12px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg-elev); color: var(--text);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.row:active { background: var(--bg-elev-2); }
+.row-cover { width: 52px; height: 52px; border-radius: 4px; overflow: hidden; background: var(--bg-elev-2); }
+.row-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.row-names, .row-genre, .row-facts { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.row-names > span, .row-genre > span, .row-facts > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-artist { font-size: .95rem; font-weight: 700; }
+.row-album { font-size: .85rem; color: var(--text-dim); }
+/* the genre hugs the quality and year (owner, 6 Dec): right-aligned, 8px from them */
+.row-genre { font-size: .72rem; line-height: 1.25; color: var(--text-dim); align-items: flex-end; text-align: right; margin-right: -4px; }
+.row-facts { align-items: flex-end; text-align: right; }
+.row-quality { font-size: .75rem; font-weight: 700; color: var(--accent-hi); }
+.row-year { font-size: .75rem; color: var(--text-faint); font-variant-numeric: tabular-nums; }
