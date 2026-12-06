@@ -5422,11 +5422,9 @@ window.__qualityBadge = function (a) {
     return m + ":" + String(s).padStart(2, "0");
   }
 
-  function selectedZoneId() {
-    // Read from the existing zone selector in the topbar
-    const sel = document.getElementById("zone-select");
-    return sel && sel.value || null;
-  }
+  function selectedZoneId() { const sel = document.getElementById("zone-select"); return sel && sel.value || null; }   // the topbar's selector
+  // the zone a command goes to: the chosen one, once its own state is in — never the zone just left (item 234)
+  const chosenZone = () => (currentZone && currentZone.zone_id === selectedZoneId() ? currentZone : null);
 
   let lastTransportSig = "";
   // The cover for the playing track (v1.0.84 — it is what gives the floating
@@ -5484,6 +5482,7 @@ window.__qualityBadge = function (a) {
       const r = await fetch("/api/zone-state?zone=" + encodeURIComponent(zid), { cache: "no-store" });
       if (!r.ok) return;  // server/network error — keep current state
       const j = await r.json();
+      if (selectedZoneId() !== zid) return;   // asked for a zone left meanwhile: never painted over the chosen one (item 234)
       renderZone(j.zone);
       saveTransportState(j.zone);
     } catch (e) {
@@ -5701,7 +5700,7 @@ window.__qualityBadge = function (a) {
   }
 
   async function seek(seconds) {
-    if (!currentZone) return;
+    if (!chosenZone()) return;
     try {
       await fetch("/api/seek", {
         method: "POST",
@@ -5713,7 +5712,7 @@ window.__qualityBadge = function (a) {
   }
 
   async function control(command) {
-    if (!currentZone) return;
+    if (!chosenZone()) return;
     try {
       const r = await fetch("/api/control", {
         method: "POST",
@@ -5730,7 +5729,7 @@ window.__qualityBadge = function (a) {
   }
 
   async function setVolume(value) {
-    if (!currentZone) return;
+    if (!chosenZone()) return;
     try {
       await fetch("/api/volume", {
         method: "POST",
@@ -5740,7 +5739,7 @@ window.__qualityBadge = function (a) {
     } catch (e) { /* ignore */ }
   }
   async function toggleMute() {
-    if (!currentZone) return;
+    if (!chosenZone()) return;
     const muted = (currentZone.outputs || []).some(o => o.is_muted);
     try {
       await fetch("/api/volume", {
@@ -5945,7 +5944,7 @@ window.__qualityBadge = function (a) {
   const stepMinus = document.getElementById("mt-vol-minus");
   const stepPlus  = document.getElementById("mt-vol-plus");
   function stepVolume(delta) {
-    if (!currentZone) return;
+    if (!chosenZone()) return;
     const cur = parseFloat(volSlider.value);
     const min = parseFloat(volSlider.min);
     const max = parseFloat(volSlider.max);

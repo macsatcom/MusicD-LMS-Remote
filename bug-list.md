@@ -1575,6 +1575,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      none. On a real Lyrion 9.2 (the service injected into the answers): phone, tablet and desktop, every mark 0.183 of
      its cover and 0.05 in, changed with the service. *On dev (testing).*
 
+234. **The web page, on a zone switch: the old zone's late answer is never shown, and a tap never goes to it** (owner,
+     5 Dec: "Fix the other race conditions too"; found looking over the code after item 223). The mini player and Now
+     playing ask for the chosen zone's state every 2 s. A poll for the zone just left, answered after the switch,
+     painted that zone's track over the new one; and until the new zone's state came in, Play/Pause, Next, Previous,
+     seeking and the volume went to the zone just left (they named the zone last painted). Now an answer for a zone no
+     longer chosen is dropped, and the transport acts only once the chosen zone's own state is in (a moment after the
+     switch). On a real Lyrion 9.2 with the old zone's answer held back 3.5 s: before, its track came back over the new
+     zone's and a tap paused the old zone; now neither, and a tap once the new zone shows plays it. *On dev (testing).*
+
 233. **An album keeps its number from scan to scan, so a page opened earlier never acts on the album next to it**
      (owner, 5 Dec: "Fix the other race conditions too"; found looking over the code after item 223). Both apps name an
      album to the plugin by its OFFSET: an album page, a selection, a tag, an edit, a merge, Play, a track (offset and

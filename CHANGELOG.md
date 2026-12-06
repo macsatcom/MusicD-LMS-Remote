@@ -32,6 +32,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 - Fixed - An album added while Mallard in Lyrion was still looking for covers had to wait for the next library change for its own cover. It is now looked for straight after.
 - Fixed - Mallard in Lyrion's label search could forget which albums it had already looked up, and look them all up again.
 - Fixed - After a rescan or a new Qobuz/TIDAL favourite, an album page that was already open could play, tag or edit the album next to it. Each album now keeps its own number for good.
+- Fixed - On the web page, just after choosing another zone, the previous zone's track could come back on screen and a tap on Play/Pause could control the zone you had just left.
 
 ## v1.6.66
 
