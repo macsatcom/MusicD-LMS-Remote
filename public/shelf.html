@@ -194,12 +194,11 @@
     <!-- The album view (v1.9.67-t5): a case turned over at the front unfolds
          into this, over the whole screen above the bar, in the remote's
          album-screen style. shelf-back.js fills it and chooses tracks on it;
-         the bar below plays them. Back (a chevron on a phone, × from 720px)
+         the bar below plays them. Back (a brass chevron, every width: item 262)
          turns the case back, as does a tap away from the tracks and Escape. -->
     <div class="ov hidden" id="open" role="dialog" aria-modal="true" aria-label="Album">
       <button class="ov-close" id="open-close" type="button" aria-label="Back" title="Back">
-        <svg class="ico-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-        <svg class="ico-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
       <div class="ov-body" id="open-body"></div>
       <!-- The album's Play now and Queue, and the chosen tracks' own (v1.9.68, the owner: the play controls on the

@@ -11,13 +11,14 @@
   background: var(--bg); color: var(--text); box-shadow: 0 1.4rem 3.4rem var(--shadow);
   opacity: 0; transform: scale(.38); transition: transform .3s cubic-bezier(.4,0,.6,1), opacity .22s; }
 .ov.on { opacity: 1; transform: none; transition: transform .5s cubic-bezier(.3,.7,.2,1) .22s, opacity .3s .22s; }
-/* Back, on the artwork: a dark scrim under a light glyph reads on any cover; a chevron on a phone (the view is a
-   screen you came to), × from 720px up (a card over the page), as the remote's album screen has it */
-.ov-close { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); z-index: 2;
-  display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%;
-  background: rgba(0,0,0,.42); border: 1px solid rgba(255,255,255,.24); color: #fff; }
-.ov-close svg { width: 1.3rem; height: 1.3rem; }
-.ov-close .ico-close { display: none; }
+/* Back (item 262, the owner: "the (<) button only and brass", every album view, every width): Mallard's album page's
+   back disc — brass, its chevron in the page's ink, 40 at the top left, 12 in (AlbumScreen.kt) — never a × at the right.
+   The corner pills hide while the view is open (html.shelf-album, shelf-back.js): its Back takes their place. */
+.ov-close { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); z-index: 2;
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%;
+  background: var(--accent); border: 0; color: var(--on-accent); box-shadow: 0 1px 4px var(--shadow); cursor: pointer; }
+.ov-close svg { width: 22px; height: 22px; }
+html.shelf-album .corner { visibility: hidden; pointer-events: none; }
 .ov-body { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
   display: flex; flex-direction: column; padding: 0 1.2rem 2rem; }
 /* The cover: Mallard's sleeve, centred under the corner button; the title under it */
@@ -115,10 +116,6 @@
     /* the library's scrollbar, so the columns stand where its do (a thin one moved them 5px) */
     scrollbar-width: auto;
   }
-  /* × at the top right, over nothing: the cover takes the top left (the owner's reference) */
-  .ov-close .ico-back { display: none; }
-  .ov-close .ico-close { display: block; }
-  .ov-close { left: auto; right: max(14px, env(safe-area-inset-right)); }
   .ov-art img, .ov-art .blank { -webkit-mask-image: none; mask-image: none; }
   .ov-acts .mt-acts, .ov-acts .tsel { justify-content: flex-start; }
   /* two by two, as the reference has them, in a column as narrow as a fold's (220) too */

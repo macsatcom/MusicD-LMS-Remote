@@ -171,6 +171,7 @@
         if (h.about) h.about.read(a);
         if (!fresh) return;
         clearTimeout(hideTimer);
+        document.documentElement.classList.add("shelf-album");   // the corner pills step aside: its Back is the way out (item 262)
         ov.classList.remove("hidden", "on");
         const o = ov.getBoundingClientRect(), r = el ? el.getBoundingClientRect() : o;
         ov.style.transformOrigin = `${(r.left + r.width / 2 - o.left).toFixed(1)}px ${(r.top + r.height / 2 - o.top).toFixed(1)}px`;
@@ -180,7 +181,7 @@
         openA = null;
         ov.classList.remove("on");
         clearTimeout(hideTimer);
-        hideTimer = setTimeout(() => { if (!openA) ov.classList.add("hidden"); }, 420);
+        hideTimer = setTimeout(() => { if (!openA) { ov.classList.add("hidden"); document.documentElement.classList.remove("shelf-album"); } }, 420);
       }
     }
     // Closed from the view (Back, a tap away from the tracks): the case turns back, and the keys are the shelf's again.

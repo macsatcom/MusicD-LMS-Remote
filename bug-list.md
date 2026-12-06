@@ -1583,6 +1583,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+262. **Every album view's way back is a brass (<) at the top left, nothing else** (owner, 6 Dec: "Split screen view on
+     tablet and desktops … When on the carousel and I tap on an album it still shows the (< Remote) button under the (<)
+     button … this must be how all album views should display the (<) button only and brass. This includes the shelf on
+     non split screen views with 3 column album views. Tablet and desktop 3 column album views currently have a (x) top
+     right. That's wrong"). The web Shelf's album view: its Back is Mallard's brass disc at every width (40, top left, 12
+     in; the × it turned into from 720px is gone), and the corner pills (‹ Remote, Wall Display) step aside while it is
+     open (`html.shelf-album`, by visibility so the shelf still stands under them after). The remote's album page and
+     Mallard's (AlbumScreen, ShelfCorners) already had it; lib/albumback.test.js holds all three. *On dev (testing).*
 261. **The volume in every mini player's zone picker, one slider everywhere** (owner, 6 Dec: "The home screen of the Android
      app on a phone is near perfect for the zone selector and volume control / Just need the - & + to move up slightly from
      the slider and a slightly bigger space between them / Then apply that layout to all mini transport bars"; "The tablet
