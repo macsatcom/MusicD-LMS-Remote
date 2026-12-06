@@ -105,6 +105,11 @@ sub _zoneState {
 		my $seen = $phone && defined $phone->{id} ? Plugins::MallardHelper::SignalPath::seen($id) : undef;
 		$np->{signal} = $seen->{signal} if $seen && $seen->{id} eq $phone->{id};
 	}
+	if (my $lv = Plugins::MallardHelper::Phones::levelOf($id)) {   # a phone's own volume, for the other devices' sliders (item 260)
+		my $o = $zone->{outputs}[0];
+		$o->{volume} = Plugins::MallardHelper::PhoneLevel::output($lv);
+		$o->{is_muted} = $lv->{muted} ? \1 : \0;
+	}
 	$zone->{dstm} = Plugins::MallardHelper::Radio::dstmPresent() ? \1 : \0;   # Mallard's radio button hidden while Lyrion's DSTM is on
 	my $own = Plugins::MallardHelper::Phones::playerFor($Plugins::MallardHelper::Api::VIA) || _ownHere();   # its own player, to the phone it is: named after the phone there too
 	$zone->{display_name} = Plugins::MallardHelper::Phones::nameOf($own) // 'This phone' if $own && $own eq $id;
@@ -167,6 +172,11 @@ sub _seek {
 sub _volume {
 	my ($q, $done) = @_;
 	my $client = _target($q, $done) or return;
+	if (Plugins::MallardHelper::Phones::isPhonePlayer($client->id)) {   # a phone's volume is the phone's own: sent to it (item 260)
+		my $sent = Plugins::MallardHelper::Phones::setVolume($client->id, $q);
+		return $done->(400, { error => 'value, relative, or mute required' }) if $sent < 0;
+		return $done->(200, { ok => \1 }) if $sent;
+	}
 	if (exists $q->{mute}) { _ask($client, ['mixer', 'muting', ($q->{mute} && !(ref $q->{mute} && !${ $q->{mute} }) ? '1' : '0')]) }
 	elsif (exists $q->{value}) {
 		my $v = _numPrefix($q->{value}) // return $done->(400, { error => 'value must be a number' });

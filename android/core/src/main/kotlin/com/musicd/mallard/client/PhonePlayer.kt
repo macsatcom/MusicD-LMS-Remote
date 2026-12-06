@@ -85,7 +85,9 @@ data class RelayCommand(val cmd: String, val seq: Int = 0, val mime: String = ""
                         /** The plugin holds it whole now in the phone's form (a start part-way can seek in it). */
                         val ready: Boolean = false,
                         /** Sent by Mallard in Lyrion (its adds carry `ready`); the Docker server's never do. */
-                        val plugin: Boolean = false) {
+                        val plugin: Boolean = false,
+                        /** A "volume" from another device (item 260): the level to set (0–100), or null for [delta]/[mute] alone. */
+                        val level: Int? = null, val delta: Int = 0, val mute: Boolean? = null) {
     /**
      * How the phone plays it (owner, 1 Dec: "it's the plugin doing all of it"): BY ITS ID from Mallard — from the phone's
      * cache when it holds it ([held]), else from the plugin as it is made — whenever it has an id; a start part-way only
@@ -102,13 +104,26 @@ data class RelayCommand(val cmd: String, val seq: Int = 0, val mime: String = ""
         fun parse(json: String): RelayCommand? {
             val j = runCatching { JSONObject(json) }.getOrNull() ?: return null
             val cmd = j.optString("cmd")
-            if (cmd !in setOf("add", "drop", "stop", "pause", "resume", "say")) return null
+            if (cmd !in setOf("add", "drop", "stop", "pause", "resume", "say", "volume")) return null
+            if (cmd == "volume") return volume(j)
             if ((cmd == "add" || cmd == "drop") && j.optInt("seq", 0) <= 0) return null
             if (cmd == "say") return j.optString("text").trim().takeIf { it.isNotEmpty() }?.let { RelayCommand("say", text = it) }
             return RelayCommand(cmd, j.optInt("seq", 0), j.optString("mime"), j.optBoolean("fresh"), j.optBoolean("play"),
                 if (!j.has("gain_db") || j.isNull("gain_db")) null else j.optDouble("gain_db"),
                 j.optString("track_id").takeIf { !j.isNull("track_id") && it.matches(Regex(PhoneStream.TRACK_ID)) },
                 startMs = j.optLong("start_ms", 0).coerceAtLeast(0), ready = j.optBoolean("ready", false), plugin = j.has("ready"))
+        }
+
+        /**
+         * This phone's volume set from another device (owner, 6 Dec, item 260: the Nothing Phone's slider didn't move the FiiO
+         * R7's): `value` 0–100, or `relative` steps, and/or `mute`. Null when it says none of them.
+         */
+        private fun volume(j: JSONObject): RelayCommand? {
+            val level = if (j.has("value") && !j.isNull("value")) j.optDouble("value", Double.NaN).takeIf { !it.isNaN() }?.let { Math.round(it).toInt().coerceIn(0, 100) } else null
+            val delta = if (j.has("relative") && !j.isNull("relative")) Math.round(j.optDouble("relative", 0.0)).toInt() else 0
+            val mute = if (j.has("mute") && !j.isNull("mute")) j.optBoolean("mute") else null
+            if (level == null && delta == 0 && mute == null) return null
+            return RelayCommand("volume", level = level, delta = delta, mute = mute)
         }
 
     }
@@ -121,12 +136,24 @@ fun ServerClient.phoneHello(deviceId: String, name: String, maxRate: Int = 19200
 /** Home again: its player stopped. */
 fun ServerClient.phoneBye(playerId: String) { post("/api/phone/bye", JSONObject().put("player_id", playerId), 15_000) }
 
-/** What the phone plays, for the relay: [ev] started / pos / drained / failed, of track [seq], [ms] into it. */
-fun ServerClient.phoneReport(playerId: String, ev: String, seq: Int, ms: Long, playing: Boolean, form: String? = null) {
+/**
+ * What the phone plays, for the relay: [ev] started / pos / drained / failed, of track [seq], [ms] into it. [volume]: the
+ * phone's own level (item 260, for the other devices' sliders) — null when it can't be changed (a fixed DAC), absent unknown.
+ */
+fun ServerClient.phoneReport(playerId: String, ev: String, seq: Int, ms: Long, playing: Boolean, form: String? = null, volume: PhoneLevel? = null) {
     // [form]: what a started track plays as — "opus", "opus128", "opus96" or "orig" (the file) — for Now playing's quality line.
-    post("/api/phone/report", JSONObject().put("player_id", playerId).put("ev", ev).put("seq", seq).put("ms", ms).put("playing", playing)
-        .apply { if (form != null) put("form", form) }, 10_000)
+    post("/api/phone/report", reportBody(playerId, ev, seq, ms, playing, form, volume), 10_000)
 }
+
+/** The phone's own volume as it reports it: [level] 0–100, null when fixed; [muted]. */
+data class PhoneLevel(val level: Int?, val muted: Boolean)
+
+/** /api/phone/report's body (PhonePlayerTest). */
+fun reportBody(playerId: String, ev: String, seq: Int, ms: Long, playing: Boolean, form: String? = null, volume: PhoneLevel? = null): JSONObject =
+    JSONObject().put("player_id", playerId).put("ev", ev).put("seq", seq).put("ms", ms).put("playing", playing).apply {
+        if (form != null) put("form", form)
+        if (volume != null) { put("volume", volume.level ?: JSONObject.NULL); put("muted", volume.muted) }
+    }
 
 /** What this phone's player saw (an error, a fallback), for the server's log, where the owner can read it. */
 fun ServerClient.phoneNote(playerId: String, text: String) {

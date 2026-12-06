@@ -7,7 +7,7 @@ package Plugins::MallardHelper::Phones;
 # own (the player is fixed at 100% here). The player's commands reach the phone over its event channel (SSE, events()).
 #   macFor($deviceId), isPhonePlayer($id)          pure (lib/plugin-parity-relay.test.js)
 #   hello({deviceId, name, ip, maxRate}), bye($id, $now), events($id, $httpClient, $response), report($id, $ev),
-#   relayOf($id), playerFor($ip), list(), nameOf($id), say($id, $text), resumesInPlace($id)
+#   relayOf($id), playerFor($ip), list(), nameOf($id), say($id, $text), resumesInPlace($id), levelOf($id), setVolume($id, $q)
 
 use strict;
 use Plugins::MallardHelper::Nested;
@@ -15,6 +15,7 @@ use Time::HiRes ();
 use Digest::SHA1 ();
 use JSON::XS ();
 use Plugins::MallardHelper::Relay;
+use Plugins::MallardHelper::PhoneLevel;
 # PhoneFiles.pm: loaded by Plugin.pm (it needs Lyrion; this file is also read by plain Perl for its pure half)
 
 use constant IDLE_S => 15 * 60;    # a phone with no channel open and not heard from for this long: its player stopped
@@ -161,7 +162,27 @@ sub report {
 	my $p = $phones{$id};
 	return 0 unless $p && $p->{relay};
 	$p->{seen} = time();
+	if (my $v = Plugins::MallardHelper::PhoneLevel::reported($ev)) { $p->{level} = $v }   # its own volume (item 260)
 	$p->{relay}->phoneEvent($ev);
+	return 1;
+}
+
+# Phone [id]'s own volume as it last said it ({ level, muted }; level undef when fixed), undef when not known (item 260).
+sub levelOf { my $p = $phones{ shift // '' }; $p && $p->{relay} ? $p->{level} : undef }
+
+# Another device's volume for phone [id]'s player (an /api/volume body): sent to the phone, which sets its own (item 260).
+# 1 when sent; 0 when there is no such phone listening (Lyrion's own volume is used then); -1 for a bad body.
+sub setVolume {
+	my ($id, $q) = @_;
+	my $p = $phones{ $id // '' };
+	return 0 unless $p && $p->{relay} && %{ $p->{events} };
+	my ($ev, $to) = Plugins::MallardHelper::PhoneLevel::command($q, $p->{level});
+	return -1 unless $ev;
+	_tell($p, $ev);
+	if ($p->{level}) {   # the screens show the new level at once; the phone's next report confirms it
+		$p->{level}{level} = $to if defined $to && defined $p->{level}{level};
+		$p->{level}{muted} = ${ $ev->{mute} } ? 1 : 0 if exists $ev->{mute};
+	}
 	return 1;
 }
 

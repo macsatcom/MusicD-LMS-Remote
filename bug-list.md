@@ -1583,6 +1583,18 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+260. **Another device's volume for This phone** (owner, 6 Dec: "volume control from my Nothing phone's Android app doesn't
+     control the FiiO R7 app's volume for the R7's internal DAC"). A phone's player is fixed at 100% in Lyrion and its
+     volume is the phone's own (Android's media volume, or its USB DAC's level). So the Nothing Phone's slider for the R7
+     moved Lyrion's volume, which the R7 never hears (the relay ignores audg), and the zone showed no volume at all.
+     Done: the phone says its own level with every report (`volume` 0–100, null when it can't be changed; `muted`: core
+     reportBody/PhoneLevel, PhoneRelay); /api/zone-state shows that level for its zone; /api/volume for its zone goes to the
+     phone over its event channel ({ cmd: "volume", value | relative | mute }: plugin `PhoneLevel.pm`, Phones setVolume,
+     ApiZones), and Mallard sets it (PhoneRelay "volume", core RelayCommand). With no phone listening, Lyrion's volume is
+     used as before. lms-plugin/test/phonelevel.t (12), PhonePlayerTest (2 new). End to end against the sandbox Lyrion
+     with a fake phone: the zone showed 30 once the phone said so, the slider to 55 told the phone 55, a step of -5 and
+     mute reached it, and a fixed level hid the slider. *On dev (testing).*
+
 259. **A paused track on This phone skipped to the next one when resumed** (owner, 6 Dec: "Playback to the Android app on
      the FiiO R7 has stopped a few times and I don't know why"; the 10:37 log). At 10:36 the R7 paused itself (Android
      said its sound output had gone) and Lyrion was told; resumed from the Nothing Phone at 10:36:57, Lyrion RESTARTED the

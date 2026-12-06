@@ -4,7 +4,7 @@ package Plugins::MallardHelper::ApiPhone;
 #   POST /mallard/api/phone/hello  {device_id, name, max_rate} → {player_id, name, mode, away}: its player, started
 #   POST /mallard/api/phone/bye    {player_id}       → its player stopped (paused first if Lyrion has it playing)
 #   GET  /mallard/api/phone/events?player_id=        → the player's commands for the phone (Server-Sent Events)
-#   POST /mallard/api/phone/report {player_id, ev, seq, ms, playing, form} → what the phone plays
+#   POST /mallard/api/phone/report {player_id, ev, seq, ms, playing, form, volume, muted} → what the phone plays (and its own level)
 # [&q=opus[&kbps=128|96]]: the Opus form (256 kbps unless kbps says 128 or 96, item 177; Opus::kbpsOf).
 #   GET  /mallard/api/phone/track?player_id=&seq=[&q=opus] → one track as Lyrion sent it (bit-perfect), or its Opus; sent
 #        once it is all here (a minute at most), Range by Lyrion's own sender
@@ -88,7 +88,8 @@ sub _report {
 	}
 	my $seq = defined $q->{seq} && !ref $q->{seq} && "$q->{seq}" =~ /^-?\d+$/ ? 0 + $q->{seq} : undef;
 	my $ms = defined $q->{ms} && !ref $q->{ms} && "$q->{ms}" =~ /^-?\d+(?:\.\d+)?$/ ? 0 + $q->{ms} : 0;
-	my $ok = Plugins::MallardHelper::Phones::report($id, { ev => $ev, seq => $seq, ms => $ms, playing => $q->{playing} ? 1 : 0, form => $q->{form} });
+	my $ok = Plugins::MallardHelper::Phones::report($id, { ev => $ev, seq => $seq, ms => $ms, playing => $q->{playing} ? 1 : 0, form => $q->{form},
+		(exists $q->{volume} ? (volume => $q->{volume}, muted => $q->{muted}) : ()) });   # its own volume (item 260)
 	$done->(200, { ok => $ok ? \1 : \0 });
 }
 
