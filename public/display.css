@@ -7,13 +7,40 @@
  * mirrors the Nest-Hub look: title, artist, elapsed · thin bar · total.
  */
 
+/* MALLARD'S LOOK (items 247-249, the owner: the wall "to match Mallard UI theme"): the dark Mallard palette's tokens
+   (style.css's [data-palette="hifi"] values) and its two faces, so the controls, the zone chooser (zone-picker.css's
+   rows, the mini player's) and the bottom strip read as the app does. The wall is always dark: one palette, no picker. */
+@font-face { font-family: "Manrope"; src: url("/fonts/manrope.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Young Serif"; src: url("/fonts/young-serif.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  color-scheme: dark;
+  --font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Young Serif", Georgia, "Times New Roman", serif;
+  --bg: #17191c;
+  --bg-elev: #1f2226;
+  --bg-elev-2: #262a2f;
+  --border: #30353b;
+  --text: #ecebe6;
+  --text-dim: #9a9ca1;
+  --text-faint: #7a7d83;
+  --accent: #c9a45c;
+  --accent-text: #d4b06a;
+  --accent-soft: rgba(201,164,92,.15);
+  --on-accent: #17191c;
+  --bg-veil: rgba(23,25,28,.84);
+  --glass-edge: rgba(201,164,92,.22);
+  --panel-hairline: rgba(236,235,230,.08);
+  --shadow-modal: 0 24px 64px rgba(0,0,0,.65);
+  --meter-off: rgba(236,235,230,.12);
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   height: 100%;
   overflow: hidden;
   background: #000;
-  color: #f2f3f5;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  font-family: var(--font-sans);
   cursor: none;                       /* kiosk: hide the pointer */
   -webkit-font-smoothing: antialiased;
 }
@@ -144,27 +171,24 @@ body {
 .slide .video-wrap iframe { width: 100%; height: 100%; border: 0; pointer-events: none; }
 .slide .video-wrap video  { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 
-/* THE WALL'S CHROME IS ALREADY THE APP'S GLASS, and stays hand-written rather
-   than tokenised (v1.0.84). This stylesheet has no custom properties at all and
-   deliberately so: the wall is always dark, has no theme picker, and runs on a
-   TV that never sees the app's four palettes. The two surfaces below were
-   translucent-with-a-lit-edge before the glass pass and are simply matched to
-   it now — same alphas as the dark palette's --bg-veil / --glass-edge, same
-   radii as the app's sheets. NO backdrop-filter: the slideshow crossfades
-   underneath these, which is the same per-frame re-composite the phone app's
-   bars have to avoid, on hardware that is usually weaker. */
+/* THE WALL'S CHROME IS THE APP'S GLASS: the veil and the brass lit edge of Mallard's bars. NO backdrop-filter: the
+   slideshow crossfades underneath these, which is the same per-frame re-composite the phone app's bars have to avoid,
+   on hardware that is usually weaker. */
 
-/* Mode controls — revealed on tap/pointer, fade out after a few seconds */
+/* The controls bar — revealed on tap/pointer, fades out after five seconds (display-controls.js): the zone chooser,
+   then the mode chips, the chosen one a brass pill as Mallard's chosen chips are. */
 .controls {
   position: fixed;
   top: max(16px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
-  display: flex; gap: 8px;
+  display: flex; align-items: center; gap: 6px;
+  max-width: calc(100vw - 24px);
   padding: 6px;
   border-radius: 999px;
-  background: rgba(14,16,18,.84);          /* the dark palette's --bg-veil */
-  border: 1px solid rgba(255,255,255,.10);  /* …and its --glass-edge */
+  background: var(--bg-veil);
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 10px 30px rgba(0,0,0,.45);
   opacity: 0;
   pointer-events: none;
   transition: opacity .3s ease;
@@ -172,15 +196,45 @@ body {
 }
 body.show-ui { cursor: default; }
 body.show-ui .controls { opacity: 1; pointer-events: auto; }
+.ctl-modes { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ctl-modes::-webkit-scrollbar { display: none; }
 .ctl-btn {
+  flex: 0 0 auto;
   border: 0; border-radius: 999px;
   padding: 10px 16px;
-  font: 600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: transparent; color: #c3c8ce;
+  font: 600 14px var(--font-sans);
+  background: transparent; color: var(--text-dim);
   cursor: pointer;
   white-space: nowrap;
 }
-.ctl-btn.active { background: #f2f3f5; color: #0e1012; }
+.ctl-btn:hover { color: var(--text); }
+.ctl-btn.active { background: var(--accent); color: var(--on-accent); }
+/* The zone chooser's button: the mini player's zone glyph in brass, the zone on screen, a caret. */
+.ctl-zone {
+  flex: 0 1 auto; min-width: 0;
+  display: flex; align-items: center; gap: 6px;
+  height: 40px; padding: 0 12px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-edge);
+  background: var(--bg-elev); color: var(--text);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.ctl-zone svg { width: 20px; height: 20px; flex: 0 0 auto; color: var(--accent-text); }
+.ctl-zone .ctl-caret { width: 14px; height: 14px; color: var(--text-dim); }
+.ctl-zone-name { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctl-zone[aria-expanded="true"] { background: var(--bg-elev-2); }
+/* Its list: the mini player's zone picker (zone-views.css's panel; the rows are zone-picker.css's). */
+.zone-pop {
+  position: absolute; top: calc(100% + 8px); left: 0;
+  width: 252px; padding: 10px 6px;
+  background: color-mix(in srgb, var(--bg) 97%, transparent);
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  box-shadow: var(--shadow-modal);
+}
+.zone-pop .np-device-list { max-height: min(60vh, 420px); }
+.zone-pop .np-device-item { font-family: var(--font-sans); }
 
 /* Tap-to-play panel (library grids) */
 .playpanel {

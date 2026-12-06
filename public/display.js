@@ -4,8 +4,8 @@
  * Released under the MIT License. See the LICENSE file for details.
  *
  * Read-only kiosk page:
- *  - follows the playing zone (?zone=<id or name> pins one; otherwise the
- *    first zone that is actually playing, re-scanned when it stops),
+ *  - follows the playing zone (?zone=<id or name> pins one, as does the zone chooser in the controls bar,
+ *    display-controls.js; otherwise the first zone that is actually playing, re-scanned when it stops),
  *  - rotates between album art / artist photos / review card / muted video
  *    (whatever /api/display/content found for the current album),
  *  - Nest-Hub-style progress strip along the bottom,
@@ -30,7 +30,8 @@
   const bbTot    = $("bb-tot");
   const bbFill   = $("bb-fill");
 
-  const ZONE_PARAM = new URLSearchParams(location.search).get("zone");
+  let pinned = new URLSearchParams(location.search).get("zone");   // the zone this display is for, or null: follow the music
+  let zoneGen = 0;              // one up on every choice: an answer for the zone before it is dropped
 
   let enabled       = false;
   let rotateSecs    = 10;
@@ -96,9 +97,9 @@
     const j = await jget("/api/zones").catch(() => ({ zones: [] }));
     const zones = j.zones || [];
     if (!zones.length) return null;
-    if (ZONE_PARAM) {
-      const hit = zones.find(z => z.zone_id === ZONE_PARAM ||
-        (z.display_name || "").toLowerCase() === ZONE_PARAM.toLowerCase());
+    if (pinned) {
+      const want = pinned;
+      const hit = zones.find(z => z.zone_id === want || (z.display_name || "").toLowerCase() === want.toLowerCase());
       return hit ? hit.zone_id : null;
     }
     const active = zones.find(z => z.state === "playing" || z.state === "loading");
@@ -108,10 +109,12 @@
   // ---- Poll loop ----------------------------------------------------------
   async function tick() {
     if (!enabled) return;
+    const gen = zoneGen;
     try {
-      if (!zoneId) zoneId = await pickZone();
+      if (!zoneId) { const z = await pickZone(); if (gen !== zoneGen) return; zoneId = z; }
       if (!zoneId) { showIdle(); return; }
       const j = await jget("/api/zone-state?zone=" + encodeURIComponent(zoneId));
+      if (gen !== zoneGen) return;   // another zone was chosen meanwhile
       const zone = j && j.zone;
       if (!zone) { zoneId = null; showIdle(); return; }
       playing = zone.state === "playing" || zone.state === "loading";
@@ -119,11 +122,12 @@
 
       // Unpinned displays follow the music: if this zone has been quiet for
       // 30s, look for another zone that IS playing.
-      if (!ZONE_PARAM) {
+      if (!pinned) {
         if (playing) zoneStoppedAt = 0;
         else if (!zoneStoppedAt) zoneStoppedAt = Date.now();
         else if (Date.now() - zoneStoppedAt > 30000) {
           const next = await pickZone();
+          if (gen !== zoneGen) return;
           if (next && next !== zoneId) { zoneId = next; zoneStoppedAt = 0; return; }
         }
       }
@@ -417,17 +421,7 @@
     if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
   }
 
-  // ---- Mode controls (tap to reveal, auto-hide) ---------------------------
-  const controlsEl = $("controls");
-  const MODE_LABELS = [
-    ["auto",   "Auto"],
-    ["art",    "Art"],
-    ["photo",  "Photos"],
-    ["bio",    "Bio"],
-    ["review", "Review"],
-    ["more",   "Library"],
-    ["video",  "Video"]
-  ];
+  // ---- Mode controls and the zone chooser: display-controls.js (item 247) --
   function setMode(m) {
     userMode = m;
     mode = m;
@@ -436,28 +430,14 @@
     startRotation();
     buildControls();
   }
-  function buildControls() {
-    if (!controlsEl) return;
-    controlsEl.innerHTML = "";
-    const kinds = new Set(slides.map(s => s.kind));
-    for (const [m, label] of MODE_LABELS) {
-      if (m !== "auto" && !kinds.has(m)) continue;
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "ctl-btn" + (mode === m ? " active" : "");
-      b.textContent = label;
-      b.addEventListener("click", (e) => { e.stopPropagation(); setMode(m); showUI(); });
-      controlsEl.appendChild(b);
-    }
-  }
-  let uiTimer = null;
-  function showUI() {
-    document.body.classList.add("show-ui");
-    clearTimeout(uiTimer);
-    uiTimer = setTimeout(() => document.body.classList.remove("show-ui"), 5000);
-  }
-  document.addEventListener("pointerdown", showUI);
-  document.addEventListener("pointermove", showUI);
+  function buildControls() { if (window.WallControls) window.WallControls.redraw(); }
+  // What display-controls.js reads and changes. pin(null) follows the music again; either way the next tick reads the
+  // zone afresh and an answer already on its way for the zone before is dropped.
+  window.__wall = {
+    kinds: () => new Set(slides.map(s => s.kind)), mode: () => mode, setMode,
+    zone: () => zoneId, pinned: () => pinned,
+    pin(id) { pinned = id || null; zoneId = pinned; zoneGen++; zoneStoppedAt = 0; albumKey = ""; tick(); }
+  };
 
   // ---- Tap-to-play panel (library grids) ----------------------------------
   const playPanel = $("playpanel");

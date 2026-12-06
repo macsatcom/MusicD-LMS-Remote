@@ -1608,6 +1608,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
      Tapping the wall display shows its controls bar (Auto, Art, Photos, Bio, Review, Library); a zone chooser goes there,
      looking as Mallard's zone chooser does. It ONLY changes which zone the display shows — it plays, moves and stops
      nothing. The bar itself takes Mallard's look (dark glass, brass for the chosen one) instead of the white pill.
+     Done: the bar starts with a zone button (the mini player's zone glyph in brass and the zone on screen); its list,
+     in the mini player's zone picker rows, is Follow the music and every zone. A choice pins the display (the address
+     keeps ?zone=, so a reload keeps it) and sends nothing to Lyrion. The bar is Mallard's glass with a brass edge,
+     Manrope, the chosen mode a brass pill. Web only: Mallard has no wall display. The controls moved out of display.js
+     into display-controls.js; lib/wallcontrols.test.js runs it on a stand-in page. *On dev (testing).*
 
 246. **Split screen: the Shelf beside the Remote keeps only Spin** (owner, 6 Dec, with a photo of the tablet). With the
      Shelf in one half and the Remote (Home or Now playing) in the other, the Shelf's own transport row (previous,
