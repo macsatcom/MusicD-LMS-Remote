@@ -90,18 +90,18 @@
     // Where the stage is taller than the cover is wide (a phone held upright, the lane open: the owner, "what best
     // suits"), the case is a tall card — the cover over its names (shelf.css .tall) — so the spines still stand full
     // height, as wide as one that tall needs to be read (7.2% of it, 11% of W at most). A divider card stands up to
-    // 1.12 of a spine's width over it (shelf.css .sp-tab.w.up), 1.5 in perspective: a wider spine takes it again, once.
+    // 1.12 of a spine's width over it (shelf.css .sp-tab.w.up), 1.5 in perspective. Under the pills (item 254): a letter card's 0.8.
     let tabH = Math.max(26, H * 0.045);
     for (let k = 0; k < 2; k++) {
       const room = (H - clear - tabH - Math.max(14, H * 0.024)) / 1.03;
       S = Math.round(Math.max(110, Math.min(room, W * (H > W ? 0.52 : 0.55))));
+      if (clear && H <= W && room - S <= S * 0.18) S = Math.round(Math.min(room, W * 0.62));   // no tall card: a wider cover
       SH = room - S > S * 0.18 ? Math.round(room) : S;
       T = Math.max(16, Math.round(Math.min(SH * 0.072, W * 0.11)));
-      tabH = Math.max(tabH, T * 1.5);
+      tabH = clear ? Math.ceil(T * 0.8) : Math.max(tabH, T * 1.5);
     }
-    TOP = Math.round(Math.max(clear + tabH, (H - SH * 1.02) * 0.55));
-    stepPx = Math.max(52, S * 0.24);
-    K = Math.min(40, Math.ceil((W / 2 - S / 2) / (T * 1.08)) + 2);
+    TOP = Math.round(clear ? clear + tabH : Math.max(tabH, (H - SH * 1.02) * 0.55));   // under the pills: at their foot
+    stepPx = Math.max(52, S * 0.24); K = Math.min(40, Math.ceil((W / 2 - S / 2) / (T * 1.08)) + 2);
     // v1.9.66: the cases are not one 3D scene but drawn one over another (shelf.css, render()), so the perspective
     // is the rig's own: in one scene a case half turned swings its cover back past the plane the spines stand in.
     scene.style.perspective = "";

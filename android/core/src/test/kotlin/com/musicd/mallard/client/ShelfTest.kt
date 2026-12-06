@@ -275,6 +275,12 @@ class ShelfTest {
         val tablet = ShelfGeometry.of(790.609375f, 759.078125f)
         assertEquals(listOf(435f, 648f, 47f, 74f), listOf(tablet.s, tablet.sh, tablet.t, tablet.top))
         assertEquals(104.4f, tablet.stepPx, 1e-3f)
+        // Under the pills (item 254): a letter card's room, at their foot; a wide stage with no tall card a 62% cover (shelf.js, measured).
+        val ipad = ShelfGeometry.of(790.609375f, 751.59375f, 60.96875f)
+        assertEquals(listOf(435f, 618f, 44f, 97f), listOf(ipad.s, ipad.sh, ipad.t, ipad.top))
+        val desk = ShelfGeometry.of(1286.40625f, 993.265625f, 71.546875f)
+        assertEquals(listOf(798f, 798f, 57f, 118f), listOf(desk.s, desk.sh, desk.t, desk.top))
+        assertEquals("Mallard's stage starts at the pills' foot", listOf(435f, 619f, 45f, 36f), ShelfGeometry.of(790.609375f, 751.59375f - 60.96875f, under = true).let { listOf(it.s, it.sh, it.t, it.top) })
         val want = listOf(Triple(97.41f, -51.35f, -35.306284f), Triple(129.88f, -101.5f, -90f), Triple(199.54f, -101.5f, -90f), Triple(-143.812f, -101.5f, 90f))
         listOf(0.5f, 1f, 2.5f, -1.3f).zip(want).forEach { (d, w) ->
             val pl = ShelfMotion.place(phone, d, 20)

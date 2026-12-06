@@ -1583,6 +1583,15 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+254. **The Shelf's top strip on tablets and desktops** (owner, 6 Dec, with a photo of an iPad in landscape). The Shelf on
+     desktops and tablets (the web page, and Mallard in landscape) had the same thick bar at the top as split screen had:
+     end it just below the "‹ Remote" and "Wall Display ›" buttons.
+     Done: the stage kept room above the spines for the tallest divider card there can be (a wide card raised over
+     another, in perspective, 1.5 of a spine) and on a wide screen also centred the shelf in its height. Under the pills
+     it now keeps a letter card's room (0.8 of a spine; a raised or turning card may rise into the pills' strip) and
+     stands at their foot; where a wide stage gives no tall card, the cover may be 62% of its width instead of 55%, so the
+     height isn't left empty below instead. shelf.js layout = core ShelfGeometry.of (`under`), ShelfTest holds the
+     page's measures. *On dev (testing).*
 252. **The Shelf's rows: Spin, the right edge, split screen's top** (owner, 6 Dec, with screenshots of Mallard and an
      iPad's split screen, after item 250). Spin didn't spin the shelf, and once pressed its animation never stopped. Move
      the quality onto the date's line ("16/44.1 • 2009") with the genre above it, both to the right edge — split screen

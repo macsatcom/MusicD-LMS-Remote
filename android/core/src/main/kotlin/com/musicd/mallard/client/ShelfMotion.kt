@@ -29,19 +29,22 @@ data class ShelfGeometry(val w: Float, val h: Float, val s: Float, val sh: Float
         /**
          * shelf.js layout for a stage [w] by [h] with the pills over it reaching [clear] down: the stage less the pills' strip, a
          * divider card, the ledge and the 3% the front case gains drawn forward; the cover up to 55% of the width (52% if
-         * taller); a stage taller than the cover is wide gives the cases its whole height, the case in front a tall card.
+         * taller); a stage taller than the cover is wide gives the cases its whole height, the case in front a tall card. A stage
+         * [under] the pills' strip (item 254: the cards may rise into it) keeps only a letter card's height (0.8 of a spine) clear,
+         * stands at the strip's foot, and where a wide stage gives no tall card its cover is up to 62% of the width (the height a centred shelf left empty).
          */
-        fun of(w: Float, h: Float, clear: Float = 0f): ShelfGeometry {
+        fun of(w: Float, h: Float, clear: Float = 0f, under: Boolean = clear > 0f): ShelfGeometry {
             var tabH = max(26f, h * 0.045f)
             var s = 0f; var sh = 0f; var t = 0f
             repeat(2) {
                 val room = (h - clear - tabH - max(14f, h * 0.024f)) / 1.03f
                 s = max(110f, min(room, w * if (h > w) 0.52f else 0.55f)).roundToInt().toFloat()
+                if (under && h <= w && room - s <= s * 0.18f) s = min(room, w * 0.62f).roundToInt().toFloat()   // no tall card: a wider cover
                 sh = if (room - s > s * 0.18f) room.roundToInt().toFloat() else s
                 t = max(16f, min(sh * 0.072f, w * 0.11f).roundToInt().toFloat())
-                tabH = max(tabH, t * 1.5f)
+                tabH = if (under) ceil(t * 0.8f) else max(tabH, t * 1.5f)
             }
-            val top = max(clear + tabH, (h - sh * 1.02f) * 0.55f).roundToInt().toFloat()
+            val top = (if (under) clear + tabH else max(tabH, (h - sh * 1.02f) * 0.55f)).roundToInt().toFloat()   // under the pills: at their foot
             val k = min(40, ceil((w / 2 - s / 2) / (t * 1.08f)).toInt() + 2)
             return ShelfGeometry(w, h, s, sh, t, top, max(52f, s * 0.24f), k)
         }

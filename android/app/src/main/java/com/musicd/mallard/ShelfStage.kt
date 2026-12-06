@@ -69,7 +69,7 @@ internal fun ShelfStage(shelf: ShelfControl, art: ShelfArt, said: Array<String>,
     val fast = shelfClock(shelf)
     BoxWithConstraints(modifier) {
         val w = maxWidth.value; val h = maxHeight.value
-        LaunchedEffect(w, h) { shelf.geometry = com.musicd.mallard.client.ShelfGeometry.of(w, h) }
+        LaunchedEffect(w, h) { shelf.geometry = com.musicd.mallard.client.ShelfGeometry.of(w, h, under = true) }   // the stage starts at the pills' foot (item 254)
         Box(Modifier.fillMaxSize().parity("shelf.stage", Contract.label("shelf.stage", 0, *said))
             .onKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
