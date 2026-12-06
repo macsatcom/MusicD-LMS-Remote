@@ -117,6 +117,9 @@ object OwnPlay {
 
     fun takes(path: String): Boolean = path.substringBefore('?') in PATHS
 
+    /** The played tracks /api/queue lists, the latest (lib/zonesview.js PLAYED_MAX, item 253). */
+    const val PLAYED_MAX = 100
+
     /** Where new tracks go in the list. */
     enum class Place { REPLACE, NEXT, END }
 
@@ -166,21 +169,16 @@ object OwnPlay {
         return JSONObject().put("zone", z)
     }
 
-    /** /api/queue's answer: from track [cur] on (each by its place in the list), and those before it as played, newest first. */
+    /** /api/queue's answer: from track [cur] on (each by its place in the list), and those before it as played, oldest first (item 253). */
     fun queue(items: List<PhoneItem>, cur: Int): JSONObject {
-        val a = JSONArray()
-        for (i in cur.coerceAtLeast(0) until items.size) {
-            val t = items[i]
-            a.put(JSONObject().put("queue_item_id", i).put("title", t.title).put("subtitle", t.artist).put("album", t.album)
-                .put("image_key", t.imageKey ?: JSONObject.NULL).put("length", t.duration?.toInt() ?: JSONObject.NULL).put("tracknum", t.tracknum ?: 0))
+        fun row(i: Int) = items[i].let { t ->
+            JSONObject().put("queue_item_id", i).put("title", t.title).put("subtitle", t.artist).put("album", t.album)
+                .put("image_key", t.imageKey ?: JSONObject.NULL).put("length", t.duration?.toInt() ?: JSONObject.NULL).put("tracknum", t.tracknum ?: 0)
         }
-        val h = JSONArray()
-        for (i in (cur.coerceAtMost(items.size) - 1) downTo 0) {
-            val t = items[i]; val d = t.duration?.toInt() ?: 0
-            h.put(JSONObject().put("track", t.title).put("artist", t.artist).put("album", t.album).put("image_key", t.imageKey ?: JSONObject.NULL)
-                .put("duration", d).put("elapsed", d).put("played", true))
-        }
-        return JSONObject().put("items", a).put("history", h)
+        val a = JSONArray(); val p = JSONArray()
+        for (i in cur.coerceAtLeast(0) until items.size) a.put(row(i))
+        for (i in maxOf(0, cur.coerceAtMost(items.size) - PLAYED_MAX) until cur.coerceAtMost(items.size)) p.put(row(i))
+        return JSONObject().put("items", a).put("played", p).put("cur_index", if (cur in items.indices) cur else JSONObject.NULL)
     }
 }
 
@@ -230,6 +228,8 @@ interface OwnPlayer {
     fun remove(zoneId: String, places: List<Long>): Boolean
     /** [places] moved together before [before] (null: the end) or to [place] "next"/"end" (QueueMoves.plan); [play] plays the first. */
     fun move(zoneId: String, places: List<Long>, before: Long?, place: String?, play: Boolean): Boolean = false
+    /** Played tracks [places] put in again (item 253): "next" after the playing one, or "end". */
+    fun again(zoneId: String, places: List<Long>, place: String): Boolean = false
 }
 
 private fun JSONObject.num(k: String): Double? = if (!has(k) || isNull(k)) null else optDouble(k, Double.NaN).takeIf { !it.isNaN() }

@@ -159,6 +159,7 @@ internal object OwnList : OwnPlayer {
 
     override fun move(zoneId: String, places: List<Long>, before: Long?, place: String?, play: Boolean): Boolean =
         local(zoneId) { LocalPlay.move(places, before, place, play) } ?: act(zoneId) { p -> OwnMove.apply(p, places, before, place, play); gains(); save(); ahead?.soon() }
+    override fun again(zoneId: String, places: List<Long>, place: String): Boolean = local(zoneId) { LocalPlay.again(places, place) } ?: act(zoneId) { p -> val c = ctx(); val f = sources; if (c != null && f != null && OwnMove.again(p, places, place) { at, ms -> p.addMediaSources(at, ms.mapNotNull { m -> byId[m.mediaId]?.let { f.createMediaSource(mediaItem(c, it)) } }) }) { gains(); save(); ahead?.soon() } }
 
     /** The phone's own music's answer (LocalPlay) for this phone's room, or null when it isn't playing. */
     private fun local(zoneId: String, block: () -> Boolean): Boolean? {

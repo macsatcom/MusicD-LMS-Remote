@@ -61,13 +61,13 @@ import kotlinx.coroutines.withContext
 /**
  * The Queue's head (item 193): its summary — or, selecting, how many are chosen — then Done (selecting) and the ⋯, the
  * album page's outlined disc and menu (AlbumHeadParts.kt MoreMenu), its rows from core QueueMenu, as the web page's
- * queue-edit.js. [picked] is null while not selecting.
+ * queue-edit.js. [picked] is null while not selecting; [inPlayed]: choosing among the [played] tracks (item 253).
  */
 @Composable
-internal fun QueueHead(summary: String, picked: Int?, upcoming: Int, onRun: (String) -> Unit) {
+internal fun QueueHead(summary: String, picked: Int?, upcoming: Int, onRun: (String) -> Unit, played: Int = 0, inPlayed: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     val selecting = picked != null
-    val rows = QueueMenu.rows(selecting, picked ?: 0, upcoming)
+    val rows = QueueMenu.rows(selecting, picked ?: 0, upcoming, played, inPlayed)
     Row(Modifier.fillMaxWidth().padding(top = 36.dp, bottom = 10.dp).defaultMinSize(minHeight = 42.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (picked != null) Text(QueueMenu.heading(true, picked), Modifier.parity("queue.select-title").weight(1f), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.W600, color = paletteColor(Palette.MODAL_TEXT))
         else Text(summary, Modifier.parity("queue.summary").weight(1f), fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

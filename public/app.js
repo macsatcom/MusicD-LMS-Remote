@@ -2902,7 +2902,7 @@ window.__qualityBadge = function (a) {
       if (!items.length) {
         summary.textContent = "";
         empty.classList.remove("hidden");
-        if (window.__queueDrawn) window.__queueDrawn({ list, items, cur: j.cur_index, zone: currentSourceZoneId, reload: loadQueue });   // its ⋯, ticks and grab pads (queue-edit.js, item 193)
+        if (window.__queueDrawn) window.__queueDrawn({ list, items, played: j.played || [], cur: j.cur_index, zone: currentSourceZoneId, reload: loadQueue });   // its ⋯, ticks and grab pads (queue-edit.js, item 193)
         return;
       }
       // The server returns only the current + upcoming tracks (played ones
@@ -2973,7 +2973,7 @@ window.__qualityBadge = function (a) {
 
         list.appendChild(li);
       }
-      if (window.__queueDrawn) window.__queueDrawn({ list, items, cur: j.cur_index, zone: currentSourceZoneId, reload: loadQueue });
+      if (window.__queueDrawn) window.__queueDrawn({ list, items, played: j.played || [], cur: j.cur_index, zone: currentSourceZoneId, reload: loadQueue });
     } catch (e) {
       if (seq === loadQueue.seq) summary.textContent = "Couldn't load queue: " + e.message;
     }

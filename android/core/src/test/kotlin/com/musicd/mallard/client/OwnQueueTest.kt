@@ -83,7 +83,9 @@ class OwnQueueTest {
         assertEquals("stopped", ZoneState.parse(OwnPlay.zoneState("p", "n", null, 0, null, false, 0, 0)).zone!!.state)
         val q = QueueView.parse(OwnPlay.queue(listOf(t(1), t(2), t(3)), 1))
         assertEquals(listOf(1L, 2L), q.items.map { it.id }); assertEquals("Song 2", q.items[0].title)
-        assertEquals(listOf("Song 1"), q.history.map { it.track })
+        assertEquals(listOf("Song 1"), q.played.map { it.title }); assertEquals(listOf(0L), q.played.map { it.id }); assertEquals(3, q.count)
+        val long = QueueView.parse(OwnPlay.queue((1..130).map { t(it) }, 125))
+        assertEquals("the latest 100 played, as the server keeps", 100, long.played.size); assertEquals(25L, long.played[0].id); assertEquals(124L, long.played.last().id)
     }
 
     @Test fun `plays wait on the phone until the plugin has them`() {

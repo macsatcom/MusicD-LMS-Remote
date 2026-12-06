@@ -80,6 +80,9 @@ internal object LocalPlay {
 
     fun move(places: List<Long>, before: Long?, place: String?, play: Boolean): Boolean = act { p -> OwnMove.apply(p, places, before, place, play) }
 
+    /** Played tracks put in again (item 253): the same items, after the playing one or at the end. */
+    fun again(places: List<Long>, place: String): Boolean = act { p -> OwnMove.again(p, places, place) { at, ms -> p.addMediaItems(at, ms) } }
+
     /** [shuffle] 0/1 (the tracks after the playing one shuffled, or back in their order) and [repeat] 0 off, 1 track, 2 all. */
     fun settings(shuffle: Int?, repeat: Int?): Boolean = act { p ->
         repeat?.let { p.repeatMode = when (it) { 1 -> Player.REPEAT_MODE_ONE; 2 -> Player.REPEAT_MODE_ALL; else -> Player.REPEAT_MODE_OFF } }

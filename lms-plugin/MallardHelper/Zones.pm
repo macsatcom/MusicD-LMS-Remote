@@ -79,14 +79,22 @@ sub zoneStateOut {
 	};
 }
 
-# The queue from the playing track on; queue_item_id is Lyrion's own playlist index.
+# The queue from the playing track on; queue_item_id is Lyrion's own playlist index. played (item 253): the tracks
+# before it, which Lyrion keeps, oldest first — the latest PLAYED_MAX; none while no track is playing (= lib/zonesview.js).
+use constant PLAYED_MAX => 100;
+sub _queueRow {
+	my $t = shift;
+	return { queue_item_id => $t->{index}, title => $t->{title} || '', subtitle => $t->{artist} || '',
+		image_key => $t->{coverId} || undef, length => $t->{duration} || undef, type => $t->{type} || undef, bitrate => $t->{bitrate} || undef,
+		samplerate => $t->{samplerate} || undef, samplesize => $t->{samplesize} || undef, tracknum => $t->{trackNum} || undef };
+}
 sub queueOut {
 	my ($tracks, $curIndex) = @_;
 	my $from = defined $curIndex ? $curIndex : 0;
-	return { cur_index => $curIndex, items => [ map { { queue_item_id => $_->{index}, title => $_->{title} || '', subtitle => $_->{artist} || '',
-		image_key => $_->{coverId} || undef, length => $_->{duration} || undef, type => $_->{type} || undef, bitrate => $_->{bitrate} || undef,
-		samplerate => $_->{samplerate} || undef, samplesize => $_->{samplesize} || undef,
-		tracknum => $_->{trackNum} || undef } } grep { !defined $_->{index} || $_->{index} >= $from } @$tracks ] };
+	my @played = defined $curIndex ? grep { defined $_->{index} && $_->{index} < $from } @$tracks : ();
+	splice @played, 0, @played - PLAYED_MAX if @played > PLAYED_MAX;
+	return { cur_index => $curIndex, items => [ map { _queueRow($_) } grep { !defined $_->{index} || $_->{index} >= $from } @$tracks ],
+		played => [ map { _queueRow($_) } @played ] };
 }
 
 # Now playing's library album: same title, the artist found in the album's — never on an empty artist.

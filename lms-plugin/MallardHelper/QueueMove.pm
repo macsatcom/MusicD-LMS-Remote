@@ -73,4 +73,22 @@ sub movePlan {
 	return { want => $want, moves => movesFor($want), first => 0 + $first };
 }
 
+# The `playlist insert|add` commands that put tracks of the queue in again (item 253) = lib/queue-routes.js againPlan:
+# { cmds, added } or { status, error }. [urls]: the queue's addresses by place; each track once, in the queue's order;
+# Play next inserts them last first (each lands after the playing one).
+sub againPlan {
+	my $q = shift;
+	my $n = 0 + $q->{n};
+	return { status => 409, error => "The queue changed \x{2014} have another look" } if defined $q->{count} && !(defined idx($q->{count}) && idx($q->{count}) == $n);
+	my $place = defined $q->{place} && !ref $q->{place} ? $q->{place} : '';
+	return { status => 400, error => 'place must be next or end' } unless $place eq 'next' || $place eq 'end';
+	my @ids = map { idx($_) } @{ ref $q->{ids} eq 'ARRAY' ? $q->{ids} : [] };
+	return { status => 400, error => "Those tracks aren't in the queue" } if !@ids || grep { !defined $_ || $_ < 0 || $_ >= $n } @ids;
+	my %seen;
+	my @urls = grep { defined $_ && !ref $_ && length $_ } map { $q->{urls}[$_] } sort { $a <=> $b } grep { !$seen{$_}++ } @ids;
+	return { status => 400, error => "Those tracks can't be added again" } unless @urls;
+	my $next = $place eq 'next';
+	return { cmds => [ map { [ 'playlist', ($next ? 'insert' : 'add'), $_ ] } ($next ? reverse @urls : @urls) ], added => 0 + @urls };
+}
+
 1;

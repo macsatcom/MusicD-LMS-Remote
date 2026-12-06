@@ -2,6 +2,7 @@ package com.musicd.mallard
 
 import android.os.Handler
 import android.os.Looper
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.musicd.mallard.client.QueueMoves
 import java.util.concurrent.CountDownLatch
@@ -18,6 +19,17 @@ internal object OwnMove {
         if (plan.error != null) return
         for ((from, to) in plan.moves) p.moveMediaItem(from, to)
         if (play && plan.first >= 0) { p.seekTo(plan.first, 0); LocalNow.command("play") }
+    }
+
+    /**
+     * Played tracks [places] put in again (item 253, as /api/queue/again): in their order, after the playing one ("next")
+     * or at the end ("end"), handed to [add] as copies are made by the caller; false when there is nothing to add.
+     */
+    fun again(p: Player, places: List<Long>, place: String, add: (Int, List<MediaItem>) -> Unit): Boolean {
+        val ms = places.distinct().sorted().filter { it in 0 until p.mediaItemCount }.map { p.getMediaItemAt(it.toInt()) }
+        if (ms.isEmpty() || (place != "next" && place != "end")) return false
+        add(if (place == "next") (p.currentMediaItemIndex + 1).coerceAtMost(p.mediaItemCount) else p.mediaItemCount, ms)
+        return true
     }
 
     /** [block] on the main thread through [main], waited for (3 s at most: null then), or at once when already there (OwnList's). */

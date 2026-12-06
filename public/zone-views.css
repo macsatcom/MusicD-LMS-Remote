@@ -3,15 +3,15 @@
  * the same). Darker than the other glass (the owner: "less translucent"), 252 wide, and its buttons Mallard's: raised
  * ground, a brass edge, brass glyphs. The Shelf page's #zones is the same picker (item 245).
  */
-#mt-zone-popover, #np-device-popover, #zones.zone-picker {
+#mt-zone-popover, #np-device-popover, #zones.zone-picker, #queue-again-pop {
   background: color-mix(in srgb, var(--bg) 97%, transparent);
   width: 252px;
 }
-#mt-zone-popover .zone-all-btn, #np-device-popover .zone-all-btn, #zones .zone-all-btn {
+#mt-zone-popover .zone-all-btn, #np-device-popover .zone-all-btn, #zones .zone-all-btn, #queue-again-pop .zone-all-btn {
   background: var(--bg-elev); border-color: var(--glass-edge); color: var(--text);
 }
-#mt-zone-popover .zone-all-btn svg, #np-device-popover .zone-all-btn svg, #zones .zone-all-btn svg { color: var(--accent-text); }
-#mt-zone-popover .zone-all-btn:hover, #np-device-popover .zone-all-btn:hover, #zones .zone-all-btn:hover { background: var(--bg-elev-2); }
+#mt-zone-popover .zone-all-btn svg, #np-device-popover .zone-all-btn svg, #zones .zone-all-btn svg, #queue-again-pop .zone-all-btn svg { color: var(--accent-text); }
+#mt-zone-popover .zone-all-btn:hover, #np-device-popover .zone-all-btn:hover, #zones .zone-all-btn:hover, #queue-again-pop .zone-all-btn:hover { background: var(--bg-elev-2); }
 
 .zone-tools-row {
   display: flex; gap: 6px;

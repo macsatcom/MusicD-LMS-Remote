@@ -167,6 +167,12 @@ class ServerClient(
             .apply { place?.let { put("place", it) }; count?.let { put("count", it) }; if (play) put("play", true) })
     }
 
+    /** Played tracks put in again (item 253): after the playing one ([place] "next") or at the end; [count] as the queue was drawn. */
+    fun queueAgain(zoneId: String, queueItemIds: List<Long>, place: String, count: Int?) {
+        if (ThisPhone.own?.again(zoneId, queueItemIds, place) == true) { PlaybackChange.after("/api/queue/again"); return }
+        post("/api/queue/again", JSONObject().put("zone_or_output_id", zoneId).put("queue_item_ids", JSONArray(queueItemIds)).put("place", place).apply { count?.let { put("count", it) } })
+    }
+
     /** Every track after the playing one taken out (the phone's own list: each removed, as the server does). */
     fun queueClear(zoneId: String) {
         val own = ThisPhone.own

@@ -9,10 +9,12 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -57,8 +60,10 @@ import kotlinx.coroutines.withContext
  * the chosen now or next, moves them to the end or takes them out (core QueueMenu, the web's table). Every row but the
  * playing one has a grab pad (owner: "Hold to grab and move up or down the queue … letting go drops it where it was
  * placed"); held on a chosen row it carries every chosen row as one block, the rows between them staying where they are
- * (core QueueMoves / the server's queuemove.js plan Lyrion's steps). The queue is asked for again whenever the room
- * changes ([changed]) and after every change.
+ * (core QueueMoves / the server's queuemove.js plan Lyrion's steps). Above "Now playing", behind a fold, the tracks
+ * already played (item 253, QueuePlayed.kt): a tap offers Play next / Play from here / Add to queue in the zone picker's
+ * look, and they are chosen as the upcoming ones are (a long press, or the ⋯), the ⋯ then putting the chosen in again.
+ * The queue is asked for again whenever the room changes ([changed]) and after every change.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -69,6 +74,8 @@ internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: A
     var failed by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
     var picks by remember { mutableStateOf<List<Long>?>(null) }        // selecting: the chosen tracks
+    var inPlayed by remember { mutableStateOf(false) }                  // …among the played ones (item 253)
+    var options by remember { mutableStateOf<Long?>(null) }             // the played track whose options are open
     var ask by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     // A drag: the rows as they stand while it lasts ([order], their ids), the rows held, how far they ride from their place.
     var order by remember { mutableStateOf<List<Long>?>(null) }
@@ -81,7 +88,7 @@ internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: A
     LaunchedEffect(zoneId, changed, reload) {
         val c = client() ?: return@LaunchedEffect
         withContext(Dispatchers.IO) { runCatching { c.queue(zoneId) } }
-            .onSuccess { if (it != view) { view = it; picks = null }; failed = null }
+            .onSuccess { if (it != view) { view = it; picks = null; inPlayed = false; options = null }; failed = null }
             .onFailure { if (view == null) failed = "Couldn't load queue: " + (com.musicd.mallard.client.Failure.said(it, "")) }
         if (held.isEmpty()) order = null
     }
@@ -98,14 +105,25 @@ internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: A
     val v = view
     val summary = failed ?: v?.summary ?: "Loading queue…"
 
+    // Played tracks put in again (item 253): Play from here plays on from the first; the rest go after the playing one or at the end.
+    fun again(id: String, ids: List<Long>) {
+        val q = v ?: return
+        picks = null; inPlayed = false
+        if (ids.isEmpty()) return
+        if (id == "again-from") act(null) { it.playFromHere(zoneId, ids.first()) }
+        else act(QueueMenu.done(id, ids.size)) { it.queueAgain(zoneId, ids, if (id == "again-next") "next" else "end", q.count) }
+    }
+
     // The ⋯'s rows (QueueMenu), on the chosen tracks in the queue's order.
     fun menuRun(id: String) {
         val q = v ?: return
-        val chosen = q.items.map { it.id }.filter { picks?.contains(it) == true }
+        val chosen = (if (inPlayed) q.played else q.items).map { it.id }.filter { picks?.contains(it) == true }
         when (id) {
-            "select" -> picks = emptyList()
-            "done" -> picks = null
-            "select-all" -> picks = q.items.drop(1).map { it.id }
+            "select" -> { picks = emptyList(); inPlayed = false }
+            "select-played" -> { picks = emptyList(); inPlayed = true; PlayedFold.open = true }
+            "done" -> { picks = null; inPlayed = false }
+            "select-all" -> picks = if (inPlayed) q.played.map { it.id } else q.items.drop(1).map { it.id }
+            "again-next", "again-from", "again-end" -> again(id, chosen)
             "clear" -> ask = QueueMenu.ASK_CLEAR to { act(QueueMenu.done("clear", 0)) { it.queueClear(zoneId) } }
             "remove" -> if (chosen.isNotEmpty()) {
                 val names = chosen.mapNotNull { c -> q.items.firstOrNull { it.id == c }?.title }
@@ -149,7 +167,7 @@ internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: A
         val o = order; val q = view; val h = held
         held = emptyList(); dy = 0f
         if (o == null || q == null || h.isEmpty() || o == q.items.map { it.id }) { order = null; return }
-        picks = null
+        picks = null; inPlayed = false
         act(null) { it.queueMove(zoneId, h, before = o.getOrNull(o.indexOf(h.last()) + 1), count = q.count) }
     }
     // Held near the top or the bottom of the list: it scrolls, and the block stays under the finger.
@@ -166,11 +184,28 @@ internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: A
 
     val rows = v?.let { q -> order?.mapNotNull { id -> q.items.firstOrNull { it.id == id } } ?: q.items }.orEmpty()
     LazyColumn(modifier.fillMaxWidth(), state = list) {
-        item(key = "head") { QueueHead(if (v?.empty == true) "" else summary, picks?.size, (v?.items?.size ?: 0) - 1, ::menuRun) }
+        item(key = "head") { QueueHead(if (v?.empty == true) "" else summary, picks?.size, (v?.items?.size ?: 0) - 1, ::menuRun, v?.played?.size ?: 0, inPlayed) }
         if (v == null) return@LazyColumn
         if (v.empty) {
             item(key = "empty") { Text("Queue is empty.", Modifier.parity("queue.empty").fillMaxWidth().padding(vertical = 30.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             return@LazyColumn
+        }
+        if (v.played.isNotEmpty()) {
+            item(key = "played") { PlayedToggle(v.played.size, PlayedFold.open) { PlayedFold.open = !PlayedFold.open } }
+            if (PlayedFold.open || inPlayed) items(v.played, key = { "p" + it.id }) {
+                val p = picks
+                val chosen = inPlayed && p?.contains(it.id) == true
+                val toggle = { picks = if (chosen) p.orEmpty() - it.id else p.orEmpty() + it.id }
+                Box {
+                    QueueRow(client, it.imageKey, it.title, it.subtitle, it.lengthSeconds?.let { s -> NowPlayingView.clock(s.toDouble()) }.orEmpty(),
+                        if (p != null && inPlayed) Modifier.parity("queue.tick", Contract.label("queue.tick", 0, it.title)).clickable { toggle() } else null, chosen, it.trackNum, null,
+                        Modifier.parity("queue.history-track", Contract.label("queue.history-track", 0, it.title))
+                            .then(if (chosen) Modifier.background(paletteColor(Palette.ACCENT_SOFT), RoundedCornerShape(8.dp)) else Modifier).alpha(if (chosen) 1f else 0.72f)
+                            .combinedClickable(onLongClick = { if (p == null) { picks = listOf(it.id); inPlayed = true } },
+                                onClick = { when { p == null -> options = it.id; inPlayed -> toggle() } }))
+                    PlayedOptions(it.title, options == it.id, onDismiss = { options = null }) { id -> again(id, listOf(it.id)) }
+                }
+            }
         }
         itemsIndexed(rows, key = { _, it -> it.id }) { i, it ->
             val up = it.id in held
@@ -181,12 +216,13 @@ internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: A
                     HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
                 }
                 val p = picks
-                val chosen = p?.contains(it.id) == true
+                val sel = p != null && !inPlayed
+                val chosen = sel && p?.contains(it.id) == true
                 val shape = RoundedCornerShape(8.dp)
                 val ground = when { up -> Modifier.shadow(10.dp, shape).background(paletteColor(Palette.BG_ELEV_2), shape); i == 0 -> Modifier.background(paletteColor(Palette.BG_ELEV_2)); chosen -> Modifier.background(paletteColor(Palette.ACCENT_SOFT), shape); else -> Modifier }
                 val toggle = { picks = if (chosen) p.orEmpty() - it.id else p.orEmpty() + it.id }
                 QueueRow(client, it.imageKey, it.title, it.subtitle, it.lengthSeconds?.let { s -> NowPlayingView.clock(s.toDouble()) }.orEmpty(),
-                    if (p != null && i > 0) Modifier.parity("queue.tick", Contract.label("queue.tick", 0, it.title)).clickable { toggle() } else null, chosen, it.trackNum,
+                    if (sel && i > 0) Modifier.parity("queue.tick", Contract.label("queue.tick", 0, it.title)).clickable { toggle() } else null, chosen, it.trackNum,
                     if (i > 0) Modifier.parity("queue.grip", Contract.label("queue.grip", 0, it.title)).pointerInput(it.id) {
                         try { detectDragGestures(onDragStart = { _ -> grab(it.id) }, onDragEnd = { drop() }, onDragCancel = { drop() }) { change, amount -> change.consume(); drag(amount.y) } }
                         finally { if (it.id in held) drop() }   // the row gone mid-drag: never left held
@@ -195,13 +231,13 @@ internal fun QueueScreen(zoneId: String, client: () -> ServerClient?, changed: A
                         onLongClick = { if (p == null && i > 0) picks = listOf(it.id) },
                         onClick = {
                             when {
-                                p != null -> if (i > 0) toggle()
+                                p != null -> if (sel && i > 0) toggle()
                                 i > 0 -> ask = QueueView.askPlayFrom(it.title) to {
                                     view = v.playedFrom(i)   // "Now playing" moves at once; the room's own queue after
                                     act(null) { c -> c.playFromHere(zoneId, it.id) }
                                 }
                             }
-                        }), now = i == 0, playing = playing, tickSpace = p != null && i == 0)
+                        }), now = i == 0, playing = playing, tickSpace = sel && i == 0)
             }
         }
     }

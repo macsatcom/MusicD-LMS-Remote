@@ -1583,6 +1583,21 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+253. **The Queue's played tracks** (owner, 6 Dec: "Once tracks have played they disappear from the queue. I'd like a
+     history of the tracks played, so if I wanted I can go back … up the queue and select a track again which would give
+     me the option to play track next, play from here and add to end of queue … Multi-select would be added as well. This
+     will work exactly like the current queue with the same UI. The queue history play option UI will match that of the
+     zone selector"), every screen, both apps.
+     Done: Lyrion keeps the played tracks in its list; /api/queue now sends them as `played` (oldest first, each by its
+     place, the latest 100: lib/zonesview.js = Zones.pm queueOut), and the Queue shows them above "Now playing" behind a
+     fold, "N played earlier" (web queue-edit.js, Mallard QueuePlayed.kt). A tap opens the track's options in the zone
+     picker's look (its title, then three boxed buttons): Play next, Play from here (/api/play-from-here), Add to queue.
+     A long press or the ⋯'s "Select played tracks" chooses among them, the ⋯ then putting the chosen in again (the
+     QueueMenu table, lib/queueedit.test.js = QueueMenuTest). POST /api/queue/again (lib/queue-routes.js againPlan =
+     QueueMove.pm, ApiZones.pm): each track again by its url, `playlist insert` (in reverse, so they play in order) or
+     `playlist add`, a stale `count` 409. The phone's own list copies its items (OwnMove.again, OwnList, LocalPlay).
+     *On dev (testing).*
+
 254. **The Shelf's top strip on tablets and desktops** (owner, 6 Dec, with a photo of an iPad in landscape). The Shelf on
      desktops and tablets (the web page, and Mallard in landscape) had the same thick bar at the top as split screen had:
      end it just below the "‹ Remote" and "Wall Display ›" buttons.
