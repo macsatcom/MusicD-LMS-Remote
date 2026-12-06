@@ -4,7 +4,7 @@
  * SplitScreen.kt holds (lib/splitlayout.test.js runs SplitScreenTest's table on both):
  * IN LANDSCAPE ONLY (wider than tall; owner, 5 Dec: portrait switches to the single screen by itself):
  *   - an opened FOLD held sideways: no more than 4:3, 600 to 999 across — half and half;
- *   - a TABLET held sideways: 1000 across or more — the left side a phone's width (430);
+ *   - a TABLET held sideways: 1000 across or more — half and half too (owner, 6 Dec, item 263; it was a phone's width, 430);
  *   - a DESKTOP (a fine pointer): 1000 across or more — the divider where the person left it, kept between 360 and the
  *     width less 400;
  *   - anything else (a phone, any screen upright) the ordinary page.
@@ -20,7 +20,7 @@
   const NAME = "Split Screen Mode";
   const NOTE = "In landscape only: a tablet or an opened fold held sideways, or a computer.";
   const NOTE_PHONE = "Needs a wider screen than this: a tablet or an opened fold held sideways, or a computer.";
-  const INFO = "Search and build the queue at once: the page as on a phone on the left, without its mini player, and Now playing with its Queue tab on the right, always there. On a tablet held sideways the left side is a phone's width, on an opened fold held sideways the screen is shared half and half, and on a computer the line between them can be dragged. In portrait the ordinary page comes back by itself.";
+  const INFO = "Search and build the queue at once: the page as on a phone on the left, without its mini player, and Now playing with its Queue tab on the right, always there. On a tablet or an opened fold held sideways the screen is shared half and half, and on a computer the line between them can be dragged. In portrait the ordinary page comes back by itself.";
 
   /** What a screen w by h is: "none" | "fold" | "tablet" | "desktop". @param {number} wd @param {number} h @param {boolean} [fine] */
   function kind(wd, h, fine) {
@@ -31,8 +31,7 @@
   }
   /** The left side's width. @param {string} k @param {number} wd @param {number} [chosen] where the divider was left (0: never moved) */
   function left(k, wd, chosen) {
-    if (k === "fold") return Math.floor(wd / 2);
-    if (k === "tablet") return PHONE;
+    if (k === "fold" || k === "tablet") return Math.floor(wd / 2);
     if (k === "desktop") return Math.min(Math.max(chosen && chosen > 0 ? chosen : PHONE, MIN_LEFT), Math.max(MIN_LEFT, wd - MIN_RIGHT));
     return wd;
   }

@@ -1583,6 +1583,11 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+263. **Split screen on a tablet is half and half** (owner, 6 Dec: "Tablet webpage and android app split screen view set to
+     50/50 split"). A tablet held sideways shares the screen half and half, as an opened fold does; its left side was a
+     phone's width (430). One rule in both apps (core SplitScreen.left, public/split-layout.js left), one table
+     (SplitScreenTest, run by lib/splitlayout.test.js); a computer's divider is unchanged. *On dev (testing).*
+
 262. **Every album view's way back is a brass (<) at the top left, nothing else** (owner, 6 Dec: "Split screen view on
      tablet and desktops … When on the carousel and I tap on an album it still shows the (< Remote) button under the (<)
      button … this must be how all album views should display the (<) button only and brass. This includes the shelf on

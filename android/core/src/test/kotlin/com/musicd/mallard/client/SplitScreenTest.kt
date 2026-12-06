@@ -20,8 +20,9 @@ class SplitScreenTest {
         listOf(820, 1180, false, Kind.NONE, 820),       // an iPad upright
         listOf(744, 1133, false, Kind.NONE, 744),       // an iPad mini upright
         listOf(1024, 1366, false, Kind.NONE, 1024),     // a 12.9" iPad upright: wide enough, but portrait
-        listOf(1180, 820, false, Kind.TABLET, 430),     // an iPad sideways
-        listOf(1280, 800, false, Kind.TABLET, 430),     // an Android tablet sideways
+        listOf(1180, 820, false, Kind.TABLET, 590),     // an iPad sideways: half and half (item 263)
+        listOf(1280, 800, false, Kind.TABLET, 640),     // an Android tablet sideways
+        listOf(1366, 1024, false, Kind.TABLET, 683),    // a 12.9" iPad sideways
         listOf(1440, 900, true, Kind.DESKTOP, 430),     // a computer
         listOf(1000, 480, true, Kind.NONE, 1000),       // too low for Now playing
         listOf(900, 900, true, Kind.NONE, 900),         // a square window: not landscape

@@ -7,7 +7,8 @@ package com.musicd.mallard.client
  * portrait it automatically switches to the single screen UI": wider than tall) and where there is room for both:
  *   - an opened FOLD held sideways ([Kind.FOLD]): wider than tall but no more than 4:3, 600 to 999 wide. Half and half.
  *     (A Pixel Pro Fold's inner screen is nearly square and a little taller than wide held upright: single there.)
- *   - a TABLET held sideways ([Kind.TABLET]): 1000 wide or more. The left side a phone's width, [PHONE].
+ *   - a TABLET held sideways ([Kind.TABLET]): 1000 wide or more. Half and half too (owner, 6 Dec, item 263: "Tablet
+ *     webpage and android app split screen view set to 50/50 split"; it was a phone's width, [PHONE]).
  *   - a DESKTOP ([Kind.DESKTOP], the web page only: a fine pointer): 1000 wide or more, the divider moved by the person,
  *     [PHONE] until it is, kept between [MIN_LEFT] and the width less [MIN_RIGHT].
  * Anything else (a phone, any screen upright — a 12.9" iPad upright is 1024 across, a desktop window taller than wide)
@@ -17,7 +18,7 @@ package com.musicd.mallard.client
 object SplitScreen {
     enum class Kind { NONE, FOLD, TABLET, DESKTOP }
 
-    /** The left side on a tablet, and on a desktop until the divider is moved: a phone held upright. */
+    /** The left side on a desktop until the divider is moved: a phone held upright. */
     const val PHONE = 430
     const val MIN_LEFT = 360
     const val MIN_RIGHT = 400
@@ -35,8 +36,7 @@ object SplitScreen {
     /** The left side's width on a screen [w] wide of [kind]; [chosen] where the divider was left (0: never moved). */
     fun left(kind: Kind, w: Int, chosen: Int = 0): Int = when (kind) {
         Kind.NONE -> w
-        Kind.FOLD -> w / 2
-        Kind.TABLET -> PHONE
+        Kind.FOLD, Kind.TABLET -> w / 2
         Kind.DESKTOP -> (if (chosen > 0) chosen else PHONE).coerceIn(MIN_LEFT, maxOf(MIN_LEFT, w - MIN_RIGHT))
     }
 
@@ -46,5 +46,5 @@ object SplitScreen {
     const val NAME = "Split Screen Mode"
     const val NOTE = "In landscape only: a tablet or an opened fold held sideways, or a computer."
     const val NOTE_PHONE = "Needs a wider screen than this: a tablet or an opened fold held sideways, or a computer."
-    const val INFO = "Search and build the queue at once: the page as on a phone on the left, without its mini player, and Now playing with its Queue tab on the right, always there. On a tablet held sideways the left side is a phone's width, on an opened fold held sideways the screen is shared half and half, and on a computer the line between them can be dragged. In portrait the ordinary page comes back by itself."
+    const val INFO = "Search and build the queue at once: the page as on a phone on the left, without its mini player, and Now playing with its Queue tab on the right, always there. On a tablet or an opened fold held sideways the screen is shared half and half, and on a computer the line between them can be dragged. In portrait the ordinary page comes back by itself."
 }
