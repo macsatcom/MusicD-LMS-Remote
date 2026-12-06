@@ -5,6 +5,9 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.URLEncoder
 
+/** The reads on their way, shared by every client of the app (item 244: one ask per address at a time). */
+private val READS = SharedReads<JSONObject>()
+
 /**
  * Mallard's calls to a MusicD LMS Remote server (index.js), typed where a screen needs them typed.
  *
@@ -348,7 +351,9 @@ class ServerClient(
     /** The bytes at [path] given [timeout] ms (the diagnostic log: the server reads Lyrion's logs for it). */
     fun bytes(path: String, timeout: Int): ByteArray = transport.bytes(path, timeout)
 
-    fun getJson(path: String, timeout: Int = timeoutMs): JSONObject = transport.json("GET", path, null, timeout)
+    /** A read; the same one already on its way (same server, same address) is joined, not asked again (item 244). */
+    fun getJson(path: String, timeout: Int = timeoutMs): JSONObject =
+        READS.read(address.baseUrl + path, { JSONObject(it.toString()) }) { transport.json("GET", path, null, timeout) }
 
     /** A POST; one that changes what a room plays tells the screens to ask again at once (PlaybackChange). */
     fun post(path: String, body: JSONObject, timeout: Int = timeoutMs): JSONObject {

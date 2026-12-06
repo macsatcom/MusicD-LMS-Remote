@@ -1639,11 +1639,13 @@ archives of 8 MB — was already in place on both the server and the plugin):
      show, each asking Lyrion every 2 s. Now each round has its number and only the newest goes on. On a real Lyrion
      9.2 (each answer held 0.8 s, three quick hides and shows): 12 asks in 12 s before, 4 now. *On dev (testing).*
 
-244. **Mallard: coming back on screen sends one batch of requests, not two** (owner, 6 Dec, from the server log of
+244. **Mallard: coming back on screen asks each thing once, not over and over** (owner, 6 Dec, from the server log of
      1.6.67t21). Brought back on screen, Android briefly reports none → off screen → home → on screen within 300 ms, and
-     Home fires its requests for each change: /status four times and /library/albums six times at once. A quick
-     off-and-on is to count as one return (Home refreshes once it has been on screen a moment), and the same read already
-     on its way is shared, never asked twice.
+     each part of the app that looks again on that asked for itself: /status four times (the reach banner, offline mode,
+     the way home or away, the menu) and /library/albums six times at once, every ask on Lyrion's one thread. Now a read
+     of an address already on its way waits for that read and is given its answer (core `SharedReads`, in
+     ServerClient.getJson; nothing is kept once it lands, so the next read asks again). New core SharedReadsTest (4; the
+     two "asked once" cases failing with sharing off). *On dev (testing).*
 
 243. **Lyrion restarting: the apps wait for the library instead of calling it offline** (owner, 6 Dec, from the server
      log of 1.6.67t21). Each time Lyrion starts, the plugin's library index takes 11–15 s to build, and Mallard's Home
