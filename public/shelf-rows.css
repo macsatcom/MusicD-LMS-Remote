@@ -15,13 +15,15 @@
   flex: 1 1 auto; min-height: 0;
   overflow-y: auto; overflow-x: hidden;
   overscroll-behavior: contain; touch-action: pan-y;
-  /* under the corner pills (shelf.css .corner) */
-  margin-top: calc(max(16px, env(safe-area-inset-top)) + 2.6rem + 10px);
 }
+/* The column keeps only the corner pills' room (shelf.css .corner): the rows start just under the Remote pill, a phone's
+   and a split screen's left side alike (owner, 6 Dec: the split's strip was taller, shelf-pick.css's own reserve and
+   this one both). */
+html.shelf-rows .screen .shelf { padding-top: calc(max(16px, env(safe-area-inset-top)) + 2.6rem + 8px); }
 .rows-spacer { width: 1px; }
 .row {
   position: absolute; top: 0; left: 12px; right: 12px; height: 60px;
-  display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 6.8em) minmax(2.7em, auto);
+  display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, max-content);
   align-items: center; gap: 12px;
   padding: 4px 12px 4px 4px;
   border: 1px solid var(--border); border-radius: 8px;
@@ -29,14 +31,17 @@
   font: inherit; text-align: left; cursor: pointer;
 }
 .row:active { background: var(--bg-elev-2); }
+/* the album in front: where the bar's count stands and where a spin lands */
+.row.is-front { border-color: var(--accent-dim); background: var(--accent-soft); }
 .row-cover { width: 52px; height: 52px; border-radius: 4px; overflow: hidden; background: var(--bg-elev-2); }
 .row-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.row-names, .row-genre, .row-facts { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
-.row-names > span, .row-genre > span, .row-facts > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-names, .row-right { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.row-names > span, .row-right > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-artist { font-size: .95rem; font-weight: 700; }
 .row-album { font-size: .85rem; color: var(--text-dim); }
-/* the genre hugs the quality and year (owner, 6 Dec): right-aligned, 8px from them */
-.row-genre { font-size: .72rem; line-height: 1.25; color: var(--text-dim); align-items: flex-end; text-align: right; margin-right: -4px; }
-.row-facts { align-items: flex-end; text-align: right; }
-.row-quality { font-size: .75rem; font-weight: 700; color: var(--accent-hi); }
-.row-year { font-size: .75rem; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+/* on the right, both lines to its edge: the genre over "quality • year" (owner, 6 Dec) */
+.row-right { align-items: flex-end; text-align: right; max-width: 11em; }
+.row-genre { font-size: .75rem; color: var(--text-dim); max-width: 100%; }
+.row-facts { font-size: .75rem; font-variant-numeric: tabular-nums; }
+.row-quality { font-weight: 700; color: var(--accent-hi); }
+.row-dot, .row-year { color: var(--text-faint); }

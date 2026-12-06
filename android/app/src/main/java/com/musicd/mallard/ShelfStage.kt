@@ -66,20 +66,7 @@ internal fun ShelfStage(shelf: ShelfControl, art: ShelfArt, said: Array<String>,
         val f = shelf.flipped
         if (f != null) { flipV = f; flip.animateTo(180f, tween(650, easing = SHELF_EASE)) } else flip.animateTo(0f, tween(650, easing = SHELF_EASE))
     }
-    // Frame by frame while the shelf moves (or a new one fades in): its own clock, not a transition.
-    var fast by remember { mutableStateOf(false) }
-    LaunchedEffect(shelf.mode, shelf.fadeFrom) {
-        var last = 0L
-        while (true) {
-            val t = withFrameNanos { it }
-            val dt = if (last == 0L) 16f else ((t - last) / 1e6f).coerceAtMost(50f)
-            last = t
-            val before = shelf.p
-            val more = shelf.frame(dt, System.currentTimeMillis())
-            fast = abs(shelf.p - before) / dt * 1000f > 8f && (shelf.mode == "spin" || shelf.mode == "drag")
-            if (!more) { fast = false; break }
-        }
-    }
+    val fast = shelfClock(shelf)
     BoxWithConstraints(modifier) {
         val w = maxWidth.value; val h = maxHeight.value
         LaunchedEffect(w, h) { shelf.geometry = com.musicd.mallard.client.ShelfGeometry.of(w, h) }
@@ -214,4 +201,27 @@ private fun area(q: FloatArray): Float {
     var sum = 0f
     for (j in 0 until 4) { val a = j * 2; val b = ((j + 1) % 4) * 2; sum += q[a] * q[b + 1] - q[b] * q[a + 1] }
     return sum / 2
+}
+
+/**
+ * The shelf's clock: frame by frame while it moves (a spin, a spring, a held swipe) or a new one fades in — its own clock,
+ * not a transition. Whatever draws the shelf runs it: the stage, or the rows on an upright phone (item 250: without it a
+ * spin there never moved on, nor landed). True while the shelf flies past faster than a cover can be looked at.
+ */
+@Composable
+internal fun shelfClock(shelf: ShelfControl): Boolean {
+    var fast by remember { mutableStateOf(false) }
+    LaunchedEffect(shelf.mode, shelf.fadeFrom) {
+        var last = 0L
+        while (true) {
+            val t = withFrameNanos { it }
+            val dt = if (last == 0L) 16f else ((t - last) / 1e6f).coerceAtMost(50f)
+            last = t
+            val before = shelf.p
+            val more = shelf.frame(dt, System.currentTimeMillis())
+            fast = abs(shelf.p - before) / dt * 1000f > 8f && (shelf.mode == "spin" || shelf.mode == "drag")
+            if (!more) { fast = false; break }
+        }
+    }
+    return fast
 }

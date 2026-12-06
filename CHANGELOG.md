@@ -7,7 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
-- New - On a phone held upright (Mallard and the web page), the Shelf is a list you scroll up and down: each album a row with its cover, artist and album, genre, quality and year. A tap opens the album.
+- New - On a phone held upright (Mallard and the web page) and in split screen's Shelf, the Shelf is a list you scroll up and down: each album a row with its cover, artist and album, and at the right its genre over its quality and year. A tap opens the album; Spin turns the list and marks the album it lands on.
 - New - Tapping the wall display now also shows a Shelf button at the top left (while the Shelf is on) and a Remote button at the top right, in the Shelf's button style.
 - Changed - The wall display's track, artist and album are in Now playing's type (the serif title, the artist in brass, the album under it), and its progress is Now playing's level meter with the times under it.
 - New - The wall display's controls bar has a zone chooser: pick the zone the display shows, or Follow the music. It changes nothing that plays. The bar is now in the Mallard look.

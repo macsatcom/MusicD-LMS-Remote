@@ -1583,6 +1583,16 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+252. **The Shelf's rows: Spin, the right edge, split screen's top** (owner, 6 Dec, with screenshots of Mallard and an
+     iPad's split screen, after item 250). Spin didn't spin the shelf, and once pressed its animation never stopped. Move
+     the quality onto the date's line ("16/44.1 • 2009") with the genre above it, both to the right edge — split screen
+     too. In split screen the strip at the top where "‹ Remote" is was taller: end it just below the Remote button.
+     Done: Mallard's shelf moves on its own clock (ShelfStage.kt shelfClock), which only the 3D stage ran — the rows
+     run it too, so a spin moves on and lands and the button stops. In both apps the list follows a spin, the album in
+     front in its middle (core ShelfRows.front/topFor, one table), and that album is marked brass. On the right, the
+     genre over "quality • year". The web's narrow screens kept the corner pills' room twice (shelf-pick.css's and the
+     rows' own): one now, the rows starting 8px under the Remote pill. *On dev (testing).*
+
 251. **A tag-views test that failed now and then on CI** (found 6 Dec, PR #575's Tests run, passed when run again).
      lms-plugin/test/lyrionviews.t checked the first look's time (Time::HiRes) against Perl's whole-second time(), which
      can lag the fine clock, so a look due in exactly 60 s could read as over 61. Both sides are Time::HiRes now and the
