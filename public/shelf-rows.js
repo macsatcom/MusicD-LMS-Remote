@@ -8,7 +8,8 @@
  * Released under the MIT License. See the LICENSE file for details.
  *
  * On a normal phone upright (ShelfRows.on: narrower than 600 and half again as tall as wide; not a phone on its side,
- * an opened fold or a flip phone's outer screen) <html> is marked shelf-rows: the 3D stage steps aside and #rows lists
+ * an opened fold or a flip phone's outer screen), and on the web page a tablet upright too (ShelfRows.page, item 256),
+ * <html> is marked shelf-rows: the 3D stage steps aside and #rows lists
  * the shelf in its order, each album a spine lying down, drawn only where it is on screen. A tap opens the album view as
  * a tap on the case in front does (the shelf goes to it, turned over: shelf.js's render opens it). The album in front is
  * marked, and while the shelf spins (the bar's Spin) the list follows it, the album in front in the middle, until it
@@ -25,7 +26,14 @@
   const front = (p, n) => (n <= 0 ? 0 : mod(Math.round(p), n));
   /** The first row to show so that row f is in the middle of `shown` rows of n. @param {number} f @param {number} n @param {number} shown */
   const topFor = (f, n, shown) => Math.max(0, Math.min(f - Math.floor(shown / 2), n - shown));
-  /** @type {any} */ (window).ShelfRows = { on, front, topFor, PHONE };
+  /**
+   * The web page's rule (owner, 6 Dec, item 256: "apply to the webpage portrait versions for tablets"): a phone upright
+   * as Mallard's [on], and a tablet upright too — 600 wide or more and a quarter again as tall as wide, so an opened fold
+   * (nearly square) and anything on its side keep the shelf. Mallard's tablets keep the shelf.
+   * @param {number} w @param {number} h
+   */
+  const page = (w, h) => on(w, h) || (w >= PHONE && h * 4 >= w * 5);
+  /** @type {any} */ (window).ShelfRows = { on, page, front, topFor, PHONE };
   if (typeof document === "undefined" || !document.getElementById("rows")) return;
 
   const ROW = 68;            // px a row takes, its gap included
@@ -121,9 +129,9 @@
     h.kick();
   });
 
-  // Rows while the screen is an upright phone; the shelf as it was otherwise. Entering, the album in front is at the top.
+  // Rows while the screen is an upright phone or tablet; the shelf as it was otherwise. Entering, the album in front is at the top.
   function look() {
-    const now = on(window.innerWidth, window.innerHeight);
+    const now = page(window.innerWidth, window.innerHeight);
     if (now === active) return;
     active = now;
     root.classList.toggle("shelf-rows", now);

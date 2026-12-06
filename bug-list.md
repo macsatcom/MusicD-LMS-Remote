@@ -1583,6 +1583,14 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+256. **The web Shelf as the scrolling list on an upright tablet** (owner, 6 Dec: "the same changes to the shelf for portrait
+     view … apply to the webpage portrait versions for tablets"; answer: "The scrolling list"). Item 250 made the phone held
+     upright a list of rows; an upright iPad still drew the flicking shelf in a strip under the choices.
+     Done: shelf-rows.js `page()` — a phone upright as before, or any page at least 561 wide that is a quarter taller than
+     wide (an iPad, a 10" Android tablet upright); an opened fold (nearly square), landscape and desktops keep the shelf.
+     On a tablet the choices stay above the rows and only the lane's tab is cleared (shelf-rows.css); folded away, the rows
+     start under the Remote pill as on a phone. lib/shelfrows.test.js holds the screens. *On dev (testing).*
+
 260. **Another device's volume for This phone** (owner, 6 Dec: "volume control from my Nothing phone's Android app doesn't
      control the FiiO R7 app's volume for the R7's internal DAC"). A phone's player is fixed at 100% in Lyrion and its
      volume is the phone's own (Android's media volume, or its USB DAC's level). So the Nothing Phone's slider for the R7
