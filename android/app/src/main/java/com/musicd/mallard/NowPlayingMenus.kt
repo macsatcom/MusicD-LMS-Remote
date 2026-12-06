@@ -167,14 +167,15 @@ internal fun VolumeSheet(open: Boolean, onClose: () -> Unit, zoneId: String, vol
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).shadow(24.dp, shape).clip(shape).background(paletteColor(Palette.BG_VEIL))
                 .border(1.dp, paletteColor(Palette.GLASS_EDGE), shape).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 30.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            val s = volume
-            if (s == null) {
+            val room = volume
+            if (room == null) {
                 Row(Modifier.parity("now-playing.volume-fixed").padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(painterResource(R.drawable.np_volume), contentDescription = null, tint = dim, modifier = Modifier.size(16.dp))
                     Text("Volume control is fixed", fontSize = 13.sp, color = dim, maxLines = 1)
                 }
                 return@Row
             }
+            val (s, send) = heldVolume(zoneId, room, act)
             var dragging by remember { mutableStateOf<Double?>(null) }
             // The speaker and the level, in the brass.
             Row(Modifier.parity("now-playing.volume-level mini-player.volume-level"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -182,10 +183,10 @@ internal fun VolumeSheet(open: Boolean, onClose: () -> Unit, zoneId: String, vol
                 Text((dragging ?: s.value)?.let { Math.round(it).toString() } ?: "—", Modifier.widthIn(min = 42.dp), fontSize = 26.sp, fontWeight = FontWeight.W600, color = brass, maxLines = 1)
             }
             // The slider (ZoneVolume.kt, shared with the zone picker's), then a step down and up.
-            if (!s.incremental) VolumeSlider(s, dragging, { dragging = it }, { d -> act { it.zoneVolume(zoneId, d) } },
+            if (!s.incremental) VolumeSlider(s, dragging, { dragging = it }, send,
                 Modifier.parity("now-playing.volume-slider mini-player.volume-slider", Contract.label("now-playing.volume-slider")).weight(1f))
-            VolumeStep(zoneId, s, -1, act)
-            VolumeStep(zoneId, s, 1, act)
+            VolumeStep(zoneId, s, -1, act, send)
+            VolumeStep(zoneId, s, 1, act, send)
         }
     }
 }

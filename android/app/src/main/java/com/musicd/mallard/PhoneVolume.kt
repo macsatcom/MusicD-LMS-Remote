@@ -3,6 +3,7 @@ package com.musicd.mallard
 import android.content.Context
 import android.media.AudioManager
 import com.musicd.mallard.client.LocalVolume
+import com.musicd.mallard.client.VolumeIndex
 
 /**
  * This phone's own volume, for its own player (Mandarin's rule, owner request: the phone's player is fixed at 100% in
@@ -32,7 +33,8 @@ internal class PhoneVolume(context: Context) : LocalVolume {
 
     override fun set(value: Int) {
         if (dac()) { if (dacLevel()) UsbDriver.setVolume(value); return }
-        am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(value.coerceIn(0, 100) * max / 100.0).toInt(), 0)
+        // A level off the one it reads always moves a step its way (core VolumeIndex, item 265: 28 → 29 was the same step).
+        am.setStreamVolume(AudioManager.STREAM_MUSIC, VolumeIndex.of(value, am.getStreamVolume(AudioManager.STREAM_MUSIC), max), 0)
     }
 
     override fun step(direction: Int) {

@@ -1583,6 +1583,17 @@ archives of 8 MB — was already in place on both the server and the plugin):
      has its turn and only the newest one's answer counts (core `ReachLooks`, in the app's ServerReach). New core
      ReachLooksTest (4; two failing without the turn check). *On dev (testing).*
 
+265. **Mallard's volume for another phone's room sticks where it is set, and − and + move it** (owner, 6 Dec: "The volume
+     slider on my phone with the t25 app doesn't control the r7 volume … it's now set at 28 but springs back and the - & +
+     don't work … Webpage does it"). The log has every command reaching the R7 (43, 56, 66, 77, 80 from the slider), but
+     the Nothing Phone's screen drew the room's last read, polled every 2–6 s, so the slider jumped back to 28 as it was let
+     go, and each − or + was worked out from that 28 again: 29 sent five times over, 27 once — undoing the slider. And on a
+     phone whose media volume has coarse steps 28 and 29 are the same step, so 29 changed nothing. Now the level sent is
+     held on screen, and the steps go from it, until the room answers or 4 s pass (core VolumeHold); the room is read again
+     at once after each change; and a phone asked a level off the one it reads always moves a step that way (core
+     VolumeIndex, PhoneVolume.set). VolumeHoldTest.
+     *On dev (testing).*
+
 264. **A phone's Audio Devices page has no Fixed/Variable volume choice** (owner, 6 Dec: "if I go to a devices audio devices
      settings which partially mirror LMS settings and set the volume from fixed 100% to variable it is fine until an
      update and it reverts to fixed 100% … Is it because Mallard doesn't have a save button like LMS"). Not a save button:

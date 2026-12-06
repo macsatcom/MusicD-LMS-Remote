@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,7 +43,9 @@ import androidx.compose.ui.unit.sp
 import com.musicd.mallard.client.Contract
 import com.musicd.mallard.client.Palette
 import com.musicd.mallard.client.ServerClient
+import com.musicd.mallard.client.VolumeHold
 import com.musicd.mallard.client.VolumeScale
+import kotlinx.coroutines.delay
 
 /*
  * The volume at the foot of the mini player's zone picker (owner, 6 Dec, item 257: "Add the volume bar (when not set to
@@ -61,7 +64,8 @@ private val SLIDER_GAP = 14.dp
 
 /** The picker's volume, for [zoneId] on its scale [s]. */
 @Composable
-internal fun ZoneVolume(zoneId: String, s: VolumeScale, act: ((ServerClient) -> Unit) -> Unit) {
+internal fun ZoneVolume(zoneId: String, room: VolumeScale, act: ((ServerClient) -> Unit) -> Unit) {
+    val (s, send) = heldVolume(zoneId, room, act)
     val brass = MaterialTheme.colorScheme.primary
     var dragging by remember { mutableStateOf<Double?>(null) }
     PopHairline()
@@ -73,13 +77,30 @@ internal fun ZoneVolume(zoneId: String, s: VolumeScale, act: ((ServerClient) -> 
             Text((dragging ?: s.value)?.let { Math.round(it).toString() } ?: "—", Modifier.parity("mini-player.volume-level").widthIn(min = 34.dp),
                 fontSize = 18.sp, fontWeight = FontWeight.W600, color = brass, maxLines = 1)
             Spacer(Modifier.weight(1f))
-            VolumeStep(zoneId, s, -1, act, 38.dp)
+            VolumeStep(zoneId, s, -1, act, send, 38.dp)
             Spacer(Modifier.width(STEP_GAP - 8.dp))
-            VolumeStep(zoneId, s, 1, act, 38.dp)
+            VolumeStep(zoneId, s, 1, act, send, 38.dp)
         }
-        if (!s.incremental) VolumeSlider(s, dragging, { dragging = it }, { d -> act { it.zoneVolume(zoneId, d) } },
+        if (!s.incremental) VolumeSlider(s, dragging, { dragging = it }, send,
             Modifier.parity("mini-player.volume-slider", Contract.label("mini-player.volume-slider")).padding(top = SLIDER_GAP, bottom = 22.dp).fillMaxWidth())
     }
+}
+
+/**
+ * The room's scale [room] as the volume shows it, and how it sends a level: the level sent is held, and the steps go from
+ * it, until the room answers (core VolumeHold, item 265: the slider sprang back to the room's last read and − and + went
+ * from it again); the room is read again at once once the server has it.
+ */
+@Composable
+internal fun heldVolume(zoneId: String, room: VolumeScale, act: ((ServerClient) -> Unit) -> Unit): Pair<VolumeScale, (Double) -> Unit> {
+    var sent by remember(zoneId) { mutableStateOf<VolumeHold.Sent?>(null) }
+    LaunchedEffect(sent) { if (sent != null) { delay(VolumeHold.HOLD_MS); sent = null } }
+    val shown = VolumeHold.scale(room, sent, System.currentTimeMillis())
+    val send: (Double) -> Unit = { level ->
+        sent = VolumeHold.Sent(level, room.value, System.currentTimeMillis())
+        act { it.zoneVolume(zoneId, level); android.os.Handler(android.os.Looper.getMainLooper()).post { RoomPoke.poke() } }
+    }
+    return shown to send
 }
 
 /**
@@ -127,18 +148,18 @@ internal fun VolumeSlider(s: VolumeScale, dragging: Double?, onDragging: (Double
 /** A step down ([direction] -1) or up: a brass ring of [size] on the raised ground, the glyph at the page's weight. Outlined: a plain
  *  button's border modifier lay outside its 48 touch target and drew the ring 48 wide (bug list item 54). */
 @Composable
-internal fun VolumeStep(zoneId: String, s: VolumeScale, direction: Int, act: ((ServerClient) -> Unit) -> Unit, size: Dp = 44.dp) {
+internal fun VolumeStep(zoneId: String, s: VolumeScale, direction: Int, act: ((ServerClient) -> Unit) -> Unit, send: (Double) -> Unit, size: Dp = 44.dp) {
     val brass = MaterialTheme.colorScheme.primary
     val ring = IconButtonDefaults.outlinedIconButtonColors(containerColor = paletteColor(Palette.BG_ELEV_2), contentColor = brass)
     val key = if (direction < 0) "volume-down" else "volume-up"
-    OutlinedIconButton(onClick = { step(zoneId, s, direction, act) }, colors = ring, border = BorderStroke(1.dp, brass),
+    OutlinedIconButton(onClick = { step(zoneId, s, direction, act, send) }, colors = ring, border = BorderStroke(1.dp, brass),
         modifier = Modifier.parity("now-playing.$key mini-player.$key", Contract.label("now-playing.$key")).size(size)) {
         Icon(painterResource(if (direction < 0) R.drawable.np_minus else R.drawable.np_plus), contentDescription = null, modifier = Modifier.size(size / 2))
     }
 }
 
-/** A step of the room's volume: on its scale, or a nudge where it has none. */
-internal fun step(zoneId: String, s: VolumeScale, direction: Int, act: ((ServerClient) -> Unit) -> Unit) {
+/** A step of the room's volume: on its scale from the level shown (sent by [send]), or a nudge where it has none. */
+internal fun step(zoneId: String, s: VolumeScale, direction: Int, act: ((ServerClient) -> Unit) -> Unit, send: (Double) -> Unit) {
     if (s.incremental) act { it.zoneVolumeStep(zoneId, direction) }
-    else s.stepped(direction)?.let { to -> act { it.zoneVolume(zoneId, to) } }
+    else s.stepped(direction)?.let(send)
 }

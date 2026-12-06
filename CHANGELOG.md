@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Fixed - Mallard's volume for another phone's room (slider, − and +) stays where it is set instead of springing back to the old level, and − and + move a phone whose volume has coarse steps.
 - Changed - A phone's page in Settings → Audio Devices says its volume is the phone's own instead of offering Lyrion's Fixed/Variable choice, which never changed its sound and went back to Fixed after each update. In both apps.
 - Changed - Split screen on a tablet held sideways shares the screen half and half, as on an opened fold, in both apps (the left side was a phone's width).
 - Fixed - The Shelf's album view on the web page has only the brass back button at its top left, as the Android app has, on every screen: no × at the top right on tablets and computers, and no "Remote" button under it in split screen.
