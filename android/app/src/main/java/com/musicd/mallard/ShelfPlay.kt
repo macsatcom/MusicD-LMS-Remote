@@ -62,13 +62,6 @@ internal class ShelfPlay(private val shelf: ShelfControl, private val client: ()
     /** Play/pause, previous and next, to the zone in the bar. */
     fun control(command: String) { if (zone.isNotEmpty()) send("That didn’t work. Try again.") { it.control(zone, command) } }
 
-    /** The zone's volume to [value] on its own scale; or, with none, a step [direction] (the page's relative step). */
-    fun volumeTo(value: Double) { if (zone.isNotEmpty()) send("That didn’t work. Try again.") { it.zoneVolume(zone, value) } }
-    fun volumeStep(direction: Int, step: Double) {
-        // A step, not a level: this server reads `value` as the level itself, `relative` as a step (ServerClient.zoneVolumeStep).
-        if (zone.isNotEmpty()) send("That didn’t work. Try again.") { it.zoneVolumeStep(zone, direction, step.toInt().coerceAtLeast(1)) }
-    }
-
     // ---- The queue --------------------------------------------------------------------------------------------------
     /** Read while its pane is open: the zone's queue, or what is said instead. */
     fun readQueue() {

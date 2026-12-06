@@ -37,6 +37,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/shelf.css">
   <link rel="stylesheet" href="/shelf-pick.css">
+  <link rel="stylesheet" href="/zone-picker.css">
+  <link rel="stylesheet" href="/zone-views.css">
   <link rel="stylesheet" href="/shelf-bar.css">
   <link rel="stylesheet" href="/shelf-open.css">
   <link rel="stylesheet" href="/cover-mark.css">
@@ -223,18 +225,38 @@
          a size container, which Safari makes a stacking context of, so inside it their z-index 25 lost to the album
          view (#open, 22) — the zone button turned brass and its menu opened underneath. Anchored to the column in
          shelf-bar.css. -->
-    <div class="zones hidden" id="zones" role="menu" aria-label="Play in"></div>
+    <!-- The same picker and volume panel as the remote's mini player (item 245; zone-picker.css + zone-views.css, and
+         zone-views.js adds Group zones and Device power under Play on and answers All zones). -->
+    <div class="zones zone-picker hidden" id="zones" role="dialog" aria-label="Zones">
+      <div class="np-popover-title">All zones</div>
+      <div class="zone-all-row">
+        <button class="zone-all-btn" type="button" data-all="pause" aria-label="Pause all zones">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <span>Pause</span>
+        </button>
+        <button class="zone-all-btn" type="button" data-all="mute" aria-label="Mute all zones">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          <span>Mute</span>
+        </button>
+        <button class="zone-all-btn" type="button" data-all="unmute" aria-label="Unmute all zones">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          <span>Unmute</span>
+        </button>
+      </div>
+      <div class="np-popover-title">Play on</div>
+      <div class="np-device-list" id="zones-list" role="menu" aria-label="Play on"></div>
+    </div>
     <div class="vol hidden" id="vol" role="dialog" aria-label="Volume">
-      <div class="vol-readout" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
-        <span class="vol-value" id="vol-value"></span>
+      <div class="vol-panel">
+        <span class="vol-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg></span>
+        <span class="vol-num" id="vol-value"></span>
+        <div class="vol-slide">
+          <input class="vol-range" type="range" id="vol-slider" min="0" max="100" step="1" value="0" aria-label="Volume level">
+          <div class="vol-scale" id="vol-scale" aria-hidden="true"><span id="vol-min">0</span><span id="vol-max">100</span></div>
+        </div>
+        <button class="vol-round" id="vol-minus" type="button" aria-label="Volume down">−</button>
+        <button class="vol-round" id="vol-plus" type="button" aria-label="Volume up">+</button>
       </div>
-      <div class="vol-slider-wrap">
-        <input class="vol-range" type="range" id="vol-slider" min="0" max="100" step="1" value="0" aria-label="Volume level">
-        <div class="vol-scale" id="vol-scale" aria-hidden="true"><span id="vol-min">0</span><span id="vol-max">100</span></div>
-      </div>
-      <button class="vol-step" id="vol-minus" type="button" aria-label="Volume down"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
-      <button class="vol-step" id="vol-plus" type="button" aria-label="Volume up"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
     </div>
   </main>
 
@@ -270,6 +292,7 @@
   <script src="/shelf-back.js"></script>
   <script src="/source-badge.js"></script>
   <script src="/cover-mark.js"></script>
+  <script src="/zone-views.js"></script>
   <script src="/shelf-player.js"></script>
   <script src="/shelf-queue.js"></script>
   <script src="/shelf-ways.js"></script>

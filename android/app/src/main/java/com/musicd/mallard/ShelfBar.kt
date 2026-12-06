@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,14 +59,19 @@ internal val SHELF_BRASS_DIM = Color(0xFF8A7140)
  * The native Shelf's bar along its foot (bug list item 207; docs/specs/screens.json, shelf), as the page's shelf-bar.css
  * lays it out on a phone: flat and square, the progress line along its top; a slim row with where the shelf is, its order
  * and Spin; then previous, play/pause and next, the cover with the zone in small brass capitals over the track (a tap
- * brings that record to the front of the shelf), and the zone's and the volume's buttons.
+ * brings that record to the front of the shelf), and the zone's and the volume's buttons — the mini player's own (item 245, the
+ * owner: "to match that of the mini transport bar", in the brass): Play on's menu, and its volume sheet just above the bar.
  */
 @Composable
-internal fun ShelfBar(shelf: ShelfControl, play: ShelfPlay, room: RoomState, rem: Dp, client: () -> ServerClient?, zonesOpen: Boolean, volumeOpen: Boolean,
-                      onZones: () -> Unit, onVolume: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ShelfBar(shelf: ShelfControl, play: ShelfPlay, room: RoomState, rem: Dp, client: () -> ServerClient?, volumeOpen: Boolean,
+                      onVolume: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val v = room.view
     val brass = paletteColor(Palette.ACCENT)
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    fun act(block: (ServerClient) -> Unit) { val c = client() ?: return; scope.sendTap(context, c, block) }
     Column(modifier.fillMaxWidth().background(paletteColor(Palette.BG_ELEV))) {
+        VolumeSheet(volumeOpen, { onVolume(false) }, play.zone, room.volume, ::act, above = true)
         Box(Modifier.fillMaxWidth().height(1.dp).background(paletteColor(Palette.BORDER)))
         // the track's position along the top, carried on by the room's clock
         Box(Modifier.parity("shelf.progress").fillMaxWidth().height(2.dp)) {
@@ -109,14 +116,8 @@ internal fun ShelfBar(shelf: ShelfControl, play: ShelfPlay, room: RoomState, rem
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(rem * 0.1f)) {
-                    Box(Modifier.parity("shelf.zones", Contract.label("shelf.zones")).size(rem * 2.6f).clip(CircleShape).clickable(onClick = onZones), contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.np_device), contentDescription = null, tint = paletteColor(if (zonesOpen) Palette.ACCENT_TEXT else Palette.TEXT), modifier = Modifier.size(rem * 1.45f))
-                    }
-                    val volOn = room.volume != null
-                    Box(Modifier.parity("shelf.volume", Contract.label("shelf.volume")).size(rem * 2.6f).clip(CircleShape).clickable(enabled = volOn, onClick = onVolume).alpha(if (volOn) 1f else 0.45f),
-                        contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.np_volume), contentDescription = null, tint = paletteColor(if (volumeOpen) Palette.ACCENT_TEXT else Palette.TEXT), modifier = Modifier.size(rem * 1.45f))
-                    }
+                    PlayOnMenu(play.zone, client, ::act, onRoom = { play.choose(it) }, size = rem * 2.6f, iconSize = rem * 1.45f)
+                    VolumeMenu(room.volume, room.muted, volumeOpen, onVolume, size = rem * 2.6f, iconSize = rem * 1.45f, fixedNote = false)
                 }
             }
         }

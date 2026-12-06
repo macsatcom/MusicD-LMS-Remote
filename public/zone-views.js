@@ -8,7 +8,10 @@
  *
  * Both pickers (Now playing's #np-device-popover, the mini player's #mt-zone-popover) get a row of two buttons under
  * Play on. A tap swaps the picker's contents for that view, in the same popover; Back returns to the picker, and the
- * picker closing puts it back too.
+ * picker closing puts it back too. The Shelf page's zone menu (#zones, item 245) is the same picker: it calls
+ * window.__zoneViews.attach(pop, { room, toast, refresh }) with its own room and toast.
+ * The All zones row's Pause / Mute / Unmute ([data-all], in every picker) are answered here too, delegated from the
+ * document (they were app.js's initAllZoneActions).
  *   Group zones: every other player, ticked when it is in the chosen room's sync group; Apply takes the unticked out
  *   and joins the newly ticked to the room (/api/lms/player/<id>/sync {with}: <id> joins with's group).
  *   Device power: every room with its power, a round button lit while on; a tap switches it and the list is read again.
@@ -29,8 +32,8 @@
   /** @param {string} s @returns {string} */
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] || c);
   /** @param {string} msg @param {string} [kind] */
-  const toast = (msg, kind) => { if (typeof w.__showToast === "function") w.__showToast(msg, kind); };
-  const room = () => /** @type {HTMLSelectElement|null} */ (document.getElementById("zone-select"))?.value || "";
+  const showToast = (msg, kind) => { if (typeof w.__showToast === "function") w.__showToast(msg, kind); };
+  const remoteRoom = () => /** @type {HTMLSelectElement|null} */ (document.getElementById("zone-select"))?.value || "";
 
   /** @param {string} url @param {any} [body] @returns {Promise<any>} */
   async function call(url, body) {
@@ -51,8 +54,12 @@
    * One picker's views. [pop] is the popover; the view lives in a .zp-view inside it, and .zp-mode on the popover hides
    * the picker's own contents while a view shows.
    * @param {HTMLElement} pop
+   * @param {{ room?: () => string, toast?: (msg: string, kind?: string) => void, refresh?: () => void }} [o]
+   *   the room the picker is for (default the remote's #zone-select), how to say a thing, what to redraw after a regroup
    */
-  function attach(pop) {
+  function attach(pop, o = {}) {
+    const room = o.room || remoteRoom;
+    const toast = o.toast || showToast;
     const list = pop.querySelector(".np-device-list");
     const tools = document.createElement("div");
     tools.className = "zone-tools-row";
@@ -114,7 +121,8 @@
         for (const id of join) await call(`${path(id)}/sync`, { with: g.zone });
         toast("Players updated");
         picker();
-        if (typeof w.__refreshTransport === "function") w.__refreshTransport();
+        if (o.refresh) o.refresh();
+        else if (typeof w.__refreshTransport === "function") w.__refreshTransport();
       } catch (e) {
         g.busy = false; drawGroup();
         toast(/** @type {Error} */ (e).message || "Couldn't change the group", "error");
@@ -185,4 +193,23 @@
     const pop = document.getElementById(id);
     if (pop) attach(pop);
   }
+  w.__zoneViews = { attach };
+
+  // Whole-house actions, every picker's All zones row (delegated, so it answers whichever picker is open).
+  let allBusy = false;
+  document.addEventListener("click", async (e) => {
+    const btn = /** @type {HTMLElement|null} */ (/** @type {any} */ (e.target)?.closest?.("[data-all]") || null);
+    if (!btn) return;
+    e.stopPropagation();
+    if (allBusy) return;
+    allBusy = true;
+    const what = btn.dataset.all;
+    try {
+      const j = await call(what === "pause" ? "/api/pause-all" : "/api/mute-all", what === "pause" ? {} : { how: what === "mute" ? "mute" : "unmute" });
+      showToast(what === "pause" ? "Paused " + j.paused + " zone" + (j.paused === 1 ? "" : "s")
+        : what === "mute" ? "Muted every zone" : "Unmuted every zone");
+    } catch (err) {
+      showToast(/** @type {Error} */ (err).message, "error");
+    } finally { allBusy = false; }
+  });
 })();

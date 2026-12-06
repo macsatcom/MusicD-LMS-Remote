@@ -48,14 +48,14 @@
       return Number.isFinite(Number(v.soft_limit)) ? Math.min(max, Number(v.soft_limit)) : max;
     }
     // How far along the slider is filled (v1.9.10, from Mandarin v0.8.28):
-    // shelf.css draws a thicker track than the browser's hairline, filled to
+    // zone-picker.css draws the remote's track, filled to
     // the level, and needs the fraction to draw it.
     function fill() {
       // Read with Number.isFinite, never ||: a dB volume runs -80 to 0, and
       // `|| 100` would take its 0 for a missing maximum.
       const s = $("#vol-slider"), min = Number(s.min), max = Number(s.max);
       const lo = Number.isFinite(min) ? min : 0, hi = Number.isFinite(max) ? max : 100;
-      s.style.setProperty("--fill", (hi > lo ? o.clamp((Number(s.value) - lo) / (hi - lo), 0, 1) * 100 : 0).toFixed(1) + "%");
+      s.style.setProperty("--vol-fill", (hi > lo ? o.clamp((Number(s.value) - lo) / (hi - lo), 0, 1) * 100 : 0).toFixed(1) + "%");
     }
     /** @param {any} v */
     function paint(v) {

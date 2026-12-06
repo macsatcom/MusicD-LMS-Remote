@@ -85,7 +85,6 @@ internal fun ShelfScreen(zoneArg: String, client: () -> ServerClient?, onBack: (
     val play = remember { ShelfPlay(shelf, client, scope) }
     val art = remember { ShelfArt(context.applicationContext, client, scope) }
     var pickOpen by remember { mutableStateOf(false) }   // a phone opens on the shelf, as the page's does
-    var zonesOpen by remember { mutableStateOf(false) }
     var volumeOpen by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf<String?>(null) }
     var touched by remember { mutableStateOf(0L) }
@@ -116,7 +115,7 @@ internal fun ShelfScreen(zoneArg: String, client: () -> ServerClient?, onBack: (
     LaunchedEffect(opened?.offset) { if (opened != null) shown = opened.offset }
     BackHandler {
         when {
-            zonesOpen || volumeOpen -> { zonesOpen = false; volumeOpen = false }
+            volumeOpen -> volumeOpen = false
             pickOpen -> pickOpen = false
             shelf.flipped != null -> shelf.flipped = null
             play.queueOpen -> play.queueOpen = false
@@ -126,14 +125,13 @@ internal fun ShelfScreen(zoneArg: String, client: () -> ServerClient?, onBack: (
     BoxWithConstraints(Modifier.fillMaxSize().background(paletteColor(Palette.BG))) {
         val rem = (maxWidth.value * 0.0055f + 8.5f).coerceIn(14f, 20f).dp
         val drawer = minOf(270.dp, maxWidth * 0.86f)
-        val openZones = { zonesOpen = true; volumeOpen = false; play.readZones() }
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 val c = shelf.centre()
                 val said = if (c == null) arrayOf("", "", "0", "0")
                     else arrayOf(c.title, c.artist, ShelfChoices.fmt(ShelfMotion.mod(shelf.p.roundToInt(), shelf.n) + 1), ShelfChoices.fmt(shelf.n))
                 ShelfStage(shelf, art, said, { a -> shelf.lib?.let { shelf.choices.lineOf(it, a) }.orEmpty() },
-                    onTouch = { touched = System.currentTimeMillis(); zonesOpen = false; volumeOpen = false },
+                    onTouch = { touched = System.currentTimeMillis(); volumeOpen = false },
                     modifier = Modifier.fillMaxSize().statusBarsPadding().padding(top = 16.dp + rem * 3f))
                 shelf.note?.let { (title, why, acts) -> Note(shelf, title, why, acts, rem, Modifier.align(Alignment.Center)) }
                 // the queue, drawn in from the right down to the bar, its tab going with it (AnimatedVisibility named in full:
@@ -155,10 +153,8 @@ internal fun ShelfScreen(zoneArg: String, client: () -> ServerClient?, onBack: (
                             onAlbum = { other, _ -> shown = other }, chrome = false)
                     } }
                 }
-                if (zonesOpen) ShelfZones(play, rem, onClose = { zonesOpen = false }, Modifier.align(Alignment.BottomEnd).padding(end = rem * 1.25f, bottom = rem * 0.5f))
-                if (volumeOpen) ShelfVolume(play, room.volume, rem, Modifier.align(Alignment.BottomCenter).padding(start = rem, end = rem, bottom = rem * 0.6f))
             }
-            ShelfBar(shelf, play, room, rem, client, zonesOpen, volumeOpen, onZones = { if (zonesOpen) zonesOpen = false else openZones() }, onVolume = { volumeOpen = !volumeOpen; zonesOpen = false })
+            ShelfBar(shelf, play, room, rem, client, volumeOpen, onVolume = { volumeOpen = it })
         }
         // the choices over the whole screen, down from the top; Show N albums takes them away
         AnimatedVisibility(pickOpen, enter = slideInVertically(tween(320, easing = SHELF_EASE)) { -it }, exit = slideOutVertically(tween(320, easing = SHELF_EASE)) { -it }) {
@@ -173,7 +169,7 @@ internal fun ShelfScreen(zoneArg: String, client: () -> ServerClient?, onBack: (
             Text("Remote", color = Color(0x9EECE8DF), fontSize = (rem.value * 0.85f).sp, fontWeight = FontWeight.W600)
         }
         if (ShelfCorners.pickTab(opened != null, pickOpen)) EdgeTab(Modifier.align(Alignment.TopCenter).statusBarsPadding().parity("shelf.pick-tab", Contract.label("shelf.pick-tab", 0))
-            .clip(RoundedCornerShape(bottomStart = rem * 0.8f, bottomEnd = rem * 0.8f)).clickable { pickOpen = true; zonesOpen = false; volumeOpen = false }, rem, -90f, rem * 4.4f, rem * 1.55f)
+            .clip(RoundedCornerShape(bottomStart = rem * 0.8f, bottomEnd = rem * 0.8f)).clickable { pickOpen = true; volumeOpen = false }, rem, -90f, rem * 4.4f, rem * 1.55f)
         shelf.toast?.let { (words, at) ->
             var on by remember(at) { mutableStateOf(true) }
             LaunchedEffect(at) { delay(2400); on = false }

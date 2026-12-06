@@ -7,6 +7,7 @@ Removed. Versions before v1.0.86 are described in their GitHub releases.
 
 ## Unreleased
 
+- Changed - The Shelf's zone menu and volume are now the mini player's, on the web page and in Mallard: All zones, Play on, Group zones and Device power, the same volume panel, and the zone and volume buttons in brass.
 - Changed - The plugin reads the library for its index in a separate helper program instead of on Lyrion's own thread, so Lyrion stays quick after a scan. If the program can't run, the library is read as before.
 - Changed - Test builds now lead to plugin v1.6.67 and Mallard app v0.7.6.
 - New - The web page's zone picker, on Now playing and the mini player, now has Group zones and Device power.

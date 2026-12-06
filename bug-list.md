@@ -1612,6 +1612,9 @@ archives of 8 MB — was already in place on both the server and the plugin):
      list and its volume card are its own; they become the mini player's (which is Now playing's): the zone sheet with
      All zones (Pause, Mute, Unmute), Play on, Group zones and Device power, and the same volume card. The Shelf bar's zone
      and volume buttons turn Mallard brass. Every screen size, the web page and Mallard.
+     Done: the web Shelf draws the remote's own markup and rules (public/zone-picker.css, moved out of style.css, and
+     zone-views.js, which now also answers All zones for both pages; lib/zonepicker.test.js holds the two pages to one
+     shape); Mallard's Shelf bar uses the mini player's PlayOnMenu and volume sheet. *On dev (testing).*
 
 239. **The web page: one state fetch per tap, and an older answer never repaints a tap** (owner, 5 Dec: "Fix the other
      race conditions too"; found looking over the code after item 223). Play/pause on the web page asked for the zone's

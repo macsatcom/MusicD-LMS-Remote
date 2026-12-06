@@ -346,15 +346,18 @@
     $("#tsel").addEventListener("click", (e) => { const b = e.target.closest("[data-tact]"); if (b) playPicks(b.dataset.tact); });
     $("#tsel-clear").addEventListener("click", () => h.back.endPicks());
 
-    // the zone chooser
-    const zonesEl = $("#zones");
+    // The zone chooser: the remote's picker (item 245) — All zones, Play on, and zone-views.js's Group zones and Device
+    // power for the zone the bar plays in. All zones' toasts are the shelf's own.
+    const zonesEl = $("#zones"), zonesList = $("#zones-list");
+    if (typeof window.__showToast !== "function") window.__showToast = (msg) => toast(msg);
+    if (window.__zoneViews) window.__zoneViews.attach(zonesEl, { room: () => zoneId || "", toast: (msg) => toast(msg), refresh: () => pollNowPlaying() });
     function openZones() {
       pickZone().catch(() => false).then((ok) => {
         // a failed read says so, rather than claiming there are no zones
         if (ok === false && !zoneList.length) { toast("Mallard didn’t answer. Try again in a moment."); return; }
-        zonesEl.innerHTML = '<p>Play in</p>' + (zoneList.length
-          ? zoneList.map((z) => `<button type="button" role="menuitemradio" data-zone="${esc(z.zone_id)}" aria-checked="${z.zone_id === zoneId ? "true" : "false"}">${esc(z.display_name)}<small>${z.state === "playing" ? "Playing" : z.state === "paused" ? "Paused" : ""}</small></button>`).join("")
-          : '<p>No zones found</p>');
+        zonesList.innerHTML = zoneList.length
+          ? zoneList.map((z) => `<button type="button" class="np-device-item${z.zone_id === zoneId ? " is-current" : ""}" role="menuitemradio" data-zone="${esc(z.zone_id)}" aria-checked="${z.zone_id === zoneId ? "true" : "false"}">${esc(z.display_name)}</button>`).join("")
+          : '<div class="np-device-empty">No zones available</div>';
         h.layout();
         zonesEl.classList.remove("hidden");
         volClose();
@@ -364,6 +367,7 @@
     function closeZones() { zonesEl.classList.add("hidden"); $("#mt-zone-btn").setAttribute("aria-expanded", "false"); }
     $("#mt-zone-btn").addEventListener("click", (e) => { e.stopPropagation(); if (zonesEl.classList.contains("hidden")) openZones(); else closeZones(); });
     zonesEl.addEventListener("click", (e) => {
+      if (e.target.closest("[data-all]")) return;   // All zones: answered by zone-views.js, on the document
       e.stopPropagation();
       const b = e.target.closest("button[data-zone]");
       if (!b) return;

@@ -1,17 +1,17 @@
 /*
  * The zone picker and its two views, Group zones and Device power (item 214, zone-views.js; Mallard's PlayOnMenu draws
  * the same). Darker than the other glass (the owner: "less translucent"), 252 wide, and its buttons Mallard's: raised
- * ground, a brass edge, brass glyphs.
+ * ground, a brass edge, brass glyphs. The Shelf page's #zones is the same picker (item 245).
  */
-#mt-zone-popover, #np-device-popover {
+#mt-zone-popover, #np-device-popover, #zones.zone-picker {
   background: color-mix(in srgb, var(--bg) 97%, transparent);
   width: 252px;
 }
-#mt-zone-popover .zone-all-btn, #np-device-popover .zone-all-btn {
+#mt-zone-popover .zone-all-btn, #np-device-popover .zone-all-btn, #zones .zone-all-btn {
   background: var(--bg-elev); border-color: var(--glass-edge); color: var(--text);
 }
-#mt-zone-popover .zone-all-btn svg, #np-device-popover .zone-all-btn svg { color: var(--accent-text); }
-#mt-zone-popover .zone-all-btn:hover, #np-device-popover .zone-all-btn:hover { background: var(--bg-elev-2); }
+#mt-zone-popover .zone-all-btn svg, #np-device-popover .zone-all-btn svg, #zones .zone-all-btn svg { color: var(--accent-text); }
+#mt-zone-popover .zone-all-btn:hover, #np-device-popover .zone-all-btn:hover, #zones .zone-all-btn:hover { background: var(--bg-elev-2); }
 
 .zone-tools-row {
   display: flex; gap: 6px;
